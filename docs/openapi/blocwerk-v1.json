@@ -12181,7 +12181,7 @@
   "info": {
     "description": "A client names the contract version it was built against in the request header X-Blocwerk-Client: ios/0.3.0 (contract 1.1.0). Every answer carries X-Blocwerk-Contract and X-Blocwerk-Contract-Oldest. An /api request from a client older than the oldest served is answered 426 with the code client-update-required.",
     "title": "Blocwerk API",
-    "version": "1.8.0"
+    "version": "1.9.0"
   },
   "openapi": "3.1.1",
   "paths": {
@@ -13001,6 +13001,13 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              }
+            },
             "description": "OK"
           }
         },
@@ -13789,6 +13796,13 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              }
+            },
             "description": "OK"
           }
         },
@@ -13827,6 +13841,13 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              }
+            },
             "description": "OK"
           }
         },
@@ -13857,6 +13878,13 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              }
+            },
             "description": "OK"
           }
         },
@@ -14050,11 +14078,11 @@
           }
         ],
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -14560,11 +14588,11 @@
           }
         ],
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -14732,11 +14760,11 @@
           }
         ],
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -14930,11 +14958,11 @@
           }
         ],
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -16324,11 +16352,11 @@
           }
         },
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -16575,11 +16603,11 @@
           }
         ],
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -16663,11 +16691,11 @@
           }
         ],
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -17887,11 +17915,11 @@
           }
         ],
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -17938,11 +17966,11 @@
           "required": true
         },
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -18128,11 +18156,11 @@
       "delete": {
         "operationId": "deleteApiV1MeApiKey",
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -18150,11 +18178,11 @@
       "delete": {
         "operationId": "deleteApiV1MeApple",
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -18190,11 +18218,11 @@
           "required": true
         },
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -18295,11 +18323,11 @@
           }
         ],
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -18512,11 +18540,11 @@
           }
         ],
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -18712,11 +18740,11 @@
       "delete": {
         "operationId": "deleteApiV1MeDevicesApns",
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -18752,11 +18780,11 @@
           "required": true
         },
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -18992,11 +19020,11 @@
           }
         ],
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -19536,11 +19564,11 @@
           "required": true
         },
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -19719,11 +19747,11 @@
       "post": {
         "operationId": "postApiV1MeSessionsEnd",
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -20270,11 +20298,11 @@
       "post": {
         "operationId": "postApiV1MeTerms",
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -20381,11 +20409,11 @@
           }
         ],
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -20465,11 +20493,11 @@
           }
         ],
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -20538,11 +20566,11 @@
           }
         ],
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -20622,11 +20650,11 @@
           }
         ],
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -23289,11 +23317,11 @@
           "required": true
         },
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -25422,11 +25450,11 @@
           }
         ],
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -27700,11 +27728,11 @@
           }
         ],
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -27970,11 +27998,11 @@
           }
         ],
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -29718,11 +29746,11 @@
           }
         ],
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -29984,11 +30012,11 @@
           }
         },
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -30252,11 +30280,11 @@
           "required": true
         },
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -30758,11 +30786,11 @@
           "required": true
         },
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -30946,6 +30974,13 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              }
+            },
             "description": "OK"
           }
         },
@@ -30989,6 +31024,13 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              }
+            },
             "description": "OK"
           }
         },
@@ -31044,6 +31086,13 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              }
+            },
             "description": "OK"
           }
         },
@@ -31097,6 +31146,13 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              }
+            },
             "description": "OK"
           }
         },
@@ -31897,6 +31953,13 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "description": "OK"
           }
         },
@@ -34139,7 +34202,17 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              }
+            },
             "description": "OK"
+          },
+          "204": {
+            "description": "No Content"
           }
         },
         "security": [
@@ -35075,11 +35148,11 @@
           }
         ],
         "responses": {
-          "200": {
+          "204": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "No Content"
           }
         },
         "security": [
@@ -35746,11 +35819,11 @@
           }
         ],
         "responses": {
-          "200": {
+          "202": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "Accepted"
           }
         },
         "security": [
@@ -35828,11 +35901,11 @@
           }
         },
         "responses": {
-          "200": {
+          "202": {
             "content": {
               "application/json": {}
             },
-            "description": "OK"
+            "description": "Accepted"
           }
         },
         "security": [

@@ -99,6 +99,7 @@ public sealed class MeAccountController : ControllerBase
 
     /// <summary>Revokes the key this request authenticated with: the app's sign out. 204, also when already revoked.</summary>
     [HttpDelete("api-key")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> RevokeOwnKey(CancellationToken ct)
     {
         if (await OwnerIdAsync() is not { } userId || User.GetApiKeyId() is not { } keyId)

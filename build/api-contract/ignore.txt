@@ -1,3 +1,39 @@
 # Deliberate exceptions to the breaking-change check, one per line. Lines starting with # are left out. An entry is
 # the method, the path and the message oasdiff prints below them, joined on one line, for example:
 # GET /api/v1/me/walls removed the optional property `x` from the response with the `200` status
+# The description said 200 for these; the server has always answered 204, or 202 for an update's sort and start.
+DELETE /api/v1/gyms/claims/{claimId} removed the success response with the status `200`
+DELETE /api/v1/gyms/{gymId}/ascents/{ascentId} removed the success response with the status `200`
+DELETE /api/v1/me/activities/{activityId}/time removed the success response with the status `200`
+DELETE /api/v1/me/api-key removed the success response with the status `200`
+DELETE /api/v1/me/apple removed the success response with the status `200`
+DELETE /api/v1/me/attempts/{id} removed the success response with the status `200`
+DELETE /api/v1/me/blocks/{userId} removed the success response with the status `200`
+DELETE /api/v1/me/devices/apns removed the success response with the status `200`
+DELETE /api/v1/me/grade-ascents/{ascentId} removed the success response with the status `200`
+DELETE /api/v1/me/training/hangboard/by-key/{key} removed the success response with the status `200`
+DELETE /api/v1/me/training/hangboard/{id} removed the success response with the status `200`
+DELETE /api/v1/me/training/pullups/by-key/{key} removed the success response with the status `200`
+DELETE /api/v1/me/training/pullups/{id} removed the success response with the status `200`
+DELETE /api/v1/walls/{wallId} removed the success response with the status `200`
+DELETE /api/v1/walls/{wallId}/comments/{commentId} removed the success response with the status `200`
+DELETE /api/v1/walls/{wallId}/members/{userId} removed the success response with the status `200`
+DELETE /api/v1/walls/{wallId}/scans/{scanId} removed the success response with the status `200`
+DELETE /api/walls/{wallId}/refresh/{refreshId} removed the success response with the status `200`
+POST /api/v1/gyms/{gymId}/boulders/{boulderId}/archive removed the success response with the status `200`
+POST /api/v1/gyms/{gymId}/boulders/{boulderId}/bring-back removed the success response with the status `200`
+POST /api/v1/gyms/{gymId}/sections/{sectionId}/close removed the success response with the status `200`
+POST /api/v1/gyms/{gymId}/sections/{sectionId}/open removed the success response with the status `200`
+POST /api/v1/me/apple removed the success response with the status `200`
+POST /api/v1/me/public-wall-notice/seen removed the success response with the status `200`
+POST /api/v1/me/sessions/end removed the success response with the status `200`
+POST /api/v1/me/terms removed the success response with the status `200`
+POST /api/v1/walls/{wallId}/leave removed the success response with the status `200`
+POST /api/v1/walls/{wallId}/scans/{scanId}/proposed-model/discard removed the success response with the status `200`
+POST /api/v1/walls/{wallId}/start-again removed the success response with the status `200`
+POST /api/v1/walls/{wallId}/update-undo removed the success response with the status `200`
+POST /api/walls/{wallId}/refresh/{refreshId}/sort removed the success response with the status `200`
+POST /api/walls/{wallId}/refresh/{refreshId}/start removed the success response with the status `200`
+PUT /api/v1/gyms/{gymId}/sections/{sectionId} removed the success response with the status `200`
+PUT /api/v1/me/activities/{activityId}/time removed the success response with the status `200`
+PUT /api/v1/me/devices/apns removed the success response with the status `200`

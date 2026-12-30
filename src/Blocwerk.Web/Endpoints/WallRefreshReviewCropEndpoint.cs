@@ -21,7 +21,9 @@ public static class WallRefreshReviewCropEndpoint
         $"/api/refreshes/{refreshId}/review/{key}/{view.ToString().ToLowerInvariant()}";
 
     public static void MapWallRefreshReviewCrops(this WebApplication app) =>
-        app.MapGet(Route, HandleAsync).RequireAuthorization(BlocwerkPolicies.HumanOrUserApiKey);
+        app.MapGet(Route, HandleAsync)
+            .RequireAuthorization(BlocwerkPolicies.HumanOrUserApiKey)
+            .Produces<Stream>(StatusCodes.Status200OK, "image/jpeg");
 
     internal static async Task<IResult> HandleAsync(
         Guid refreshId, string key, string view, HttpContext http, IUpdateReviewService review, CancellationToken ct)

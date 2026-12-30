@@ -61,9 +61,17 @@ yet: a client built against any of those must keep working. Nothing older than `
 - A full release needs the snapshot of the version it serves: `build/check-api-snapshot.sh` stops its run before anything
   is built or published. A prerelease goes ahead, with the warning that pull requests and `main` get.
 
-The check only sees what the file says, so it misses changes to untyped responses (below).
+The check only sees what the file says, so it misses changes to answers that are not described (below).
 
-## Known gaps
+## Every operation says its answer
 
-- Most responses carry no schema: the controllers return `IActionResult`. A typed return value
-  (`ActionResult<T>`, `Results<Ok<T>, ...>`) or `[ProducesResponseType<T>]` fills them in.
+The controllers return `IActionResult`, so an answer is described only when the code declares it. The tests in
+`test/Blocwerk.Core.Tests/ApiAnswers` hold that:
+
+- A new operation declares each success answer: `[ProducesResponseType<T>(200)]` (an endpoint: `.Produces<T>()`),
+  `[ProducesResponseType(204)]` for one without content, or `Stream` with a content type for a file.
+  `application/octet-stream` stands for a file of any type.
+- `DescribedAnswer.AssertAsync` compares a real answer over HTTP with the file: status, content type and every JSON field.
+  Call it once for each operation you describe, because a declared type can be wrong.
+- `operations-without-answer.txt` lists the operations that do not say their answer yet. It only gets shorter. The
+  breaking-change check misses changes to these.

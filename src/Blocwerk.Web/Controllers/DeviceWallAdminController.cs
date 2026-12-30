@@ -92,6 +92,7 @@ public sealed class DeviceWallAdminController : ControllerBase
     /// <summary>Removes a received scan with its files; administrators of the installation only.</summary>
     [HttpDelete("scans/{scanId:guid}")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> DeleteScan(Guid wallId, Guid scanId, CancellationToken ct)
     {
         var caller = await CallerAsync(wallId, ct);
@@ -133,6 +134,7 @@ public sealed class DeviceWallAdminController : ControllerBase
     /// <summary>Deletes the wall for good: the owner only, with <c>confirmName</c> equal to the wall's name.</summary>
     [HttpDelete]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> DeleteWall(Guid wallId, [FromBody] DeleteWallRequest request, [FromServices] IWallService walls, CancellationToken ct)
     {
         var caller = await CallerAsync(wallId, ct);

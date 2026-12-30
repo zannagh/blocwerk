@@ -21,7 +21,10 @@ public static class WallLookOverCropEndpoint
         $"/api/walls/{wallId}/look-over/findings/{findingId}/{view.ToString().ToLowerInvariant()}{(plain ? "?plain=true" : string.Empty)}";
 
     public static void MapWallLookOverCrops(this WebApplication app) =>
-        app.MapGet(Route, HandleAsync).RequireAuthorization(BlocwerkPolicies.HumanOrUserApiKey);
+        app.MapGet(Route, HandleAsync)
+            .RequireAuthorization(BlocwerkPolicies.HumanOrUserApiKey)
+            .Produces<Stream>(StatusCodes.Status200OK, "image/jpeg")
+            .Produces(StatusCodes.Status204NoContent);
 
     internal static async Task<IResult> HandleAsync(
         Guid wallId, Guid findingId, string view, HttpContext http, IWallLookOverService lookOver, CancellationToken ct, bool plain = false)

@@ -113,6 +113,7 @@ public sealed class MeTrainingController : ControllerBase
     }
 
     [HttpDelete("hangboard/{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> DeleteHangboard(Guid id)
     {
         try
@@ -131,6 +132,7 @@ public sealed class MeTrainingController : ControllerBase
     }
 
     [HttpDelete("pullups/{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> DeletePullups(Guid id)
     {
         try

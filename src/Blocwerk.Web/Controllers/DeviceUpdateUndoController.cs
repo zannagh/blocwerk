@@ -43,6 +43,7 @@ public sealed class DeviceUpdateUndoController(
     /// <summary>Undoes the update as it was read; admins only.</summary>
     [HttpPost]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public Task<IActionResult> Post(Guid wallId, [FromBody] UndoUpdateRequest request, CancellationToken ct) =>
         AsAdminAsync(
             wallId,

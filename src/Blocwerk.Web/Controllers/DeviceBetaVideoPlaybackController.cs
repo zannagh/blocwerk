@@ -37,14 +37,17 @@ public sealed class DeviceBetaVideoPlaybackController : ControllerBase
 
     /// <summary>The clip's file, with range requests (404 while it is still being normalized).</summary>
     [HttpGet]
+    [ProducesResponseType<Stream>(StatusCodes.Status200OK, "application/octet-stream")]
     public async Task<IResult> Video(Guid videoId) => NoStore(await BetaVideoFileEndpoints.ServeVideoAsync(videoId, null, HttpContext, videos));
 
     /// <summary>The clip's poster frame.</summary>
     [HttpGet("thumbnail")]
+    [ProducesResponseType<Stream>(StatusCodes.Status200OK, "application/octet-stream")]
     public async Task<IResult> Thumbnail(Guid videoId) => NoStore(await BetaVideoFileEndpoints.ServeThumbnailAsync(videoId, null, HttpContext, videos));
 
     /// <summary>A file of the clip's HLS ladder: <c>master.m3u8</c>, a variant playlist or a segment.</summary>
     [HttpGet("hls/{*path}")]
+    [ProducesResponseType<Stream>(StatusCodes.Status200OK, "application/octet-stream")]
     public async Task<IResult> Hls(Guid videoId, string path, [FromServices] IBetaVideoStorage storage) =>
         NoStore(await BetaVideoHlsEndpoints.HandleAsync(videoId, path, null, HttpContext, videos, storage));
 

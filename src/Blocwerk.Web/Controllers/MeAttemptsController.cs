@@ -126,6 +126,7 @@ public sealed class MeAttemptsController : ControllerBase
         LogMoveAnswers.RunAsync(request, to => moves.MoveAttemptAsync(id, to, ct));
 
     [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Delete(Guid id)
     {
         try
