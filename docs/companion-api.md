@@ -896,14 +896,16 @@ In a gym a climb is logged by its grade alone: no boulder, no wall. These climbs
 
 ### A gym's setting plan
 
-From contract 1.6.0. Device key only. Every section card of the gym also carries `nextReset` (`YYYY-MM-DD` or null).
+From contract 1.6.0. Device key only; reads count in the key's sync bucket, writes in its write bucket. Every section card of the gym also carries `nextReset` (`YYYY-MM-DD` or null). Days are `YYYY-MM-DD`, times of day `HH:mm:ss`.
 
 | Route | Who | Body | Answer |
 | --- | --- | --- | --- |
-| `GET /api/v1/gyms/{g}/setting-plan` | who reads the gym | none | `{ timeZoneId, usualFinishBy, runs, today, sections: [{ sectionId, name, day, ownFinishBy, finishBy, resetToday, boulders, suggestion }] }`. `suggestion` is only given to who runs the gym. |
-| `PUT /api/v1/gyms/{g}/setting-plan` | admin, moderator | `{ sectionIds, day, finishBy?, timeZoneId? }` | the ids of other sections whose date the new zone took off. Send `timeZoneId` only when somebody chose it or the gym has none. |
-| `POST /api/v1/gyms/{g}/setting-plan/clear` | admin, moderator | `{ sectionIds }` | the dates are taken off. |
-| `PUT /api/v1/gyms/{g}/setting-plan/usual-finish` | admin, moderator | `{ finishBy }` (null for the default) | saved. |
+| `GET /api/v1/gyms/{g}/setting-plan` | who reads the gym | none | `{ timeZoneId, usualFinishBy, runs, today, sections: [{ sectionId, name, day, ownFinishBy, finishBy, resetToday, boulders, suggestion }] }`, the open sections by name. `timeZoneId` is null while no date was ever set. `suggestion` is `{ day, weeks }` or null, and is only given to who runs the gym, for a section without a date. |
+| `PUT /api/v1/gyms/{g}/setting-plan` | admin, moderator | `{ sectionIds, day, finishBy?, timeZone? }` | `{ needsNewDay }`: the ids of other sections whose date the new zone would have put in the past, and which was taken off. `timeZone` is an IANA name; send it only when somebody chose it or the gym has none. A first date without one is a 400. |
+| `POST /api/v1/gyms/{g}/setting-plan/clear` | admin, moderator | `{ sectionIds }` | 204, the dates are taken off. |
+| `PUT /api/v1/gyms/{g}/setting-plan/usual-finish` | admin, moderator | `{ finishBy }` (null for the default) | 204. |
+
+A refusal is `{ message }`: 400 for a missing `sectionIds` or `day`, a day that is not allowed or a time zone the server does not know; 403 without the role, also for a section that is not the gym's; 404 for a gym the caller does not read (`GET`).
 
 At 05:00 gym time on `day` the section is reset. `day` must be after today; today is only accepted before 05:00 for a section whose date is already today.
 

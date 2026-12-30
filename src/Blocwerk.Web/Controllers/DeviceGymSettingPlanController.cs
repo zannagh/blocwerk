@@ -35,7 +35,7 @@ public sealed class DeviceGymSettingPlanController(ISettingPlanService plans) : 
     [ProducesResponseType<GymSettingPlan>(StatusCodes.Status200OK)]
     public Task<IActionResult> Read(Guid gymId, CancellationToken ct = default) =>
         GymAnswers.RunAsync(
-            async () => await plans.ReadAsync(gymId, ct) is { } plan
+            async () => await plans.ReadAsync(gymId, suggest: true, ct) is { } plan
                 ? Ok(plan)
                 : DeviceWallRefusal.Refused(StatusCodes.Status404NotFound, GymService.NotFoundMessage),
             SettingPlanService.NotAllowed);

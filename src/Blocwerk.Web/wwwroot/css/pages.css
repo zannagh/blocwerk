@@ -4643,3 +4643,6 @@ a.wall-update-link, a.wall-inventory-link {
 .plan-box > .plan-field { flex: none; }
 .plan-meta + .plan-box, .plan-meta + .until-live > .plan-box:first-child { margin-top: 10px; }
 .plan-public { margin-bottom: 10px; }
+.plan-closed { margin: 18px 0 4px; }
+p.plan-tick { margin: 0; cursor: default; }
+.plan-closed + .plan-meta { margin-bottom: 10px; }

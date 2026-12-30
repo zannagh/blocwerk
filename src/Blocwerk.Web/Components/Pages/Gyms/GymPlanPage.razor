@@ -22,6 +22,7 @@
         <h1 class="page-title">Setting plan</h1>
         <p class="plan-meta">The boulders of a section go to the archive at 5 in the morning of its date.</p>
         <UntilLive>
+            <p class="visually-hidden" role="status">@said</p>
             <div class="plan-box">
                 <label class="plan-field">
                     We usually have finished setting by
@@ -42,6 +43,10 @@
                 {
                     <p class="field-error" role="alert">@error</p>
                 }
+                @if (errorFor == Guid.Empty && said is not null)
+                {
+                    <p class="manage-said">@said</p>
+                }
             </div>
             @if (plan.Sections.Count == 0)
             {
@@ -55,30 +60,55 @@
             {
                 <SettingPlanRow @key="section.SectionId" Section="section" Tomorrow="plan.Today.AddDays(1)" Busy="busy"
                                 Error="@(errorFor == section.SectionId ? error : null)"
+                                Said="@(errorFor == section.SectionId ? said : null)"
                                 Ticked="ticked.Contains(section.SectionId)" TickedChanged="on => Tick(section.SectionId, on)"
                                 OnSet="v => SetAsync([section.SectionId], v.Day, v.FinishBy, section.SectionId)"
                                 OnClear="() => ClearAsync(section.SectionId)" />
             }
-            @if (ticked.Count > 0)
+            @if (errorFor == Closed && said is not null)
+            {
+                <p class="manage-said">@said</p>
+            }
+            @if (errorFor == Closed && error is not null)
+            {
+                <p class="field-error" role="alert">@error</p>
+            }
+            @if (closed.Count > 0)
+            {
+                <h2 class="plan-closed">Closed sections</h2>
+                <p class="plan-meta">A date that passes while a section is closed is dropped, and nothing is reset.</p>
+            }
+            @foreach (var section in closed)
+            {
+                <SettingPlanRow @key="section.SectionId" Section="section" Closed="true" Tomorrow="plan.Today.AddDays(1)" Busy="busy"
+                                Error="@(errorFor == section.SectionId ? error : null)"
+                                Said="@(errorFor == section.SectionId ? said : null)"
+                                OnSet="v => SetAsync([section.SectionId], v.Day, v.FinishBy, section.SectionId)"
+                                OnClear="() => ClearAsync(section.SectionId)" />
+            }
+            @if (ticked.Count > 0 || (errorFor == Bulk && said is not null))
             {
                 <div class="plan-box plan-bulk">
-                    <p class="plan-meta">@string.Join(", ", plan.Sections.Where(s => ticked.Contains(s.SectionId)).Select(s => s.Name))</p>
-                    <label class="plan-field">
-                        Date for the ticked sections
-                        <input type="date" class="form-input" min="@plan.Today.AddDays(1).ToString("yyyy-MM-dd")" disabled="@busy" @bind="bulkDay" />
-                    </label>
-                    <button type="button" class="btn-primary" disabled="@(busy || bulkDay is null)" @onclick="SetTickedAsync">
-                        Set for @(ticked.Count == 1 ? "1 section" : $"{ticked.Count} sections")
-                    </button>
+                    @if (ticked.Count > 0)
+                    {
+                        <p class="plan-meta">@string.Join(", ", plan.Sections.Where(s => ticked.Contains(s.SectionId)).Select(s => s.Name))</p>
+                        <label class="plan-field">
+                            Date for the ticked sections
+                            <input type="date" class="form-input" min="@plan.Today.AddDays(1).ToString("yyyy-MM-dd")" disabled="@busy" @bind="bulkDay" />
+                        </label>
+                        <button type="button" class="btn-primary" disabled="@(busy || bulkDay is null)" @onclick="SetTickedAsync">
+                            Set for @(ticked.Count == 1 ? "1 section" : $"{ticked.Count} sections")
+                        </button>
+                    }
                     @if (errorFor == Bulk && error is not null)
                     {
                         <p class="field-error" role="alert">@error</p>
                     }
+                    @if (errorFor == Bulk && said is not null)
+                    {
+                        <p class="manage-said">@said</p>
+                    }
                 </div>
-            }
-            @if (said is not null)
-            {
-                <p class="manage-said" role="status">@said</p>
             }
         </UntilLive>
     }
