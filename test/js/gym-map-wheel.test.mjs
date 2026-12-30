@@ -162,3 +162,17 @@ test('gym-map-wheel: else the wheel moves the map: nothing to scroll, a part sho
         near([v.y], [y - 10]);
     }
 });
+
+test('gym-map-wheel: as a page of a carousel the whole floor leaves a sideways wheel to it, and zoomed it does not', () => {
+    const { view: v, wheel } = view({ scrolls: true, pages: () => true });
+    const before = where(v);
+    assert.equal(wheel(40, 3), false);
+    near(where(v), before);
+    wheel(0, -10, { ctrlKey: true });
+    const x = v.x;
+    assert.equal(wheel(40, 3), true);
+    assert.ok(v.x < x);
+
+    const beside = view({ scrolls: true, pages: () => false });
+    assert.equal(beside.wheel(40, 3), true, 'side by side nothing is turned');
+});

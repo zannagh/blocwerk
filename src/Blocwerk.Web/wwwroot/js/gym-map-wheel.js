@@ -27,6 +27,9 @@ function wheel(view, e) {
     const unit = e.deltaMode === 1 ? LINE : e.deltaMode === 2 ? view.h : 1;
     const [dx, dy] = [e.deltaX * unit, e.deltaY * unit];
     const zooms = e.ctrlKey || e.metaKey;
+    if (!zooms && Math.abs(dx) > Math.abs(dy) && view.hooks.pages?.() && view.whole()) {
+        return; // the carousel's
+    }
     if (!zooms && pageKeeps(view)) {
         if (Math.abs(dx) > Math.abs(dy)) {
             e.preventDefault(); // or it is the browser's "back"
@@ -47,6 +50,10 @@ function wheel(view, e) {
 
 /* `on` is View's way to listen on its canvas. */
 export function wheelAndGestures(view, on) {
+    // hooks.pages: the map is one page of a carousel, which one finger turns while the whole floor shows. Two are the map's.
+    for (const name of view.hooks.pages ? ['touchstart', 'touchmove'] : []) {
+        on(name, e => e.touches.length > 1 && e.cancelable && e.preventDefault(), false);
+    }
     let touches = 0;
     let scale = 1;
     on('wheel', e => wheel(view, e), false);

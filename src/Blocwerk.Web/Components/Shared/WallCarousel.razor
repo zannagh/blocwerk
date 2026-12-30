@@ -3,9 +3,19 @@
 @inject ILogger<WallCarousel> Logger
 @implements IAsyncDisposable
 
-<div class="wall-carousel-root @(Locked ? "editing" : string.Empty)">
+<div class="wall-carousel-root @Class @(Locked ? "editing" : string.Empty)" data-page="@(PageNames is null ? null : _currentPage.ToString())">
     @* What stands on these pages is answered by the live page alone. Seen on Activity: a wall's page says "Loading..." until it is live. *@
     <UntilLive>
+        @if (PageNames is not null)
+        {
+            <nav class="carousel-names" aria-label="Pages">
+                @for (var i = 0; i < _fragCount; i++)
+                {
+                    var idx = i;
+                    <button type="button" aria-current="@(idx == _currentPage ? "page" : null)" @onclick="() => GoTo(idx)">@PageName(idx)</button>
+                }
+            </nav>
+        }
         @* data-initial-page lets wall-carousel-nav.js land the track before the first paint; data-views lets it keep
            ?view= in step with the page (see that file). *@
         <div class="wall-carousel @(_initialized ? string.Empty : "carousel-pending")" @ref="_ref"
@@ -23,7 +33,7 @@
                 var idx = i;
                 <button type="button"
                         class="dot @(idx == _currentPage ? "active" : string.Empty)"
-                        aria-label="@($"Page {idx + 1}")"
+                        aria-label="@(PageNames is null ? $"Page {idx + 1}" : PageName(idx))"
                         @onclick="() => GoTo(idx)"></button>
             }
         </div>
@@ -49,6 +59,15 @@
     /// the page the carousel is on, so a history entry returns to it. Null leaves the URL alone.
     /// </summary>
     [Parameter] public string? PageViews { get; set; }
+
+    /// <summary>
+    /// Pipe-separated names of the pages. When set they stand above the pages as buttons, and the dots say them. A
+    /// stylesheet may then lay the pages side by side (display: grid on the track): nothing is turned there.
+    /// </summary>
+    [Parameter] public string? PageNames { get; set; }
+
+    /// <summary>Gets or sets a class for the whole carousel, for a page that gives it another width or layout.</summary>
+    [Parameter] public string? Class { get; set; }
 
     private ElementReference _ref;
     private int _currentPage;
@@ -92,6 +111,8 @@
         var parts = PageClasses.Split('|');
         return idx < parts.Length ? parts[idx] : string.Empty;
     }
+
+    private string PageName(int idx) => PageNames?.Split('|').ElementAtOrDefault(idx) ?? $"Page {idx + 1}";
 
     protected override void OnParametersSet()
     {
@@ -176,6 +197,11 @@
 
     private async Task OnShortcutAsync(string key)
     {
+        if (PageNames is not null && await IsBesideAsync())
+        {
+            return;
+        }
+
         switch (key)
         {
             case "ArrowLeft":
@@ -189,6 +215,19 @@
         // The dispatcher callback arrives outside a Blazor UI event, so nothing would re-render the
         // dots on its own.
         StateHasChanged();
+    }
+
+    private async Task<bool> IsBesideAsync()
+    {
+        try
+        {
+            return await JS.InvokeAsync<bool>("wallCarousel.beside", _ref);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or ObjectDisposedException or OperationCanceledException)
+        {
+            Logger.LogDebug(ex, "Carousel interop failed (beside)");
+            return false;
+        }
     }
 
     /// <summary>

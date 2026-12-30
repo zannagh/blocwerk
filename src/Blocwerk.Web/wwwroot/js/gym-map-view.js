@@ -180,6 +180,9 @@ export class View {
         return Math.hypot(this.x - o.x, this.y - o.y) + Math.abs(this.s - o.s) * 20 > 6;
     }
 
+    /* The whole floor lies there as it was fitted. */
+    whole() { return !!this.home && !this.home.part && !this.flying && !this.shifted(); }
+
     /* Wheel or gesture moved the floor under a pointer that is down: that is no tap, and what it holds follows. */
     slid() {
         if (this.fingers.size) {
@@ -203,6 +206,7 @@ export class View {
             // A finger from the screen's edge is the swipe back's (edge-swipe.js): it may tap, and moves nothing.
             const edge = e.pointerType === 'touch' && !!globalThis.bwEdgeSwipe?.edgeOf(e.clientX, innerWidth);
             Object.assign(this, { start: p, moved: false, two: false, edge, slop: e.pointerType === 'mouse' ? 4 : 8 });
+            this.rests = e.pointerType === 'touch' && !!this.hooks.pages && this.whole();
             this.drag = edge || e.button ? null : this.hooks.grab?.(p, e.pointerType !== 'mouse');
         } else {
             this.drop();
@@ -246,7 +250,7 @@ export class View {
             if (this.moved || this.drag.live) {
                 this.drag.move(p);
             }
-        } else if (this.moved && !this.edge) {
+        } else if (this.moved && !this.edge && !this.rests) {
             this.x += p[0] - was[0];
             this.y += p[1] - was[1];
             this.hold();
