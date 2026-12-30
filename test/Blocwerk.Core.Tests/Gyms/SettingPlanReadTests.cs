@@ -4,7 +4,9 @@
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Gyms.Plan;
 using Blocwerk.Core.Public;
+using Blocwerk.Web.Components.Pages.Gyms;
 using Microsoft.EntityFrameworkCore;
+using NSubstitute;
 using static Blocwerk.Core.Tests.Gyms.SettingPlanKit;
 
 namespace Blocwerk.Core.Tests.Gyms;
@@ -59,9 +61,69 @@ public sealed class SettingPlanReadTests
         await team.ResetAsync(k.World.SectionId);
         k.Clock.Now = DateTimeOffset.UtcNow;
 
-        var section = Assert.Single((await k.As(k.World.Moderator).ReadAsync(k.World.GymId))!.Sections);
+        var section = Assert.Single((await k.As(k.World.Moderator).ReadAsync(k.World.GymId, suggest: true))!.Sections);
 
         Assert.Equal(new ResetSuggestion(Ahead(42), 6), section.Suggestion);
+        Assert.Null(Assert.Single((await k.As(k.World.Moderator).ReadAsync(k.World.GymId))!.Sections).Suggestion);
+    }
+
+    [Fact]
+    public async Task AClosedSectionsDate_IsReadByWhoRunsTheGym_AndStandsOnThePlansPage()
+    {
+        using var h = new WallTestHarness();
+        var k = await CreateAsync(h);
+        var climber = await GymKit.AccountAsync(h, "climber");
+        await k.SetAsync(Ahead());
+        await using (var db = h.CreateContext())
+        {
+            await db.Walls.IgnoreQueryFilters().Where(w => w.Id == k.World.SectionId)
+                .ExecuteUpdateAsync(s => s.SetProperty(w => w.IsActive, false));
+        }
+
+        Assert.Empty((await k.As(k.World.Moderator).ReadAsync(k.World.GymId))!.Sections);
+        Assert.Equal(Ahead(), Assert.Single(await k.As(k.World.Moderator).ReadClosedAsync(k.World.GymId)).Day);
+        Assert.Empty(await k.As(climber).ReadClosedAsync(k.World.GymId));
+
+        var given = new Dictionary<string, object?> { [nameof(GymPlanPage.GymId)] = k.World.GymId };
+        var after = string.Empty;
+        var page = await GymPageKit.RenderAsync<GymPlanPage>(
+            h, k.World.Moderator, $"gyms/{k.World.GymId}/plan", given, plans: k.As(k.World.Moderator),
+            whileOpen: async open =>
+            {
+                await open.TapAsync<SettingPlanRow>(row => row.OnClear.InvokeAsync());
+                after = open.HtmlNow();
+            });
+
+        Assert.Contains("Closed sections", page.Html, StringComparison.Ordinal);
+        Assert.Contains("The date is taken off.", after, StringComparison.Ordinal);
+        Assert.Null(await k.PlanAsync());
+    }
+
+    [Fact]
+    public async Task ARefusedTakeOffOfAClosedSection_SaysWhy()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        var closed = new SectionPlanView(w.SectionId, "Cave", Ahead(), null, new TimeOnly(18, 0), 0, 0);
+        var plans = Substitute.For<ISettingPlanService>();
+        plans.ReadAsync(default).ReturnsForAnyArgs(Task.FromResult<GymSettingPlan?>(new GymSettingPlan(Berlin, new TimeOnly(18, 0), true, Ahead(-3), [])));
+        plans.ReadClosedAsync(default).ReturnsForAnyArgs(Task.FromResult<IReadOnlyList<SectionPlanView>>([closed]));
+        plans.ClearAsync(default, default!).ReturnsForAnyArgs(Task.FromException(new UnauthorizedAccessException(SettingPlanService.NotAllowed)));
+        var given = new Dictionary<string, object?> { [nameof(GymPlanPage.GymId)] = w.GymId };
+        var after = string.Empty;
+
+        var page = await GymPageKit.RenderAsync<GymPlanPage>(
+            h, w.Moderator, $"gyms/{w.GymId}/plan", given, plans: plans,
+            whileOpen: async open =>
+            {
+                await open.TapAsync<SettingPlanRow>(row => row.OnClear.InvokeAsync());
+                after = open.HtmlNow();
+            });
+
+        // The line that speaks is there before anything is said.
+        Assert.Contains("role=\"status\"", page.Html, StringComparison.Ordinal);
+        Assert.Contains("role=\"alert\"", after, StringComparison.Ordinal);
+        Assert.Contains("change the setting plan of this gym.", after, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -23,8 +23,9 @@ public sealed class SettingPlanZonePageTests
         var section = new SectionPlanView(w.SectionId, "Cave", null, null, new TimeOnly(18, 0), 0, 1);
         var plan = new GymSettingPlan(saved, new TimeOnly(18, 0), true, day.AddDays(-3), [section]);
         var plans = Substitute.For<ISettingPlanService>();
-        plans.ReadAsync(w.GymId, Arg.Any<CancellationToken>()).Returns(Task.FromResult<GymSettingPlan?>(plan));
+        plans.ReadAsync(w.GymId, Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<GymSettingPlan?>(plan));
         plans.SetAsync(default, default!, default, default, default, default).ReturnsForAnyArgs(Task.FromResult<IReadOnlyList<Guid>>([]));
+        plans.ReadClosedAsync(default).ReturnsForAnyArgs(Task.FromResult<IReadOnlyList<SectionPlanView>>([]));
         var js = Substitute.For<IJSRuntime>();
         js.InvokeAsync<string?>("bwTime.zone", Arg.Any<object?[]?>()).Returns(_ => new ValueTask<string?>("America/New_York"));
         var given = new Dictionary<string, object?> { [nameof(GymPlanPage.GymId)] = w.GymId };

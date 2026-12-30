@@ -12,14 +12,17 @@ namespace Blocwerk.Web.Components.Pages.Gyms;
 /// <summary>Where the people who run a gym set, move and take off the dates of its sections.</summary>
 public partial class GymPlanPage
 {
-    // Where a refusal is shown: at a section's row, at the top (empty) or in the box for several.
+    // Where the answer to a change is shown: at a section's row, at the top (empty), in the box for several, or where the
+    // closed sections are, for one that left that list with its date.
     private static readonly Guid Bulk = new("ffffffff-ffff-ffff-ffff-ffffffffffff");
+    private static readonly Guid Closed = new("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
 
     private static readonly IReadOnlyList<string> Zones =
         [.. TimeZoneInfo.GetSystemTimeZones().Where(z => z.HasIanaId).Select(z => z.Id).Order(StringComparer.Ordinal)];
 
     private readonly HashSet<Guid> ticked = [];
     private GymSettingPlan? plan;
+    private IReadOnlyList<SectionPlanView> closed = [];
     private string gymName = "Gym";
     private string zone = string.Empty;
     private bool zonePicked;
@@ -81,7 +84,8 @@ public partial class GymPlanPage
 
     private async Task ReadAsync()
     {
-        plan = await Plans.ReadAsync(GymId);
+        plan = await Plans.ReadAsync(GymId, suggest: true);
+        closed = plan?.Runs == true ? await Plans.ReadClosedAsync(GymId) : [];
         gymName = plan is null ? gymName : (await Gyms.GetAsync(GymId))?.Name ?? gymName;
         if (!zonePicked && plan?.TimeZoneId is { } saved)
         {
@@ -127,7 +131,10 @@ public partial class GymPlanPage
         }
     }
 
-    private Task ClearAsync(Guid id) => RunAsync(() => Plans.ClearAsync(GymId, [id]), id, "The date is taken off.");
+    private Task ClearAsync(Guid id) => RunAsync(
+        () => Plans.ClearAsync(GymId, [id]),
+        closed.Any(s => s.SectionId == id) ? Closed : id,
+        "The date is taken off.");
 
     // Saved on leaving the field: a time input reports a change for every part that is typed.
     private async Task UsualAsync()
