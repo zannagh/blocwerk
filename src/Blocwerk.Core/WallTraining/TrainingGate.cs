@@ -25,7 +25,7 @@ public sealed class TrainingGate(
 {
     public const string NotEnabledMessage = "Wall Training is not switched on for this account.";
 
-    public const string NoticeUnreadMessage = "Open Wall Training on the website first and read what your photos are used for.";
+    public const string NoticeUnreadMessage = "First read what your photos are used for: on the Blocwerk website, open Tools, then \"Improve the hold detector\".";
 
     /// <summary>Whether this instance has Wall Training on for every account.</summary>
     public bool OpenToEverybody => settings?.Training.OpenToEverybody == true;
