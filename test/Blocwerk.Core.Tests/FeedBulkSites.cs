@@ -136,6 +136,10 @@ internal static class FeedBulkSites
             4,
             "the owner's public flag and the way out of a gym: wall.updated in the change's transaction, so a visitor's stream decides again; whether visitors see the leaderboard: no row, an open page notices by its stamp; and the flag cleared "
             + "as a wall changes hands in the erasure's ownership transfer: " + ErasedWalls),
+        Excluded(Core + "Gyms/GymAccountChanges.cs", typeof(SectionResetPlan), 2, "who set a date is cleared or moved with the account (FeedCoverage: excluded)"),
+        Excluded(Core + "Gyms/Plan/SectionArchiving.cs", typeof(SectionResetPlan), 1, "a section's date taken off with a reset by hand or its undo (FeedCoverage: excluded)"),
+        Excluded(Core + "Gyms/Plan/SettingPlanService.cs", typeof(SectionResetPlan), 1, "dates taken off by the gym's team (FeedCoverage: excluded)"),
+        Excluded(Core + "Gyms/Plan/SettingPlanRunner.Notice.cs", typeof(SectionResetPlan), 1, "the mark that the admins were told (FeedCoverage: excluded)"),
         Excluded(Core + "Gyms/GymSectionOwner.cs", typeof(Wall), 1, "the owner of a gym's sections, which no wall view shows and no feed serves"),
         Resync(Merge, typeof(Attempt), 1, MergedWalls),
         Resync(Merge, typeof(ActivityLogEntry), 2, MergedWalls),
