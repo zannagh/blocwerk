@@ -701,6 +701,14 @@ Anyone with an account can report a comment, beta video, gallery photo, boulder 
 | `POST /api/v1/walls/{w}/reports/{reportId}/remove` | wall admins | deletes the reported comment, clip or photo and closes every open report on it; answers the report |
 | `DELETE /api/v1/walls/{w}/comments/{commentId}` | the author, or a wall admin | deletes a comment on the wall: 204 |
 | `DELETE /api/v1/walls/{w}/boulders/{b}/beta-videos/{videoId}` | the uploader, or a wall admin | as under *Gallery and beta videos*; wall admins may now delete anyone's clip |
+| `GET /api/v1/gyms/{g}/reports?status=open\|all` | the gym's admins and moderators | `[{ id, sectionName, kind, targetId, reason, note, text, status, createdAt, handledAt }]`, newest first, at most 200: what was reported in the gym's sections, as under *A gym's reports and bars* |
+| `POST /api/v1/gyms/{g}/reports/{reportId}/dismiss` | the gym's admins and moderators | keeps it and closes the report: 204 |
+| `POST /api/v1/gyms/{g}/reports/{reportId}/remove` | the gym's admins and moderators | deletes the comment, message or clip, or takes the boulder down, and closes every open report on it: 204, also when it was gone already |
+| `POST /api/v1/gyms/{g}/reports/{reportId}/bar` | the gym's admins | bars whoever it is about, also once the report is closed: 204 |
+| `GET /api/v1/gyms/{g}/bars` | the gym's admins | `[{ id, name, fromKind, since }]`: who is barred, the latest first |
+| `POST /api/v1/gyms/{g}/bars` | the gym's admins | `{ kind, targetId }`: bars whoever left it: 204 |
+| `DELETE /api/v1/gyms/{g}/bars/{barId}` | the gym's admins | lifts the bar: 204, also when it is lifted already |
+| `POST /api/v1/gyms/{g}/bars/{barId}/take-down` | the gym's admins | `{ takenDown }`: deletes all their comments, clips, ratings and grade votes in the gym's sections and takes down the boulders they added |
 | `GET /api/v1/admin/reports?status=open\|all` | app admins | every report except those about the caller, with `reporterId` and `reporterName` |
 | `POST /api/v1/admin/reports/{reportId}/dismiss`, `/remove` | app admins | as the wall routes, on any wall (also one where they are a guest) |
 | `POST /api/v1/admin/users/{userId}/suspend`, `/unsuspend` | app admins | 204 |
@@ -712,6 +720,13 @@ Anyone with an account can report a comment, beta video, gallery photo, boulder 
   - The server keeps a snapshot of the text (comment, clip file name, photo caption, boulder name and rule, display name), so the report reads the same after an edit or a removal.
   - Reporting the same thing again while your report is open answers that report.
   - Refusals: 400 for a bad body or your own content; 404 for something you cannot see (another wall, the demo wall); 403 from a kiosk tablet; 429 after 20 reports in 24 hours.
+- **A gym's reports and bars** (contract 1.12.0; an older server answers 404: offer neither).
+  - Offer the reports where the gym's `myRole` is set, and everything about bars where it is `Admin`. Anybody else gets 403 `{ message }`, as for a gym that is not there.
+  - `kind` is `Comment`, `BetaVideo`, `Boulder` or `DisputeMessage`. A report says neither who reported nor whose it is, and `text` has no names in it; it is null for a clip, a closed report and a comment that is gone.
+  - Somebody barred reads the sections but does not log, rate, vote or write there. A bar starts from something they left, never from an account: from a report, or from a comment, clip or boulder with `POST .../bars`. Barring somebody twice is answered 204 like the first time, so that nobody learns that two things are by one person: say "barred" either way.
+  - `name` in the list is null for somebody who does not show their name in gyms. `fromKind` says what the bar was set for, or null.
+  - 400 with the reason: it is gone, or whoever it is by can't be barred (they help run the gym, or deleted their account; the answer does not say which).
+  - `take-down` cannot be undone: ask first. Their own logs stay. It needs the bar, so offer it before lifting.
 - **The demo.** The signed-out demo has no account, so it has no report route: the app offers a mail to info@blocwerk.app with the boulder's link instead.
 - **Who is told.**
   - A push of the new type `ContentReported` goes to the wall's owner and admins and to the app admins. It can be switched off like the others (the profile's `notifications`). The reporter and the person reported are left out.

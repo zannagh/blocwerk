@@ -23,8 +23,8 @@ internal static class ModerationAnswers
     /// <summary>Whether a service says that the caller cannot see what they asked for, or that it is gone.</summary>
     public static bool IsGone(Exception ex) => ex is InvalidOperationException && NotFound.Contains(ex.Message);
 
-    /// <summary>Runs <paramref name="action"/>, turning a known refusal into its answer.</summary>
-    public static async Task<IActionResult> RunAsync(Func<Task<IActionResult>> action)
+    /// <summary>Runs <paramref name="action"/>, turning a known refusal into its answer; <paramref name="refusal"/> is the 403's message.</summary>
+    public static async Task<IActionResult> RunAsync(Func<Task<IActionResult>> action, string refusal = AdminsOnly)
     {
         try
         {
@@ -40,7 +40,7 @@ internal static class ModerationAnswers
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or KioskRestrictedException)
         {
-            return DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, ex is KioskRestrictedException ? ex.Message : AdminsOnly);
+            return DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, ex is KioskRestrictedException ? ex.Message : refusal);
         }
         catch (UserFacingException ex)
         {
