@@ -178,16 +178,16 @@ function area(points) {
     return (u - x) * (v - y);
 }
 
-/* A place for the sections' words, then for the floor's labels where they are still free. */
-function search(g, view, floor, colours, taken, named) {
+/* A place for the words of the sections in named, then for the floor's labels where they are still free. */
+function search(g, view, floor, colours, taken, named, open) {
     // The larger section is placed first: a smaller one that finds no room beside it gives up its number first (versions).
     const larger = (a, b) => area(b.points) - area(a.points);
     const shapes = floor.sections.filter(s => s.points).map(s => ({ section: s, ring: s.points.map(p => view.toS(p)) }));
     const others = s => shapes.filter(o => o.section !== s).map(o => o.ring);
     const frame = frameOf(view, floor);
-    // A phone on its side has room for the names alone.
-    const count = s => (view.h < LOW ? null : s.count);
-    const found = named ? floor.sections.filter(s => s.name || s.count).sort(larger).map(s => place(g, view, s.points, nameVersions(s.name, count(s), colours), taken, others(s), frame)).filter(Boolean) : [];
+    // A phone on its side has room for the names alone, but for the one of an open section.
+    const count = s => (view.h < LOW && !open ? null : s.count);
+    const found = named.filter(s => s.name || s.count).sort(larger).map(s => place(g, view, s.points, nameVersions(s.name, count(s), colours), taken, others(s), frame)).filter(Boolean);
     for (const label of floor.labels) {
         const lines = [{ text: label.text, px: 12.5, weight: 600, colour: colours.soft }];
         const sized = layout(g, lines);
@@ -208,13 +208,16 @@ export function nameAlpha(s = 0, whole = 0) {
     return Math.max(0, Math.min(1, (to - s) / (to - from)));
 }
 
-/* Writes the words. While the view moves those of the last search go with it, and one that no longer fits is left out. */
-export function drawPills(g, view, floor, colours, { dots = [], memory = {} } = {}) {
+/* Writes the words. While the view moves those of the last search go with it, and one that no longer fits is left out.
+   open: the open section. Its name shows in full at any zoom, and no other section's does. */
+export function drawPills(g, view, floor, colours, { dots = [], memory = {}, open = null } = {}) {
     const taken = dots.filter(d => d.tap !== false).map(d => [d.x - d.r, d.y - d.r, d.x + d.r, d.y + d.r]);
-    const alpha = nameAlpha(view.s, view.wholeS);
-    const again = !view.moving || memory.floor !== floor || memory.named !== alpha > 0;
+    const alpha = open ? 1 : nameAlpha(view.s, view.wholeS);
+    const names = open?.id ?? alpha > 0;
+    const again = !view.moving || memory.floor !== floor || memory.names !== names;
     if (again) {
-        Object.assign(memory, { floor, named: alpha > 0, words: search(g, view, floor, colours, [...taken], alpha > 0) });
+        const named = open ? [open] : alpha > 0 ? floor.sections : [];
+        Object.assign(memory, { floor, names, words: search(g, view, floor, colours, [...taken], named, open) });
     }
     for (const word of memory.words) {
         const b = boxAt(view, word);

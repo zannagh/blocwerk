@@ -30,6 +30,9 @@ The numbers: `MIN_RADIUS` 1.5, `SHARE` 0.32, `LARGE_RADIUS` 13, percentile 0.1, 
 
 ## Pills
 
+While a section is open on the signed-in map, its own name and number show in full at any zoom, where they cover no dot, and the
+other sections' names are gone. Without an open section the names fade as the zoom brings the dots.
+
 No pill leaves the floor's outline. The signed-in map also keeps them clear of the legend and the buttons over it, and writes no numbers
 on a canvas lower than 260 px (a phone on its side).
 

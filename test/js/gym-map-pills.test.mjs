@@ -2,7 +2,7 @@
 // Run by `node --test test/js/`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { enters, nameVersions, place } from '../../src/Blocwerk.Web/wwwroot/js/gym-map-pills.js';
+import { drawPills, enters, nameVersions, place } from '../../src/Blocwerk.Web/wwwroot/js/gym-map-pills.js';
 
 const colours = { head: '#000', text: '#111', soft: '#222', floor: '#fff', line: '#ccc' };
 const g = { font: '', measureText: text => ({ width: text.length * 7 }) };
@@ -60,4 +60,45 @@ test('no word leaves the frame: a name at the edge of the floor moves in, and ha
 
 test('a section off the frame pulls no name in', () => {
     assert.equal(place(g, view, square(0, 10, 2, 20), nameVersions('Pilz', null, colours), [], [], [100, -3, 400, 400]), null);
+});
+
+/* What drawPills writes on a floor of two sections, each text with the alpha it is written at. */
+function written(s, { open = null, dots = [], memory = {}, h = 600 } = {}) {
+    const said = [];
+    const canvas = new Proxy({ globalAlpha: 1, font: '', measureText: text => ({ width: text.length * 7 }) }, {
+        get: (own, key) => (key in own ? own[key] : key === 'fillText' ? text => said.push([text, own.globalAlpha]) : () => {}),
+    });
+    const at = { s, wholeS: 10, w: 900, h, toS: ([x, y]) => [x * s, y * s], toW: ([x, y]) => [x / s, y / s] };
+    const floor = {
+        width: 40, height: 30, walls: [], labels: [],
+        sections: [{ id: 'a', name: 'Pilz', count: '0/9', points: square(1, 1, 12, 12) }, { id: 'b', name: 'Dach', count: '0/4', points: square(20, 1, 12, 12) }],
+    };
+    drawPills(canvas, at, floor, colours, { dots, memory, open: floor.sections.find(q => q.id === open) });
+    return said;
+}
+
+test('an open section has its own name and number in full at any zoom, and no other name shows', () => {
+    for (const s of [10, 16, 26]) {
+        assert.deepEqual(written(s, { open: 'a' }), [['Pilz', 1], ['0/9', 1]], `at ${s}`);
+    }
+    assert.deepEqual(written(10, { open: 'a', h: 200 }), [['Pilz', 1], ['0/9', 1]], 'on a phone on its side too');
+});
+
+test('without an open section every name shows on the whole floor, half faded on the way in, and none close up', () => {
+    assert.deepEqual(written(10).map(([text]) => text).sort(), ['0/4', '0/9', 'Dach', 'Pilz']);
+    assert.ok(written(16).length === 4 && written(16).every(([, alpha]) => alpha > 0 && alpha < 1));
+    assert.deepEqual(written(26), []);
+});
+
+test('a section closed while the map moves gives the others their names back', () => {
+    const memory = {};
+    written(10, { open: 'a', memory });
+    assert.equal(written(10, { memory }).length, 4);
+});
+
+test('the open section\'s name covers none of its dots, and is left out where there is no room', () => {
+    const row = (from, to) => Array.from({ length: 40 }, (_, i) => ({ x: 26 + (i % 8) * 40, y: from + Math.floor(i / 8) * ((to - from) / 4), r: 13 }));
+    const dots = row(120, 330);
+    assert.deepEqual(written(26, { open: 'a', dots }).map(([text]) => text), ['Pilz', '0/9'], 'above the dots');
+    assert.deepEqual(written(26, { open: 'a', dots: [{ x: 450, y: 300, r: 900 }] }), []);
 });

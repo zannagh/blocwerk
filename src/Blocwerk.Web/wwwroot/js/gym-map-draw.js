@@ -72,5 +72,5 @@ export function drawFloor(g, view, floor, colours, chosen, memory, words = drawP
         g.lineWidth = 4;
         g.stroke();
     }
-    words(g, view, floor, colours, { dots, memory });
+    words(g, view, floor, colours, { dots, memory, open });
 }
