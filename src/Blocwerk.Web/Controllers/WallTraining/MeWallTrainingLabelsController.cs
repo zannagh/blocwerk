@@ -13,7 +13,7 @@ namespace Blocwerk.Web.Controllers.WallTraining;
 
 /// <summary>
 /// Labelling a training photo from the app, as the web's label editor: the draft's holds and areas, saving an edit or
-/// the areas against the stamp they were made on, "Detect again", and Confirm with its check, through
+/// the areas against the stamp they were made on, "Right", "Detect again", and Confirm with its check, through
 /// <see cref="ITrainingDraftService"/> and <see cref="ITrainingBundleService"/> and so under the browser's rules.
 /// </summary>
 /// <remarks>
@@ -95,6 +95,43 @@ public sealed class MeWallTrainingLabelsController(
             : RunAsync(async () => Saved(await drafts.SaveAreasAsync(
                 projectId, stamp, [.. (body.Areas ?? []).Select(a => a.ToArea())], body.WholeImageChecked, ct)));
 
+    /// <summary>
+    /// "Right": the hold needs no change and counts as checked; <c>right: false</c> takes that back. What the draft says
+    /// already is answered without a save, so taking back what nobody said changes nothing.
+    /// </summary>
+    [HttpPut("holds/{holdId:guid}/right")]
+    [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<DeviceTrainingRightSaved>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
+    public Task<IActionResult> SayRight(Guid projectId, Guid holdId, [FromBody] DeviceTrainingRight? body, CancellationToken ct) =>
+        body is not { Stamp: { } stamp, Right: { } right }
+            ? Task.FromResult<IActionResult>(BadRequest(new ApiErrorResponse("Send { stamp, right }.")))
+            : RunAsync(async () =>
+            {
+                if (await drafts.GetAsync(projectId, ct) is not { } draft)
+                {
+                    return NotFound();
+                }
+
+                if (draft.Editable && draft.Stamp == stamp
+                    && draft.Labels.Holds.FirstOrDefault(h => h.Id == holdId) is { } hold && (hold.Vouched == true) == right)
+                {
+                    return Ok(new DeviceTrainingRightSaved(stamp, draft.Unchecked ?? []));
+                }
+
+                var result = await drafts.SayRightAsync(projectId, stamp, holdId, right, ct);
+                if (result.Outcome != TrainingSaveOutcome.Saved)
+                {
+                    return Saved(result);
+                }
+
+                var after = await drafts.GetAsync(projectId, ct);
+                return Ok(new DeviceTrainingRightSaved(result.Stamp, after?.Stamp == result.Stamp ? after.Unchecked ?? [] : null));
+            });
+
     /// <summary>"Detect again" after detection failed (at most three tries in all, as on the web).</summary>
     [HttpPost("detect-again")]
     [DeviceKeyWriteRateLimit]
@@ -114,13 +151,18 @@ public sealed class MeWallTrainingLabelsController(
             : Conflict(new ApiErrorResponse("Detection cannot be started again for this photo."));
     });
 
-    /// <summary>What Confirm would say now: its blocks, its warnings and the counts.</summary>
+    /// <summary>
+    /// What Confirm would say now: its blocks, its warnings and the counts. With <c>wholeImageChecked</c>, what it would say
+    /// if that were saved as given; nothing is saved.
+    /// </summary>
     [HttpGet("confirm-check")]
     [DeviceKeySyncRateLimit]
     [ProducesResponseType<DeviceTrainingCheck>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public Task<IActionResult> Check(Guid projectId, CancellationToken ct) => RunAsync(async () =>
-        await bundles.CheckAsync(projectId, ct) is { } check ? Ok(DeviceTrainingCheck.From(check)) : NotFound());
+    public Task<IActionResult> Check(Guid projectId, [FromQuery] bool? wholeImageChecked, CancellationToken ct) => RunAsync(async () =>
+        await (wholeImageChecked is { } whole ? bundles.CheckAsync(projectId, whole, ct) : bundles.CheckAsync(projectId, ct)) is { } check
+            ? Ok(DeviceTrainingCheck.From(check))
+            : NotFound());
 
     /// <summary>Freezes the draft saved at the stamp into the next version; answers its number.</summary>
     [HttpPost("confirm")]

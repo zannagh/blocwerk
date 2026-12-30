@@ -12,9 +12,11 @@ namespace Blocwerk.Web.Controllers.WallTraining;
 /// <param name="Approved">Approved for training.</param>
 /// <param name="Rejected">Not used.</param>
 /// <param name="Withdrawn">Taken back by the owner.</param>
-public sealed record DeviceTrainingVersion(Guid Id, int Version, DateTimeOffset ConfirmedAt, bool Approved, bool Rejected, bool Withdrawn)
+/// <param name="Reason">Why it is not used, as in the list of projects; null when it is not rejected or no reason was given.</param>
+public sealed record DeviceTrainingVersion(
+    Guid Id, int Version, DateTimeOffset ConfirmedAt, bool Approved, bool Rejected, bool Withdrawn, string? Reason = null)
 {
     /// <summary>The service's version.</summary>
     public static DeviceTrainingVersion From(TrainingBundleItem item) =>
-        new(item.Id, item.Version, item.ConfirmedAt, item.Approved, item.Rejected, item.Withdrawn);
+        new(item.Id, item.Version, item.ConfirmedAt, item.Approved, item.Rejected, item.Withdrawn, item.Rejected ? item.Reason?.ToString() : null);
 }

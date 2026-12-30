@@ -146,13 +146,13 @@ public sealed class MeWallTrainingLabelsControllerTests
         using var s = await TrainingScenario.SeedAsync(h);
         var blocked = await s.DetectedAsync(seed: 1);
 
-        var check = Answer<DeviceTrainingCheck>(await Controller(s).Check(blocked, default));
+        var check = Answer<DeviceTrainingCheck>(await Controller(s).Check(blocked, null, default));
         Assert.False(check.CanConfirm);
         var refused = Assert.IsType<BadRequestObjectResult>(await Controller(s).Confirm(blocked, new(await s.StampAsync(blocked)), default));
         Assert.Equal(check.Blocks[0], Assert.IsType<ApiErrorResponse>(refused.Value).Message);
 
         var ready = await s.ReadyAsync(seed: 2);
-        Assert.True(Answer<DeviceTrainingCheck>(await Controller(s).Check(ready, default)).CanConfirm);
+        Assert.True(Answer<DeviceTrainingCheck>(await Controller(s).Check(ready, null, default)).CanConfirm);
         Assert.Equal(1, Answer<DeviceTrainingConfirmed>(await Controller(s).Confirm(ready, new(await s.StampAsync(ready)), default)).Version);
     }
 
@@ -168,7 +168,7 @@ public sealed class MeWallTrainingLabelsControllerTests
         await s.Access().SetEnabledAsync(s.Admin.Id, true);
         Assert.IsType<NotFoundResult>(await Controller(s).Draft(id, default));
         Assert.IsType<NotFoundResult>(await Controller(s).SaveDraft(id, new(stamp, [], [], []), default));
-        Assert.IsType<NotFoundResult>(await Controller(s).Check(id, default));
+        Assert.IsType<NotFoundResult>(await Controller(s).Check(id, null, default));
         Assert.IsType<NotFoundResult>(await Controller(s).DetectAgain(id, default));
         Assert.IsType<NotFoundResult>(await Controller(s).Confirm(id, new(stamp), default));
 
