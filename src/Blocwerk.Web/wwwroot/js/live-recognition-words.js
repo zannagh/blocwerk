@@ -14,12 +14,17 @@ function doubtOf({ unsure, none }) {
 /** The holds the model has not answered for: the view is let go after a while, and the search for directions can fail. */
 const answeredBy = show => show.shapes().filter(s => s.pull).length;
 const missingIn = show => Math.max(0, show.directions - answeredBy(show));
-const missingFor = n => n ? `Pull directions are still missing for ${holdsOf(n)}.` : '';
+const missingFor = show => {
+    const n = missingIn(show);
+    return !n ? '' : show.goesOn
+        ? `Pull directions for ${holdsOf(n)} are still being worked out. Open the editor a little later to see those found.`
+        : `Pull directions are still missing for ${holdsOf(n)}.`;
+};
 
 /** What is left to say under a finished photo: directions that are missing, then what the arrows on it are worth. */
 function endOf(show, canEdit, marks) {
     const own = canEdit ? 'You can add pull directions yourself.' : '';
-    return [missingFor(missingIn(show)), answeredBy(show) ? doubtOf(marks) : own].filter(Boolean).join(' ');
+    return [missingFor(show), answeredBy(show) ? doubtOf(marks) : own].filter(Boolean).join(' ');
 }
 
 /**
@@ -68,7 +73,7 @@ export function wordsFor(show, now, lost, canEdit = false, marks = { unsure: 0, 
 /** What a screen reader hears, once per step instead of with every count. */
 export function spokenFor(show, lost) {
     if (show.endedAt !== null) {
-        const missing = missingFor(missingIn(show));
+        const missing = missingFor(show);
         return !show.total ? 'No holds found on this photo.' : `${missing ? '' : 'Done. '}${holdsOf(show.total)} to look over.${missing && ` ${missing}`}`;
     }
 

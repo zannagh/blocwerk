@@ -10,7 +10,7 @@ const LAG = 1100, LAG_AT_END = 800;             // the show may be this far behi
 /** One attempt at one photo. `now` is the show's own clock in milliseconds; it stands still while the page is hidden. */
 export function createShow({ still = false } = {}) {
     const holds = new Map();
-    let stage = 'Detecting', total = 0, directions = 0, slot = 0, foundAt = null, endedAt = null;
+    let stage = 'Detecting', total = 0, directions = 0, goesOn = false, slot = 0, foundAt = null, endedAt = null;
 
     const done = () => stage === 'Done';
     const all = () => [...holds.values()];
@@ -49,8 +49,8 @@ export function createShow({ still = false } = {}) {
      * Pieces from the server; one that came before is replaced, never shown twice. `atOnce`: they are taken over without
      * playing them, for somebody who comes back to a search that is under way.
      */
-    function receive({ stage: next, total: found, directions: wanted = 0, shapes }, now, atOnce = false) {
-        [stage, total, directions] = [next, found, wanted];
+    function receive({ stage: next, total: found, directions: wanted = 0, goesOn: more = false, shapes }, now, atOnce = false) {
+        [stage, total, directions, goesOn] = [next, found, wanted, more];
         const byPlace = shapes.map(shape => {
             const hold = holds.get(shape.id) ?? { level: 0, planned: 0, steps: [], free: 0 };
             hold.shape = shape;
@@ -126,6 +126,7 @@ export function createShow({ still = false } = {}) {
         get stage() { return stage; },
         get total() { return total; },
         get directions() { return directions; },
+        get goesOn() { return goesOn; },
         get foundAt() { return foundAt; },
         get endedAt() { return endedAt; },
     };

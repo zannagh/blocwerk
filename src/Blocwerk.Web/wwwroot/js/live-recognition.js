@@ -59,7 +59,7 @@ function createView(root) {
         const back = sent.back, knew = show.shapes().length > 0;
         attempt = sent.attempt;
         const shapes = sent.holds.map(h => holdOf(h, img.naturalWidth, img.naturalHeight));
-        show.receive({ stage: sent.stage, total: sent.total, directions: sent.directions, shapes }, now, back);
+        show.receive({ stage: sent.stage, total: sent.total, directions: sent.directions, goesOn: sent.goesOn, shapes }, now, back);
         redraw = true;
         if (back || (!knew && show.shapes().length)) {
             fit();

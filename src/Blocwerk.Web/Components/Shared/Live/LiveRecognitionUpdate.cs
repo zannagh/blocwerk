@@ -12,10 +12,18 @@ namespace Blocwerk.Web.Components.Shared.Live;
 /// <param name="Back">Somebody comes back to a search under way: what is there already is shown at once.</param>
 /// <param name="Holds">The holds and volumes that changed.</param>
 /// <param name="Directions">The holds a pull direction is wanted for; 0 while (or because) none is suggested.</param>
+/// <param name="GoesOn">At the end: the directions that are missing are still being looked for.</param>
 internal sealed record LiveRecognitionUpdate(
-    Guid Attempt, string Stage, int Total, bool Back, IReadOnlyList<LiveRecognitionHold> Holds, int Directions)
+    Guid Attempt, string Stage, int Total, bool Back, IReadOnlyList<LiveRecognitionHold> Holds, int Directions, bool GoesOn)
 {
     /// <summary>The update for a preview.</summary>
     public static LiveRecognitionUpdate Of(RecognitionPreview preview, bool back) =>
-        new(preview.Attempt, preview.Stage.ToString(), preview.HoldCount, back, [.. preview.Holds.Select(LiveRecognitionHold.Of)], preview.DirectionCount);
+        new(
+            preview.Attempt,
+            preview.Stage.ToString(),
+            preview.HoldCount,
+            back,
+            [.. preview.Holds.Select(LiveRecognitionHold.Of)],
+            preview.DirectionCount,
+            preview.DirectionsGoOn);
 }

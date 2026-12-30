@@ -13,6 +13,7 @@ namespace Blocwerk.Core.Recognition.Live;
 /// <param name="Holds">The holds and volumes that changed, each complete.</param>
 /// <param name="DirectionCount">The holds a pull direction is wanted for; 0 while (or because) none is suggested.</param>
 /// <param name="DirectedCount">Those of them the model has answered for.</param>
+/// <param name="DirectionsGoOn">It is done for whoever watches, but the missing directions are still being looked for and stored.</param>
 public sealed record RecognitionPreview(
     Guid Attempt,
     int Version,
@@ -22,7 +23,8 @@ public sealed record RecognitionPreview(
     int TracedCount,
     IReadOnlyList<RecognitionPreviewHold> Holds,
     int DirectionCount = 0,
-    int DirectedCount = 0)
+    int DirectedCount = 0,
+    bool DirectionsGoOn = false)
 {
     /// <summary>
     /// The same for somebody who may not edit the holds: no suggested direction, and no word that any is looked for. The holds are
@@ -35,5 +37,6 @@ public sealed record RecognitionPreview(
         Holds = [.. Holds.Select(h => h with { ProposedPull = null, ProposedPullCertainty = null })],
         DirectionCount = 0,
         DirectedCount = 0,
+        DirectionsGoOn = false,
     };
 }

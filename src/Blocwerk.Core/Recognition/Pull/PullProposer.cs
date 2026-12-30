@@ -29,7 +29,7 @@ public sealed class PullProposer(IPullDirectionModel model, ILogger<PullProposer
     /// <summary>The stored vector's length, as a share of the photo's longer side. Only the direction means something.</summary>
     private const double VectorLength = 0.05;
 
-    /// <summary>Gets how long the live view waits for directions, the slot included; the rest is stored without it.</summary>
+    /// <summary>Gets how long the live view waits for the next directions, the slot included; the rest is stored without it.</summary>
     internal TimeSpan ShownFor { get; init; } = TimeSpan.FromSeconds(30);
 
     /// <summary>
@@ -38,7 +38,7 @@ public sealed class PullProposer(IPullDirectionModel model, ILogger<PullProposer
     /// </summary>
     internal TimeSpan QuietFor { get; init; } = TimeSpan.FromMinutes(2);
 
-    /// <summary>Gets the clock <see cref="QuietFor"/> is measured on.</summary>
+    /// <summary>Gets the clock <see cref="ShownFor"/> and <see cref="QuietFor"/> are measured on.</summary>
     internal TimeProvider Clock { get; init; } = TimeProvider.System;
 
     /// <summary>
@@ -61,16 +61,27 @@ public sealed class PullProposer(IPullDirectionModel model, ILogger<PullProposer
 
         // The wall is stored: whoever watches is let go in time, also while a group waits for the slot.
         live?.Directing(questions.Count);
-        await using var letGo = new Timer(_ => live?.Done(), null, ShownFor, Timeout.InfiniteTimeSpan);
+        await using var letGo = Clock.CreateTimer(_ => live?.LetGo(), null, ShownFor, Timeout.InfiniteTimeSpan);
         var watch = Stopwatch.StartNew();
-        var stored = await AskAsync(open, wallId, photo, questions, live, ct);
+        void Show(IReadOnlyList<(int Number, ShapePoint Pull, double Certainty)> answers)
+        {
+            live?.Directed(answers);
+            letGo.Change(ShownFor, Timeout.InfiniteTimeSpan);
+        }
+
+        var stored = await AskAsync(open, wallId, photo, questions, Show, ct);
         logger.LogInformation(
             "Pull directions suggested on wall {WallId}: {Stored} of {Holds} holds in {ElapsedMs} ms", wallId, stored, questions.Count, watch.ElapsedMilliseconds);
     }
 
     /// <summary>Asks and stores group by group; answers how many suggestions were stored.</summary>
     private async Task<int> AskAsync(
-        Func<CancellationToken, Task<BlocwerkDbContext>> open, Guid wallId, byte[] photo, IReadOnlyList<PullQuestion> questions, RecognitionPreviewRun? live, CancellationToken ct)
+        Func<CancellationToken, Task<BlocwerkDbContext>> open,
+        Guid wallId,
+        byte[] photo,
+        IReadOnlyList<PullQuestion> questions,
+        Action<IReadOnlyList<(int Number, ShapePoint Pull, double Certainty)>> show,
+        CancellationToken ct)
     {
         using var limit = new CancellationTokenSource(QuietFor, Clock);
         using var quiet = CancellationTokenSource.CreateLinkedTokenSource(ct, limit.Token);
@@ -87,7 +98,7 @@ public sealed class PullProposer(IPullDirectionModel model, ILogger<PullProposer
                 }
 
                 stored += await StoreAsync(open, wallId, pixels.Value!, group, estimates, ct);
-                live?.Directed([.. group.Zip(estimates, (q, e) => (q.Number, Vector(e, pixels.Value!), e.Certainty))]);
+                show([.. group.Zip(estimates, (q, e) => (q.Number, Vector(e, pixels.Value!), e.Certainty))]);
                 failedInARow = 0;
                 limit.CancelAfter(QuietFor);
             }
