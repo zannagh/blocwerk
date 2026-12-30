@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Contracts.Documents;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Recognition.Live;
 
@@ -17,6 +18,7 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="Shape">The outline as offsets from the centre, in shares of the photo's width and height; null for none (yet).</param>
 /// <param name="ShapeHoles">The outline's inner rings, as the shape; null for none.</param>
 /// <param name="Color">The colour key, once traced; null when it is not clear.</param>
+/// <param name="ProposedPull">The pull direction a model suggests, once it has answered for this hold; else null.</param>
 public sealed record DeviceRecognitionPreviewHold(
     int Id,
     double X,
@@ -27,8 +29,20 @@ public sealed record DeviceRecognitionPreviewHold(
     bool Traced,
     IReadOnlyList<ShapePoint>? Shape,
     IReadOnlyList<IReadOnlyList<ShapePoint>>? ShapeHoles,
-    string? Color)
+    string? Color,
+    ProposedPull? ProposedPull)
 {
     internal static DeviceRecognitionPreviewHold From(RecognitionPreviewHold hold) =>
-        new(hold.Id, hold.X, hold.Y, hold.Width, hold.Height, hold.Volume, hold.Traced, hold.Shape, hold.ShapeHoles, hold.Color);
+        new(
+            hold.Id,
+            hold.X,
+            hold.Y,
+            hold.Width,
+            hold.Height,
+            hold.Volume,
+            hold.Traced,
+            hold.Shape,
+            hold.ShapeHoles,
+            hold.Color,
+            ProposedPull.Of(hold.ProposedPull?.Dx, hold.ProposedPull?.Dy, hold.ProposedPullCertainty));
 }

@@ -4589,6 +4589,17 @@
               "string"
             ]
           },
+          "proposedPull": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProposedPull",
+                "description": "The pull direction a model suggests, or null: only while `pull` is null. An update cannot write it; sending a `pull` ends it."
+              }
+            ]
+          },
           "pull": {
             "oneOf": [
               {
@@ -4714,6 +4725,7 @@
           "pull",
           "productId",
           "squeeze",
+          "proposedPull",
           "change"
         ],
         "type": "object"
@@ -5406,6 +5418,24 @@
             "format": "uuid",
             "type": "string"
           },
+          "directedCount": {
+            "description": "Those of them the model has answered for.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "directionCount": {
+            "description": "The holds a pull direction is wanted for; 0 while (or because) none is suggested.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
           "holdCount": {
             "description": "The holds found, without the volumes.",
             "format": "int32",
@@ -5423,7 +5453,7 @@
             "type": "array"
           },
           "stage": {
-            "description": "`Detecting` (nothing to show yet), `Outlining` (every box is there, outlines arrive), `Saving`, `Done` (read the\nwall or the training photo now) or `Failed`. Treat any other word as still working.",
+            "description": "`Detecting` (nothing to show yet), `Outlining` (every box is there, outlines arrive), `Saving`,\n`Directing` (the holds are stored, pull directions arrive), `Done` (read the wall or the training photo now) or `Failed`. Treat any other word as still working.",
             "type": "string"
           },
           "tracedCount": {
@@ -5461,6 +5491,8 @@
           "holdCount",
           "volumeCount",
           "tracedCount",
+          "directionCount",
+          "directedCount",
           "holds"
         ],
         "type": "object"
@@ -5491,6 +5523,17 @@
             "type": [
               "integer",
               "string"
+            ]
+          },
+          "proposedPull": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProposedPull",
+                "description": "The pull direction a model suggests, once it has answered for this hold; else null."
+              }
             ]
           },
           "shape": {
@@ -5562,7 +5605,8 @@
           "traced",
           "shape",
           "shapeHoles",
-          "color"
+          "color",
+          "proposedPull"
         ],
         "type": "object"
       },
@@ -11660,6 +11704,17 @@
               "string"
             ]
           },
+          "proposedPull": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProposedPull",
+                "description": "The pull direction a model suggests, while nobody has set one (then Pull is null); absent without a suggestion. Setting or clearing a pull ends it."
+              }
+            ]
+          },
           "pull": {
             "oneOf": [
               {
@@ -14864,6 +14919,44 @@
           "windowDays",
           "groupBy",
           "buckets"
+        ],
+        "type": "object"
+      },
+      "ProposedPull": {
+        "description": "A pull direction a model suggests for a hold. Nobody has said it is right: show it apart from one a person set.",
+        "properties": {
+          "certainty": {
+            "description": "How sure the model is, 0 to 20: a rank, no percentage. From 6 on a plain suggestion, from 3 on a guess, below 3 the direction is not known.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "dx": {
+            "description": "Across the photo, from the hold's centre to an arrow's tip; only the direction means something.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "dy": {
+            "description": "Down the photo, in the same way.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "dx",
+          "dy",
+          "certainty"
         ],
         "type": "object"
       },
@@ -20066,7 +20159,7 @@
   "info": {
     "description": "A client names the contract version it was built against in the request header X-Blocwerk-Client: ios/0.3.0 (contract 1.1.0). Every answer carries X-Blocwerk-Contract and X-Blocwerk-Contract-Oldest. An /api request from a client older than the oldest served is answered 426 with the code client-update-required.",
     "title": "Blocwerk API",
-    "version": "1.19.0"
+    "version": "1.20.0"
   },
   "openapi": "3.1.1",
   "paths": {

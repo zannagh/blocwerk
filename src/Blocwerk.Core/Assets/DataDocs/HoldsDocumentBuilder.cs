@@ -36,6 +36,7 @@ internal static class HoldsDocumentBuilder
                 h.Id, h.WallPanelId, h.Generation, h.X, h.Y, h.Radius, h.Color, h.Category, h.HandType, h.IsOnKickboard,
                 h.IsVirtual, Kept = h.KeptUnconfirmedGeneration != null, h.StackedOnHoldId, h.ShapePoints,
                 h.ShapeControlPoints, h.ShapeHoles, h.PullDx, h.PullDy, h.HoldProductId, h.SqueezeDx, h.SqueezeDy,
+                h.ProposedPullDx, h.ProposedPullDy, h.ProposedPullCertainty,
             })
             .ToListAsync(ct);
 
@@ -67,7 +68,8 @@ internal static class HoldsDocumentBuilder
             DocumentPoints.Rings(h.ShapeHoles),
             DocumentPoint.Of(h.PullDx, h.PullDy),
             Live(h.HoldProductId),
-            DocumentPoint.Of(h.SqueezeDx, h.SqueezeDy))).ToList();
+            DocumentPoint.Of(h.SqueezeDx, h.SqueezeDy),
+            h.PullDx is null ? ProposedPull.Of(h.ProposedPullDx, h.ProposedPullDy, h.ProposedPullCertainty) : null)).ToList();
         var products = await HoldsDocumentProducts.ForAsync(db, documented.Select(h => h.Product), ct);
         return new HoldsDocument(DataDocumentSchema.Version, wallId, generation.Value, documented, products);
     }

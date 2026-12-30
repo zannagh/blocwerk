@@ -10,12 +10,14 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="Attempt">The attempt. When it is another one than before, forget every hold and start over.</param>
 /// <param name="Version">Counts up with every change; send it back as <c>since</c>.</param>
 /// <param name="Stage">
-/// <c>Detecting</c> (nothing to show yet), <c>Outlining</c> (every box is there, outlines arrive), <c>Saving</c>, <c>Done</c> (read the
-/// wall or the training photo now) or <c>Failed</c>. Treat any other word as still working.
+/// <c>Detecting</c> (nothing to show yet), <c>Outlining</c> (every box is there, outlines arrive), <c>Saving</c>,
+/// <c>Directing</c> (the holds are stored, pull directions arrive), <c>Done</c> (read the wall or the training photo now) or <c>Failed</c>. Treat any other word as still working.
 /// </param>
 /// <param name="HoldCount">The holds found, without the volumes.</param>
 /// <param name="VolumeCount">The volumes found.</param>
 /// <param name="TracedCount">The holds and volumes whose outline was looked for.</param>
+/// <param name="DirectionCount">The holds a pull direction is wanted for; 0 while (or because) none is suggested.</param>
+/// <param name="DirectedCount">Those of them the model has answered for.</param>
 /// <param name="Holds">Those that changed after <c>since</c>, each complete: replace the one with the same number.</param>
 public sealed record DeviceRecognitionPreview(
     Guid Attempt,
@@ -24,6 +26,8 @@ public sealed record DeviceRecognitionPreview(
     int HoldCount,
     int VolumeCount,
     int TracedCount,
+    int DirectionCount,
+    int DirectedCount,
     IReadOnlyList<DeviceRecognitionPreviewHold> Holds)
 {
     /// <summary>The answer for a caller who may see the photo: 204 when nothing is being recognised.</summary>
@@ -38,5 +42,7 @@ public sealed record DeviceRecognitionPreview(
             preview.HoldCount,
             preview.VolumeCount,
             preview.TracedCount,
+            preview.DirectionCount,
+            preview.DirectedCount,
             [.. preview.Holds.Select(DeviceRecognitionPreviewHold.From)]);
 }

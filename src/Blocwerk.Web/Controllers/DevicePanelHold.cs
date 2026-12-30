@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Contracts.Documents;
 using Blocwerk.Core.Entities;
 
 namespace Blocwerk.Web.Controllers;
@@ -30,6 +31,7 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="Pull">The direction a climber pulls on the hold (a jug's arrow points down), or null: an arrow's tip as an offset from the centre, like the outline. An update keeps it unless it sends <c>pull</c>.</param>
 /// <param name="ProductId">The shared hold product it is (see the holds document's products), or null. An update keeps it unless it sends <c>productId</c>.</param>
 /// <param name="Squeeze">The squeeze axis of a pinch (thumb towards fingers, no direction), or null: like the pull, an offset from the centre. An update keeps it unless it sends <c>squeeze</c>.</param>
+/// <param name="ProposedPull">The pull direction a model suggests, or null: only while <c>pull</c> is null. An update cannot write it; sending a <c>pull</c> ends it.</param>
 /// <param name="Change">What the last wall update did to the hold, or null when it stayed as it was.</param>
 public sealed record DevicePanelHold(
     Guid Id,
@@ -56,6 +58,7 @@ public sealed record DevicePanelHold(
     ShapePoint? Pull,
     Guid? ProductId,
     ShapePoint? Squeeze,
+    ProposedPull? ProposedPull,
     DevicePanelHoldChange? Change)
 {
     /// <summary>The view of <paramref name="hold"/>, with what the last wall update did to it.</summary>
@@ -85,5 +88,6 @@ public sealed record DevicePanelHold(
             hold.GetPull(),
             hold.HoldProductId,
             hold.GetSqueeze(),
+            hold.GetProposedPull() is { } suggested ? ProposedPull.Of(suggested.Dx, suggested.Dy, hold.ProposedPullCertainty) : null,
             change);
 }
