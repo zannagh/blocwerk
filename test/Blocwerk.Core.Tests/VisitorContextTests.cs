@@ -73,9 +73,16 @@ public class VisitorContextTests
         var value = header.Split(';')[0][(VisitGrantCookie.Name.Length + 1)..];
 
         Assert.Equal(grant, cookie.Read(Request(value)));
-        Assert.Null(cookie.Read(Request(value[..^2] + "AA")));
+        Assert.Null(cookie.Read(Request(Tampered(value))));
         Assert.Null(cookie.Read(Request("not-a-grant")));
         Assert.Null(new VisitGrantCookie(new EphemeralDataProtectionProvider()).Read(Request(value)));
+    }
+
+    // One character in the middle: there every bit of it counts, and it is always another one than before.
+    private static string Tampered(string value)
+    {
+        var middle = value.Length / 2;
+        return value[..middle] + (value[middle] == 'A' ? 'B' : 'A') + value[(middle + 1)..];
     }
 
     private static VisitGrant Grant() =>
