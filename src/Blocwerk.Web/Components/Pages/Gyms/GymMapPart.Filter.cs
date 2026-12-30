@@ -27,7 +27,7 @@ public partial class GymMapPart
     // The sheet shows the filter's pickers.
     private bool filtering;
 
-    // A level of the range is not here any more: that end was cleared, and the sheet says so until the next pick.
+    // A level of the range is not here any more: that end was cleared, and the sheet says so until the next pick or its OK.
     private bool levelGone;
 
     /// <summary>Gets or sets every boulder of the open sections; null when they could not be read: no dots and no filter then.</summary>
@@ -58,9 +58,11 @@ public partial class GymMapPart
             section.Id,
             [boulder.Place!.X, boulder.Place!.Y],
             boulder.HoldColor == SectionColors.Several ? SeveralFill : [HoldPalette.Hex(boulder.HoldColor)],
-            new GradeReader(PreferFont).OnDot(boulder.Grade, boulder.Level, cutsPlain: true),
+            Reads.OnDot(boulder.Grade, boulder.Level, cutsPlain: true),
             SectionDot.ChecksOf(boulder.Best),
             filter.Like is { } like && !like.NamedByGym(boulder.Tags));
+
+    private GradeReader Reads => new(PreferFont, SeesLevels);
 
     private bool Filterable => OnMap is not null && (colors.Count > 0 || grades.All.Count > 0 || tags.Count > 0);
 
@@ -97,6 +99,10 @@ public partial class GymMapPart
         Match();
     }
 
+    private string LevelGoneNote => grades.ByLevel || grades.All.Count == 0
+        ? "Your filter no longer fits this gym: no boulder here has the level you picked. That end is open now."
+        : "The boulders show plain grades now, so the level in your filter does not count. That end is open now.";
+
     // A picked level stays picked under a new name, and is let go once no boulder here has it.
     private void FollowLevels()
     {
@@ -109,7 +115,7 @@ public partial class GymMapPart
         }
     }
 
-    private ShownGrades GradesOf(IEnumerable<GymMapBoulder> boulders) => new(boulders.Select(b => (b.Grade, b.Level)), new GradeReader(PreferFont));
+    private ShownGrades GradesOf(IEnumerable<GymMapBoulder> boulders) => new(boulders.Select(b => (b.Grade, b.Level)), Reads);
 
     private void Match() => matching = (OnMap ?? []).Where(b => filter.Matches(b.HoldColor, b.Grade, b.Level, b.Tags, grades)).ToLookup(b => b.SectionId);
 

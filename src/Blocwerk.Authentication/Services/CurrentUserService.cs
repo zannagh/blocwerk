@@ -195,6 +195,18 @@ public partial class CurrentUserService : ICurrentUserService
         InvalidateCache();
     }
 
+    public async Task SetPrefersUsualScaleInGymsAsync(bool prefers)
+    {
+        var user = await GetCurrentUserAsync();
+
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var dbUser = await dbContext.Users.FirstAsync(u => u.Id == user.Id);
+        dbUser.PrefersUsualScaleInGyms = prefers;
+        await dbContext.SaveChangesAsync();
+
+        InvalidateCache();
+    }
+
     public async Task SetNotificationDisabledAsync(NotificationType type, bool disabled)
     {
         var user = await GetCurrentUserAsync();

@@ -83,27 +83,58 @@ public sealed class GymMapLevelFilterTests
     }
 
     [Fact]
-    public async Task AKeptLevelThatIsGone_IsSaidOnce_AndTheRestOfTheFilterStays()
+    public async Task OpeningTheMap_ChangesNothingOfWhatWasKept_UntilTheNoteAboutTheLevelIsRead()
     {
         using var h = new WallTestHarness();
         var w = await SectionLevelFilterTests.WorldAsync(h);
         var preferences = GymPreferenceTests.As(h, w.Moderator);
-        await preferences.SaveFilterAsync(w.GymId, new GymFilterMemory(["red"], $"{GymFilterMemory.LevelMark}{Guid.NewGuid()}", null, null));
+        var gone = $"{GymFilterMemory.LevelMark}{Guid.NewGuid()}";
+        await preferences.SaveFilterAsync(w.GymId, new GymFilterMemory(["red", "green"], gone, null, null));
 
-        await SectionLevelFilterTests.MapAsync(h, w, null, preferences: preferences, whileOpen: kit =>
+        await SectionLevelFilterTests.MapAsync(h, w, null, preferences: preferences, whileOpen: async kit =>
         {
             Assert.Contains(Gone, kit.HtmlNow(), StringComparison.Ordinal);
-            return Task.CompletedTask;
+            var opened = await preferences.FilterAsync(w.GymId);
+            Assert.Equal(["red", "green"], opened!.Colors);
+            Assert.Equal(gone, opened.From);
+
+            await kit.TapAsync<GymMapPart>(part => part.ForgetLevelAsync());
+            Assert.DoesNotContain(Gone, kit.HtmlNow(), StringComparison.Ordinal);
         });
 
+        // No green one hangs today; it is kept all the same.
         var kept = await preferences.FilterAsync(w.GymId);
-        Assert.Equal(["red"], kept!.Colors);
+        Assert.Equal(["red", "green"], kept!.Colors);
         Assert.Null(kept.From);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WhereNoLevelsAreShown_TheNoteSaysThat_AndNotThatNoBoulderHasTheLevel(bool switchedOff)
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionLevelFilterTests.WorldAsync(h);
+        var preferences = GymPreferenceTests.As(h, w.Moderator);
+        var five = await PickOfAsync(h, w, "5");
+        await preferences.SaveFilterAsync(w.GymId, new GymFilterMemory([], five, null, null));
+        if (switchedOff)
+        {
+            await GradeLevelKit.LevelsAs(h, w.Moderator).SwitchOffAsync(w.GymId);
+        }
+        else
+        {
+            w.Moderator.PrefersUsualScaleInGyms = true;
+        }
+
         await SectionLevelFilterTests.MapAsync(h, w, null, preferences: preferences, whileOpen: kit =>
         {
+            Assert.Contains("show plain grades now", kit.HtmlNow(), StringComparison.Ordinal);
             Assert.DoesNotContain(Gone, kit.HtmlNow(), StringComparison.Ordinal);
             return Task.CompletedTask;
         });
+
+        Assert.Equal(five, (await preferences.FilterAsync(w.GymId))!.From);
     }
 
     [Fact]

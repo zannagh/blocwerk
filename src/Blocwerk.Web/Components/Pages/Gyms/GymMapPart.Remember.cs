@@ -31,6 +31,35 @@ public partial class GymMapPart
         _ => null,
     };
 
+    // The note about a level that is gone was read: that level is let go of, and the rest stays as it was kept.
+    internal async Task ForgetLevelAsync()
+    {
+        levelGone = false;
+        if (Past is not null)
+        {
+            // What hung on a past day says nothing about the levels now.
+            return;
+        }
+
+        string? Here(string? end) => GymFilterMemory.IsLevel(end) && grades.Find(end) is null ? null : end;
+        await saving.WaitAsync();
+        try
+        {
+            if (await Preferences.FilterAsync(GymId) is { HasLevels: true } kept)
+            {
+                await Preferences.SaveFilterAsync(GymId, kept with { From = Here(kept.From), To = Here(kept.To) });
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.LogWarning(ex, "The filter of gym {GymId} could not be kept", GymId);
+        }
+        finally
+        {
+            saving.Release();
+        }
+    }
+
     // One save at a time, each of the filter as it is when its turn comes: quick changes neither overtake each other nor lose the last one.
     private readonly SemaphoreSlim saving = new(1, 1);
     private GymMapFilter latest = GymMapFilter.None;

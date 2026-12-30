@@ -50,6 +50,19 @@
             }
         </div>
 
+        <div class="section profile-section-card">
+            <h2 id="gym-grades-shown">In gyms with their own grades, show me</h2>
+            <select class="window-select" aria-labelledby="gym-grades-shown" value="@(Viewer.PrefersUsualScaleInGyms ? "usual" : "gym")" @onchange="OnGymGradesChange">
+                <option value="gym">The gym's grades</option>
+                <option value="usual">My usual scale</option>
+            </select>
+            <p class="member-since">Some gyms grade by levels of their own. Your usual scale is the preferred grading system above. Your points are the same either way.</p>
+            @if (gymGradesError != null)
+            {
+                <p class="field-error">@gymGradesError</p>
+            }
+        </div>
+
         <div class="section profile-section-card profile-time-zone">
             <h2>Time zone</h2>
             <p>@(Viewer.TimeZoneId?.Replace('_', ' ') ?? "Not known yet")</p>
@@ -180,6 +193,7 @@
     // A gym's value is marked, so it is never read as a wall's id.
     private string? HomeValue => Viewer.HomeGymId is { } gym ? $"gym:{gym}" : Viewer.HomeWallId?.ToString();
     private string? preferFontError;
+    private string? gymGradesError;
     private string? notificationError;
     private string? toolbarPlacementError;
 
@@ -303,6 +317,23 @@
         {
             Logger.LogWarning(ex, "Could not save the grading system of user {UserId}", Viewer.Id);
             preferFontError = "Couldn't update your preferred grading system. Please try again.";
+        }
+    }
+
+    private async Task OnGymGradesChange(ChangeEventArgs e)
+    {
+        bool usual = e.Value?.ToString() == "usual";
+
+        try
+        {
+            await CurrentUserService.SetPrefersUsualScaleInGymsAsync(usual);
+            gymGradesError = null;
+            Viewer.PrefersUsualScaleInGyms = usual;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not save the gym grades setting of user {UserId}", Viewer.Id);
+            gymGradesError = "Couldn't update the grades gyms show you. Please try again.";
         }
     }
 

@@ -3867,6 +3867,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<bool>("PreferFontGrades")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("PrefersUsualScaleInGyms")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("ProgressionGroupBy")
                         .HasColumnType("integer");
 
@@ -3957,6 +3960,7 @@ namespace Blocwerk.Core.Migrations
                             HiddenOnPublicWalls = false,
                             Identifier = "system:ghost",
                             PreferFontGrades = true,
+                            PrefersUsualScaleInGyms = false,
                             ProgressionGroupBy = 1,
                             ProgressionWindowDays = 60,
                             Role = 1,

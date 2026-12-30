@@ -48,6 +48,10 @@ public partial class GymMapPart : IAsyncDisposable
     [Parameter]
     public bool PreferFont { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether the reader sees the gym's levels, else grades on their scale.</summary>
+    [Parameter]
+    public bool SeesLevels { get; set; } = true;
+
     /// <summary>Gets or sets a value indicating whether climbs can be logged here by grade.</summary>
     [Parameter]
     public bool Loggable { get; set; }
@@ -174,15 +178,11 @@ public partial class GymMapPart : IAsyncDisposable
         floor = Map.Floors.FirstOrDefault(f => f.Id == Named("floor")) ?? Map.Floors.First(IsDrawn);
         list = query.TryGetValue("view", out var view) && view == "list";
 
-        // An address that names a filter wins; else what this person last used in this gym.
+        // An address that names a filter wins; else what this person last used in this gym. What of it does not hang today
+        // stays kept for the day it does.
         var asked = new[] { "color", "from", "to", "like" }.Any(name => Asked(name) is not null);
         var kept = asked ? null : await RememberedAsync();
         ReadFilter(kept is null ? Asked : Remembered(kept));
-        if (kept is not null && levelGone && Past is null)
-        {
-            // Said once. What hung on a past day says nothing about the levels now.
-            await RememberAsync(filter);
-        }
 
         if (Sections.FirstOrDefault(c => c.Id == Named("section")) is { } card)
         {

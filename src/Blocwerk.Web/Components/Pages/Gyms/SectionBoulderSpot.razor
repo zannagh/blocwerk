@@ -8,7 +8,7 @@
     else
     {
         <p class="boulder-spot-hint">Tap where it stands, if you like. Everybody who sees the boulder sees it there.</p>
-        <SectionCanvas Spot="Spot" Label="@($"Map of {Spot.Floor.Name}. Tap inside the section where the boulder stands.")" Dots="SectionDot.Of(Others, Spot, PreferFont)"
+        <SectionCanvas Spot="Spot" Label="@($"Map of {Spot.Floor.Name}. Tap inside the section where the boulder stands.")" Dots="SectionDot.Of(Others, Spot, new GradeReader(PreferFont, SeesLevels))"
                        Mark="Place" MarkFill="Fills(Color)" OnTap="p => SpotTapped(p.X, p.Y)" OnBroken="() => broken = true" />
         @if (Place is not null)
         {

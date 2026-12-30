@@ -23,13 +23,17 @@ public partial class SectionFilter
     [Parameter]
     public bool PreferFont { get; set; } = true;
 
+    /// <summary>Gets or sets a value indicating whether the reader sees the gym's levels, else grades on their scale.</summary>
+    [Parameter]
+    public bool SeesLevels { get; set; } = true;
+
     /// <summary>Gets or sets what is told the boulders that are left, in the order of the list, and the picked style or hold type.</summary>
     [Parameter]
     public EventCallback<(IReadOnlyList<SectionBoulderView> Boulders, SectionTag? Like)> OnChanged { get; set; }
 
     private IReadOnlyList<string> Colors => SectionColors.Keys.Where(key => Boulders.Any(b => b.HoldColor == key)).ToList();
 
-    private ShownGrades Shown => new(Boulders.Select(b => (b.Grade, b.Level)), new GradeReader(PreferFont));
+    private ShownGrades Shown => new(Boulders.Select(b => (b.Grade, b.Level)), new GradeReader(PreferFont, SeesLevels));
 
     private IReadOnlyList<SectionTag> Offered => SectionTag.Offered(Boulders.Select(b => b.Tags));
 

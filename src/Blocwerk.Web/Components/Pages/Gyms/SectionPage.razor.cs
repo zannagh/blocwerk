@@ -22,7 +22,7 @@ public partial class SectionPage
     private IReadOnlyList<SectionBoulderView> shown = [];
     private SectionTag? like;
     private string gymName = string.Empty;
-    private bool preferFont = true;
+    private GradeReader reads = new(Font: true);
     private bool loading = true;
     private bool placed;
     private GradeMarks marks = GradeMarks.None;
@@ -124,7 +124,7 @@ public partial class SectionPage
             else
             {
                 gymName = (await Gyms.GetAsync(GymId))?.Name ?? "Gym";
-                preferFont = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
+                reads = GradeReader.For(await CurrentUser.GetCurrentUserAsync());
 
                 // Before the page shows, never after it: a picture that comes later would push the list down.
                 spot = SectionMap.Wants(Archive, found) ? await SectionSpot.ReadAsync(Maps, GymId, SectionId, Logger) : null;

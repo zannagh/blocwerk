@@ -23,7 +23,6 @@
     else
     {
         var boulder = detail.Boulder;
-        var reads = new GradeReader(preferFont);
         <a href="@SectionHref" class="back-link">&larr; @(boulder.IsArchived ? $"Archive of {detail.SectionName}" : detail.SectionName)</a>
         <header class="boulder-head">
             <HoldColorDot Color="@boulder.HoldColor" Class="hold-dot-large" />

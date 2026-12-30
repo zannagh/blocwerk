@@ -17,7 +17,7 @@ public partial class SectionBoulderEdit
     private SectionBoulderForm? form;
     private SectionSpot? spot;
     private IReadOnlyList<SectionBoulderView> others = [];
-    private bool preferFont = true;
+    private GradeReader reads = new(Font: true);
     private bool loading = true;
     private bool busy;
 
@@ -97,7 +97,7 @@ public partial class SectionBoulderEdit
             detail = found is { MayEdit: true } && found.GymId == GymId ? found : null;
             spot = detail is null ? null : await SectionSpot.ReadAsync(Maps, GymId, detail.SectionId, Logger);
             others = spot is null ? [] : await ReadOthersAsync(detail!.SectionId);
-            preferFont = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
+            reads = GradeReader.For(await CurrentUser.GetCurrentUserAsync());
         }
         catch (UnauthorizedAccessException)
         {

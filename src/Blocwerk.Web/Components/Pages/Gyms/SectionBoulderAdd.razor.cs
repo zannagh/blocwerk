@@ -23,7 +23,7 @@ public partial class SectionBoulderAdd
     private SectionBoulderList? section;
     private SectionBoulderForm? form;
     private SectionSpot? spot;
-    private bool preferFont = true;
+    private GradeReader reads = new(Font: true);
     private bool loading = true;
     private bool busy;
 
@@ -119,7 +119,7 @@ public partial class SectionBoulderAdd
             added.Insert(0, boulder);
             form.Next();
             asked++;
-            (Similar, Said) = ([], $"Added: {boulder.Name}, {new GradeReader(preferFont).Of(boulder.Grade, boulder.Level)}");
+            (Similar, Said) = ([], $"Added: {boulder.Name}, {reads.Of(boulder.Grade, boulder.Level)}");
             await SayAsync(boulder.Id, said);
         }
         catch (Exception ex)
@@ -164,7 +164,7 @@ public partial class SectionBoulderAdd
             var found = await Boulders.ListAsync(SectionId);
             section = found?.GymId == GymId ? found : null;
             spot = section?.MayAdd == true ? await SectionSpot.ReadAsync(Maps, GymId, SectionId, Logger) : null;
-            preferFont = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
+            reads = GradeReader.For(await CurrentUser.GetCurrentUserAsync());
         }
         catch (UnauthorizedAccessException)
         {

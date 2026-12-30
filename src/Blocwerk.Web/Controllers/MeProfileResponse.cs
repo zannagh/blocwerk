@@ -24,6 +24,7 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="ShownOnPublicWalls">What visitors of public walls see of the person: <c>nothing</c>, <c>madeUp</c> or <c>name</c>.</param>
 /// <param name="ShownInGyms">The same for the sections of gyms.</param>
 /// <param name="TimeZone">The zone the person's days are counted in, or null when no device reported one (UTC then).</param>
+/// <param name="GymGrades">What the person reads in gyms with grades of their own: <c>gym</c> (the gym's, the default) or <c>usual</c> (their <c>gradeScale</c>).</param>
 public sealed record MeProfileResponse(
     Guid Id,
     string Name,
@@ -41,7 +42,8 @@ public sealed record MeProfileResponse(
     bool SharesInfoInGyms,
     string ShownOnPublicWalls,
     string ShownInGyms,
-    string? TimeZone)
+    string? TimeZone,
+    string GymGrades)
 {
     /// <summary>The anonymous avatar route the web uses too.</summary>
     public static string? AvatarOf(User user) => user.HasAvatar ? $"/api/users/{user.Id}/avatar" : null;
@@ -64,5 +66,6 @@ public sealed record MeProfileResponse(
         user.SharesInfoInGyms,
         ProfileShownAs.Name(OwnSharingAnswer.OnPublicWalls(user)),
         ProfileShownAs.Name(OwnSharingAnswer.InGyms(user)),
-        user.TimeZoneId);
+        user.TimeZoneId,
+        user.PrefersUsualScaleInGyms ? ProfilePatch.UsualScale : ProfilePatch.GymsGrades);
 }
