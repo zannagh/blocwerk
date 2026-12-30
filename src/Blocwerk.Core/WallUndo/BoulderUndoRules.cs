@@ -28,7 +28,7 @@ public static class BoulderUndoRules
         var historic = now.Historic == after.Historic || lostHold ? before.Historic : now.Historic;
 
         // The holds go back with the boulder, so it has lost one only if it had before the update, or since then for good.
-        var lost = historic && (now.Lost == after.Lost || lostHold ? before.Lost : now.Lost);
+        var lost = now.Lost == after.Lost || lostHold ? before.Lost : now.Lost;
         var archived = now.Archived == after.Archived ? before.Archived : now.Archived;
         var review = edited || (now.Review == after.Review ? before.Review : now.Review);
         return new BoulderUndo(

@@ -44,7 +44,7 @@ internal static class DeviceBoulderCall
         {
             return refusal;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             Log.Error(ex, "Device boulder action failed for boulder {BoulderId}", boulderId);
             return DeviceWallRefusal.Refused(StatusCodes.Status500InternalServerError, "The change could not be saved.");

@@ -45,6 +45,7 @@ public partial class BoulderService
 
             // A tracked save, so the change journal records it like any other boulder edit.
             boulder.NeedsReview = false;
+            boulder.LostHold = false;
             await db.SaveChangesAsync();
             if (wallVersion is not null)
             {

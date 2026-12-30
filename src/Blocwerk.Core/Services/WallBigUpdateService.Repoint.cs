@@ -72,7 +72,9 @@ public partial class WallBigUpdateService
             {
                 // Moved beyond the cutoff: the hold is probably out of reach for this boulder. It comes off, the
                 // boulder stays (never deleted) and is marked for revision; the setter picks another hold or archives it.
+                // It is a hold short until then, also should it be retired and its other holds be marked unchanged.
                 link.Boulder.NeedsReview = true;
+                link.Boulder.LostHold = true;
                 link.Boulder.Generation = newGen;
                 continue;
             }

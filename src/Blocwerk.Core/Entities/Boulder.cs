@@ -141,8 +141,9 @@ public class Boulder
     public bool IsHistoric { get; set; }
 
     /// <summary>
-    /// True when a deleted hold was taken out of the boulder and nobody has chosen its holds again since: what is left of it
-    /// is not what was set, so "Mark unchanged" never brings it back to the wall. Always false for one that is in use.
+    /// True when a hold was taken out of the boulder (deleted, or moved too far by a wall update) and nobody has chosen or
+    /// signed off its holds since: what is left of it is not what was set, so "Mark unchanged" never brings it back to the
+    /// wall. One that is in use has it only while it waits for that review.
     /// </summary>
     public bool LostHold { get; set; }
 
