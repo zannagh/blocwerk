@@ -78,7 +78,25 @@ public sealed class ExportFormatTests
         Assert.Equal(labels[0].GetProperty("from_name").GetString(), config.Element("PolygonLabels")!.Attribute("name")!.Value);
         Assert.Equal(labels[0].GetProperty("to_name").GetString(), config.Element("Image")!.Attribute("name")!.Value);
         Assert.Equal("$image", config.Element("Image")!.Attribute("value")!.Value);
-        Assert.Equal(ExportLabel.ClassNames, config.Descendants("Label").Select(l => l.Attribute("value")!.Value));
+        Assert.Equal(ExportLabel.ClassNames, config.Element("PolygonLabels")!.Elements("Label").Select(l => l.Attribute("value")!.Value));
+    }
+
+    [Fact]
+    public void ALabelThatIsOnlyABox_IsARectangle_InTheNamesOfTheSetup()
+    {
+        var boxed = new ExportLabel(ExportLabel.Volume, [[20, 10], [30, 20], [20, 30], [10, 20]], [Hole]) { Pull = [0, 1] }.Boxed();
+        var writer = new LabelStudioWriter();
+        writer.Add("images/val/a.jpg", Guid.Empty, "val", new ExportFrame([], 100, 50, [boxed], 0, 0), null);
+        var files = writer.Finish().ToDictionary(f => f.Name, f => System.Text.Encoding.UTF8.GetString(f.Content));
+
+        Assert.Null(boxed.Holes);
+        Assert.Null(boxed.Pull);
+        using var json = JsonDocument.Parse(files["label-studio/tasks-01.json"]);
+        var region = json.RootElement[0].GetProperty("annotations")[0].GetProperty("result")[0];
+        Assert.Equal("{\"x\":10,\"y\":20,\"width\":20,\"height\":40,\"rotation\":0,\"rectanglelabels\":[\"volume\"]}", region.GetProperty("value").GetRawText());
+        var setup = System.Xml.Linq.XDocument.Parse(files["label-studio/config.xml"]).Root!.Element("RectangleLabels")!;
+        Assert.Equal(region.GetProperty("from_name").GetString(), setup.Attribute("name")!.Value);
+        Assert.Equal(ExportLabel.ClassNames, setup.Elements("Label").Select(l => l.Attribute("value")!.Value));
     }
 
     [Theory]

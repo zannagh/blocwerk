@@ -8,7 +8,7 @@ namespace Blocwerk.Core.WallTraining.Export;
 
 /// <summary>
 /// A YOLO segmentation label file: one line per label, the class then the outline as fractions of the image. Holes are
-/// filled (the format has none).
+/// filled (the format has none). A label that is only a box is its four corners.
 /// </summary>
 public static class YoloLabels
 {

@@ -48,7 +48,7 @@
                     <h3>What is used</h3>
                     <ul>
                         <li>The wall photos, once you have confirmed them</li>
-                        <li>The outline, colour and kind of each hold</li>
+                        <li>The outline, colour and kind of each hold, and the direction to pull on it where the wall has one</li>
                     </ul>
                 </div>
                 <div>
@@ -60,7 +60,7 @@
                     </ul>
                 </div>
             </div>
-            <p class="hint">What is written on the wall and the room around it stay visible. The administrators of this Blocwerk server look at every photo before it is used. The photos are not published; the trained detector may be. Only you, the wall's owner, can change this.</p>
+            <p class="hint">What is written on the wall and the room around it stay visible. The administrators of this Blocwerk server look at every photo before it is used. The photos are not published; the trained models may be. Only you, the wall's owner, can change this.</p>
             @if (message is not null)
             {
                 <p class="field-error" role="alert">@message</p>
@@ -72,7 +72,7 @@
     {
         <Modal Title="Switch it off?" OnClose="Close">
             <p>We stop offering it after updates. @TakenBack(state.Photos)</p>
-            <p>Backups keep the photos until they expire, and copies downloaded before stay. Of a photo you confirmed a short fingerprint stays, to recognise similar photos; the photo cannot be made from it. A detector that was already trained keeps what it learned.</p>
+            <p>Backups keep the photos until they expire, and copies downloaded before stay. Of a photo you confirmed a short fingerprint stays, to recognise similar photos; the photo cannot be made from it. A model that was already trained keeps what it learned.</p>
             <div class="bw-modal-actions">
                 <button type="button" class="apikey-btn" @onclick="Close">Cancel</button>
                 <button type="button" class="apikey-btn primary" disabled="@busy" @onclick="SwitchOffAsync">Switch off</button>

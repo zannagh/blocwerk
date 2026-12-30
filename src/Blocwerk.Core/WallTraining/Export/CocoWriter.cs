@@ -36,6 +36,7 @@ public sealed class CocoWriter
                     ["counts"] = new JsonArray([.. CocoRle.Encode(label.Outline, holes, frame.Width, frame.Height).Select(c => (JsonNode)c)]),
                 }
                 : new JsonArray(new JsonArray([.. label.Outline.SelectMany(p => p).Select(v => (JsonNode)v)]));
+            // A box has no segmentation: none may be learned from it.
             var annotation = new JsonObject
             {
                 ["id"] = nextAnnotation++,
@@ -44,8 +45,12 @@ public sealed class CocoWriter
                 ["bbox"] = new JsonArray(box[0], box[1], box[2], box[3]),
                 ["area"] = Math.Round(Math.Max(0, Math.Abs(Area(label.Outline)) - (label.Holes ?? []).Sum(h => Math.Abs(Area(h)))), 1),
                 ["iscrowd"] = 0,
-                ["segmentation"] = segmentation,
             };
+            if (!label.IsBox)
+            {
+                annotation["segmentation"] = segmentation;
+            }
+
             AddArrow(annotation, "pull", label.Pull);
             AddArrow(annotation, "squeeze", label.Squeeze);
             annotations.Add(annotation);

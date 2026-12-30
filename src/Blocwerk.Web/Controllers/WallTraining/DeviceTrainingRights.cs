@@ -14,18 +14,27 @@ namespace Blocwerk.Web.Controllers.WallTraining;
 /// <param name="LicenceText">The licence text or notice (OpenLicence).</param>
 /// <param name="AuthorCredit">The author to credit (OpenLicence).</param>
 /// <param name="Accepted">The statement is ticked.</param>
+/// <param name="StatementVersion">
+/// The version of the statement that was shown when it was ticked: send back the project's <c>statementVersion</c>. Left out,
+/// or one this server does not know, it counts as 1, the text that named the hold detector alone: the photo is then not used
+/// for outlines or pull directions. Read: the version accepted, or null.
+/// </param>
 public sealed record DeviceTrainingRights(
     [property: JsonConverter(typeof(JsonStringEnumConverter<TrainingSource>))] TrainingSource Source,
     string? Detail,
     string? LicenceName,
     string? LicenceText,
     string? AuthorCredit,
-    bool Accepted)
+    bool Accepted,
+    int? StatementVersion = null)
 {
     /// <summary>The service's statement.</summary>
-    public TrainingRights ToRights() => new(Source, Detail, LicenceName, LicenceText, AuthorCredit, Accepted);
+    public TrainingRights ToRights() => new(Source, Detail, LicenceName, LicenceText, AuthorCredit, Accepted)
+    {
+        StatementVersion = (StatementVersion is >= 1 and <= TrainingStatement.Version) ? StatementVersion.Value : 1,
+    };
 
     /// <summary>The project's stored statement.</summary>
     public static DeviceTrainingRights From(TrainingRights rights) =>
-        new(rights.Source, rights.Detail, rights.LicenceName, rights.LicenceText, rights.AuthorCredit, rights.Accepted);
+        new(rights.Source, rights.Detail, rights.LicenceName, rights.LicenceText, rights.AuthorCredit, rights.Accepted, rights.Accepted ? rights.StatementVersion : null);
 }

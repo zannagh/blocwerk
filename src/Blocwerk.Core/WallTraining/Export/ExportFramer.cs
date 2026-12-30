@@ -12,7 +12,8 @@ namespace Blocwerk.Core.WallTraining.Export;
 /// Turns a bundle into what COCO and YOLO get. Pixels nobody checked, and ignored ones, are painted grey: otherwise a
 /// model would learn "no hold here" where nobody looked. What is kept: the whole photo when it was checked as a whole,
 /// else the checked areas and the holds the person edited or said to be right. Only checked holds and the volumes are labels; one cut by the
-/// painted edge is dropped when less than half of it is left.
+/// painted edge is dropped when less than half of it is left. A photo whose owner agreed to the hold detector alone gives
+/// boxes instead of outlines, the detector's own included, and no arrows.
 /// </summary>
 public static class ExportFramer
 {
@@ -28,18 +29,17 @@ public static class ExportFramer
                 .Concat(bundle.Holds.Where(h => h.CheckedBy == BundleCheckedRule.Edited).Select(h => h.Outline))
                 .ToList();
 
-        // Bundles from before have no arrows; one that has them without the statement for them keeps them to itself.
         var purposes = TrainingPurposes.Of(bundle.Rights?.StatementVersion);
-        var arrows = purposes.Contains(TrainingPurposes.Directions);
+        var boxes = !purposes.Contains(TrainingPurposes.Outlines);
         var labels = new List<ExportLabel>();
         var dropped = 0;
-        var candidates = bundle.Holds.Where(h => h.Checked).Select(h => new ExportLabel(ExportLabel.Hold, h.Outline, h.Holes) { Pull = arrows ? h.Pull : null, Squeeze = arrows ? h.Squeeze : null })
+        var candidates = bundle.Holds.Where(h => h.Checked).Select(h => new ExportLabel(ExportLabel.Hold, h.Outline, h.Holes) { Pull = h.Pull, Squeeze = h.Squeeze })
             .Concat(bundle.Areas.Where(a => a.Kind == nameof(TrainingAreaKind.Volume)).Select(a => new ExportLabel(ExportLabel.Volume, a.Outline, null)));
         foreach (var label in candidates)
         {
             if (KeptShare(label.Outline, kept, ignored) >= 0.5)
             {
-                labels.Add(label);
+                labels.Add(boxes ? label.Boxed() : label);
             }
             else
             {
@@ -50,7 +50,7 @@ public static class ExportFramer
         return new ExportFrame(Paint(image, width, height, kept, ignored, bundle.WholeImageChecked), width, height, labels, dropped, bundle.Holds.Count(h => !h.Checked))
         {
             TrainFor = purposes,
-            Proposed = [.. Proposed(proposal, new BundleGeometry(width, height)).Where(l => KeptShare(l.Outline, kept, ignored) >= 0.5)],
+            Proposed = [.. Proposed(proposal, new BundleGeometry(width, height)).Where(l => KeptShare(l.Outline, kept, ignored) >= 0.5).Select(l => boxes ? l.Boxed() : l)],
         };
     }
 

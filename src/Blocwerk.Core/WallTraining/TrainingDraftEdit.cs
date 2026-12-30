@@ -47,7 +47,7 @@ public static class TrainingDraftEdit
             {
                 var before = holds[index];
                 holds[index] = TrainingHoldMapper.ToLabel(hold, before);
-                if (!TrainingHoldMapper.ArrowsAlone(before, holds[index]))
+                if (!TrainingHoldMapper.NothingButArrows(before, holds[index]))
                 {
                     touched.Add(TrainingAreaRules.Outline(before));
                     touched.Add(TrainingAreaRules.Outline(holds[index]));
