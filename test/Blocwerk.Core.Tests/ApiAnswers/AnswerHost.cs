@@ -78,14 +78,19 @@ internal sealed class AnswerHost : IAsyncDisposable
     /// <returns>A task.</returns>
     public async Task AnswersAsDescribedAsync(string method, string path, string? json = null)
     {
-        using var request = new HttpRequestMessage(new HttpMethod(method), path);
-        if (json is not null)
-        {
-            request.Content = new StringContent(json, Encoding.UTF8, "application/json");
-        }
-
-        using var response = await client.SendAsync(request);
+        using var response = await SendAsync(method, path, json);
         await DescribedAnswer.AssertAsync(response);
+    }
+
+    /// <summary>Calls a route for its status alone, such as that of a body it refuses.</summary>
+    /// <param name="method">The method.</param>
+    /// <param name="path">The path.</param>
+    /// <param name="json">The body, if the route takes one.</param>
+    /// <returns>The status.</returns>
+    public async Task<int> StatusAsync(string method, string path, string? json = null)
+    {
+        using var response = await SendAsync(method, path, json);
+        return (int)response.StatusCode;
     }
 
     /// <inheritdoc/>
@@ -94,6 +99,17 @@ internal sealed class AnswerHost : IAsyncDisposable
         client.Dispose();
         await app.StopAsync();
         await app.DisposeAsync();
+    }
+
+    private async Task<HttpResponseMessage> SendAsync(string method, string path, string? json)
+    {
+        using var request = new HttpRequestMessage(new HttpMethod(method), path);
+        if (json is not null)
+        {
+            request.Content = new StringContent(json, Encoding.UTF8, "application/json");
+        }
+
+        return await client.SendAsync(request);
     }
 
     // Every service interface a controller asks for, and the endpoints' own.
