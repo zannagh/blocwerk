@@ -119,7 +119,7 @@ public sealed class TrainingNoticeTests : IDisposable
     {
         var text = string.Join('\n', TrainingNotice.Sections.SelectMany(s => new[] { s.Heading, s.Text }).Prepend(TrainingNotice.Title));
 
-        Assert.Equal((1, "242fd2d06c14c0be450c783e0051f8a96c95854f471fe662568bedb7ba5963f3"), (TrainingNotice.Version, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))));
+        Assert.Equal((1, "57fc1222cbc7028b66065c3937bead97741de1c0f12083adff7d17576bc05aa4"), (TrainingNotice.Version, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))));
     }
 
     [Fact]

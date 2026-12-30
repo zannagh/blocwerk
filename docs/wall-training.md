@@ -140,6 +140,8 @@ Deleting a project removes its files at once. Deleting an account removes all it
 
 Database and file backups keep older data until they expire.
 
+What stays differs: withdrawing keeps the ids, hashes and dates of every photo that was confirmed, downloaded or not. Deleting the account removes those too and leaves only the stored split of each downloaded photo (`TrainingSplits`: its perceptual hashes, split, group and time, under an id that no longer leads to anybody).
+
 ## Settings
 
 | Environment | `Blocwerk:…` | Default |
