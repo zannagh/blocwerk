@@ -12,7 +12,7 @@ namespace Blocwerk.Core.Abstractions;
 public interface IEmailVerificationService
 {
     /// <summary>
-    /// Issues a fresh 6-digit code for <paramref name="email"/> (normalized) and emails it. Any prior
+    /// Issues a fresh code for <paramref name="email"/> (normalized) and emails it. Any prior
     /// unconsumed code for the same (email, purpose) is invalidated first. Returns
     /// <see cref="EmailVerificationStatus.Throttled"/> when codes were requested too rapidly,
     /// <see cref="EmailVerificationStatus.EmailNotConfigured"/> when SMTP is off, and

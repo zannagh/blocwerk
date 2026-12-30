@@ -46,11 +46,11 @@ public sealed class PostgresMailedCodeTests
         Assert.Single(results, r => r.Success);
     }
 
-    /// <summary>New codes do not buy more tries: 15 wrong ones within an hour are the end, a right one costs nothing.</summary>
+    /// <summary>New codes do not buy more tries: 100 wrong ones within an hour are the end, a right one costs nothing.</summary>
     [PostgresTheory]
-    [InlineData(14, 30, true)]
-    [InlineData(15, 30, false)]
-    [InlineData(15, 61, true)]
+    [InlineData(99, 30, true)]
+    [InlineData(100, 30, false)]
+    [InlineData(100, 61, true)]
     public async Task WrongEntriesOfEarlierCodes_CountForAnHour(int wrong, int minutesAgo, bool works)
     {
         using var h = new WallTestHarness(PostgresTestDatabase.Create());

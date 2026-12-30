@@ -22,7 +22,7 @@ public class EmailVerificationCode
     [MaxLength(256)]
     public required string Email { get; set; }
 
-    /// <summary>The KDF hash of the 6-digit code. Never stores the plaintext code.</summary>
+    /// <summary>The KDF hash of the code. Never stores the plaintext code.</summary>
     [Required]
     public required string CodeHash { get; set; }
 
