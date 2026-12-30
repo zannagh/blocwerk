@@ -114,7 +114,7 @@ public record DaySummary(
 public record BoulderAttemptSummary(string BoulderName, string? Grade, AttemptType BestResult, int AttemptCount, int? Laps = null)
 {
     /// <summary>
-    /// What a gym with grades of its own calls this boulder's level, for a reader who sees levels; else null. For the web:
+    /// "Level" and what a gym with grades of its own calls this boulder's, for a reader who sees levels; else null. For the web:
     /// the app's answer keeps <see cref="Grade"/>.
     /// </summary>
     public string? Level { get; init; }
