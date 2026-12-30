@@ -56,7 +56,7 @@
             <BoulderAttemptBar BoulderId="BoulderId" Grade="@boulder.Grade" GymId="GymId" />
         }
         <GradeVotes @ref="votes" BoulderId="BoulderId" InBetween="true" SeesLevels="reads.SeesLevels" OffersTakeBack="true" OnDecided="ReloadAsync" OnRead="read => readVotes = read" />
-        <GradeDiscussion BoulderId="BoulderId" Blocks="readVotes?.Blocks" InSection="true" BarGymId="BarGymId" />
+        <GradeDiscussion BoulderId="BoulderId" Blocks="readVotes?.Blocks" SeesLevels="reads.SeesLevels" InSection="true" BarGymId="BarGymId" />
         <SectionBoulderStyles @key="@($"style-{BoulderId}")" Detail="detail" OnChanged="ReloadAsync" />
         <div class="rating-section">
             <div class="rating-summary">
