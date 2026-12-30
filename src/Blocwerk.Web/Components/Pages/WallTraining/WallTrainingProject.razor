@@ -31,7 +31,15 @@
         }
         @if (project.State != TrainingProjectState.Withdrawn)
         {
-            <TrainingLabelEditor @key="(project.State, entry.CanWork)" ProjectId="project.Id" OnConfirmed="ReloadAsync" />
+            <TrainingLabelEditor @key="(project.State, entry.CanWork)" ProjectId="project.Id" Rights="TrainingRights.Of(project)" OnConfirmed="SentAsync" />
+        }
+        @if (sent && project.State == TrainingProjectState.Confirmed)
+        {
+            <div class="settings-panel" role="status">
+                <h2>Thank you</h2>
+                <p>An administrator looks at the photo before it is used. Your list says what became of it, and you can take it back at any time.</p>
+                <a class="btn-primary" href="/wall-training">Next photo</a>
+            </div>
         }
         <TrainingVersionsPanel ProjectId="project.Id" State="project.State" Enabled="entry.CanWork" OnChanged="ReloadAsync" />
         <p class="facts">@project.ImageWidth &times; @project.ImageHeight pixels &middot; @project.State</p>
@@ -57,7 +65,6 @@
                 <input class="field" maxlength="200" @bind="title" aria-label="Name" />
                 <button class="apikey-btn" @onclick="RenameAsync">Save name</button>
             </div>
-            <TrainingRightsForm Initial="TrainingRights.Of(project)" OnSave="SaveRightsAsync" />
         }
 
         @if (message is not null)
@@ -84,6 +91,7 @@
 @code {
     private bool loading = true;
     private bool confirmingDelete;
+    private bool sent;
     private TrainingEntry entry;
     private TrainingProjectDetail? detail;
     private string title = string.Empty;
@@ -95,6 +103,7 @@
     protected override async Task OnParametersSetAsync()
     {
         confirmingDelete = false;
+        sent = false;
         message = null;
         entry = await Access.MineAsync();
         await LoadAsync();
@@ -105,6 +114,12 @@
     {
         entry = await Access.MineAsync();
         await ReloadAsync();
+    }
+
+    private Task SentAsync()
+    {
+        sent = true;
+        return ReloadAsync();
     }
 
     private async Task ReloadAsync()
@@ -120,8 +135,6 @@
     }
 
     private Task RenameAsync() => ChangeAsync(() => Projects.RenameAsync(ProjectId, title), "Name saved.");
-
-    private Task SaveRightsAsync(TrainingRights rights) => ChangeAsync(() => Projects.SaveRightsAsync(ProjectId, rights), "Source saved.");
 
     private async Task ChangeAsync(Func<Task<bool>> change, string done)
     {

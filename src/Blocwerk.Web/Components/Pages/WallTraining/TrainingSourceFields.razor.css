@@ -1,20 +1,20 @@
-.rights label {
+.source {
+    margin-top: 0.5rem;
+}
+
+.source label {
     display: block;
 }
 
-.rights .field {
+.source .field {
     display: block;
+    box-sizing: border-box;
     width: 100%;
-    margin: 0.25rem 0 0.75rem;
-    padding: 0.5rem;
+    margin: 0.25rem 0 0.5rem;
+    padding: 0.6rem;
     border: 1px solid var(--border);
     border-radius: 0.35rem;
     background: var(--input-bg);
     color: var(--text);
-}
-
-.rights .statement {
-    display: flex;
-    gap: 0.5rem;
-    margin-bottom: 0.75rem;
+    font: inherit;
 }

@@ -5,11 +5,12 @@ using Blocwerk.Core.Enums;
 
 namespace Blocwerk.Core.WallTraining;
 
-/// <summary>A project in its owner's list.</summary>
+/// <summary>A project in its owner's list. <paramref name="Stage"/> is only filled in there.</summary>
 public sealed record TrainingProjectItem(
     Guid Id,
     string Title,
     TrainingProjectState State,
     TrainingDetectionState Detection,
     DateTimeOffset CreatedAt,
-    long StoredBytes);
+    long StoredBytes,
+    TrainingPhotoStage? Stage = null);

@@ -38,6 +38,8 @@ After an upload the hold detector runs in the background, one photo at a time, o
 
 ## Source
 
+**Finish** on the project page asks three things and sends the photo: whether every hold has an outline (yes is "whole image checked"), whether a person is in it (then they have to be marked first), and who took it. The statement stands above the button; sending accepts it.
+
 Before a photo can be confirmed its owner states where it comes from and accepts the statement:
 
 | Source | Also needed |
@@ -65,7 +67,7 @@ Next to the holds, the project page has an area layer (the **Areas** tab). One d
 
 ## Confirm and versions
 
-**Confirm** freezes the saved labels as the next version: a zip that never changes (format `blocwerk-training/1`).
+**Finish** (in the app: confirm) freezes the saved labels as the next version: a zip that never changes (format `blocwerk-training/1`).
 
 | File | Content |
 |---|---|
@@ -110,6 +112,19 @@ Next to the holds, the project page has an area layer (the **Areas** tab). One d
 ## Withdrawing
 
 **Withdraw** takes a photo back for good: every version leaves later downloads, and the photo and bundle files are removed at once. Only ids, hashes and dates stay (the title becomes "Withdrawn photo"; the source text, licence and credit are cleared), so a trainer can drop old copies. A switched-off user can still withdraw. Deleting a project that has versions withdraws it; deleting a withdrawn one succeeds and leaves the same. Withdrawn projects do not count against the quota.
+
+## The owner's list
+
+Each photo says what became of it:
+
+| Text | Meaning |
+|---|---|
+| Not finished | not sent yet, or opened again |
+| Waiting for an administrator | sent, not decided |
+| Approved for training | approved, in no download yet |
+| Used for training | a download was made that took it (it has a split and is not blurrier than the limit). The server does not know what was trained with it |
+| Not used | an administrator kept it out |
+| Taken back | withdrawn |
 
 ## Removing
 

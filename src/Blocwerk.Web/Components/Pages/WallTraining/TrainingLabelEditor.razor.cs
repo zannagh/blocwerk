@@ -40,7 +40,7 @@ public partial class TrainingLabelEditor
     [Parameter]
     public EventCallback OnConfirmed { get; set; }
 
-    private string? ConfirmBlocked =>
+    private string? FinishBlocked =>
         editor?.HasUnsavedChanges == true || areaEditor?.HasUnsavedChanges == true ? "Save your changes first."
         : stale ? "Load the newest labels first."
         : null;
@@ -200,13 +200,6 @@ public partial class TrainingLabelEditor
         // Called from the area editor through a plain delegate, so this page renders its message and count itself.
         StateHasChanged();
         return feedback.Accepted;
-    }
-
-    private async Task ConfirmedAsync(int version)
-    {
-        message = $"Version {version} confirmed.";
-        await OnConfirmed.InvokeAsync();
-        await LoadAsync();
     }
 
     private async Task ReloadAsync()

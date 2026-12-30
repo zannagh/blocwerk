@@ -1,0 +1,26 @@
+.means {
+    margin: 0.4rem 0 0.5rem;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+}
+
+.statement {
+    padding: 0.75rem;
+    border-radius: 0.6rem;
+    background: var(--bg-surface-alt);
+    font-size: 0.875rem;
+}
+
+.statement p {
+    margin: 0.25rem 0 0;
+}
+
+.missing {
+    min-height: 1.4em;
+    margin: 0.75rem 0 0;
+    color: var(--text-secondary);
+}
+
+.error {
+    color: var(--danger-text);
+}

@@ -1,0 +1,50 @@
+@* Why the owner may share a photo somebody else took, with what each reason needs. *@
+@using Blocwerk.Core.Enums
+@using Blocwerk.Core.WallTraining
+
+<div class="source">
+    <select class="field" aria-label="Why may you share it?" value="@Value.Source" @onchange="ChooseAsync">
+        <option value="@TrainingSource.NotStated">Why may you share it?</option>
+        <option value="@TrainingSource.Permission">I have permission</option>
+        <option value="@TrainingSource.OpenLicence">Open licence</option>
+        <option value="@TrainingSource.Other">Other</option>
+    </select>
+    @if (Value.Source is TrainingSource.Permission or TrainingSource.Other)
+    {
+        <label>@(Value.Source == TrainingSource.Permission ? "Who gave permission" : "Why you may share it")
+            <textarea class="field" maxlength="1000" rows="2" value="@Value.Detail" @oninput="e => ChangeAsync(Value with { Detail = Text(e) })"></textarea>
+        </label>
+    }
+
+    @if (Value.Source == TrainingSource.OpenLicence)
+    {
+        <label>Licence
+            <select class="field" value="@(Value.LicenceName ?? string.Empty)" @onchange="e => ChangeAsync(Value with { LicenceName = Text(e) })">
+                <option value="">Choose&hellip;</option>
+                @foreach (var licence in TrainingStatement.OpenLicences)
+                {
+                    <option value="@licence">@licence</option>
+                }
+            </select>
+        </label>
+        <label>Licence text or notice
+            <textarea class="field" maxlength="4000" rows="2" value="@Value.LicenceText" @oninput="e => ChangeAsync(Value with { LicenceText = Text(e) })"></textarea>
+        </label>
+        <label>Author to credit
+            <input class="field" maxlength="300" value="@Value.AuthorCredit" @oninput="e => ChangeAsync(Value with { AuthorCredit = Text(e) })" />
+        </label>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public TrainingRights Value { get; set; } = null!;
+
+    [Parameter] public EventCallback<TrainingRights> ValueChanged { get; set; }
+
+    private static string? Text(ChangeEventArgs e) => e.Value?.ToString();
+
+    private Task ChooseAsync(ChangeEventArgs e) =>
+        ChangeAsync(Value with { Source = Enum.TryParse<TrainingSource>(Text(e), out var source) ? source : TrainingSource.NotStated });
+
+    private Task ChangeAsync(TrainingRights rights) => ValueChanged.InvokeAsync(rights);
+}

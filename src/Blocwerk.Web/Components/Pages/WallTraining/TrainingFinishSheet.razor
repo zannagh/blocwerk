@@ -1,0 +1,116 @@
+@* The last step of a training photo: three questions, the statement, and sending. It only asks; the label editor saves and
+   confirms (TrainingLabelEditor.Finish.cs), and the server checks everything again. *@
+@using Blocwerk.Core.Enums
+@using Blocwerk.Core.WallTraining
+@using Blocwerk.Web.Components.Shared
+
+<Modal Title="Finish" OnClose="OnClose">
+    <div class="finish">
+        <TrainingChoice Question="Does every hold in the photo have an outline?" Yes="Yes, all of them" No="No, or not sure" @bind-Value="everyHold">
+            @if (everyHold is not null)
+            {
+                <p class="means">@(everyHold == true
+                    ? $"All {Labels.Holds.Count} holds count, and a spot without an outline counts as empty."
+                    : "Only what you checked is used. The rest of the photo is painted grey.")</p>
+            }
+        </TrainingChoice>
+
+        <TrainingChoice Question="Is a person in the photo?" Yes="Yes" No="No" @bind-Value="person">
+            @if (person == true && People > 0)
+            {
+                <p class="means">@(People == 1 ? "One marked part is" : $"{People} marked parts are") painted grey. Nobody may be left visible.</p>
+            }
+            else if (person == true)
+            {
+                <p class="means">Mark every person first. They are painted grey before an administrator sees the photo.</p>
+                <button type="button" class="btn-secondary" @onclick="OnMarkPeople">Mark people</button>
+            }
+        </TrainingChoice>
+
+        <TrainingChoice Question="Who took the photo?" Yes="I did" No="Somebody else" Value="ownPhoto" ValueChanged="SayWhoTookIt">
+            @if (ownPhoto == false)
+            {
+                <TrainingSourceFields @bind-Value="rights" />
+            }
+        </TrainingChoice>
+
+        <div class="statement">
+            <b>By sending you say:</b>
+            <p>@TrainingStatement.Text</p>
+        </div>
+
+        <p class="missing" role="status">@Missing</p>
+        @if (Error is not null)
+        {
+            <p class="error" role="alert">@Error</p>
+        }
+    </div>
+    <div class="bw-modal-actions">
+        <button type="button" class="btn-secondary" @onclick="OnClose">Not yet</button>
+        <button type="button" class="btn-primary" disabled="@(Sending || Missing is not null)" @onclick="SendAsync">@(Sending ? "Sending..." : "Send for training")</button>
+    </div>
+</Modal>
+
+@code {
+    private bool? everyHold;
+    private bool? person;
+    private bool? ownPhoto;
+    private TrainingRights rights = null!;
+
+    /// <summary>The saved labels.</summary>
+    [Parameter, EditorRequired] public TrainingLabels Labels { get; set; } = null!;
+
+    /// <summary>How many holds nobody has checked yet.</summary>
+    [Parameter] public int NotChecked { get; set; }
+
+    /// <summary>What was said about the photo's source before.</summary>
+    [Parameter, EditorRequired] public TrainingRights Rights { get; set; } = null!;
+
+    /// <summary>It is being sent now.</summary>
+    [Parameter] public bool Sending { get; set; }
+
+    /// <summary>Why sending did not work.</summary>
+    [Parameter] public string? Error { get; set; }
+
+    [Parameter] public EventCallback<TrainingFinishAnswers> OnSend { get; set; }
+
+    /// <summary>A person is still visible: the page shows where to mark them.</summary>
+    [Parameter] public EventCallback OnMarkPeople { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private int People => Labels.Areas.Count(a => a is { Kind: TrainingAreaKind.Ignore, Reason: TrainingIgnoreReason.Person });
+
+    // Before the answer "every hold" the list of holds not checked yet is the truth; with it saved, that list is empty.
+    private bool NothingChecked => !Labels.WholeImageChecked && NotChecked >= Labels.Holds.Count
+        && !Labels.Areas.Any(a => a is { Kind: TrainingAreaKind.Checked, NeedsCheck: false });
+
+    /// <summary>What is still to be answered, first things first; null when the photo can be sent.</summary>
+    private string? Missing =>
+        Labels.Holds.Count == 0 ? "Mark the holds in the photo first."
+        : everyHold is null ? "Say whether every hold has an outline."
+        : everyHold == false && NothingChecked ? "Check at least one hold first: go through them and say which are right."
+        : person is null ? "Say whether a person is in the photo."
+        : person == true && People == 0 ? "Mark every person first."
+        : ownPhoto is null ? "Say who took the photo."
+        : Accepted.Missing();
+
+    private TrainingRights Accepted => rights with { Accepted = true };
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        rights = Rights;
+        everyHold = Labels.WholeImageChecked ? true : null;
+        person = People > 0 ? true : null;
+        ownPhoto = Rights.Source switch { TrainingSource.NotStated => null, TrainingSource.OwnPhoto => true, _ => false };
+    }
+
+    private void SayWhoTookIt(bool? own)
+    {
+        ownPhoto = own;
+        rights = rights with { Source = own == true ? TrainingSource.OwnPhoto : TrainingSource.NotStated };
+    }
+
+    private Task SendAsync() => OnSend.InvokeAsync(new TrainingFinishAnswers(everyHold == true, Accepted));
+}
