@@ -12,8 +12,11 @@ namespace Blocwerk.Core.Recognition.Live;
 /// </summary>
 internal static class OutlineParts
 {
-    /// <summary>The holds a part has at least. Smaller parts cost more than about 5 % of the time in extra jobs.</summary>
+    /// <summary>The holds that are enough for a part. Smaller parts cost more than about 5 % of the time in extra jobs.</summary>
     public const int Size = 25;
+
+    /// <summary>The windows that are enough for a part, however few holds they show: they take most of its time, about a second each.</summary>
+    public const int Windows = 8;
 
     /// <summary>A group of more than this many parts' holds waits until this many parts are out, so that something shows early.</summary>
     private const int EarlyParts = 3;
@@ -32,13 +35,17 @@ internal static class OutlineParts
         var boxes = seeds.Select(s => OutlineBox.Of(s, width, height)).ToList();
         var boxed = all.Where(i => OutlineBox.HasBox(seeds[i])).ToHashSet();
         var bases = OutlineWindows.Bases(boxes, boxed);
-        var groups = Ordered(Groups(boxes, boxed, bases, width, height), boxes, width, height);
-        return [.. Pack(groups, part => Complete(part, boxes, boxed, bases)).Select(p => p.Order().ToArray())];
+        var windows = OutlineWindows.Plan(boxes, boxed, width, height);
+        var groups = Ordered(Groups(boxes, boxed, bases, windows), boxes, width, height);
+        return [.. new OutlinePartPacker(boxes, boxed, bases, windows).Pack(groups).Select(p => p.Order().ToArray())];
     }
+
+    /// <summary>Whether a group is some parts long by itself.</summary>
+    internal static bool IsLong(List<int> group) => group.Count > LumpParts * Size;
 
     /// <summary>What must stay together: the holds of a window, and a large hold with those on it and those whose centre it covers.</summary>
     private static List<List<int>> Groups(
-        List<OutlineBox> boxes, HashSet<int> boxed, Dictionary<int, List<int>> bases, int width, int height)
+        List<OutlineBox> boxes, HashSet<int> boxed, Dictionary<int, List<int>> bases, List<List<int>> windows)
     {
         var parent = Enumerable.Range(0, boxes.Count).ToArray();
         int Root(int i)
@@ -52,7 +59,7 @@ internal static class OutlineParts
             return i;
         }
 
-        foreach (var window in OutlineWindows.Plan(boxes, boxed, width, height))
+        foreach (var window in windows)
         {
             foreach (var member in window)
             {
@@ -80,8 +87,8 @@ internal static class OutlineParts
 
         var largest = Math.Max(1e-9, groups.Max(Side));
         var sorted = groups.OrderBy(g => FromMiddle(g) - (Side(g) / largest)).ThenBy(g => g[0]).ToList();
-        var lumps = sorted.Where(g => g.Count > LumpParts * Size).ToList();
-        var small = sorted.Where(g => g.Count <= LumpParts * Size).ToList();
+        var lumps = sorted.Where(IsLong).ToList();
+        var small = sorted.Where(g => !IsLong(g)).ToList();
         var early = 0;
         for (var holds = 0; early < small.Count && holds < EarlyParts * Size; early++)
         {
@@ -89,44 +96,5 @@ internal static class OutlineParts
         }
 
         return [.. small.Take(early), .. lumps, .. small.Skip(early)];
-    }
-
-    /// <summary>Fills parts in order. One closes when it is long enough and <paramref name="complete"/>.</summary>
-    private static List<List<int>> Pack(List<List<int>> groups, Func<List<int>, bool> complete)
-    {
-        var parts = new List<List<int>>();
-        var open = new List<int>();
-        foreach (var group in groups)
-        {
-            open.AddRange(group);
-            if (open.Count >= Size && complete(open))
-            {
-                parts.Add(open);
-                open = [];
-            }
-        }
-
-        while (open.Count > 0)
-        {
-            if (parts.Count == 0 || complete(open))
-            {
-                parts.Add(open);
-                break;
-            }
-
-            open.AddRange(parts[^1]);
-            parts.RemoveAt(parts.Count - 1);
-        }
-
-        return parts;
-    }
-
-    /// <summary>Whether the outliner finds the same large holds in the part as in the whole photo: it judges "large" by the part's own median.</summary>
-    private static bool Complete(List<int> part, List<OutlineBox> boxes, HashSet<int> boxed, Dictionary<int, List<int>> bases)
-    {
-        var ids = part.Where(boxed.Contains).ToList();
-        var found = OutlineWindows.Bases(boxes, ids);
-        var expected = ids.Where(bases.ContainsKey).ToList();
-        return found.Count == expected.Count && expected.All(b => found.TryGetValue(b, out var on) && on.SequenceEqual(bases[b]));
     }
 }
