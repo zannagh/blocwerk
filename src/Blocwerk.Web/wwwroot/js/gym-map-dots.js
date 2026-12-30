@@ -32,9 +32,10 @@ export function spacingOfFloor(floor) {
 /* The dots of the floor; on the whole of it only those that can be tapped. Those the open section, a filter or the zoom brings out are `tap`: they can be tapped and
    keep words away. The others are only small marks on the floor, as large as the floor's density lets them be. */
 export function shownDots(view, floor, chosen) {
-    // What floats over the map leaves no half dots of other sections beside it (the open one is fitted clear of it).
+    // What floats over the map leaves no half dots of other sections beside it (the open one is fitted clear of it). What a
+    // filter found always shows.
     const over = view.hooks?.over?.() ?? [];
-    const free = d => d.section === chosen || !over.some(b => d.x + d.r > b[0] && d.x - d.r < b[2] && d.y + d.r > b[1] && d.y - d.r < b[3]);
+    const free = d => d.section === chosen || !!floor.filtered || !over.some(b => d.x + d.r > b[0] && d.x - d.r < b[2] && d.y + d.r > b[1] && d.y - d.r < b[3]);
     const spacing = spacingOfFloor(floor);
     const large = largeAt(view.s, spacing, view.floorS);
     const base = Math.min(radiusAt(view.s), capAt(view.s, spacing, view.floorS));
