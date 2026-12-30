@@ -13,7 +13,7 @@ public interface IGymGradeLevelService
     Task<IReadOnlyList<GradeLevelChange>> PreviewAsync(Guid gymId, IReadOnlyList<GradeLevelRow> rows, CancellationToken ct = default);
 
     /// <summary>
-    /// Saves the table. A level that is left out is retired when a boulder has it, else deleted. While the gym's grades are on,
+    /// Saves the table. A level that is left out is retired when a boulder or a vote has it, else deleted. While the gym's grades are on,
     /// standing boulders with only a level follow its "counts as", and open votes move along.
     /// </summary>
     /// <param name="gymId">The gym.</param>

@@ -31,6 +31,17 @@ public static class GradeVoteColumns
             .ToList();
     }
 
+    /// <summary>The columns in the gym's own levels, for whoever sees those: every level somebody gave, and the boulder's as one vote.</summary>
+    /// <param name="levels">The votes in levels.</param>
+    /// <returns>The columns, easiest first.</returns>
+    public static IReadOnlyList<GradeVoteColumn> Of(GradeLevelVotes levels) => levels.All
+        .Select(l => new GradeVoteColumn(
+            l.Name,
+            levels.Votes.Where(v => v.Id == l.Id).Sum(v => v.Count) + (l.Id == levels.Set?.Id ? 1 : 0),
+            l.Id == levels.Set?.Id))
+        .Where(c => c.Count > 0)
+        .ToList();
+
     /// <summary>Where a score stands among the columns: after which one, and how far towards the next (0 to 1).</summary>
     /// <param name="columns">The columns, easiest first.</param>
     /// <param name="score">The score.</param>

@@ -29,10 +29,13 @@ public class GradeVote
     /// <summary>The graded number of laps the vote is about; 1 except on a circuit.</summary>
     public int Lap { get; set; } = 1;
 
-    /// <summary>What it felt like, a Font grade.</summary>
+    /// <summary>What it felt like, a Font grade. For a vote in a level what that means: the set grade where it agrees, else what the level counts as.</summary>
     [Required]
     [MaxLength(16)]
     public required string Grade { get; set; }
+
+    /// <summary>The gym's own level the vote was given in; null for one given by grade.</summary>
+    public Guid? LevelId { get; set; }
 
     /// <summary>The set grade the vote was cast on; null when the boulder had none. Another set grade closes the vote.</summary>
     [MaxLength(16)]

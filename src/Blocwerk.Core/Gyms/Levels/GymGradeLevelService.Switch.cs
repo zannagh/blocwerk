@@ -51,12 +51,12 @@ public sealed partial class GymGradeLevelService
         }
 
         var moves = plan.Where(p => p.Grade is not null).Select(p => (p.Boulder, p.Grade!)).ToList();
-        await GradeLevelMoves.ApplyAsync(db, moves, ct);
+        var touched = await GradeLevelMoves.ApplyAsync(db, gymId, moves, await GradeLevelMoves.VotedInLevelsAsync(db, gymId, ct), ct);
         gym.UsesGradeLevels = true;
         Log(db, gym, GymLogType.GradeLevelsOn);
         await GymMapBoulderWrites.SaveAcrossSectionsAsync(db, ct);
         await transaction.CommitAsync(ct);
-        await GradeDisputeThreads.LapseAsync(contexts, moves.Select(m => m.Boulder.Id).ToList(), CancellationToken.None);
+        await GradeDisputeThreads.LapseAsync(contexts, touched, CancellationToken.None);
         logger.LogInformation("Gym {GymId} switched its own grades on for {Count} boulders", gymId, plan.Count);
     }
 

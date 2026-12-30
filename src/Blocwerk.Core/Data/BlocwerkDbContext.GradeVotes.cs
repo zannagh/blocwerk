@@ -25,6 +25,12 @@ public partial class BlocwerkDbContext
                 .HasForeignKey(v => v.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            // The app never deletes a level somebody voted in; this only lets a gym's own removal through.
+            entity.HasOne<GymGradeLevel>()
+                .WithMany()
+                .HasForeignKey(v => v.LevelId)
+                .OnDelete(DeleteBehavior.SetNull);
+
             entity.HasIndex(v => new { v.BoulderId, v.UserId, v.Lap }).IsUnique();
         });
     }

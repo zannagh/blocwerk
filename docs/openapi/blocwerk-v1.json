@@ -1652,7 +1652,7 @@
         "description": "The body of `PUT …/grade-vote`.",
         "properties": {
           "grade": {
-            "description": "What it felt like: a Font or V grade.",
+            "description": "What it felt like: a Font or V grade. Not read, and may be left out, beside a LevelId.",
             "type": [
               "null",
               "string"
@@ -1665,6 +1665,14 @@
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
+              "string"
+            ]
+          },
+          "levelId": {
+            "description": "What it felt like in a gym with grades of its own: one of its levels.",
+            "format": "uuid",
+            "type": [
+              "null",
               "string"
             ]
           },

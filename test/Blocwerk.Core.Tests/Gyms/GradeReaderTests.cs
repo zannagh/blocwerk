@@ -92,6 +92,24 @@ public sealed class GradeReaderTests
         Assert.NotNull(Plain.Dispute(marks, "6B", Five(false), id));
     }
 
+    [Theory]
+    [InlineData("6B", false, "6C", "climbers find it hard")]
+    [InlineData("6B", false, "6A", "climbers find it soft")]
+    [InlineData("6B", false, "6B+", null)]
+    [InlineData("6B", false, null, null)]
+    [InlineData("6C", true, "6C+", null)] // the gym says so itself
+    [InlineData("6C", true, "6A", "climbers find it soft")]
+    public void WhatClimbersVoted_IsHardOrSoft_AndSaidToBeTheirs(string grade, bool exact, string? counts, string? mark)
+    {
+        var votes = new GradeVoteBlock(1, grade, grade, true, [], null, null, null, null, false, false, new GradeAverage(string.Empty, 0, counts));
+
+        Assert.Equal(mark, ByLevel.ClimbersMark(grade, Five(exact), votes));
+        Assert.Null(ByLevel.ClimbersMark(grade, Five(exact), null));
+        Assert.Null(ByLevel.ClimbersMark(grade, Eight(exact), votes));
+        Assert.Null(ByLevel.ClimbersMark(grade, null, votes));
+        Assert.Null(Plain.ClimbersMark(grade, Five(exact), votes));
+    }
+
     private static BoulderLevel Five(bool exact) => new(Guid.NewGuid(), "5", "6A+", "6B+", exact);
 
     private static BoulderLevel Eight(bool exact) => new(Guid.NewGuid(), "8", "7B", null, exact);

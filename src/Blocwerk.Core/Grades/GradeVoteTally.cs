@@ -13,6 +13,9 @@ internal sealed record GradeVoteTally(string? SetGrade, IReadOnlyList<CountedGra
     /// <summary>Whether somebody disagrees and nobody has decided yet. Never without a set grade: there is nothing to dispute.</summary>
     public bool IsDisputed => GradeScoring.GetScore(SetGrade, isFlash: false) > 0 && Votes.Any(v => v.Disagrees);
 
+    /// <summary>The votes as they count towards the average.</summary>
+    public IEnumerable<FeltGrade> Felt => Votes.Select(v => new FeltGrade(v.Grade, v.Reach));
+
     /// <summary>The votes per grade, easiest first. No names.</summary>
     public IReadOnlyList<(string Grade, int Count)> Counts() => Votes
         .GroupBy(v => v.Grade)

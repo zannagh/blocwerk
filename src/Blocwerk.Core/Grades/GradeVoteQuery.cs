@@ -3,6 +3,8 @@
 
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.Gyms.Levels;
 using Blocwerk.Core.Helpers;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,7 +13,8 @@ namespace Blocwerk.Core.Grades;
 /// <summary>
 /// Whose vote on a grade counts, for points, counts and notices alike, and the same for every viewer: not the boulder's
 /// setters (theirs is the set grade), not deleted, suspended or hidden accounts, and only with a log of that number of
-/// laps, unless it was made from an old proposal. Somebody who has left the wall still counts: they climbed it.
+/// laps, unless it was made from an old proposal. Somebody who has left the wall still counts: they climbed it. In a gym's
+/// section only the people who run the gym are setters: a climber who added a boulder votes on it like anybody else.
 /// </summary>
 internal static class GradeVoteQuery
 {
@@ -113,26 +116,38 @@ internal static class GradeVoteQuery
 
         var rows = await votes
             .Where(v => v.UserId != GhostUser.Id && v.User.DeletedAt == null && v.User.SuspendedAt == null && !hidden.Contains(v.UserId))
-            .Where(v => v.UserId != v.Boulder.CreatedByUserId
-                && !db.BoulderSetters.Any(s => s.BoulderId == v.BoulderId && s.UserId == v.UserId))
+            .Where(v => (v.UserId != v.Boulder.CreatedByUserId
+                    && !db.BoulderSetters.Any(s => s.BoulderId == v.BoulderId && s.UserId == v.UserId))
+                || (v.Boulder.Wall.Kind == WallKind.Section
+                    && !db.GymMembers.Any(m => m.GymId == v.Boulder.Wall.GymId && m.UserId == v.UserId)))
             .Select(v => new
             {
                 Vote = v,
                 v.Boulder.Grade,
                 v.Boulder.LapGrades,
+                v.Boulder.GradeLevelId,
                 Laps = db.Attempts.Where(a => a.BoulderId == v.BoulderId && a.UserId == v.UserId).Select(a => a.Laps).ToList(),
             })
             .ToListAsync(ct);
 
+        var levels = await LevelsAsync(db, rows.Select(r => r.Vote.LevelId).OfType<Guid>().Distinct().ToList(), ct);
         return rows
             .Where(r => r.Vote.Lap <= LapGrades.GradedLaps(r.LapGrades))
             .Where(r => r.Vote.FromProposal || r.Laps.Any(l => LapGrades.LapFor(r.LapGrades, l) == r.Vote.Lap))
             .Where(r => GradeScoring.GetScore(r.Vote.Grade, isFlash: false) > 0)
-            .Select(r => Counted(r.Vote, LapGrades.GradeFor(r.Grade, r.LapGrades, r.Vote.Lap)))
+            .Select(r => Counted(r.Vote, LapGrades.GradeFor(r.Grade, r.LapGrades, r.Vote.Lap), levels, r.GradeLevelId))
             .ToList();
     }
 
-    private static CountedGradeVote Counted(GradeVote vote, string? setGrade) => new(
+    // Every level of the gyms these are of; no read without a vote in one.
+    private static async Task<List<GymGradeLevel>> LevelsAsync(BlocwerkDbContext db, List<Guid> voted, CancellationToken ct) =>
+        voted.Count == 0
+            ? []
+            : await db.GymGradeLevels.IgnoreQueryFilters().AsNoTracking()
+                .Where(l => l.Gym!.UsesGradeLevels && db.GymGradeLevels.Any(o => o.GymId == l.GymId && voted.Contains(o.Id)))
+                .ToListAsync(ct);
+
+    private static CountedGradeVote Counted(GradeVote vote, string? setGrade, List<GymGradeLevel> levels, Guid? boulderLevel) => new(
         vote.Id,
         vote.BoulderId,
         vote.UserId,
@@ -141,5 +156,10 @@ internal static class GradeVoteQuery
         setGrade,
         !vote.Settled && CountedGradeVote.SameGrade(vote.Against, setGrade),
         vote.CreatedAt,
-        vote.UpdatedAt);
+        vote.UpdatedAt,
+        vote.LevelId,
+        vote.LevelId is null ? null : GradeLevelRules.Neighbour(levels, boulderLevel, Side(vote.Grade, setGrade))?.CountsAs);
+
+    private static int Side(string felt, string? setGrade) =>
+        Math.Sign(GradeScoring.GetScore(felt, isFlash: false) - GradeScoring.GetScore(setGrade, isFlash: false));
 }

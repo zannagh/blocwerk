@@ -73,21 +73,21 @@ public sealed partial class GradeVoteService
 
     private static GradeAverage Average(GradeVoteTally tally, bool font, bool inBetween)
     {
-        var votes = tally.Votes.Select(v => v.Grade).ToList();
-        var countsAs = DisputedGradeLabel.CountsAs(tally.SetGrade, votes, inBetween);
+        var countsAs = DisputedGradeLabel.CountsAs(tally.SetGrade, tally.Felt, inBetween);
         return new GradeAverage(
             GradeScale.Display(countsAs ?? tally.SetGrade!, font),
-            DisputedGrade.GetScore(tally.SetGrade, votes, isFlash: false),
+            DisputedGrade.GetScore(tally.SetGrade, tally.Felt, isFlash: false),
             countsAs);
     }
 
     private static async Task<IReadOnlyList<GradeVoteBlock>> BlocksAsync(
-        BlocwerkDbContext db, Boulder boulder, User user, bool mayWrite, bool marked, CancellationToken ct)
+        BlocwerkDbContext db, Boulder boulder, User user, GradeVoteAccess.Standing standing, bool marked, CancellationToken ct)
     {
         var counted = await GradeVoteQuery.CountedAsync(db, [boulder.Id], ct: ct);
         var own = await db.GradeVotes.AsNoTracking().Where(v => v.BoulderId == boulder.Id && v.UserId == user.Id)
-            .ToDictionaryAsync(v => v.Lap, v => v.Grade, ct);
-        var logged = mayWrite && !await IsCreditedAsync(db, boulder, user.Id, ct) ? await LoggedLapsAsync(db, boulder, user.Id, ct) : [];
+            .ToDictionaryAsync(v => v.Lap, ct);
+        var levels = standing.InSection ? await SectionGrading.LoadForWallAsync(db, boulder.WallId, ct) : null;
+        var logged = standing.MayWrite && !await IsCreditedAsync(db, boulder, user.Id, ct) ? await LoggedLapsAsync(db, boulder, user.Id, ct) : [];
         var decidesAlways = await GradeDeciders.MayDecideAsync(db, boulder.WallId, boulder.Id, user.Id, othersDisagree: false);
         var decidesOnOthers = decidesAlways || await GradeDeciders.MayDecideAsync(db, boulder.WallId, boulder.Id, user.Id, othersDisagree: true);
 
@@ -104,12 +104,13 @@ public sealed partial class GradeVoteService
                 tally.IsDisputed,
                 tally.Counts().Select(c => new GradeVoteCount(c.Grade, GradeScale.Display(c.Grade, font), c.Count)).ToList(),
                 Label(tally.Leading().FirstOrDefault()?.Grade),
-                Label(own.GetValueOrDefault(lap)),
+                Label(own.GetValueOrDefault(lap)?.Grade),
                 Label(GradeScale.Below(tally.SetGrade, font, inBetween)),
                 Label(GradeScale.Above(tally.SetGrade, font, inBetween)),
                 logged.Contains(lap),
                 decidesAlways || (decidesOnOthers && tally.Votes.Any(v => v.Disagrees && v.UserId != user.Id)),
-                marked && tally.IsDisputed ? Average(tally, font, inBetween) : null);
+                marked && tally.IsDisputed ? Average(tally, font, inBetween) : null,
+                levels is null ? null : LevelVotes(levels, boulder, tally, own.GetValueOrDefault(lap)));
         }).ToList();
     }
 }

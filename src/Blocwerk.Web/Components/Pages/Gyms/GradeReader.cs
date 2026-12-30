@@ -56,6 +56,18 @@ internal sealed record GradeReader(bool Font, bool SeesLevels = true)
             ? GradeLevelRules.Side(level.From, to, grade) switch { > 0 => "hard", < 0 => "soft", _ => null }
             : null;
 
+    /// <summary>
+    /// "climbers find it hard" (or "soft") while their votes put the boulder above or below its level's range and nobody has
+    /// decided; null when the gym says the same, and never hard or soft at an open top.
+    /// </summary>
+    /// <param name="grade">The boulder's grade.</param>
+    /// <param name="level">Its level, or null.</param>
+    /// <param name="votes">The votes on it as the reader may see them, or null.</param>
+    public string? ClimbersMark(string? grade, BoulderLevel? level, GradeVoteBlock? votes) =>
+        votes?.Average?.CountsAs is { } felt && Mark(felt, level is null ? null : level with { IsExact = true }) is { } side && side != Mark(grade, level)
+            ? $"climbers find it {side}"
+            : null;
+
     /// <summary>The bubble of a disputed grade. It says a plain grade, so it stands beside no level.</summary>
     public GradeMark? Dispute(GradeMarks marks, string? grade, BoulderLevel? level, Guid boulderId) =>
         ByLevel(level) || grade is null ? null : marks.On(GradeScale.Display(grade, Font), boulderId);

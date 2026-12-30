@@ -22,6 +22,17 @@ public interface IGradeVoteService
     /// <param name="ct">Cancels the write.</param>
     Task<GradeVote> CastAsync(Guid boulderId, int lap, string grade, GradeSeen? seen, CancellationToken ct = default);
 
+    /// <summary>
+    /// Sets the caller's vote to one of the gym's own levels. The boulder's level, and any whose range holds its grade, says
+    /// that it felt right; another one is a vote for what that level counts as.
+    /// </summary>
+    /// <param name="boulderId">The boulder.</param>
+    /// <param name="lap">The graded number of laps.</param>
+    /// <param name="levelId">The level. One the gym does not offer, or any while its own grades are off, is refused.</param>
+    /// <param name="seen">The set grade the person saw, or null when the caller cannot say.</param>
+    /// <param name="ct">Cancels the write.</param>
+    Task<GradeVote> CastLevelAsync(Guid boulderId, int lap, Guid levelId, GradeSeen? seen, CancellationToken ct = default);
+
     /// <summary>Takes the caller's own vote back. No vote is no error.</summary>
     /// <param name="boulderId">The boulder.</param>
     /// <param name="lap">The graded number of laps.</param>
