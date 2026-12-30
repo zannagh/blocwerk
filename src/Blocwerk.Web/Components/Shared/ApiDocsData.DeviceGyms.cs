@@ -117,7 +117,7 @@ internal static partial class ApiDocsData
             + "  \"shownAs\": \"MadeUp\", \"rating\": { \"average\": 3.5, \"count\": 2, \"mine\": 4 },\n"
             + "  \"logs\": [ { \"id\": \"<guid>\", \"type\": \"Send\", \"timestamp\": \"2026-12-20T18:05:00+00:00\", \"timeIsWallClock\": false, \"laps\": null } ],\n"
             + "  \"mayEdit\": false, \"mayGrade\": false, \"mayArchive\": true, \"mayBringBack\": false, \"goneBySamePerson\": 0,\n"
-            + "  \"tags\": " + SectionTagsJson + ",\n  \"myStyles\": { \"styles\": [ \"Dynamic\" ], \"holdTypes\": [] }, \"maySayStyles\": true\n}",
+            + "  \"tags\": " + SectionTagsJson + ",\n  \"myStyles\": { \"styles\": [ \"Dynamic\" ], \"holdTypes\": [] }, \"maySayStyles\": true, \"hiddenStyles\": null\n}",
             GymNotes + " logs are your own only. Log, rate, comment and report on the routes a wall's boulder uses. A taken down boulder is "
             + "answered to the gym's people and to whoever added it."),
         new("GET", "/api/v1/gyms/{gymId}/boulders/{boulderId}/comments", "The boulder's comments, newest first.",

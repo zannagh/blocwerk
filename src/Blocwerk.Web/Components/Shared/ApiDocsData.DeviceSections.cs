@@ -75,5 +75,11 @@ internal static partial class ApiDocsData
             SectionWriteNotes + " Sets your whole vote, at most three; empty lists take it back, also where you no longer read the boulder "
             + "(200, and tags is null then). Voting is for whoever may take part there and has logged the boulder or added it (maySayStyles on the boulder). The section's list, the map and the boulder carry tags; "
             + "adding and changing a boulder take styles and holdTypes from the people who run the gym, left out they stay."),
+        new("PUT", "/api/v1/gyms/{gymId}/boulders/{boulderId}/styles/hidden", "Set which styles and hold types climbers named the gym does not show.",
+            SectionBoulderParams,
+            "{\n  \"styles\": [ \"Power\" ],\n  \"holdTypes\": []\n}",
+            "{\n  \"tags\": " + SectionTagsJson + ",\n  \"hidden\": { \"styles\": [ \"Power\" ], \"holdTypes\": [] }\n}",
+            SectionWriteNotes + " The people who run the gym. Both lists are all that is hidden from now on, so send back what hiddenStyles on the boulder says "
+            + "with one more or one less; empty lists show everything again."),
     ];
 }

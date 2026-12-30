@@ -3,8 +3,11 @@
 
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Tests.ApiAnswers;
 using Blocwerk.Web.Controllers;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using static Blocwerk.Core.Tests.Gyms.StyleKit;
 
 namespace Blocwerk.Core.Tests.Gyms;
@@ -71,6 +74,65 @@ public sealed class DeviceSectionStyleTests
     }
 
     [Fact]
+    public async Task WhoRunsTheGym_HidesATag_ReadsWhatIsHidden_AndShowsItAgain()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        var climber = await VoterAsync(h, w, "climber", BoulderStyle.Power | BoulderStyle.Funky, BoulderHoldType.Sloper);
+        var routes = RoutesAs(h, w.Moderator);
+
+        var hidden = DeviceSectionBoulderKit.Ok<DeviceHiddenStylesResponse>(
+            await routes.Hide(w.GymId, w.BoulderId, new DeviceStyleChoice(["Power"], ["Sloper"])));
+
+        Assert.Equal(["Power"], hidden.Hidden!.Styles);
+        Assert.Equal(["Sloper"], hidden.Hidden.HoldTypes);
+        Assert.Equal("Funky", Assert.Single(hidden.Tags!.VotedStyles).Name);
+        Assert.Empty(hidden.Tags.VotedHoldTypes);
+        Assert.Equal(["Power"], (await PageAsync(h, w, w.Moderator)).HiddenStyles!.Styles);
+        Assert.Null((await PageAsync(h, w, climber)).HiddenStyles);
+
+        var shown = DeviceSectionBoulderKit.Ok<DeviceHiddenStylesResponse>(
+            await routes.Hide(w.GymId, w.BoulderId, new DeviceStyleChoice([], [])));
+
+        Assert.Empty(shown.Hidden!.Styles!);
+        Assert.Equal(2, shown.Tags!.VotedStyles.Count);
+    }
+
+    [Fact]
+    public async Task Hiding_IsRefusedForAClimber_AnUnknownName_AnotherGym_AndABodyWithoutBothLists()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        var climber = await VoterAsync(h, w, "climber", BoulderStyle.Power);
+        var power = new DeviceStyleChoice(["Power"], []);
+        var routes = RoutesAs(h, w.Moderator);
+
+        Assert.Equal(403, DeviceSectionBoulderKit.Status(await RoutesAs(h, climber).Hide(w.GymId, w.BoulderId, power)));
+        Assert.Equal(400, DeviceSectionBoulderKit.Status(await routes.Hide(w.GymId, w.BoulderId, new DeviceStyleChoice(["Juggy"], []))));
+        Assert.Equal(404, DeviceSectionBoulderKit.Status(await routes.Hide(Guid.NewGuid(), w.BoulderId, power)));
+        Assert.Equal(400, DeviceSectionBoulderKit.Status(await routes.Hide(w.GymId, w.BoulderId, null)));
+        Assert.Equal(400, DeviceSectionBoulderKit.Status(await routes.Hide(w.GymId, w.BoulderId, new DeviceStyleChoice(["Power"], null))));
+        Assert.True((await PageAsync(h, w, w.Moderator)).HiddenStyles is { Styles.Count: 0, HoldTypes.Count: 0 });
+    }
+
+    [Fact]
+    public async Task OverHttp_Hiding_AnswersAsDescribed()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var w = await SectionKit.WorldAsync(h);
+        await VoterAsync(h, w, "climber", BoulderStyle.Power);
+        await using var host = await AnswerHost.StartAsync(h, services => services
+            .AddSingleton<ISectionBoulderService>(SectionBoulderServiceTests.BouldersAs(h, w.Moderator))
+            .AddSingleton<ISectionStyleService>(StylesAs(h, w.Moderator)));
+
+        await host.AnswersAsDescribedAsync(
+            "PUT", $"/api/v1/gyms/{w.GymId}/boulders/{w.BoulderId}/styles/hidden", """{"styles":["Power"],"holdTypes":[]}""");
+
+        Assert.Equal(["Power"], (await PageAsync(h, w, w.Moderator)).HiddenStyles!.Styles);
+    }
+
+    [Fact]
     public void TheForm_SendsTheGymsWordByName_AndNothingWhenLeftOut()
     {
         var named = new DeviceSectionBoulderRequest(null, "6A", "red", null, null, null, ["Power"], []).ToInput();
@@ -80,4 +142,10 @@ public sealed class DeviceSectionStyleTests
         Assert.Null(older.Styles);
         Assert.Null(older.HoldTypes);
     }
+
+    private static DeviceGymStylesController RoutesAs(WallTestHarness h, User who) =>
+        new(SectionBoulderServiceTests.BouldersAs(h, who), StylesAs(h, who));
+
+    private static async Task<DeviceSectionBoulderPage> PageAsync(WallTestHarness h, SectionWorld w, User who) =>
+        DeviceSectionBoulderKit.Ok<DeviceSectionBoulderPage>(await new DeviceSectionBoulderKit(h, who).GetAsync(w));
 }
