@@ -68,6 +68,17 @@ public static class TrainingDraftEdit
         return TrainingAreaRules.AfterHoldEdits(draft with { Holds = holds }, touched);
     }
 
+    /// <summary>The draft with one hold said to be right, or not any more. Its shape stays, so nothing has to be checked again.</summary>
+    public static TrainingLabels SayRight(TrainingLabels draft, Guid holdId, bool right)
+    {
+        if (draft.Holds.All(h => h.Id != holdId))
+        {
+            throw new TrainingRefusedException("This hold is no longer there.");
+        }
+
+        return draft with { Holds = [.. draft.Holds.Select(h => h.Id == holdId ? h with { SaidRight = right } : h)] };
+    }
+
     /// <summary>The longest colour key a hold may carry (the palette's keys are a few letters).</summary>
     public const int MaxColorLength = 32;
 

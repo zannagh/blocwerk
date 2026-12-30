@@ -34,7 +34,7 @@ public static class TrainingHoldMapper
     };
 
     /// <summary>
-    /// The label for an edited hold. What the editor does not show (the detector's box and volume call) is kept from
+    /// The label for an edited hold. What the editor does not show (the detector's box and volume call, that it was said to be right) is kept from
     /// <paramref name="before"/>, the same hold's label as it was.
     /// </summary>
     public static TrainingHold ToLabel(Hold hold, TrainingHold? before) => new()
@@ -59,6 +59,7 @@ public static class TrainingHoldMapper
         BoxHeight = before?.BoxHeight,
         VolumeHint = before?.VolumeHint ?? false,
         Origins = before?.Origins,
+        SaidRight = before?.SaidRight ?? false,
     };
 
     private static List<ShapePoint>? Copy(List<ShapePoint>? points) =>

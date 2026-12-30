@@ -75,6 +75,45 @@ public sealed class TrainingDraftTests : IDisposable
     }
 
     [Fact]
+    public async Task AHoldSaidToBeRight_CountsAsChecked_AlsoAfterALaterSave_AndCanBeTakenBack()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var id = await DetectedAsync(s);
+        var draft = (await s.Drafts().GetAsync(id))!;
+        var hold = draft.Labels.Holds[0];
+        Assert.Contains(hold.Id, draft.Unchecked!);
+
+        var said = await s.Drafts().SayRightAsync(id, draft.Stamp, hold.Id, right: true);
+        Assert.Equal(new TrainingSaveResult(TrainingSaveOutcome.Saved, draft.Stamp + 1), said);
+        Assert.DoesNotContain(hold.Id, (await s.Drafts().GetAsync(id))!.Unchecked!);
+
+        // The editor saves the same hold: what was said about it stays.
+        var saved = await s.Drafts().SaveAsync(id, said.Stamp, new TrainingDraftChanges([], [TrainingHoldMapper.ToHold(hold, id)], []));
+        var after = (await s.Drafts().GetAsync(id))!;
+        Assert.True(after.Labels.Holds[0].SaidRight);
+        Assert.DoesNotContain(hold.Id, after.Unchecked!);
+
+        await s.Drafts().SayRightAsync(id, saved.Stamp, hold.Id, right: false);
+        Assert.Contains(hold.Id, (await s.Drafts().GetAsync(id))!.Unchecked!);
+    }
+
+    [Fact]
+    public async Task SayingRight_IsRefused_FromAnOlderPage_ForAHoldThatIsGone_AndForSomebodyElse()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var id = await DetectedAsync(s);
+        var draft = (await s.Drafts().GetAsync(id))!;
+        var hold = draft.Labels.Holds[0].Id;
+
+        Assert.Equal(TrainingSaveOutcome.Stale, (await s.Drafts().SayRightAsync(id, draft.Stamp - 1, hold, true)).Outcome);
+        await Assert.ThrowsAsync<TrainingRefusedException>(() => s.Drafts().SayRightAsync(id, draft.Stamp, Guid.NewGuid(), true));
+        s.ActAs(s.Admin);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => s.Drafts().SayRightAsync(id, draft.Stamp, hold, true));
+        s.ActAs(s.Trainer);
+        Assert.Equal(draft.Stamp, (await s.Drafts().GetAsync(id))!.Stamp);
+    }
+
+    [Fact]
     public async Task OnlyTheSwitchedOnOwner_MaySave()
     {
         using var s = await TrainingScenario.SeedAsync(h);

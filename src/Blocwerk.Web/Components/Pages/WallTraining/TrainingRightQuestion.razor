@@ -1,0 +1,14 @@
+@* "Is it right?" on the picked hold's card: one press for a detection that needs no change. The walk goes on by itself then,
+   and on the way back the same place takes it back. *@
+<div class="wall-hold-suggested">
+    <span class="question">@(SaidRight ? "You said this hold is right." : "Is this a hold with the right outline?")</span>
+    <button type="button" class="opt-btn @(SaidRight ? null : "active")" @onclick="() => OnAnswer.InvokeAsync(!SaidRight)">@(SaidRight ? "Not sure after all" : "Right")</button>
+</div>
+
+@code {
+    /// <summary>Whether the person has said it already.</summary>
+    [Parameter] public bool SaidRight { get; set; }
+
+    /// <summary>It is right, or not after all.</summary>
+    [Parameter] public EventCallback<bool> OnAnswer { get; set; }
+}

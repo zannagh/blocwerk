@@ -42,6 +42,37 @@ public sealed class NewFaceTrainingWindowTests
     }
 
     [Fact]
+    public async Task Right_OnTheCard_TakesTheHoldOffTheList_AndCanBeTakenBack_WithNothingToSave()
+    {
+        await using var copy = await OpenAsync();
+        await copy.PressAsync("Edit the holds");
+        await copy.TapAsync(EditorWall.Foot);
+        Assert.Empty(NewFaceWindow.OfClass(copy, "wall-hold-suggested"));        // checked already: nothing to ask
+        Assert.Null(copy.Page.Button("Changed"));                                // no wall: no update it could have changed with
+
+        await copy.TapAsync(EditorWall.Outline);
+        await copy.PressAsync("Right");
+
+        Assert.Contains("Every hold was checked", Offered(copy).Text, StringComparison.Ordinal);
+        Assert.Contains("You said this hold is right.", Assert.Single(NewFaceWindow.OfClass(copy, "wall-hold-suggested")).Text, StringComparison.Ordinal);
+        Assert.Empty(NewFaceWindow.OfClass(copy, "batch-bar"));
+
+        await copy.PressAsync("Not sure after all");
+        Assert.EndsWith(" 1", Offered(copy).Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ADeletedHold_IsNotAskedAboutAnyMore_BeforeItIsSaved()
+    {
+        await using var copy = await OpenAsync();
+        await copy.PressAsync("Edit the holds");
+        await copy.KeyAsync("d");
+        await copy.TapAsync(EditorWall.Outline);
+
+        Assert.Contains("Every hold was checked", Offered(copy).Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Done_WithNothingChanged_Closes()
     {
         await using var copy = await OpenAsync();
@@ -96,6 +127,9 @@ public sealed class NewFaceTrainingWindowTests
         Assert.Empty(NewFaceWindow.OfClass(copy, "wall-phone"));
     }
 
+    private static LiveElement Offered(PageCopy copy) =>
+        Assert.Single(copy.Page.Elements, e => e.Tag == "label" && e.Text.StartsWith("Not checked yet", StringComparison.Ordinal));
+
     private static async Task DeleteTheFootAsync(PageCopy copy)
     {
         await copy.PressAsync("Edit the holds");
@@ -111,7 +145,14 @@ public sealed class NewFaceTrainingWindowTests
             Holds = [.. EditorWall.Holds().Where(h => !h.IsVirtual).Take(4).Select(h => TrainingHoldMapper.ToLabel(h, null))],
         };
         var drafts = Substitute.For<ITrainingDraftService>();
-        drafts.GetAsync(default).ReturnsForAnyArgs(new TrainingDraft(labels, 3, TrainingDetectionState.Done, null, editable, Unchecked: [EditorWall.Outline]));
+        var draft = new TrainingDraft(labels, 3, TrainingDetectionState.Done, null, editable, Unchecked: [EditorWall.Outline]);
+        drafts.GetAsync(default).ReturnsForAnyArgs(_ => draft);
+        drafts.SayRightAsync(default, default, default, default).ReturnsForAnyArgs(call =>
+        {
+            var (hold, right) = (call.ArgAt<Guid>(2), call.ArgAt<bool>(3));
+            draft = draft with { Labels = TrainingDraftEdit.SayRight(draft.Labels, hold, right), Unchecked = right ? [] : [hold], Stamp = draft.Stamp + 1 };
+            return new TrainingSaveResult(TrainingSaveOutcome.Saved, draft.Stamp);
+        });
         drafts.SaveAsync(default, default, null!).ReturnsForAnyArgs(new TrainingSaveResult(save, 4));
         return PageCopy.OpenAsync<TrainingLabelEditor>(
             _ => new Dictionary<string, object?> { [nameof(TrainingLabelEditor.ProjectId)] = EditorWall.WallId },

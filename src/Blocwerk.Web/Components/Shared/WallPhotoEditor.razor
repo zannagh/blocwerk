@@ -399,9 +399,9 @@
 
     private RenderFragment? HoldCard(Hold sel) => !HasPhoneFace ? null :
         @<WallHoldCard HoldId="sel.Id" Name="@sel.Name" About="@AboutHold(sel)" Open="holdCardOpen"
-                       Changed="IsMarkedChanged(sel)" CanMark="!ChangeReview || _pendingChanges == 0"
+                       Changed="IsMarkedChanged(sel)" OffersChanged="!HoldsOnly" CanMark="!ChangeReview || _pendingChanges == 0"
                        OnLetGo="LetGo" OnShape="() => EditShapeOf(sel)" OnChanged="() => ToggleChangedAsync(sel)" OnRemove="DeleteSelected"
-                       Question="ColorQuestion(sel)"
+                       Question="@(HoldQuestion?.Invoke(sel) ?? ColorQuestion(sel))"
                        OnMore="() => holdCardOpen = !holdCardOpen" OnName="name => RenameHold(sel, name)" />;
 
     @* Also of a hold the walk comes back to, so that a wrong press is mended there. *@

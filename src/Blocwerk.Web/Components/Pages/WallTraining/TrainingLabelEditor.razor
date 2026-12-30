@@ -41,13 +41,17 @@
         }
         else
         {
-        <p class="hint">@holds.Count holds. Fix their outlines and colours, add the ones the detector missed, delete what is not a hold.</p>
+        <p class="hint">@holds.Count holds. Fix their outlines and colours, add the ones the detector missed, delete what is not a hold. Say "Right" to the ones that need no change.</p>
         @if (draft.Unchecked is { Count: > 0 } notChecked)
         {
             <div class="unchecked" role="group" aria-label="Holds not checked yet">
                 <span>@notChecked.Count not checked yet@(focus.PlaceIn(notChecked) is { } at ? $" (looking at {at})" : null)</span>
                 <button type="button" class="btn-secondary" @onclick="() => Step(-1)">Previous</button>
                 <button type="button" class="btn-secondary" @onclick="() => Step(1)">Next not checked</button>
+                @if (draft.Editable && focus.Hold is { } looking && IsUnchecked(looking))
+                {
+                    <button type="button" class="btn-primary" @onclick="RightAndNextAsync">Right</button>
+                }
             </div>
         }
         @if (OpensInWindow)
@@ -67,6 +71,7 @@
                          Page="@(inWindow ? EditorPage : null)"
                          MoreHighlights="Highlights"
                          HoldsOnly="true"
+                         HoldQuestion="QuestionAbout"
                          BottomToolbar="@(draft.Editable && (inWindow || !OpensInWindow))"
                          ResetToken="resetToken"
                          MergeSplitOverride="MergeSplit"

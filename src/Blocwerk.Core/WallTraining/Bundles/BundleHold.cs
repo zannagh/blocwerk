@@ -17,7 +17,7 @@ namespace Blocwerk.Core.WallTraining.Bundles;
 /// <param name="Origins">The proposed holds this one came from; empty when a person added it.</param>
 /// <param name="Actions">What happened to it: accepted, moved, reshaped, relabelled, added, merged, split.</param>
 /// <param name="Checked">Whether a person vouched for this label.</param>
-/// <param name="CheckedBy">The rule that made it checked: whole-image, area or edited.</param>
+/// <param name="CheckedBy">The rule that made it checked: whole-image, area, edited or right.</param>
 public sealed record BundleHold(
     Guid Id,
     double[] Box,

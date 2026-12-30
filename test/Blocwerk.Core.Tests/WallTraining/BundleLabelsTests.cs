@@ -79,6 +79,12 @@ public sealed class BundleLabelsTests
         var edited = new TrainingLabels { Holds = [Hold(A, 0.35, 0.3), untouched] };
         Assert.Equal(BundleCheckedRule.Edited, Rule(edited, A));
         Assert.Null(Rule(edited, B));
+
+        // Said to be right as it is: that hold, unless it lies in an ignored part. An edit counts as one all the same.
+        var right = new TrainingLabels { Holds = [Hold(A, 0.3, 0.3) with { SaidRight = true }, untouched with { SaidRight = true }], Areas = [ignore] };
+        Assert.Equal(BundleCheckedRule.Right, Rule(right, A));
+        Assert.Null(Rule(right, B));
+        Assert.Equal(BundleCheckedRule.Edited, Rule(new TrainingLabels { Holds = [Hold(A, 0.35, 0.3) with { SaidRight = true }] }, A));
     }
 
     [Fact]

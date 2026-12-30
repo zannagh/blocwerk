@@ -154,6 +154,28 @@ public sealed class ExportFormatTests
         Assert.InRange(painted.GetPixel(80, 25).Red, 115, 140);
     }
 
+    [Theory]
+    [InlineData(BundleCheckedRule.Right)]
+    [InlineData(BundleCheckedRule.Edited)]
+    public void AHoldCheckedByItself_KeepsItsPixelsAndItsLabel(string rule)
+    {
+        using var red = new SKBitmap(100, 50);
+        red.Erase(SKColors.Red);
+        using var encoded = SKImage.FromBitmap(red).Encode(SKEncodedImageFormat.Jpeg, 95);
+        var bundle = new BundleDocument
+        {
+            Image = new BundleImage(100, 50, "x", "0", "0", 100, 0),
+            Holds = [Hold([[10, 10], [40, 10], [40, 40], [10, 40]], true) with { CheckedBy = rule }],
+        };
+
+        var frame = ExportFramer.Frame(bundle, encoded.ToArray());
+
+        Assert.Single(frame.Labels);
+        using var painted = SKBitmap.Decode(frame.Image);
+        Assert.True(painted.GetPixel(25, 25).Red > 200);
+        Assert.InRange(painted.GetPixel(80, 25).Red, 115, 140);
+    }
+
     private static BundleHold Hold(double[][] outline, bool isChecked) =>
         new(Guid.NewGuid(), BundleGeometry.Box(outline), outline, null, "Manual", null, "Hand", null, null, null, [], ["added"], isChecked, isChecked ? "area" : null);
 

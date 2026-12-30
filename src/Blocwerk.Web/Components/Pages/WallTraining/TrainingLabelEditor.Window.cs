@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Configuration;
+using Blocwerk.Core.WallTraining;
 using Blocwerk.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
 
@@ -27,7 +28,7 @@ public partial class TrainingLabelEditor
 
     private WallEditorPage EditorPage => new(1, 1, false, EventCallback.Factory.Create(this, CloseWindowAsync), default, default, "Holds on this photo");
 
-    private IReadOnlyList<WallHighlight> Highlights => inWindow ? [TrainingUncheckedHighlight.Of(draft?.Unchecked ?? [])] : [];
+    private IReadOnlyList<WallHighlight> Highlights => inWindow ? [TrainingUncheckedHighlight.Of(draft?.Unchecked ?? [], draft?.Labels ?? TrainingLabels.Empty)] : [];
 
     private Task OnUnsavedHolds(bool unsaved) => unsavedHolds?.SetUnsavedAsync(unsaved) ?? Task.CompletedTask;
 

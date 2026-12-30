@@ -11,7 +11,7 @@ public static class TrainingConfirmGates
     public const double BlurryBelow = 40;
 
     public const string NothingChecked =
-        "Say what you checked: tick \"Whole image checked\", draw a checked area, or fix the holds you looked at.";
+        "Say what you checked: tick \"Whole image checked\", draw a checked area, or go through the holds and say which are right.";
 
     public static TrainingConfirmCheck Check(TrainingProject project, TrainingLabels draft, BundleDocument bundle)
     {
