@@ -52,26 +52,51 @@ public sealed partial class WallScanProcessService
         await using var db = await OpenForAdminAsync(wallId, ct);
         await CaptureImportLocks.RunAsync(scanId, async () =>
         {
-            using var holdWrite = await WallHoldWriteLock.AcquireAsync(wallId, ct: ct);
-            await using var transaction = await db.Database.BeginTransactionAsync(ct);
-            await WallVersionLock.TakeAsync(db, wallId, ct);
-            if (await FirstScanAsync(db, wallId, ct) is not { } first || first.ScanId != scanId)
-            {
-                throw new ScanUploadException(ScanUploadException.Conflict, StartAgainRefusal);
-            }
-
-            if (await StartAgainStopAsync(db, wallId, first, ct) is { } stop)
-            {
-                throw new ScanUploadException(ScanUploadException.Conflict, stop);
-            }
-
-            var trained = await TrainingWallConsents.TakeBackPanelsAsync(db, wallId, [.. first.Panels], DateTimeOffset.UtcNow, ct);
-            await TakeBackAsync(db, wallId, first, ct);
-            await transaction.CommitAsync(ct);
-            trainingFiles?.TryDelete(trained);
-            logger.LogInformation("Wall {WallId} started again by {UserId}: scan {ScanId} taken back", wallId, db.CurrentUserId, scanId);
+            await TakeFirstScanBackAsync(db, wallId, scanId, ct);
             return true;
         }, ct);
+    }
+
+    // Under the lock of the scan being started or started again.
+    private async Task TakeFirstScanBackAsync(BlocwerkDbContext db, Guid wallId, Guid scanId, CancellationToken ct)
+    {
+        using var holdWrite = await WallHoldWriteLock.AcquireAsync(wallId, ct: ct);
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await WallVersionLock.TakeAsync(db, wallId, ct);
+        if (await FirstScanAsync(db, wallId, ct) is not { } first || first.ScanId != scanId)
+        {
+            throw new ScanUploadException(ScanUploadException.Conflict, StartAgainRefusal);
+        }
+
+        if (await StartAgainStopAsync(db, wallId, first, ct) is { } stop)
+        {
+            throw new ScanUploadException(ScanUploadException.Conflict, stop);
+        }
+
+        var trained = await TrainingWallConsents.TakeBackPanelsAsync(db, wallId, [.. first.Panels], DateTimeOffset.UtcNow, ct);
+        await TakeBackAsync(db, wallId, first, ct);
+        await transaction.CommitAsync(ct);
+        trainingFiles?.TryDelete(trained);
+        logger.LogInformation("Wall {WallId} started again by {UserId}: scan {ScanId} taken back", wallId, db.CurrentUserId, scanId);
+    }
+
+    /// <summary>
+    /// A first model that was confirmed, but whose photos and holds never came onto the wall (the result was lost on the
+    /// way): an update job on it would be refused for having no holds to be placed by, so the wall could not go on. It is
+    /// taken back as "start again" does, and the start makes a first model once more. True when it was.
+    /// </summary>
+    private async Task<bool> TakeBackUnfilledModelAsync(BlocwerkDbContext db, Guid wallId, WallGeometryModel model, CancellationToken ct)
+    {
+        var wallMarkers = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId).Select(w => w.GlyphsEnabled).FirstAsync(ct);
+        if (ScanJobPlacement.ByMarkers(wallMarkers, ScanJobModel.Read(model.Json))
+            || await FirstScanAsync(db, wallId, ct) is not { Recorded: true, Panels.Count: 0, Holds.Count: 0 } first
+            || await StartAgainStopAsync(db, wallId, first, ct) is not null)
+        {
+            return false;
+        }
+
+        await TakeFirstScanBackAsync(db, wallId, first.ScanId, ct);
+        return true;
     }
 
     private async Task<ScanStartAgain> DescribeStartAgainAsync(

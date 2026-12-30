@@ -87,6 +87,11 @@ public sealed partial class WallScanProcessService
         // A new run for an imported scan only gets here when its update was discarded (BlockedAsync refuses any other).
         var chosen = ScanJobPhotos.Choose(manifest, photos);
         await EnsurePhotosFitPanelsAsync(db, wallId, chosen, ct);
+        if (model is not null && await TakeBackUnfilledModelAsync(db, wallId, model, ct))
+        {
+            model = null;
+        }
+
         var job = model is null
             ? await BuildCreateJobAsync(db, wallId, scanId, chosen, ct)
             : await BuildJobAsync(db, wallId, scanId, model, chosen, ct);
