@@ -25,17 +25,19 @@ public sealed class GymReadsController(IGymService gyms, IGymPreferenceService p
     /// <summary>One page of the gyms, by name: <c>?page=0&amp;limit=20</c> (at most 50 a page, 20 pages).</summary>
     [HttpGet]
     [DeviceKeySyncRateLimit]
+    [ProducesResponseType<DeviceGymListPage>(StatusCodes.Status200OK)]
     public Task<IActionResult> List([FromQuery] int page = 0, [FromQuery] int limit = 20, CancellationToken ct = default) =>
         GymAnswers.RunAsync(async () =>
         {
             var result = await gyms.ListAsync(page, limit, ct);
             var stars = await DeviceGymStars.OfAsync(preferences, ct);
-            return Ok(new { gyms = result.Gyms.Select(g => DeviceGym.From(g, stars)), nextPage = result.NextPage });
+            return Ok(new DeviceGymListPage(result.Gyms.Select(g => DeviceGym.From(g, stars)), result.NextPage));
         });
 
     /// <summary>The duplicate check before adding a gym: <c>?name=</c> (two characters or more) and optionally <c>&amp;town=</c>.</summary>
     [HttpGet("search")]
     [DeviceKeySyncRateLimit]
+    [ProducesResponseType<IReadOnlyList<DeviceGym>>(StatusCodes.Status200OK)]
     public Task<IActionResult> Search([FromQuery] string? name, [FromQuery] string? town, CancellationToken ct) =>
         GymAnswers.RunAsync(async () =>
         {
@@ -47,12 +49,13 @@ public sealed class GymReadsController(IGymService gyms, IGymPreferenceService p
     /// <summary>The gyms the caller climbs in, by their own climbs, the latest first: <c>?limit=5</c> (1 to 50).</summary>
     [HttpGet("climbed-in")]
     [DeviceKeySyncRateLimit]
+    [ProducesResponseType<DeviceGymList>(StatusCodes.Status200OK)]
     public Task<IActionResult> ClimbedIn([FromQuery] int limit = 5, CancellationToken ct = default) =>
         GymAnswers.RunAsync(async () =>
         {
             var found = await gyms.ClimbedInAsync(limit, ct);
             var stars = await DeviceGymStars.OfAsync(preferences, ct);
-            return Ok(new { gyms = found.Select(g => DeviceGym.From(g, stars)) });
+            return Ok(new DeviceGymList(found.Select(g => DeviceGym.From(g, stars))));
         });
 
     /// <summary>One gym.</summary>

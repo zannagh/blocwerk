@@ -26,12 +26,14 @@ public sealed class DeviceGymGradeDiscussionController(ISectionBoulderService bo
     /// <summary>The discussion of one grade. <paramref name="includeClosed"/> also reads the messages of a closed round.</summary>
     [HttpGet]
     [DeviceKeySyncRateLimit]
+    [ProducesResponseType<DeviceGradeDiscussion>(StatusCodes.Status200OK)]
     public Task<IActionResult> Get(Guid gymId, Guid boulderId, [FromQuery] int lap = 1, [FromQuery] bool includeClosed = false, CancellationToken ct = default) =>
         RunAsync(gymId, boulderId, lap, includeClosed, null, ct);
 
     /// <summary>Writes a message in the open discussion.</summary>
     [HttpPost]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<DeviceGradeDiscussion>(StatusCodes.Status200OK)]
     public Task<IActionResult> Post(Guid gymId, Guid boulderId, [FromBody] DeviceGradeDiscussionRequest request, CancellationToken ct = default) =>
         string.IsNullOrWhiteSpace(request.Text)
             ? Task.FromResult(DeviceGradeDiscussionCall.TextMissing())
@@ -43,6 +45,7 @@ public sealed class DeviceGymGradeDiscussionController(ISectionBoulderService bo
     /// </summary>
     [HttpDelete("messages/{messageId:guid}")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<DeviceGradeDiscussion>(StatusCodes.Status200OK)]
     public Task<IActionResult> Delete(Guid gymId, Guid boulderId, Guid messageId, [FromQuery] int lap = 1, CancellationToken ct = default) =>
         DeviceGymBoulderCall.TakeBackAsync(
             boulders,

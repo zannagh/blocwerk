@@ -2741,6 +2741,60 @@
         ],
         "type": "object"
       },
+      "DeviceGymClaim": {
+        "description": "A claim on a gym as the person who made it reads it in the companion app.",
+        "properties": {
+          "answer": {
+            "description": "Why it was declined, or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "description": "When it was made.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "gymId": {
+            "description": "The gym.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "gymName": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The claim.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why the person should maintain it.",
+            "type": "string"
+          },
+          "relation": {
+            "description": "Climber, Staff or Operator.",
+            "type": "string"
+          },
+          "status": {
+            "description": "Pending, Approved, Declined or Withdrawn.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "gymId",
+          "gymName",
+          "relation",
+          "reason",
+          "status",
+          "createdAt",
+          "answer"
+        ],
+        "type": "object"
+      },
       "DeviceGymClaimBody": {
         "description": "The body of `POST /api/v1/gyms/{gymId}/claims`.",
         "properties": {
@@ -2759,6 +2813,22 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "DeviceGymClaimList": {
+        "description": "The caller's own claims.",
+        "properties": {
+          "claims": {
+            "description": "The claims, the newest first.",
+            "items": {
+              "$ref": "#/components/schemas/DeviceGymClaim"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "claims"
+        ],
         "type": "object"
       },
       "DeviceGymClimbersRequest": {
@@ -2950,6 +3020,49 @@
         },
         "required": [
           "gymId"
+        ],
+        "type": "object"
+      },
+      "DeviceGymList": {
+        "description": "Gyms the caller has to do with: the ones they help run, or climb in.",
+        "properties": {
+          "gyms": {
+            "description": "The gyms, in the order of the route that answers them.",
+            "items": {
+              "$ref": "#/components/schemas/DeviceGym"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "gyms"
+        ],
+        "type": "object"
+      },
+      "DeviceGymListPage": {
+        "description": "One page of the gyms, by name.",
+        "properties": {
+          "gyms": {
+            "description": "The gyms of this page.",
+            "items": {
+              "$ref": "#/components/schemas/DeviceGym"
+            },
+            "type": "array"
+          },
+          "nextPage": {
+            "description": "The number of the next page, or null on the last one.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "gyms",
+          "nextPage"
         ],
         "type": "object"
       },
@@ -3378,6 +3491,33 @@
         },
         "required": [
           "takenDown"
+        ],
+        "type": "object"
+      },
+      "DeviceGymWall": {
+        "description": "A gym's wall as the companion app lists it.",
+        "properties": {
+          "id": {
+            "description": "The wall.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "photoSha256": {
+            "description": "The hash of its cover photo, or null without one.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "photoSha256"
         ],
         "type": "object"
       },
@@ -6241,6 +6381,24 @@
           "average",
           "count",
           "mine"
+        ],
+        "type": "object"
+      },
+      "DeviceSectionReset": {
+        "description": "What a reset of a section did.",
+        "properties": {
+          "archived": {
+            "description": "How many boulders it archived.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "archived"
         ],
         "type": "object"
       },
@@ -15750,7 +15908,7 @@
   "info": {
     "description": "A client names the contract version it was built against in the request header X-Blocwerk-Client: ios/0.3.0 (contract 1.1.0). Every answer carries X-Blocwerk-Contract and X-Blocwerk-Contract-Oldest. An /api request from a client older than the oldest served is answered 426 with the code client-update-required.",
     "title": "Blocwerk API",
-    "version": "1.14.0"
+    "version": "1.15.0"
   },
   "openapi": "3.1.1",
   "paths": {
@@ -17534,7 +17692,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGymListPage"
+                }
+              }
             },
             "description": "OK"
           }
@@ -17616,7 +17778,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGymClaimList"
+                }
+              }
             },
             "description": "OK"
           }
@@ -17686,7 +17852,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGymList"
+                }
+              }
             },
             "description": "OK"
           }
@@ -17840,7 +18010,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGymList"
+                }
+              }
             },
             "description": "OK"
           }
@@ -17993,7 +18167,14 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceGym"
+                  },
+                  "type": "array"
+                }
+              }
             },
             "description": "OK"
           }
@@ -18182,7 +18363,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGymAscentPage"
+                }
+              }
             },
             "description": "OK"
           }
@@ -18253,7 +18438,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGymAscent"
+                }
+              }
             },
             "description": "OK"
           }
@@ -18763,7 +18952,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfflineActionAnswerOfDeviceVideoId"
+                }
+              }
             },
             "description": "OK"
           }
@@ -18822,7 +19015,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfflineActionAnswerOfDeviceVideoId"
+                }
+              }
             },
             "description": "OK"
           }
@@ -19032,7 +19229,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGradeDiscussion"
+                }
+              }
             },
             "description": "OK"
           }
@@ -19092,7 +19293,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGradeDiscussion"
+                }
+              }
             },
             "description": "OK"
           }
@@ -19156,7 +19361,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGradeDiscussion"
+                }
+              }
             },
             "description": "OK"
           }
@@ -19211,7 +19420,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGradeVotes"
+                }
+              }
             },
             "description": "OK"
           }
@@ -19251,7 +19464,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGradeVotes"
+                }
+              }
             },
             "description": "OK"
           }
@@ -19311,7 +19528,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGradeVotes"
+                }
+              }
             },
             "description": "OK"
           }
@@ -19373,7 +19594,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGradeVotes"
+                }
+              }
             },
             "description": "OK"
           }
@@ -19616,11 +19841,15 @@
           }
         },
         "responses": {
-          "200": {
+          "201": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGymClaim"
+                }
+              }
             },
-            "description": "OK"
+            "description": "Created"
           }
         },
         "security": [
@@ -20550,7 +20779,14 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceGymSection"
+                  },
+                  "type": "array"
+                }
+              }
             },
             "description": "OK"
           }
@@ -21128,7 +21364,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceSectionReset"
+                }
+              }
             },
             "description": "OK"
           }
@@ -21287,7 +21527,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -21329,7 +21573,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionFinishResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -21371,7 +21619,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -21662,7 +21914,14 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceGymWall"
+                  },
+                  "type": "array"
+                }
+              }
             },
             "description": "OK"
           }

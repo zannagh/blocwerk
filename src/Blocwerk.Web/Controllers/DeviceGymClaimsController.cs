@@ -30,12 +30,14 @@ public sealed class DeviceGymClaimsController(IGymClaimService claims) : Control
     /// <summary>The caller's own claims, newest first.</summary>
     [HttpGet("claims")]
     [DeviceKeySyncRateLimit]
+    [ProducesResponseType<DeviceGymClaimList>(StatusCodes.Status200OK)]
     public Task<IActionResult> Mine(CancellationToken ct) =>
-        GymAnswers.RunAsync(async () => Ok(new { claims = (await claims.MineAsync(ct)).Select(DeviceGymClaim.From) }), AccountRefused);
+        GymAnswers.RunAsync(async () => Ok(new DeviceGymClaimList((await claims.MineAsync(ct)).Select(DeviceGymClaim.From))), AccountRefused);
 
     /// <summary>Claims a gym; an app admin decides.</summary>
     [HttpPost("{gymId:guid}/claims")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<DeviceGymClaim>(StatusCodes.Status201Created)]
     public Task<IActionResult> Claim(Guid gymId, [FromBody] DeviceGymClaimBody? body)
     {
         // By name only: Enum.TryParse would also take numbers and comma-joined names.

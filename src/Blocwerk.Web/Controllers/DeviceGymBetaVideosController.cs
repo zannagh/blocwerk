@@ -56,6 +56,7 @@ public sealed class DeviceGymBetaVideosController(
     [HttpPost]
     [DeviceKeyWriteRateLimit]
     [DisableFormValueModelBinding]
+    [ProducesResponseType<OfflineActionAnswer<DeviceVideoId>>(StatusCodes.Status200OK)]
     public Task<IActionResult> Upload(
         Guid gymId,
         Guid boulderId,
@@ -78,6 +79,7 @@ public sealed class DeviceGymBetaVideosController(
     /// <summary>Deletes a clip: the caller's own, also where they no longer read the boulder, or any for who moderates there.</summary>
     [HttpDelete("{videoId:guid}")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<OfflineActionAnswer<DeviceVideoId>>(StatusCodes.Status200OK)]
     public Task<IActionResult> Delete(
         Guid gymId, Guid boulderId, Guid videoId, [FromQuery] Guid? clientRequestId, CancellationToken ct = default) =>
         DeviceGymBoulderCall.TakeBackAsync(

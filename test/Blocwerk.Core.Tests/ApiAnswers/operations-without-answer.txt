@@ -2,9 +2,6 @@
 # comes with its answer (OperationsSayTheirAnswerTests says how), and one that is described by now leaves the list.
 DELETE /api/v1/admin/capture-imports/{importId}
 DELETE /api/v1/gyms/requests/{requestId}
-DELETE /api/v1/gyms/{gymId}/boulders/{boulderId}/beta-videos/{videoId}
-DELETE /api/v1/gyms/{gymId}/boulders/{boulderId}/grade-discussion/messages/{messageId}
-DELETE /api/v1/gyms/{gymId}/boulders/{boulderId}/grade-vote
 DELETE /api/v1/gyms/{gymId}/members/{userId}
 DELETE /api/v1/me/gym-ascents/{ascentId}
 DELETE /api/v1/walls/{wallId}/earlier-photos/{kind}/{id}
@@ -22,19 +19,9 @@ GET /api/v1/admin/journal/export
 GET /api/v1/admin/journal/walls/{wallId}/batches
 GET /api/v1/admin/reports
 GET /api/v1/admin/scan-view/export
-GET /api/v1/gyms
-GET /api/v1/gyms/claims
-GET /api/v1/gyms/climbed-in
-GET /api/v1/gyms/mine
 GET /api/v1/gyms/requests
-GET /api/v1/gyms/search
 GET /api/v1/gyms/sessions/active
-GET /api/v1/gyms/{gymId}/ascents
-GET /api/v1/gyms/{gymId}/boulders/{boulderId}/grade-discussion
-GET /api/v1/gyms/{gymId}/boulders/{boulderId}/grade-vote
 GET /api/v1/gyms/{gymId}/members
-GET /api/v1/gyms/{gymId}/sections
-GET /api/v1/gyms/{gymId}/walls
 GET /api/v1/join/{token}
 GET /api/v1/me/attempts
 GET /api/v1/me/avatar
@@ -115,15 +102,6 @@ POST /api/v1/admin/users/{userId}/suspend
 POST /api/v1/admin/users/{userId}/unsuspend
 POST /api/v1/gyms
 POST /api/v1/gyms/requests
-POST /api/v1/gyms/{gymId}/ascents
-POST /api/v1/gyms/{gymId}/boulders/{boulderId}/beta-videos
-POST /api/v1/gyms/{gymId}/boulders/{boulderId}/grade-discussion
-POST /api/v1/gyms/{gymId}/boulders/{boulderId}/grade-vote/decide
-POST /api/v1/gyms/{gymId}/claims
-POST /api/v1/gyms/{gymId}/sections/{sectionId}/reset
-POST /api/v1/gyms/{gymId}/sessions
-POST /api/v1/gyms/{gymId}/sessions/{sessionId}/finish
-POST /api/v1/gyms/{gymId}/sessions/{sessionId}/keep
 POST /api/v1/join/{token}
 POST /api/v1/reports
 POST /api/v1/walls
@@ -188,7 +166,6 @@ POST /api/walls/{wallId}/update/shapes/recognition/skip
 POST /api/walls/{wallId}/update/shapes/review/complete
 PUT /api/v1/admin/capture-imports/{importId}/files/{name}
 PUT /api/v1/gyms/{gymId}
-PUT /api/v1/gyms/{gymId}/boulders/{boulderId}/grade-vote
 PUT /api/v1/gyms/{gymId}/members/{userId}
 PUT /api/v1/walls/{wallId}/in-between-grades
 PUT /api/v1/walls/{wallId}/members/{userId}/role

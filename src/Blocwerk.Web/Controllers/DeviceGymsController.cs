@@ -35,12 +35,13 @@ public sealed class DeviceGymsController(IGymService gyms, IGymPreferenceService
     /// <summary>The gyms the caller helps run, by name, hidden ones too: those are in no list and no search.</summary>
     [HttpGet("mine")]
     [DeviceKeySyncRateLimit]
+    [ProducesResponseType<DeviceGymList>(StatusCodes.Status200OK)]
     public Task<IActionResult> Mine(CancellationToken ct) =>
         GymAnswers.RunOwnAsync(async () =>
         {
             var mine = await gyms.MineAsync(ct);
             var stars = await DeviceGymStars.OfAsync(preferences, ct);
-            return Ok(new { gyms = mine.Select(g => DeviceGym.From(g, stars)) });
+            return Ok(new DeviceGymList(mine.Select(g => DeviceGym.From(g, stars))));
         });
 
     /// <summary>Changes a gym; its admins only.</summary>
@@ -99,9 +100,10 @@ public sealed class DeviceGymsController(IGymService gyms, IGymPreferenceService
     /// <summary>The gym's walls the caller may read.</summary>
     [HttpGet("{gymId:guid}/walls")]
     [DeviceKeySyncRateLimit]
+    [ProducesResponseType<IReadOnlyList<DeviceGymWall>>(StatusCodes.Status200OK)]
     public Task<IActionResult> Walls(Guid gymId, CancellationToken ct) =>
         GymAnswers.RunAsync(async () => Ok((await gyms.WallsAsync(gymId, ct))
-            .Select(w => new { id = w.Id, name = w.Name, photoSha256 = w.PhotoSha256 })));
+            .Select(w => new DeviceGymWall(w.Id, w.Name, w.PhotoSha256))));
 
     private static Task<IActionResult> WithDraft(DeviceGymRequest? body, Func<GymDraft, Task<IActionResult>> action, string refusal = GymAnswers.MaintainersOnly)
     {

@@ -28,6 +28,7 @@ public sealed class DeviceGymAscentsController(IGymAscentService ascents) : Cont
     /// <summary>One page of the caller's climbs in the gym, newest first: <c>?page=0&amp;limit=20</c> (at most 50 a page, 20 pages).</summary>
     [HttpGet("ascents")]
     [DeviceKeySyncRateLimit]
+    [ProducesResponseType<DeviceGymAscentPage>(StatusCodes.Status200OK)]
     public Task<IActionResult> List(Guid gymId, [FromQuery] int page = 0, [FromQuery] int limit = 20, CancellationToken ct = default) =>
         GymAnswers.RunAsync(async () =>
         {
@@ -38,6 +39,7 @@ public sealed class DeviceGymAscentsController(IGymAscentService ascents) : Cont
     /// <summary>Logs a climb by its grade; the same <c>clientRequestId</c> again answers the climb it made.</summary>
     [HttpPost("ascents")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<DeviceGymAscent>(StatusCodes.Status200OK)]
     public Task<IActionResult> Log(Guid gymId, [FromBody] DeviceGymAscentRequest? body, CancellationToken ct)
     {
         if (!GymAnswers.IsType(body?.Type, out var type))
