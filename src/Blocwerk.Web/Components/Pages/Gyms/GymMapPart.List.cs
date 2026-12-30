@@ -69,6 +69,15 @@ public partial class GymMapPart
         }
     }
 
+    // Side by side the card stands over Info and Sections: who asks for one of them is done with the card.
+    private async Task PagePressedAsync(int page)
+    {
+        if (Card is not null && await IsBesideAsync())
+        {
+            CloseCards();
+        }
+    }
+
     private async Task ShowListAsync()
     {
         if (pages is not null && HasMap)

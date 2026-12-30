@@ -86,7 +86,6 @@
 .gym-map-sheet:not([data-at]) .gym-map-body, .gym-map-sheet[data-at="low"] .gym-map-body { visibility: hidden; }
 .gym-map-note { margin: 0; padding: 10px 14px; }
 .gym-map-note p { margin: 0 0 8px; }
-.gym-map-hint { margin: 0 4px; color: var(--text-secondary); font-size: 0.92rem; }
 .gym-map-pick { display: flex; flex-wrap: wrap; gap: 4px; }
 .gym-map .gym-map-pick button { display: grid; place-items: center; width: 52px; height: 50px; border: 0; border-radius: var(--r-lg); background: none; }
 .gym-map .gym-map-pick button[aria-pressed="true"] { background: var(--accent-soft); box-shadow: inset 0 0 0 3px var(--accent); }

@@ -12,7 +12,7 @@
             <button type="button" class="gym-map-clear" @onclick="ForgetLevelAsync">OK</button>
         </div>
     }
-    <WallCarousel @ref="pages" Class="gym-pages" InitialPage="first" PageNames="@(HasMap ? "Info|Map|Sections" : "Info|Sections")" PageViews="@(HasMap ? "info||list" : "info|")"
+    <WallCarousel @ref="pages" Class="gym-pages" InitialPage="first" OnPressed="PagePressedAsync" PageNames="@(HasMap ? "Info|Map|Sections" : "Info|Sections")" PageViews="@(HasMap ? "info||list" : "info|")"
                   PageClasses="@(HasMap ? "gym-info-page|gym-map-page|gym-list-page" : "gym-info-page|gym-list-page")"
                   Page1="Info" Page2="@(HasMap ? MapPage() : ListPage())" Page3="@(HasMap ? ListPage() : null)" />
 </div>

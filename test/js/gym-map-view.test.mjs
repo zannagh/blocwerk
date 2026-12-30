@@ -198,4 +198,6 @@ test('gym-map-view: as a page of a carousel one finger leaves the whole floor wh
     };
     assert.equal(drag('touch'), 0);
     assert.equal(drag('mouse'), -50);
+    v.hooks.pages = () => false; // side by side: no page to turn
+    assert.equal(drag('touch'), -50);
 });

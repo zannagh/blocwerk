@@ -208,6 +208,27 @@ test('at 1024 one column beside the map changes between sections and info', asyn
     await expect.poll(() => pageAtRest(page)).toBe('info');
 });
 
+test('at 1024 Info and Sections close the card that stands in their place', async ({ page, world }) => {
+    const { sections } = world.mapGyms.floors;
+    await open(page, world, [1024, 768], { query: `?section=${sections.Mushroom}` });
+    await mapReady(page);
+    const names = page.locator('.carousel-names');
+    await expect(title(page)).toHaveText('Mushroom');
+    await names.getByRole('button', { name: 'Info', exact: true }).click();
+    await noCard(page);
+    await expect(page.locator('.gym-where')).toBeVisible();
+    await expect(page).not.toHaveURL(/section=/);
+
+    // A boulder's card gives way to its section's elsewhere; here both go.
+    await names.getByRole('button', { name: 'Sections', exact: true }).click();
+    await page.locator('.gym-list .gym-map-card', { hasText: 'Mushroom' }).click();
+    const row = page.locator('.gym-map-sheet .section-boulder').first();
+    await clickUntil(row, () => expect(page.locator('.gym-map-boulder')).toBeVisible({ timeout: 1000 }));
+    await names.getByRole('button', { name: 'Sections', exact: true }).click();
+    await noCard(page);
+    await expect(page.locator('.gym-list .gym-map-card').first()).toBeVisible();
+});
+
 test('only the gym\'s team has the box to run it', async ({ page, world }) => {
     await open(page, world, PHONE, { user: 'hugo', query: '?view=info' });
     await expect.poll(() => pageAtRest(page)).toBe('info');
