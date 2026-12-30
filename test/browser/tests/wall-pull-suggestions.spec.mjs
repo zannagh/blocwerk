@@ -50,6 +50,18 @@ test('suggestions are shown with the Pull tool, kept, removed and undone', async
     await discardChanges(page);
 });
 
+test('the marks of suggested colours make room for the arrows while the Pull tool is on', async ({ page, world }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await signIn(page, world.users.wes, `/walls/${world.walls.large.id}`);
+    await startEditing(page);
+    const colours = page.locator('.editing .hold-suggested-color');
+    await expect(colours).not.toHaveCount(0);
+    await pickTool(page, 'Pull direction');
+    await expect(colours).toHaveCount(0);
+    await pickTool(page, 'Select');
+    await expect(colours).not.toHaveCount(0);
+});
+
 /** How far a button reaches below what is shown of the tool's row; 0 or less when all of it can be pressed. */
 const cutOff = async (page, name) => {
     await expect(button(page, name)).toBeVisible();
