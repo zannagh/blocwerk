@@ -4,20 +4,19 @@ import { BOX, OUTLINE, PULL } from './live-recognition-show.js';
 const LEAVE = 'You can leave this page meanwhile.';
 const holdsOf = n => n === 1 ? '1 hold' : `${n} holds`;
 
-/** What the arrows at the end are worth: how many are a guess, and where there is none. */
-function doubtOf(show) {
-    const count = mark => show.shapes().filter(s => s.pull?.mark === mark).length, unsure = count('unsure'), none = count('none');
+/** What the arrows at the end are worth: how many of those drawn are a guess or a "?". Nothing to say without one. */
+function doubtOf({ unsure, none }) {
     const guess = unsure === 1 ? '1 arrow is a guess (dashed)' : `${unsure} arrows are a guess (dashed)`;
     const missing = `${none}${unsure ? '' : none === 1 ? ' arrow' : ' arrows'} ${none === 1 ? 'is' : 'are'} missing (?)`;
-    return !unsure && !none ? 'The arrows are suggestions.' : `${[unsure && guess, none && missing].filter(Boolean).join(', ')}.`;
+    return !unsure && !none ? '' : `${[unsure && guess, none && missing].filter(Boolean).join(', ')}.`;
 }
 
 /**
  * The line for a show at `now`: `state` ('', 'done', 'lost', 'none'), `icon`, the words, the count, and how far the bars
  * are (null: under way, nobody knows how far); the third only where pull directions are suggested. `canEdit`: the viewer
- * may go on with the holds.
+ * may go on with the holds. `marks`: how many arrows are drawn as a guess, and how many as a "?".
  */
-export function wordsFor(show, now, lost, canEdit = false) {
+export function wordsFor(show, now, lost, canEdit = false, marks = { unsure: 0, none: 0 }) {
     const total = show.total, ended = show.endedAt !== null;
     const drawn = show.still ? show.plainPicture() : 0;
     const boxes = show.still ? (drawn >= BOX ? total : 0) : show.shown(BOX, now);
@@ -29,7 +28,7 @@ export function wordsFor(show, now, lost, canEdit = false) {
     }
 
     if (ended) {
-        const more = show.shapes().some(s => s.pull) ? doubtOf(show) : canEdit ? 'You can add pull directions yourself.' : '';
+        const more = show.shapes().some(s => s.pull) ? doubtOf(marks) : canEdit ? 'You can add pull directions yourself.' : '';
         return { state: 'done', icon: 'done', say: `${holdsOf(total)} found`, more, count: null, bars: show.directions ? [1, 1, 1] : [1, 1] };
     }
 

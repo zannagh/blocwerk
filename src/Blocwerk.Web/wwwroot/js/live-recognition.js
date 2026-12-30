@@ -67,7 +67,8 @@ function createView(root) {
     }
 
     function tell() {
-        const lost = performance.now() - heard > SILENCE, words = wordsFor(show, now, lost, !!root.dataset.canEdit);
+        const lost = performance.now() - heard > SILENCE, marks = drawing && show.endedAt !== null ? drawing.marks(show.shapes()) : undefined;
+        const words = wordsFor(show, now, lost, !!root.dataset.canEdit, marks);
         root.dataset.state = words.state;
         root.dataset.icon = words.icon;
         put(part('say'), words.say);

@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { POINTS, evenly, holdOf, matchRing, meltRing } from '../../src/Blocwerk.Web/wwwroot/js/live-recognition-shapes.js';
 import { BOX, OUTLINE, PULL, createShow } from '../../src/Blocwerk.Web/wwwroot/js/live-recognition-show.js';
+import { createArrows } from '../../src/Blocwerk.Web/wwwroot/js/live-recognition-arrows.js';
 import { spokenFor, wordsFor } from '../../src/Blocwerk.Web/wwwroot/js/live-recognition-words.js';
 
 const square = [[0, 0], [10, 0], [10, 10], [0, 10]];
@@ -166,19 +167,26 @@ test('the arrows come after the outlines, once each, and only then is it over', 
     show.receive(update('Done', 3, [pulled(1, .1, 0, 'none')], 2), 3600);
     play(show, 3600, 5000);
     assert.equal(show.directed().length, 2);
-    assert.deepEqual([say(5000).state, say(5000).more, say(5000).bars], ['done', '1 arrow is missing (?).', [1, 1, 1]]);
+    assert.deepEqual([say(5000).state, say(5000).more, say(5000).bars], ['done', '', [1, 1, 1]]);
 });
 
-test('the end says what the arrows are worth', () => {
-    const more = marks => {
-        const show = createShow({ still: true });
-        show.receive(update('Done', marks.length, marks.map((m, i) => pulled(i, i / 10, 0, m)), marks.length), 0);
-        show.advance(0);
-        return wordsFor(show, 0, false).more;
-    };
-    assert.equal(more(['sure', 'sure']), 'The arrows are suggestions.');
-    assert.equal(more(['sure', 'unsure']), '1 arrow is a guess (dashed).');
-    assert.equal(more(['unsure', 'unsure', 'none', 'none']), '2 arrows are a guess (dashed), 2 are missing (?).');
+test('the end says what the arrows on the photo are worth, and nothing when none is in doubt', () => {
+    const show = createShow({ still: true });
+    show.receive(update('Done', 2, [pulled(0, .1, .1, 'unsure'), pulled(1, .5, .5)], 2), 0);
+    show.advance(0);
+    const more = (unsure, none) => wordsFor(show, 0, false, true, { unsure, none }).more;
+    assert.equal(more(0, 0), '');
+    assert.equal(more(1, 0), '1 arrow is a guess (dashed).');
+    assert.equal(more(0, 1), '1 arrow is missing (?).');
+    assert.equal(more(2, 2), '2 arrows are a guess (dashed), 2 are missing (?).');
+});
+
+test('only marks that are drawn are counted, not those left out for want of room', () => {
+    const { shapes } = update('Done', 4, [
+        pulled(0, .2, .2, 'unsure'), pulled(1, .5, .2, 'none'), pulled(2, .8, .2),
+        pulled(3, .2, .95, 'unsure'), pulled(4, .5, .95, 'none'),   // at the photo's lower edge
+    ]);
+    assert.deepEqual(createArrows(n => n, { width: 1000, height: 800 }).marks(shapes), { unsure: 1, none: 1 });
 });
 
 test('with directions reduced motion has a third plain picture, at the end', () => {

@@ -27,7 +27,7 @@ function areaAt(i, width, height) {
 export function createDrawing(kept, live, width, height) {
     const lower = kept.getContext('2d'), upper = live.getContext('2d');
     let k = 1, dpr = 1, unit = 1;
-    const px = n => n / k, fine = n => n * unit, arrows = createArrows(fine);
+    const px = n => n / k, fine = n => n * unit, arrows = createArrows(fine, { width, height });
 
     function clear(c) {
         c.setTransform(1, 0, 0, 1, 0, 0);
@@ -170,5 +170,5 @@ export function createDrawing(kept, live, width, height) {
         }
     }
 
-    return { fit, frame, plain, keep };
+    return { fit, frame, plain, keep, marks: arrows.marks };
 }

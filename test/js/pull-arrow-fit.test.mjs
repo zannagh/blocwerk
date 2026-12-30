@@ -2,9 +2,11 @@
 // Run by `node --test test/js/`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { arrowLines, edgeAt, fitArrow, unitOf } from '../../src/Blocwerk.Web/wwwroot/js/pull-arrow-fit.js';
+import { arrowLines, edgeAt, fitArrow as fit, unitOf } from '../../src/Blocwerk.Web/wwwroot/js/pull-arrow-fit.js';
 
 const DOWN = { x: 0, y: 1 };
+const PHOTO = { width: 1000, height: 1000 };
+const fitArrow = (shape, shapes, unit, always = false, photo = PHOTO) => fit(shape, shapes, unit, photo, always);
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
 
 /** A square hold, 40 wide unless said otherwise. */
@@ -60,6 +62,26 @@ test('zoomed in, the same lengths on the screen need less of the photo, so more 
     const shape = hold(1, 100, 100, 'sure'), shapes = [shape, hold(2, 100, 152)];
     assert.equal(fitArrow(shape, shapes, 1), null);
     assert.notEqual(fitArrow(shape, shapes, 1 / 4), null);
+});
+
+test('the edge of the photo is like a neighbour: the arrow gets shorter, or is left out', () => {
+    // Down from 124.5: tips at 141.5, 138.1, 134.7 and, at its shortest, 134.5, each with 2.5 of air to the edge.
+    const shape = hold(1, 100, 100, 'sure');
+    const length = height => fitArrow(shape, [shape], 1, false, { width: 1000, height })?.length ?? null;
+    assert.equal(length(144), 17);
+    near(length(143), 17 * .8);
+    near(length(138), 17 * .6);
+    near(length(137.1), 10);
+    assert.equal(length(136), null);
+    assert.equal(fitArrow(shape, [shape], 1, true, { width: 1000, height: 136 }).length, 17);
+});
+
+test('the head keeps clear of the edge beside it too, and so does the "?"', () => {
+    const beside = (mark, width) => { const shape = hold(1, 100, 100, mark); return fitArrow(shape, [shape], 1, false, { width, height: 1000 }); };
+    assert.equal(beside('sure', 108).length, 17);   // a barb reaches 5.12 to the side
+    assert.equal(beside('sure', 105), null);
+    assert.equal(beside('none', 110).mark, 'none');
+    assert.equal(beside('none', 109), null);
 });
 
 test('the chosen hold has its full arrow whatever lies there', () => {
