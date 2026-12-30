@@ -8341,6 +8341,10 @@
             "description": "Whether the owner may use Wall Training. Switching off is always possible.",
             "type": "boolean"
           },
+          "facts": {
+            "$ref": "#/components/schemas/DeviceTrainingWallFacts",
+            "description": "What is used and what is not: show it beside the switch."
+          },
           "notice": {
             "oneOf": [
               {
@@ -8389,7 +8393,8 @@
           "canSwitchOn",
           "photos",
           "text",
-          "notice"
+          "notice",
+          "facts"
         ],
         "type": "object"
       },
@@ -8409,6 +8414,50 @@
         },
         "required": [
           "textVersion"
+        ],
+        "type": "object"
+      },
+      "DeviceTrainingWallFactList": {
+        "description": "One list of what is used, or not used, of a wall.",
+        "properties": {
+          "heading": {
+            "description": "What the list says.",
+            "type": "string"
+          },
+          "items": {
+            "description": "Its lines, in this order.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "heading",
+          "items"
+        ],
+        "type": "object"
+      },
+      "DeviceTrainingWallFacts": {
+        "description": "What the owner is shown beside the wall's switch, on or off, in the website's words.",
+        "properties": {
+          "notUsed": {
+            "$ref": "#/components/schemas/DeviceTrainingWallFactList",
+            "description": "What is not."
+          },
+          "note": {
+            "description": "What stays visible, who looks at the photos and what is published.",
+            "type": "string"
+          },
+          "used": {
+            "$ref": "#/components/schemas/DeviceTrainingWallFactList",
+            "description": "What of the wall is used for training."
+          }
+        },
+        "required": [
+          "used",
+          "notUsed",
+          "note"
         ],
         "type": "object"
       },
@@ -19849,7 +19898,7 @@
   "info": {
     "description": "A client names the contract version it was built against in the request header X-Blocwerk-Client: ios/0.3.0 (contract 1.1.0). Every answer carries X-Blocwerk-Contract and X-Blocwerk-Contract-Oldest. An /api request from a client older than the oldest served is answered 426 with the code client-update-required.",
     "title": "Blocwerk API",
-    "version": "1.17.0"
+    "version": "1.18.0"
   },
   "openapi": "3.1.1",
   "paths": {

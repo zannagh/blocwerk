@@ -45,22 +45,25 @@
 
             <div class="sent">
                 <div>
-                    <h3>What is used</h3>
+                    <h3>@TrainingWallFacts.Used.Heading</h3>
                     <ul>
-                        <li>The wall photos, once you have confirmed them</li>
-                        <li>The outline, colour and kind of each hold, and the direction to pull on it where the wall has one</li>
+                        @foreach (var item in TrainingWallFacts.Used.Items)
+                        {
+                            <li>@item</li>
+                        }
                     </ul>
                 </div>
                 <div>
-                    <h3>What is not</h3>
+                    <h3>@TrainingWallFacts.NotUsed.Heading</h3>
                     <ul class="not">
-                        <li>The name of the wall, its place or its members</li>
-                        <li>Boulders, comments, videos and 3D scans</li>
-                        <li>People you paint grey before you confirm</li>
+                        @foreach (var item in TrainingWallFacts.NotUsed.Items)
+                        {
+                            <li>@item</li>
+                        }
                     </ul>
                 </div>
             </div>
-            <p class="hint">What is written on the wall and the room around it stay visible. The administrators of this Blocwerk server look at every photo before it is used. The photos are not published; the trained models may be. Only you, the wall's owner, can change this.</p>
+            <p class="hint">@TrainingWallFacts.Note</p>
             @if (message is not null)
             {
                 <p class="field-error" role="alert">@message</p>

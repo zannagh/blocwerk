@@ -13,6 +13,7 @@ namespace Blocwerk.Web.Controllers.WallTraining;
 /// <param name="Photos">The training photos made from this wall, which switching off takes back.</param>
 /// <param name="Text">What the owner agrees to: show it before switching on.</param>
 /// <param name="Notice">What the owner has to read before that, as in the overview; null once they read it.</param>
+/// <param name="Facts">What is used and what is not: show it beside the switch.</param>
 public sealed record DeviceTrainingWall(
     bool On,
     DateTimeOffset? Since,
@@ -20,7 +21,8 @@ public sealed record DeviceTrainingWall(
     bool CanSwitchOn,
     int Photos,
     DeviceTrainingWallText Text,
-    DeviceTrainingNotice? Notice)
+    DeviceTrainingNotice? Notice,
+    DeviceTrainingWallFacts Facts)
 {
     internal static DeviceTrainingWall From(TrainingWallConsentState state, bool noticeUnread) => new(
         state.On,
@@ -29,5 +31,6 @@ public sealed record DeviceTrainingWall(
         state.CanSwitchOn,
         state.Photos,
         DeviceTrainingWallText.Current,
-        noticeUnread ? DeviceTrainingNotice.Current : null);
+        noticeUnread ? DeviceTrainingNotice.Current : null,
+        DeviceTrainingWallFacts.Current);
 }
