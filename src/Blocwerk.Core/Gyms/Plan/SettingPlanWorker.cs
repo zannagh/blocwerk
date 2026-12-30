@@ -20,7 +20,7 @@ public sealed class SettingPlanWorker(SettingPlanRunner runner, ILogger<SettingP
             {
                 await runner.RunAsync(stoppingToken);
             }
-            catch (Exception e) when (e is not OperationCanceledException)
+            catch (Exception e) when (!stoppingToken.IsCancellationRequested)
             {
                 logger.LogError(e, "The look at the setting plans failed");
             }

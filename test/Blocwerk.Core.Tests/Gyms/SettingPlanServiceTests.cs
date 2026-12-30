@@ -60,4 +60,45 @@ public sealed class SettingPlanServiceTests
         await db.Walls.IgnoreQueryFilters().Where(w => w.Id == k.World.SectionId).ExecuteDeleteAsync();
         Assert.Null(await k.PlanAsync());
     }
+
+    [Fact]
+    public async Task AnotherTimeZone_NeverMakesADateDue_ItIsTakenOffInstead()
+    {
+        using var h = new WallTestHarness();
+        var k = await CreateAsync(h);
+        var other = (await SectionKit.SectionsAs(h, k.World.Moderator).AddAsync(k.World.GymId, "Slab")).Id;
+        var day = Ahead();
+        await k.SetAsync(day);
+
+        // The evening before in Berlin: in Auckland that morning has come already.
+        k.Clock.Now = Moment(day).AddHours(-11);
+        var dropped = await k.As(k.World.Moderator).SetAsync(k.World.GymId, [other], Ahead(10), timeZoneId: "Pacific/Auckland");
+
+        Assert.Equal([k.World.SectionId], dropped);
+        Assert.Null(await k.PlanAsync());
+        await k.Runner().RunAsync();
+        Assert.False(await k.ArchivedAsync(k.World.BoulderId));
+    }
+
+    [Fact]
+    public async Task AClosedSectionsDate_CanBeMovedAndTakenOff_AndAResetByHandOfAnEmptySectionTakesItToo()
+    {
+        using var h = new WallTestHarness();
+        var k = await CreateAsync(h);
+        var team = k.As(k.World.Moderator);
+        await k.SetAsync(Ahead());
+        await SectionKit.SectionsAs(h, k.World.Moderator).SetArchivedAsync(k.World.SectionId, true);
+
+        await team.SetAsync(k.World.GymId, [k.World.SectionId], Ahead(9));
+        Assert.Equal(Ahead(9), (await k.PlanAsync())!.Day);
+        await team.ClearAsync(k.World.GymId, [k.World.SectionId]);
+        Assert.Null(await k.PlanAsync());
+
+        await SectionKit.SectionsAs(h, k.World.Moderator).SetArchivedAsync(k.World.SectionId, false);
+        var boulders = SectionOpenEditingTests.As(h, k.World.Moderator);
+        await boulders.ResetAsync(k.World.SectionId);
+        await k.SetAsync(Ahead());
+        Assert.Equal(0, await boulders.ResetAsync(k.World.SectionId));
+        Assert.Null(await k.PlanAsync());
+    }
 }

@@ -171,12 +171,7 @@ public sealed partial class SectionBoulderService
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await GymRoleLock.TakeAsync(db, [section.GymId!.Value], ct);
         var count = await SectionArchiving.ArchiveAsync(db, (section.GymId!.Value, sectionId, section.Name), user.Id, createdBefore: null, ct);
-        if (count == 0)
-        {
-            return 0;
-        }
-
-        // Done by hand: the plan's date would take the new boulders.
+        // Done by hand, also of an empty section: the plan's date would take the new boulders.
         await SectionArchiving.DropDateAsync(db, sectionId, ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);

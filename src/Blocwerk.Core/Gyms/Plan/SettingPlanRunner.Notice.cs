@@ -20,7 +20,12 @@ public sealed partial class SettingPlanRunner
             return;
         }
 
-        // Claimed before it is sent: of two looks at once, one gets the row.
+        var boulders = await db.Boulders.IgnoreQueryFilters().CountAsync(b => b.WallId == due.SectionId && !b.IsArchived, ct);
+        var admins = await db.GymMembers.IgnoreQueryFilters()
+            .Where(m => m.GymId == due.GymId && m.Role == GymRole.Admin && m.User.DeletedAt == null && m.User.SuspendedAt == null)
+            .Select(m => m.UserId).ToListAsync(ct);
+
+        // Claimed right before it is sent: of two looks at once, one gets the row, and a failed read loses nothing.
         var now = clock.GetUtcNow();
         var claimed = await db.SectionResetPlans
             .Where(p => p.SectionId == due.SectionId && p.Day == due.Day && p.NoticeSentAt == null)
@@ -30,10 +35,6 @@ public sealed partial class SettingPlanRunner
             return;
         }
 
-        var boulders = await db.Boulders.IgnoreQueryFilters().CountAsync(b => b.WallId == due.SectionId && !b.IsArchived, ct);
-        var admins = await db.GymMembers.IgnoreQueryFilters()
-            .Where(m => m.GymId == due.GymId && m.Role == GymRole.Admin && m.User.DeletedAt == null && m.User.SuspendedAt == null)
-            .Select(m => m.UserId).ToListAsync(ct);
         await push.NotifyResetTomorrowAsync(due.GymId, due.SectionId, section.Name, boulders, admins);
     }
 }

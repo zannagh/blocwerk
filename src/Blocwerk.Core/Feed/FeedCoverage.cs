@@ -19,6 +19,7 @@ public static class FeedCoverage
         [typeof(GradeDiscussion)] = "a grade discussion is read when the page reads the votes; no live view of it yet",
         [typeof(GradeDiscussionMessage)] = "as its discussion: read with it, not pushed through the feed",
         [typeof(BoulderStyleVote)] = "votes on a gym boulder's styles; a section has no live feed",
+        [typeof(SectionResetPlan)] = "a gym section's next reset date; a section has no live feed",
         [typeof(ApiKey)] = "credentials, managed on the owner's settings page; no wall view shows them",
         [typeof(ContentReport)] = "moderation queue for admins, read on demand; no wall view shows it",
         [typeof(WallVisitLink)] = "one-time visitor links: only their hash is stored, and no wall view lists them",

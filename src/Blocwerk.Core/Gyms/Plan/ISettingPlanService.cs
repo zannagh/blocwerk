@@ -8,9 +8,10 @@ public interface ISettingPlanService
 {
     /// <summary>
     /// Sets the day of the next reset for sections of the gym. A time zone is taken with it and stays the gym's; without
-    /// one the gym must have one already.
+    /// one the gym must have one already. Answers the other sections whose date the new zone would have put in the
+    /// past: their date is taken off instead.
     /// </summary>
-    Task SetAsync(
+    Task<IReadOnlyList<Guid>> SetAsync(
         Guid gymId, IReadOnlyCollection<Guid> sectionIds, DateOnly day, TimeOnly? finishBy = null, string? timeZoneId = null,
         CancellationToken ct = default);
 

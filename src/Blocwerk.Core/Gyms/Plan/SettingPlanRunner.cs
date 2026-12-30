@@ -30,7 +30,7 @@ public sealed partial class SettingPlanRunner(
             {
                 await HandleAsync(due, ct);
             }
-            catch (Exception e) when (e is not OperationCanceledException)
+            catch (Exception e) when (!ct.IsCancellationRequested)
             {
                 logger.LogError(e, "The setting plan of section {SectionId} failed; it is tried again", due.SectionId);
             }
