@@ -18,8 +18,10 @@ internal sealed record RecognitionPhoto(IReadOnlyList<RecognitionRow> Jobs)
     /// <summary>Gets how much of the photo is done, 0..1.</summary>
     public double Done => Jobs.Average(j => j.Done);
 
-    /// <summary>Gets when a runner took up the photo's work, or null while nothing of it is held.</summary>
-    public DateTimeOffset? ClaimedAt => Jobs.Where(j => j.IsHeld).Min(j => j.ClaimedAt);
+    /// <summary>How long runners have worked on the photo until <paramref name="now"/>: its parts that succeeded and those they hold.</summary>
+    public TimeSpan Worked(DateTimeOffset now) => TimeSpan.FromTicks(Jobs
+        .Where(j => j.ClaimedAt is not null && (j.IsHeld || (j.Status == GpuJobStatus.Succeeded && j.CompletedAt is not null)))
+        .Sum(j => Math.Max(0, ((j.IsHeld ? now : j.CompletedAt!.Value) - j.ClaimedAt!.Value).Ticks)));
 
     /// <summary>
     /// Gets how the photo ended: succeeded when any of its jobs did or the app did the work of an unserved one, else how its

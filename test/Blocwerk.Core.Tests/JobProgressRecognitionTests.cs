@@ -233,6 +233,31 @@ public class JobProgressRecognitionTests
     }
 
     [Fact]
+    public async Task APhotoOutlinedInParts_TakesOffThePartsThatAreDone()
+    {
+        const string outline = RecognitionKinds.OutlineHolds;
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        foreach (var day in new[] { 2, 3, 4 })
+        {
+            // Two parts of 30 s each: the photo took a minute.
+            var old = Now.AddDays(-day);
+            await AddAsync(h, h.WallId, "old", GpuJobStatus.Succeeded, old, completed: old.AddSeconds(30), kind: outline);
+            await AddAsync(h, h.WallId, "old", GpuJobStatus.Succeeded, old, claimed: old.AddSeconds(30), completed: old.AddSeconds(60), kind: outline);
+        }
+
+        var start = Now.AddSeconds(-15);
+        await AddAsync(h, h.WallId, "a", GpuJobStatus.Succeeded, start, completed: start.AddSeconds(10), kind: outline);
+        await AddAsync(h, h.WallId, "a", GpuJobStatus.Running, start, claimed: start.AddSeconds(10), kind: outline);
+        await AddAsync(h, h.WallId, "a", GpuJobStatus.Queued, start, kind: outline);
+        await AddAsync(h, h.WallId, "a", GpuJobStatus.Queued, start, kind: outline);
+
+        var job = Assert.Single((await JobProgressReaderTests.ReadAsync(h)).Jobs, j => j.State == JobStates.Running);
+
+        Assert.Equal((45.0, JobEtaSources.History), (job.EtaSeconds, job.EtaSource));
+    }
+
+    [Fact]
     public async Task TheHistory_IsReadOnceAMinute()
     {
         using var h = new WallTestHarness();

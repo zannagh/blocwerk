@@ -126,8 +126,7 @@ public sealed partial class JobProgressReader
         }
 
         // Each running photo takes off at most one median (with several runners one batch has several running at once).
-        var running = batch.Photos.Sum(p =>
-            p.ClaimedAt is { } claimed ? Math.Clamp((context.Now - claimed).TotalSeconds, 0, median.TotalSeconds) : 0);
+        var running = batch.Photos.Where(p => p.IsActive).Sum(p => Math.Min(p.Worked(context.Now).TotalSeconds, median.TotalSeconds));
         var left = median.TotalSeconds * (batch.Total - batch.Ended) - running;
         return (Math.Round(Math.Max(0, left), 1), JobEtaSources.History);
     }
