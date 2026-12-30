@@ -50,4 +50,8 @@ public sealed record PanelCropResult(
 /// How many holds the current crop removed. "Undo crop" tries to bring them back (journal revert); when the wall has
 /// changed since, only the photo is restored and they stay removed, which the editor warns about first.
 /// </param>
-public sealed record PanelCropState(bool IsCropped, PanelCropRect? Crop, int PhotoRevision, int RemovedHoldCount = 0);
+/// <param name="TakesTrainingPhotoBack">
+/// Whether saving a crop also takes back the training photo made from this picture. Only the app's route fills it in.
+/// </param>
+public sealed record PanelCropState(
+    bool IsCropped, PanelCropRect? Crop, int PhotoRevision, int RemovedHoldCount = 0, bool TakesTrainingPhotoBack = false);
