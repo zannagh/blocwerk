@@ -1850,6 +1850,67 @@
         },
         "type": "object"
       },
+      "DeviceGymBar": {
+        "description": "Somebody barred from a gym's sections, as the companion app reads it. It holds no account.",
+        "properties": {
+          "fromKind": {
+            "description": "What it was set for: Comment, BetaVideo, Boulder or DisputeMessage; null when that is not known.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "description": "The bar.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "The person's name if they share their info in gyms, else null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "since": {
+            "description": "Since when.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "fromKind",
+          "since"
+        ],
+        "type": "object"
+      },
+      "DeviceGymBarRequest": {
+        "description": "What the companion app sends to bar whoever left something in a gym's sections.",
+        "properties": {
+          "kind": {
+            "description": "Comment, BetaVideo, Boulder or DisputeMessage.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "targetId": {
+            "description": "The comment, clip, boulder or message.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "targetId"
+        ],
+        "type": "object"
+      },
       "DeviceGymClaimBody": {
         "description": "The body of `POST /api/v1/gyms/{gymId}/claims`.",
         "properties": {
@@ -2083,6 +2144,77 @@
         ],
         "type": "object"
       },
+      "DeviceGymReport": {
+        "description": "A report from a gym's sections as the companion app reads it. It does not say who reported or whose content it is.",
+        "properties": {
+          "createdAt": {
+            "description": "When it was filed.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "handledAt": {
+            "description": "When it was closed, or null.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "description": "The report.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "description": "Comment, BetaVideo, Boulder or DisputeMessage.",
+            "type": "string"
+          },
+          "note": {
+            "description": "What the reporter wrote, or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reason": {
+            "description": "Offensive, Sexual, Violence, Spam, PrivateData or Other.",
+            "type": "string"
+          },
+          "sectionName": {
+            "description": "The section's name.",
+            "type": "string"
+          },
+          "status": {
+            "description": "Open, Dismissed or Removed.",
+            "type": "string"
+          },
+          "targetId": {
+            "description": "The comment, clip, boulder or message.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "text": {
+            "description": "The comment, or the boulder's name and rule, without names; null for a clip, a closed report and a comment that is gone.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "sectionName",
+          "kind",
+          "targetId",
+          "reason",
+          "note",
+          "text",
+          "status",
+          "createdAt",
+          "handledAt"
+        ],
+        "type": "object"
+      },
       "DeviceGymRequest": {
         "description": "The body of `POST /api/v1/gyms` and `PUT /api/v1/gyms/{gymId}`.",
         "properties": {
@@ -2258,6 +2390,24 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "DeviceGymTakenDown": {
+        "description": "What came of taking down what somebody barred had added to a gym's sections.",
+        "properties": {
+          "takenDown": {
+            "description": "How many comments, clips, ratings, votes and boulders went, all together.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "takenDown"
+        ],
         "type": "object"
       },
       "DeviceHiddenStylesResponse": {
@@ -14800,6 +14950,205 @@
         ]
       }
     },
+    "/api/v1/gyms/{gymId}/bars": {
+      "get": {
+        "operationId": "getApiV1GymsByGymIdBars",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceGymBar"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Who is barred, the latest first.",
+        "tags": [
+          "DeviceGymBars"
+        ]
+      },
+      "post": {
+        "operationId": "postApiV1GymsByGymIdBars",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymBarRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymBarRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymBarRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Bars whoever wrote the comment or message, uploaded the clip or added the boulder.",
+        "tags": [
+          "DeviceGymBars"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/bars/{barId}": {
+      "delete": {
+        "operationId": "deleteApiV1GymsByGymIdBarsByBarId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "barId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Lifts a bar, also one that is lifted already. What was taken down stays away.",
+        "tags": [
+          "DeviceGymBars"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/bars/{barId}/take-down": {
+      "post": {
+        "operationId": "postApiV1GymsByGymIdBarsByBarIdTakeDown",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "barId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGymTakenDown"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Deletes all the comments, clips, ratings and grade votes of somebody barred there and takes down the boulders they added.",
+        "tags": [
+          "DeviceGymBars"
+        ]
+      }
+    },
     "/api/v1/gyms/{gymId}/boulders/{boulderId}": {
       "get": {
         "operationId": "getApiV1GymsByGymIdBouldersByBoulderId",
@@ -16489,6 +16838,179 @@
         "summary": "Changes the role of one of the gym's maintainers; admins only. Somebody new accepts an invitation first.",
         "tags": [
           "DeviceGyms"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/reports": {
+      "get": {
+        "operationId": "getApiV1GymsByGymIdReports",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceGymReport"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "The reports, newest first: `?status=open` (the default) or `all`.",
+        "tags": [
+          "DeviceGymReports"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/reports/{reportId}/bar": {
+      "post": {
+        "operationId": "postApiV1GymsByGymIdReportsByReportIdBar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "reportId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Bars whoever the report is about from the gym's sections, also once it is closed; the gym's admins only.",
+        "tags": [
+          "DeviceGymReports"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/reports/{reportId}/dismiss": {
+      "post": {
+        "operationId": "postApiV1GymsByGymIdReportsByReportIdDismiss",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "reportId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Closes a report and leaves what was reported.",
+        "tags": [
+          "DeviceGymReports"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/reports/{reportId}/remove": {
+      "post": {
+        "operationId": "postApiV1GymsByGymIdReportsByReportIdRemove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "reportId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Deletes the reported comment or clip, or takes the boulder down, and closes every open report on it.",
+        "tags": [
+          "DeviceGymReports"
         ]
       }
     },
@@ -37653,6 +38175,9 @@
       "name": "DeviceGymAscents"
     },
     {
+      "name": "DeviceGymBars"
+    },
+    {
       "name": "DeviceGymBetaVideos"
     },
     {
@@ -37684,6 +38209,9 @@
     },
     {
       "name": "DeviceGyms"
+    },
+    {
+      "name": "DeviceGymReports"
     },
     {
       "name": "DeviceGymRequests"
