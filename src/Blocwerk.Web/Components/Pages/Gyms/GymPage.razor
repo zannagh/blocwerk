@@ -51,7 +51,13 @@
             <ChildContent>
                 @if (gym.MyRole is not null && !gym.IsHidden)
                 {
-                    <div class="gym-list-add"><SectionAdd @key="@($"add-{gym.Id}")" GymId="gym.Id" First="sections.Count == 0" /></div>
+                    <div class="gym-list-add">
+                        @if (sections.Count == 0)
+                        {
+                            <SectionAdd @key="@($"add-{gym.Id}")" GymId="gym.Id" />
+                        }
+                        <GymClosedSections @key="@($"closed-{gym.Id}")" GymId="gym.Id" />
+                    </div>
                 }
             </ChildContent>
         </GymMapPart>

@@ -135,7 +135,7 @@ test('marking a boulder of a gym as gone wakes with the page', async ({ page, wo
 test("what a gym's team changes on its pages wakes with them", async ({ page, world }) => {
     await signIn(page, world.users.hugo, '/walls');
     for (const [path, part, count] of [
-        [`/gyms/${world.gym.id}`, '.section-add', 1],
+        [`/gyms/${world.gym.id}/manage-sections`, '.section-add-form input', 1],
         [`/gyms/${world.gym.id}/sections/${world.gym.sections.Slab}`, '.section-manage button, .section-manage input', 4],
         [`/gyms/${world.gym.id}/settings`, 'section[aria-labelledby="gym-climbers"] input', 1],
     ]) {

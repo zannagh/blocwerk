@@ -161,7 +161,7 @@ for (const width of [390, 1280]) {
         await expect(page.getByText('This section is closed.')).toBeVisible();
         await shot('22-closed');
         await page.goto(at);
-        await expect(button('Add a section')).toBeVisible();
+        await expect(addSection, 'no open section is left').toBeVisible();
         await clickUntil(page.getByText(/^Closed sections/), () => expect(page.getByRole('link', { name: slab })).toBeVisible(soon));
         await shot('23-closed-sections');
     });

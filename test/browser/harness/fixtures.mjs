@@ -55,11 +55,11 @@ export const test = base.extend({
     },
     // A device descriptor name (`devices['iPhone 15']`) for the phone layout tests; null is the desktop browser.
     phone: [null, { option: true }],
-    context: async ({ browser, browserName, playwright, baseURL, serviceWorkers, phone, viewport, hasTouch }, use, testInfo) => {
+    context: async ({ browser, browserName, playwright, baseURL, serviceWorkers, javaScriptEnabled, phone, viewport, hasTouch }, use, testInfo) => {
         // What a spec asks for with test.use wins over the device's entry, which has both. Not asked for, they are the project's.
         const asked = Object.fromEntries(Object.entries({ viewport, hasTouch })
             .filter(([name, value]) => JSON.stringify(value) !== JSON.stringify(testInfo.project.use[name])));
-        const options = { baseURL, serviceWorkers, ...asked };
+        const options = { baseURL, serviceWorkers, javaScriptEnabled, ...asked };
         await proxyClient(readState().controlURL).person();
         const device = name => {
             const { defaultBrowserType, ...descriptor } = devices[phone || name];

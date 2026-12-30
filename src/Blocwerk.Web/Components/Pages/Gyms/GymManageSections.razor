@@ -1,0 +1,73 @@
+@page "/gyms/{GymId:guid}/manage-sections"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using Blocwerk.Core.Gyms
+
+<PageTitle>Sections - Blocwerk</PageTitle>
+
+<div class="gym-page gym-ages">
+    @if (loading)
+    {
+        <p class="loading">Loading...</p>
+    }
+    else if (gym is null)
+    {
+        <a href="@WallBrowse.GymsHref" class="back-link">&larr; Gyms</a>
+        <h1 class="page-title">Gym</h1>
+        <p class="empty-msg">Gym not found.</p>
+    }
+    else
+    {
+        <a href="/gyms/@GymId" class="back-link">&larr; @gym.Name</a>
+        <h1 class="page-title">Sections</h1>
+        @if (gym.IsHidden)
+        {
+            <p class="session-hint" role="status">This gym is hidden: its sections can't be changed until it shows again.</p>
+        }
+        else
+        {
+            <section class="manage-box" aria-labelledby="manage-add">
+                <h2 id="manage-add">Add a section</h2>
+                <SectionAdd GymId="GymId" Always="true" OnAdded="AddedAsync" />
+                @if (added is not null)
+                {
+                    <p class="manage-added" role="status">@added.Name is added. <a href="@SectionPage.Href(GymId, added.Id)">Add its boulders</a></p>
+                }
+            </section>
+            @Group("Open", sections.Where(s => !s.IsArchived).ToList())
+            @Group("Closed", sections.Where(s => s.IsArchived).ToList())
+        }
+    }
+</div>
+
+@code {
+    private RenderFragment Group(string title, IReadOnlyList<GymSectionView> rows) =>
+        @<text>
+            @if (rows.Count > 0)
+            {
+                <section class="manage-box" aria-label="@title">
+                    <h2>@title</h2>
+                    @foreach (var row in rows)
+                    {
+                        <div class="manage-row" @key="row.Id">
+                            <button type="button" class="manage-open" aria-expanded="@(shown == row.Id ? "true" : "false")" @onclick="() => ToggleAsync(row.Id)">
+                                @if (!row.IsArchived)
+                                {
+                                    <i class="gym-map-age @AgeOf(row.Id)" aria-hidden="true"></i>
+                                }
+                                <span class="manage-text">@row.Name<small>@SectionPage.Count(row.Boulders)</small></span>
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+                            </button>
+                            @if (shown == row.Id && opened is not null)
+                            {
+                                <div class="manage-part">
+                                    <SectionManage Section="opened" Bare="true" OnChanged="ReadAsync" />
+                                    <a href="@SectionPage.Href(GymId, row.Id)" class="manage-link">Go to @row.Name</a>
+                                </div>
+                            }
+                        </div>
+                    }
+                </section>
+            }
+        </text>;
+}

@@ -1,28 +1,38 @@
 @* One section beside the map: its age, name, boulders and colours. A tap opens it in the sheet. *@
 @using Blocwerk.Core.Gyms
-<button type="button" data-section="@Card.Id" class="gym-map-card @(Matches is { Count: 0 } || Why is not null ? "faint" : null)" @onclick="() => OnOpen.InvokeAsync(Card)">
-    <i class="gym-map-age @GymMapWords.Age(GymMapWords.Days(Card.LastSet, Today))" aria-hidden="true"></i>
-    <span class="gym-map-card-text">
-        <span class="gym-map-card-name">@Card.Name</span>
-        <span class="gym-map-meta">@(Why ?? GymMapWords.Meta(Card, Today, Matches is null ? null : (Matches.Count, Total)))</span>
-        @if (Card.NextReset is { } next && Why is null)
-        {
-            <span class="gym-map-meta">@SettingPlanWords.NewOn(next)</span>
-        }
-        @if (Colors.Count > 0)
-        {
-            <span class="visually-hidden">@string.Join(", ", Colors.Select(SectionColors.Name))</span>
-            <span class="gym-map-colors">
-                @foreach (var color in Colors)
-                {
-                    <HoldColorDot @key="color" Color="@color" />
-                }
-            </span>
-        }
-    </span>
-</button>
+@if (Href is null)
+{
+    <button type="button" data-section="@Card.Id" class="gym-map-card @(Matches is { Count: 0 } || Why is not null ? "faint" : null)" @onclick="() => OnOpen.InvokeAsync(Card)">@Body</button>
+}
+else
+{
+    <a href="@Href" class="gym-map-card">@Body</a>
+}
 
 @code {
+    private RenderFragment Body =>
+        @<text>
+            <i class="gym-map-age @GymMapWords.Age(GymMapWords.Days(Card.LastSet, Today))" aria-hidden="true"></i>
+            <span class="gym-map-card-text">
+                <span class="gym-map-card-name">@Card.Name</span>
+                <span class="gym-map-meta">@(Why ?? GymMapWords.Meta(Card, Today, Matches is null ? null : (Matches.Count, Total)))</span>
+                @if (Card.NextReset is { } next && Why is null)
+                {
+                    <span class="gym-map-meta">@SettingPlanWords.NewOn(next)</span>
+                }
+                @if (Colors.Count > 0)
+                {
+                    <span class="visually-hidden">@string.Join(", ", Colors.Select(SectionColors.Name))</span>
+                    <span class="gym-map-colors">
+                        @foreach (var color in Colors)
+                        {
+                            <HoldColorDot @key="color" Color="@color" />
+                        }
+                    </span>
+                }
+            </span>
+        </text>;
+
     private DateOnly Today => On ?? DateOnly.FromDateTime(DateTime.UtcNow);
 
     /// <summary>Gets or sets the day the age counts from; today when null.</summary>
@@ -48,6 +58,10 @@
 
     private IReadOnlyList<string> Colors =>
         Matches is null ? Card.Colors : [.. Card.Colors.Where(key => Matches.Any(b => b.HoldColor == key))];
+
+    /// <summary>Gets or sets the page it leads to; null where a tap opens it here.</summary>
+    [Parameter]
+    public string? Href { get; set; }
 
     /// <summary>Gets or sets what a tap does.</summary>
     [Parameter]

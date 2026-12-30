@@ -18,6 +18,10 @@ public partial class SectionManage
     [EditorRequired]
     public SectionBoulderList Section { get; set; } = null!;
 
+    /// <summary>Gets or sets a value indicating whether it stands open, without a fold of its own.</summary>
+    [Parameter]
+    public bool Bare { get; set; }
+
     /// <summary>Gets or sets what is called when something changed.</summary>
     [Parameter]
     public EventCallback OnChanged { get; set; }

@@ -32,8 +32,12 @@ class Plan {
         this.abort = new AbortController();
         // The height stays where the page put it, whatever the viewBox becomes.
         svg.style.aspectRatio = `${u - x} / ${v - y}`;
-        svg.style.touchAction = 'pan-y';
+        // As a page of a gym (PublicGymPages.razor) the whole drawing leaves a swipe to the carousel too.
+        const track = svg.closest('.gym-pages')?.querySelector('.wall-carousel');
+        this.still = track ? 'pan-x pan-y' : 'pan-y';
+        svg.style.touchAction = this.still;
         this.view = new View(svg, {
+            pages: track && (() => !globalThis.wallCarousel?.beside(track)),
             late: true,
             scrolls: true,
             draw: () => this.draw(),
@@ -80,7 +84,7 @@ class Plan {
             return;
         }
         this.away = on;
-        this.svg.style.touchAction = on ? 'none' : 'pan-y';
+        this.svg.style.touchAction = on ? 'none' : this.still;
         if (this.button) {
             this.button.hidden = !on && !this.cropped;
         }

@@ -1,0 +1,100 @@
+@* One gym for somebody who is not signed in: info, map and sections as pages to swipe between, as with an account (GymMapPart.razor),
+   but static. guest-pages.js turns them; without it they still swipe, and their names are links to them. *@
+@using Blocwerk.Core.Gyms
+@using Blocwerk.Core.Public
+@using Blocwerk.Web.Components.Pages.Gyms
+
+<div class="gym-map guest-gym @(HasMap ? null : "no-map")">
+    <div class="gym-map-head">
+        <a href="/public/walls" class="back-link" aria-label="Browse">&larr;</a>
+        <div class="gym-map-name"><h1 class="page-title" tabindex="-1">@Gym.Name</h1></div>
+    </div>
+    <div class="wall-carousel-root gym-pages" data-page="@First">
+        <nav class="carousel-names" aria-label="Pages">
+            @foreach (var (name, index) in Names)
+            {
+                <a href="#gym-page-@index" data-turn="@index" aria-current="@(index == First ? "page" : null)">@name</a>
+            }
+        </nav>
+        <div class="wall-carousel carousel-pending" data-initial-page="@First" data-views="@(HasMap ? "info||list" : "info|")">
+            <div class="wall-page gym-info-page" id="gym-page-0"><div class="gym-info">@Info</div></div>
+            @if (Detail.Map is { } map)
+            {
+                <div class="wall-page gym-map-page" id="gym-page-1">
+                    <PublicGymMap GymId="Gym.Id" Map="map" Sections="Detail.Sections" Page="@($"/public/gyms/{Gym.Id}")" Floor="@Floor" Dots="Dots" Everywhere="true" />
+                </div>
+            }
+            <div class="wall-page gym-list-page" id="gym-page-@(HasMap ? 2 : 1)">
+                @if (Detail.Sections.Count == 0)
+                {
+                    <p class="empty-msg">No sections here yet.</p>
+                }
+                <GymSectionList Shown="Shown" HasMap="HasMap" Href="@SectionHref" />
+            </div>
+        </div>
+        <div class="carousel-dots">
+            @foreach (var (name, index) in Names)
+            {
+                <a href="#gym-page-@index" class="dot @(index == First ? "active" : null)" data-turn="@index" aria-label="@name"></a>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private RenderFragment Info =>
+        @<text>
+            <GymAddress Name="@Gym.Name" Address="@Gym.Address" />
+            <section class="gym-box" aria-label="Sign in">
+                <p>Sign in to log your climbs here.</p>
+                <div class="gym-map-two">
+                    <a href="@Login" class="btn-primary" data-enhance-nav="false">Sign in</a>
+                    <a href="/signup" class="btn-secondary">Create account</a>
+                </div>
+            </section>
+            @if (Planned.Count > 0)
+            {
+                <section class="section plan-card" aria-labelledby="gym-plan">
+                    <h2 id="gym-plan">Setting plan</h2>
+                    @Plan(Planned.Take(Shortest))
+                    @if (Planned.Count > Shortest)
+                    {
+                        <details class="plan-rest">
+                            <summary>Show all @Planned.Count</summary>
+                            @Plan(Planned.Skip(Shortest))
+                        </details>
+                    }
+                </section>
+            }
+            <section class="section" aria-labelledby="gym-walls">
+                <h2 id="gym-walls">Walls</h2>
+                @if (Walls.Count == 0)
+                {
+                    <p>This gym has no public walls here yet.</p>
+                }
+                <div class="wall-cards">
+                    @foreach (var wall in Walls)
+                    {
+                        <GuestWallCard Wall="wall" />
+                    }
+                </div>
+            </section>
+            @* The page is as high as the window, so the layout's own line of these is out of the way. *@
+            <nav class="guest-foot" aria-label="About Blocwerk">
+                <a href="/terms">Community rules</a>
+                <a href="/privacy">Privacy</a>
+                <a href="/support">Contact and support</a>
+            </nav>
+        </text>;
+
+    private RenderFragment Plan(IEnumerable<GymSectionCard> rows) =>
+        @<ul class="plan-list">
+            @foreach (var row in rows)
+            {
+                <li>
+                    <span class="plan-day">@SettingPlanWords.Day(row.NextReset!.Value)</span>
+                    <span class="plan-what"><a href="@SectionHref(row.Id)">@row.Name</a></span>
+                </li>
+            }
+        </ul>;
+}

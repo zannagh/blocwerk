@@ -1,9 +1,24 @@
-@* For the people who run the gym: a section more, and the way back to the closed ones. *@
+@* For the people who run the gym: a section more. *@
 @using Blocwerk.Core.Gyms
-@if (!open)
+@if (Always)
+{
+    <form class="section-add-form always" @onsubmit="AddAsync">
+        <UntilLive>
+            <div class="section-add-row">
+                <input id="section-name" class="form-input" aria-label="Name of the section" maxlength="@GymSectionService.NameMaxLength" placeholder="Name" autocomplete="off" @bind="Name" @bind:event="oninput" />
+                <button type="submit" class="btn-primary" disabled="@(busy || string.IsNullOrWhiteSpace(Name))">Add</button>
+            </div>
+        </UntilLive>
+        @if (Error is not null)
+        {
+            <p class="field-error" role="alert">@Error</p>
+        }
+    </form>
+}
+else if (!open)
 {
     <UntilLive>
-        <button type="button" class="btn-secondary section-add" disabled="@busy" @onclick="() => open = true">@(First && closed.Count == 0 ? "Add your first section" : "Add a section")</button>
+        <button type="button" class="btn-secondary section-add" disabled="@busy" @onclick="() => open = true">Add your first section</button>
     </UntilLive>
 }
 else
@@ -22,16 +37,4 @@ else
             <button type="button" class="btn-secondary" disabled="@busy" @onclick="Close">Cancel</button>
         </div>
     </form>
-}
-@if (closed.Count > 0)
-{
-    <details class="section-closed">
-        <summary>Closed sections (@closed.Count)</summary>
-        <ul>
-            @foreach (var section in closed)
-            {
-                <li @key="section.Id"><a href="@SectionPage.Href(GymId, section.Id)">@section.Name</a></li>
-            }
-        </ul>
-    </details>
 }

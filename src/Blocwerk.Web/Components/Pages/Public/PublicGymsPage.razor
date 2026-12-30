@@ -15,7 +15,7 @@
 <PageTitle>@(gym?.Name ?? "Gyms") - Blocwerk</PageTitle>
 <PublicHead Tags="@(new[] { ("robots", "noindex") })" />
 
-<div class="wall-list gym-list @(GymId is null ? null : "gym-one")">
+<div class="@(gym is not null ? "gym-page" : GymId is null ? "wall-list gym-list" : "wall-list gym-list gym-one")">
     @if (!found)
     {
         @if (PublicWalls.Enabled)
@@ -31,33 +31,7 @@
     }
     else if (gym is not null)
     {
-        <a href="/public/walls" class="back-link">&larr; Browse</a>
-        <h1 class="page-title" tabindex="-1">@gym.Name</h1>
-        <p class="guest-intro">@gym.Address</p>
-        <p class="guest-intro">
-            <a href="@Login" data-enhance-nav="false">Sign in</a> to log your climbs here by grade
-            · <a href="/signup">Create an account</a>
-        </p>
-        @if (detail?.Map is { } map)
-        {
-            <PublicGymMap GymId="gym.Id" Map="map" Sections="detail.Sections" Page="@($"/public/gyms/{gym.Id}")"
-                          Floor="@Http?.Request.Query["floor"].ToString()" Dots="dots" Everywhere="true" />
-        }
-        @if (detail is { Sections.Count: > 0 })
-        {
-            <GymSections GymId="gym.Id" Sections="detail.Sections" Href="@(id => $"/public/gyms/{gym.Id}/sections/{id}")" />
-        }
-        <h2>Walls</h2>
-        @if (walls.Count == 0)
-        {
-            <p>This gym has no public walls here yet.</p>
-        }
-        <div class="wall-cards">
-            @foreach (var wall in walls)
-            {
-                <GuestWallCard Wall="wall" />
-            }
-        </div>
+        <PublicGymPages Gym="gym" Detail="detail!" Dots="dots" Walls="walls" Login="@Login" Floor="@Http?.Request.Query["floor"].ToString()" View="@Http?.Request.Query["view"].ToString()" />
     }
     else
     {
