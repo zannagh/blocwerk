@@ -53,6 +53,7 @@ public sealed class DeviceWallSettingsController : ControllerBase
     /// <summary>The wall's settings and the caller's role.</summary>
     [HttpGet("settings")]
     [DeviceKeySyncRateLimit]
+    [ProducesResponseType<DeviceWallSettingsResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetSettings(Guid wallId, CancellationToken ct)
     {
         if (await CallerAsync(wallId, ct) is not { IsMember: true } caller)
@@ -66,6 +67,7 @@ public sealed class DeviceWallSettingsController : ControllerBase
     /// <summary>Changes any of name, description, angle, update mode, the three kiosk switches and the deployment runner opt-out; admins only.</summary>
     [HttpPatch("settings")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<DeviceWallSettingsResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> PatchSettings(Guid wallId, [FromBody] JsonElement body, CancellationToken ct)
     {
         var (patch, error) = WallSettingsPatch.Parse(body);
@@ -100,6 +102,7 @@ public sealed class DeviceWallSettingsController : ControllerBase
     /// <summary>Allows or stops grades between two neighbours ("6B+/6C") on the wall; admins and moderators, unlike the other settings.</summary>
     [HttpPut("in-between-grades")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<DeviceWallSettingsResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> PutInBetweenGrades(Guid wallId, [FromBody] AllowInBetweenGradesRequest request, CancellationToken ct)
     {
         if (request.Allowed is not { } allowed)
@@ -132,6 +135,7 @@ public sealed class DeviceWallSettingsController : ControllerBase
     /// <summary>Sets a member's role (Member, Moderator, Admin or the read-only Guest); admins only, never the owner's, and not their own away.</summary>
     [HttpPut("members/{userId:guid}/role")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<SetMemberRoleResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> SetRole(Guid wallId, Guid userId, [FromBody] SetMemberRoleRequest request, CancellationToken ct)
     {
         if (!Enum.TryParse<WallRole>(request.Role, ignoreCase: true, out var role) || !Enum.IsDefined(role) || int.TryParse(request.Role, out _))

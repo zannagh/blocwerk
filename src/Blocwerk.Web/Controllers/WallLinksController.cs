@@ -60,18 +60,21 @@ public sealed class WallLinksController : ControllerBase
     /// <summary>The wall's invite link, made on first use (the web's Invite button). Any member.</summary>
     [HttpPost("walls/{wallId:guid}/invite-link")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<WallLinkResponse>(StatusCodes.Status200OK)]
     public Task<IActionResult> GetInvite(Guid wallId) =>
         InviteAsync(wallId, () => walls.GetOrCreateJoinTokenAsync(wallId));
 
     /// <summary>A new invite link in place of the old one, which stops working (the web's Generate Share Link). Admins.</summary>
     [HttpPost("walls/{wallId:guid}/invite-link/rotate")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<WallLinkResponse>(StatusCodes.Status200OK)]
     public Task<IActionResult> RotateInvite(Guid wallId) =>
         InviteAsync(wallId, () => walls.RotateJoinTokenAsync(wallId));
 
     /// <summary>A one-time visitor link (the web's Visit button). Members, at most 20 an hour.</summary>
     [HttpPost("walls/{wallId:guid}/visit-links")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<WallLinkResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> CreateVisit(Guid wallId, CancellationToken ct)
     {
         if (!await IsMemberAsync(wallId))
@@ -97,6 +100,7 @@ public sealed class WallLinksController : ControllerBase
     /// <summary>The wall an invite token leads to, without joining it, so the app can ask "Join &lt;wall&gt;?" first.</summary>
     [HttpGet("join/{token}")]
     [EnableRateLimiting(FeedEndpoints.RateLimitPolicy)]
+    [ProducesResponseType<JoinPreviewResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> PreviewJoin(string token, [FromServices] IKioskContext kiosk, CancellationToken ct)
     {
         if (kiosk.IsKiosk)
@@ -115,6 +119,7 @@ public sealed class WallLinksController : ControllerBase
     /// <summary>Joins the wall an invite token belongs to, as a member; joining again is a no-op.</summary>
     [HttpPost("join/{token}")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<JoinedWallResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Join(string token)
     {
         try

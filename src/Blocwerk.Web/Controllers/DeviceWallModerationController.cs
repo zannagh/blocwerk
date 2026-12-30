@@ -36,6 +36,7 @@ public sealed class DeviceWallModerationController(
     /// <summary>The wall's reports, newest first: <c>?status=open</c> (the default) or <c>all</c>.</summary>
     [HttpGet("reports")]
     [DeviceKeySyncRateLimit]
+    [ProducesResponseType<IReadOnlyList<DeviceContentReport>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> List(Guid wallId, [FromQuery] string? status, CancellationToken ct)
     {
         if (ModerationAnswers.OpenOnly(status) is not { } openOnly)
@@ -50,12 +51,14 @@ public sealed class DeviceWallModerationController(
     /// <summary>Closes a report without action.</summary>
     [HttpPost("reports/{reportId:guid}/dismiss")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<DeviceContentReport>(StatusCodes.Status200OK)]
     public Task<IActionResult> Dismiss(Guid wallId, Guid reportId, CancellationToken ct) =>
         AsAdminAsync(wallId, ct, async () => Ok(DeviceContentReport.From(await reports.DismissAsync(wallId, reportId, ct))));
 
     /// <summary>Removes the reported comment, clip or photo and closes the reports on it.</summary>
     [HttpPost("reports/{reportId:guid}/remove")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<DeviceContentReport>(StatusCodes.Status200OK)]
     public Task<IActionResult> Remove(Guid wallId, Guid reportId, CancellationToken ct) =>
         AsAdminAsync(wallId, ct, async () => Ok(DeviceContentReport.From(await reports.RemoveAsync(wallId, reportId, ct))));
 

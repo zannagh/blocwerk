@@ -89,7 +89,7 @@ public sealed class DeviceWallGalleryControllerTests
     }
 
     private static Guid Id(OfflineActionResponse body) =>
-        (Guid)body.Result!.GetType().GetProperty("imageId")!.GetValue(body.Result)!;
+        Assert.IsType<DeviceGalleryUpload>(body.Result).ImageId;
 
     private static OfflineActionResponse Applied(IActionResult result)
     {

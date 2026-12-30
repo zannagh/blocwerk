@@ -59,6 +59,7 @@ public sealed class WallMembersController : ControllerBase
     /// </summary>
     [HttpGet("members")]
     [EnableRateLimiting(FeedEndpoints.RateLimitPolicy)]
+    [ProducesResponseType<IReadOnlyList<WallMemberResponse>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetMembers(Guid wallId, CancellationToken ct)
     {
         if (await CallerAsync(wallId, ct) is not { IsMember: true } caller)

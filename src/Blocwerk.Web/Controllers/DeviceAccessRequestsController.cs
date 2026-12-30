@@ -29,12 +29,14 @@ public sealed class DeviceAccessRequestsController(IWallAccessRequestService req
     [HttpGet]
     [DeviceKeySyncRateLimit]
     [EnableRateLimiting(AccessRequestRateLimit.Policy)]
+    [ProducesResponseType<AccessRequestStateResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Get(Guid wallId, CancellationToken ct) =>
         Reply(await AccessRequestHttp.RunAsync(async () => AccessRequestHttp.Answer(await requests.MyStateAsync(wallId, ct))));
 
     /// <summary>Asks to join the wall, with an optional note.</summary>
     [HttpPost]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<AccessRequestStateResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Post(Guid wallId, [FromBody] AccessRequestBody? body, CancellationToken ct) =>
         Reply(await AccessRequestHttp.RunAsync(
             async () => AccessRequestHttp.Answer(await requests.RequestAsync(wallId, body?.Note, body?.ShownName, ct))));
@@ -43,6 +45,7 @@ public sealed class DeviceAccessRequestsController(IWallAccessRequestService req
     [HttpGet("pending")]
     [DeviceKeySyncRateLimit]
     [EnableRateLimiting(AccessRequestRateLimit.Policy)]
+    [ProducesResponseType<IReadOnlyList<AccessRequestItem>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Pending(Guid wallId, CancellationToken ct) =>
         Reply(await AccessRequestHttp.RunAsync(() => requests.PendingAsync(wallId, ct)));
 
@@ -67,6 +70,7 @@ public sealed class DeviceAccessRequestsController(IWallAccessRequestService req
     [HttpGet("blocked")]
     [DeviceKeySyncRateLimit]
     [EnableRateLimiting(AccessRequestRateLimit.Policy)]
+    [ProducesResponseType<IReadOnlyList<BlockedRequesterItem>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Blocked(Guid wallId, CancellationToken ct) =>
         Reply(await AccessRequestHttp.RunAsync(() => requests.BlockedAsync(wallId, ct)));
 

@@ -34,6 +34,67 @@
         },
         "type": "object"
       },
+      "AccessRequestItem": {
+        "description": "One pending request as the wall's admins see it. Never the requester's e-mail, never their id.",
+        "properties": {
+          "accountAgeDays": {
+            "description": "How many days ago the requester's account was made.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "description": "When they asked.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "description": "The request.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "The requester's name when their account shares its info on public walls; otherwise the name they chose to show\n(bool AccessRequestItem.NameIsTheirOwnChoice), or a line saying they keep it private.",
+            "type": "string"
+          },
+          "nameIsTheirOwnChoice": {
+            "description": "True when Name is what the requester typed for this request.",
+            "type": "boolean"
+          },
+          "note": {
+            "description": "The requester's note, or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "nameIsTheirOwnChoice",
+          "accountAgeDays",
+          "note",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "AccessRequestStateResponse": {
+        "description": "The requester's standing with a public wall.",
+        "properties": {
+          "phase": {
+            "description": "One of canRequest, pending, notAccepted, alreadyMember or notTakingRequests.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "phase"
+        ],
+        "type": "object"
+      },
       "ActivityDetailResponse": {
         "properties": {
           "boulders": {
@@ -631,6 +692,44 @@
         "required": [
           "userId",
           "name",
+          "blockedAt"
+        ],
+        "type": "object"
+      },
+      "BlockedRequesterItem": {
+        "description": "An account that may not ask a wall again, as the wall's admins see it. Never its e-mail, never its id.",
+        "properties": {
+          "accountAgeDays": {
+            "description": "How many days ago the account was made.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "blockedAt": {
+            "description": "When an admin blocked it.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "description": "The blocked request.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "The account's name when it shares its info on public walls, otherwise a line saying it keeps it private: the name typed for\nthe request is deleted with the decision.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "accountAgeDays",
           "blockedAt"
         ],
         "type": "object"
@@ -1873,6 +1972,110 @@
         ],
         "type": "object"
       },
+      "DeviceContentReport": {
+        "description": "A report as the app's admin queues show it: ContentReportView with its kind, reason and status as names.\n`reporterId` and `reporterName` are filled in for app admins only. For a gym `gymId` is set, `wallId` is all zeros and `wallName` is the gym's name.",
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "gymId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "handledAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "reporterId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reporterName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "snapshot": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "targetId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "targetUserId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "targetUserName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "wallId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "wallName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "wallId",
+          "wallName",
+          "kind",
+          "targetId",
+          "targetUserId",
+          "targetUserName",
+          "reason",
+          "note",
+          "snapshot",
+          "status",
+          "createdAt",
+          "handledAt",
+          "reporterId",
+          "reporterName",
+          "gymId"
+        ],
+        "type": "object"
+      },
       "DeviceCreateGymWallRequest": {
         "description": "The body of `POST /api/v1/gyms/{gymId}/walls`: a new wall, and what its owner confirms because a gym's wall is public.",
         "properties": {
@@ -2020,6 +2223,39 @@
         ],
         "type": "object"
       },
+      "DeviceFiledReport": {
+        "description": "A report as its reporter gets it back.",
+        "properties": {
+          "id": {
+            "description": "The report.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "description": "Where it stands, by name.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
+        "type": "object"
+      },
+      "DeviceGalleryDeletion": {
+        "description": "The gallery photo that was deleted.",
+        "properties": {
+          "imageId": {
+            "description": "The deleted photo.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "imageId"
+        ],
+        "type": "object"
+      },
       "DeviceGalleryItem": {
         "description": "One gallery tile as the web shows it.",
         "properties": {
@@ -2086,6 +2322,29 @@
           "capturedAt",
           "sha",
           "url"
+        ],
+        "type": "object"
+      },
+      "DeviceGalleryUpload": {
+        "description": "The gallery photo an upload stored, by this call or an earlier one with the same id.",
+        "properties": {
+          "capturedAt": {
+            "description": "When it was taken, or null when the photo of an earlier upload is gone.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "imageId": {
+            "description": "The stored photo.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "imageId",
+          "capturedAt"
         ],
         "type": "object"
       },
@@ -8380,6 +8639,104 @@
         ],
         "type": "object"
       },
+      "DeviceWallSettingsResponse": {
+        "description": "A wall's settings as the web wall settings card shows them, for the companion app.",
+        "properties": {
+          "allowAnonymousKiosk": {
+            "description": "True when the wall's kiosk may set boulders without anybody picked.",
+            "type": "boolean"
+          },
+          "allowKioskKeyboardShortcuts": {
+            "description": "True when the wall's kiosk takes keyboard shortcuts.",
+            "type": "boolean"
+          },
+          "angle": {
+            "description": "The overhang angle in degrees.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "deploymentRunnerOptOut": {
+            "description": "True when the deployment's own 3D runner never works for the wall; null for a caller who is no admin of the wall.",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "description": {
+            "description": "Its description, or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "inBetweenGrades": {
+            "description": "True when the wall's boulders can have a grade between two neighbours, such as \"6B+/6C\".",
+            "type": "boolean"
+          },
+          "myRole": {
+            "description": "The caller's role: Member, Moderator or Admin (the owner is Admin).",
+            "type": "string"
+          },
+          "name": {
+            "description": "The wall's name.",
+            "type": "string"
+          },
+          "ownerId": {
+            "description": "The wall's owner.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "panelCount": {
+            "description": "The live panels of the wall.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "photoSha": {
+            "description": "The wall photo's sha (read it as `/api/walls/{w}/a/{sha}`), or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "showScanViewOnKiosk": {
+            "description": "True when the wall's kiosk shows the scan view (zoom and 3D magnifier).",
+            "type": "boolean"
+          },
+          "underMaintenance": {
+            "description": "True while the wall is in update mode.",
+            "type": "boolean"
+          },
+          "underMaintenanceByMe": {
+            "description": "True while the wall is in update mode and the caller is the admin who turned it on. The web shows the wall only to\nthat admin; everyone else, other admins included, gets \"This wall is currently being updated\".",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "angle",
+          "underMaintenance",
+          "myRole",
+          "ownerId",
+          "photoSha",
+          "panelCount",
+          "allowAnonymousKiosk",
+          "allowKioskKeyboardShortcuts",
+          "showScanViewOnKiosk",
+          "underMaintenanceByMe",
+          "deploymentRunnerOptOut",
+          "inBetweenGrades"
+        ],
+        "type": "object"
+      },
       "DeviceWallStanding": {
         "description": "Where a wall's photo and 3D scan stand, as the wall page tells the caller.",
         "properties": {
@@ -11162,6 +11519,54 @@
         ],
         "type": "object"
       },
+      "JoinPreviewResponse": {
+        "description": "Answer of `GET /api/v1/join/{token}`: the wall an invite token leads to, for \"Join &lt;wall&gt;?\".",
+        "properties": {
+          "memberCount": {
+            "description": "How many members it has.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "name": {
+            "description": "The wall's name.",
+            "type": "string"
+          },
+          "wallId": {
+            "description": "The wall's id.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "wallId",
+          "name",
+          "memberCount"
+        ],
+        "type": "object"
+      },
+      "JoinedWallResponse": {
+        "description": "Answer of `POST /api/v1/join/{token}`: the wall the caller is now a member of.",
+        "properties": {
+          "name": {
+            "description": "The wall's name.",
+            "type": "string"
+          },
+          "wallId": {
+            "description": "The wall's id.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "wallId",
+          "name"
+        ],
+        "type": "object"
+      },
       "JsonElement": {},
       "LogAttemptApiRequest": {
         "description": "Body of `POST /api/v1/me/attempts`.",
@@ -11912,6 +12317,74 @@
               },
               {
                 "$ref": "#/components/schemas/DeviceFavoriteMark",
+                "description": "What the action answers, or null."
+              }
+            ]
+          }
+        },
+        "required": [
+          "applied",
+          "clientRequestId",
+          "result"
+        ],
+        "type": "object"
+      },
+      "OfflineActionAnswerOfDeviceGalleryDeletion": {
+        "description": "OfflineActionResponse as the API description names it: the same fields, with the type of the result, which the\nenvelope itself leaves open. For declaring an answer only; nothing sends it.",
+        "properties": {
+          "applied": {
+            "description": "True when the action is now stored, by this call or an earlier one with the same id.",
+            "type": "boolean"
+          },
+          "clientRequestId": {
+            "description": "The id the client sent.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "result": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeviceGalleryDeletion",
+                "description": "What the action answers, or null."
+              }
+            ]
+          }
+        },
+        "required": [
+          "applied",
+          "clientRequestId",
+          "result"
+        ],
+        "type": "object"
+      },
+      "OfflineActionAnswerOfDeviceGalleryUpload": {
+        "description": "OfflineActionResponse as the API description names it: the same fields, with the type of the result, which the\nenvelope itself leaves open. For declaring an answer only; nothing sends it.",
+        "properties": {
+          "applied": {
+            "description": "True when the action is now stored, by this call or an earlier one with the same id.",
+            "type": "boolean"
+          },
+          "clientRequestId": {
+            "description": "The id the client sent.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "result": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeviceGalleryUpload",
                 "description": "What the action answers, or null."
               }
             ]
@@ -13386,6 +13859,34 @@
         ],
         "type": "object"
       },
+      "PublicWallResponse": {
+        "description": "The wall's \"public\" setting as the caller sees it.",
+        "properties": {
+          "available": {
+            "description": "True when the caller may change the setting: they own the wall and it is not the demo.",
+            "type": "boolean"
+          },
+          "isPublic": {
+            "description": "Whether the wall is marked public, so that anyone may read it without an account while SwitchedOn is true; false when the setting is not available.",
+            "type": "boolean"
+          },
+          "leaderboardShown": {
+            "default": false,
+            "description": "Whether visitors of the public wall see its leaderboard.",
+            "type": "boolean"
+          },
+          "switchedOn": {
+            "default": true,
+            "description": "False while the server has public walls switched off: nobody reads the wall without an account then, and the owner of a\nwall still marked public can only make it private.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "available",
+          "isPublic"
+        ],
+        "type": "object"
+      },
       "PullupSessionResponse": {
         "description": "One pull-up session; `repetitions` counts all sets together.",
         "properties": {
@@ -14673,6 +15174,25 @@
         },
         "type": "object"
       },
+      "SetMemberRoleResponse": {
+        "description": "The member's role after `PUT /api/v1/walls/{w}/members/{userId}/role`.",
+        "properties": {
+          "role": {
+            "description": "Member, Moderator, Admin or Guest.",
+            "type": "string"
+          },
+          "userId": {
+            "description": "The member.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "role"
+        ],
+        "type": "object"
+      },
       "SetProjectRequest": {
         "properties": {
           "boulderId": {
@@ -15625,6 +16145,33 @@
         ],
         "type": "object"
       },
+      "WallLinkResponse": {
+        "description": "A link to hand out: an invite (`/join/{token}`) or a one-time visitor link (`/visit/{token}`).",
+        "properties": {
+          "expiresAt": {
+            "description": "When a visitor link ends; null for an invite, which lasts until an admin makes a new one.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "token": {
+            "description": "The token in the link.",
+            "type": "string"
+          },
+          "url": {
+            "description": "The full link, as the web shows it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "url",
+          "expiresAt"
+        ],
+        "type": "object"
+      },
       "WallLookOverState": {
         "description": "The wall's look-over flag, as the wall page and scripts read it.",
         "properties": {
@@ -15796,6 +16343,54 @@
         ],
         "type": "object"
       },
+      "WallMemberResponse": {
+        "description": "One row of `GET /api/v1/walls/{wallId}/members`, as the web wall page's member list shows it.",
+        "properties": {
+          "avatarUrl": {
+            "description": "Their avatar's path, or null without one.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isHidden": {
+            "default": false,
+            "description": "True for a hidden account, which only wall admins get in this list.",
+            "type": "boolean"
+          },
+          "isOwner": {
+            "description": "True for the wall's owner (the web shows \"Owner\" in place of the role).",
+            "type": "boolean"
+          },
+          "joinedAt": {
+            "description": "When they joined; the list is in this order.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "description": "Their display name, or \"Unknown\".",
+            "type": "string"
+          },
+          "role": {
+            "description": "Admin, Moderator, Member or Guest.",
+            "type": "string"
+          },
+          "userId": {
+            "description": "The member; their profile is `/api/v1/users/{userId}`.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "name",
+          "avatarUrl",
+          "role",
+          "isOwner",
+          "joinedAt"
+        ],
+        "type": "object"
+      },
       "WallTemperatureBucket": {
         "description": "One aggregated slice of a wall's temperature series, computed by the database rather than by\nreading the raw samples. BucketStart is the inclusive start of the slice;\nslices without a single sample are absent from a result rather than being reported as empty.",
         "properties": {
@@ -15908,7 +16503,7 @@
   "info": {
     "description": "A client names the contract version it was built against in the request header X-Blocwerk-Client: ios/0.3.0 (contract 1.1.0). Every answer carries X-Blocwerk-Contract and X-Blocwerk-Contract-Oldest. An /api request from a client older than the oldest served is answered 426 with the code client-update-required.",
     "title": "Blocwerk API",
-    "version": "1.15.0"
+    "version": "1.16.0"
   },
   "openapi": "3.1.1",
   "paths": {
@@ -22154,7 +22749,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinPreviewResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -22184,7 +22783,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinedWallResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -27581,11 +28184,15 @@
           }
         },
         "responses": {
-          "200": {
+          "201": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceFiledReport"
+                }
+              }
             },
-            "description": "OK"
+            "description": "Created"
           }
         },
         "security": [
@@ -28179,7 +28786,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceCreatedWall"
+                }
+              }
             },
             "description": "OK"
           }
@@ -28265,7 +28876,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessRequestStateResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -28336,7 +28951,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessRequestStateResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -28369,7 +28988,14 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BlockedRequesterItem"
+                  },
+                  "type": "array"
+                }
+              }
             },
             "description": "OK"
           }
@@ -28402,7 +29028,14 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AccessRequestItem"
+                  },
+                  "type": "array"
+                }
+              }
             },
             "description": "OK"
           }
@@ -30673,7 +31306,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfflineActionAnswerOfDeviceGalleryUpload"
+                }
+              }
             },
             "description": "OK"
           }
@@ -30723,7 +31360,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfflineActionAnswerOfDeviceGalleryDeletion"
+                }
+              }
             },
             "description": "OK"
           }
@@ -32582,7 +33223,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceWallSettingsResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -32615,7 +33260,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WallLinkResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -32648,7 +33297,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WallLinkResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -33209,7 +33862,14 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WallMemberResponse"
+                  },
+                  "type": "array"
+                }
+              }
             },
             "description": "OK"
           }
@@ -33313,7 +33973,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetMemberRoleResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -34466,7 +35130,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicWallResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -34517,7 +35185,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicWallResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -34570,7 +35242,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicWallResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -34610,7 +35286,14 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceContentReport"
+                  },
+                  "type": "array"
+                }
+              }
             },
             "description": "OK"
           }
@@ -34652,7 +35335,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceContentReport"
+                }
+              }
             },
             "description": "OK"
           }
@@ -34694,7 +35381,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceContentReport"
+                }
+              }
             },
             "description": "OK"
           }
@@ -35298,7 +35989,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceWallSettingsResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -35349,7 +36044,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceWallSettingsResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -36190,7 +36889,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WallLinkResponse"
+                }
+              }
             },
             "description": "OK"
           }

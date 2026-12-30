@@ -30,6 +30,7 @@ public sealed class DeviceReportsController(IContentReportService reports) : Con
     /// <summary>Files a report; a second report of the same thing while the first is open answers the first.</summary>
     [HttpPost]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<DeviceFiledReport>(StatusCodes.Status201Created)]
     public async Task<IActionResult> Create([FromBody] DeviceReportRequest? body, CancellationToken ct)
     {
         if (body?.TargetId is not { } targetId
@@ -44,7 +45,7 @@ public sealed class DeviceReportsController(IContentReportService reports) : Con
         return await ModerationAnswers.RunAsync(async () =>
         {
             var report = await reports.FileAsync(new ContentReportRequest(kind, targetId, body.WallId, reason, body.Note), ct);
-            return StatusCode(StatusCodes.Status201Created, new { id = report.Id, status = report.Status.ToString() });
+            return StatusCode(StatusCodes.Status201Created, new DeviceFiledReport(report.Id, report.Status.ToString()));
         });
     }
 }
