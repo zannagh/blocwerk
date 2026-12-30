@@ -402,6 +402,9 @@ jobs:
         env:
           POSTGRES_USER: blocwerk
           POSTGRES_PASSWORD: blocwerk
+          # A throwaway database: nothing in it has to survive a crash, so it does not wait for the disk.
+          # For tests only, never for a server whose data matters.
+          POSTGRES_INITDB_ARGS: -c fsync=off -c synchronous_commit=off -c full_page_writes=off
         # A random mapped port; the test step reads it from the job context.
         ports:
           - 5432/tcp
