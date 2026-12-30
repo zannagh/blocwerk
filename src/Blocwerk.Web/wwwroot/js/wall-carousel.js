@@ -1,4 +1,9 @@
 window.wallCarousel = {
+    // A stylesheet may lay the pages side by side in a wide window (display: grid on the track, a gym's page). All of them
+    // are on screen then: nothing scrolls sideways, none is inert, and no page is "the current one" by its offset.
+    beside(el) {
+        return !!el && getComputedStyle(el).display === 'grid';
+    },
     // First landing: jump straight to the target page with no animation, before the carousel is
     // revealed, so the very first frame the user sees is already the target page (no visible swipe
     // from page 1).
@@ -19,6 +24,14 @@ window.wallCarousel = {
         }
         if (el._bwCarousel) {
             el._bwCarousel.page = idx;
+        }
+        if (this.beside(el)) {
+            this.markActive(el, idx);
+            el.classList.remove('carousel-pending');
+            if (window.bwCarouselNav) {
+                window.bwCarouselNav.landed(el);
+            }
+            return Promise.resolve();
         }
         return new Promise((resolve) => {
             const prevBehavior = el.style.scrollBehavior;
@@ -91,9 +104,10 @@ window.wallCarousel = {
     markActive(el, page) {
         const pages = el && el.children ? el.children : [];
         const focused = document.activeElement;
+        const beside = this.beside(el);
         let moveFocus = false;
         for (let i = 0; i < pages.length; i++) {
-            const inert = i !== page;
+            const inert = i !== page && !beside;
             if (pages[i].inert === inert) {
                 continue;
             }
@@ -125,7 +139,7 @@ window.wallCarousel = {
         }
     },
     scrollToPage(el, idx, smooth) {
-        if (!el) return;
+        if (!el || this.beside(el)) return;
         // `behavior: 'auto'` would resolve to the element's CSS scroll-behavior, so a non-smooth
         // caller asks for 'instant' explicitly to guarantee a jump whatever the stylesheet says.
         el.scrollTo({ left: this.targetOffset(el, idx), behavior: smooth ? 'smooth' : 'instant' });
@@ -266,6 +280,11 @@ window.wallCarousel = {
             if (state.locked || !el.isConnected || el.clientWidth === 0) {
                 return;
             }
+            if (this.beside(el)) {
+                state.width = el.clientWidth;
+                this.markActive(el, state.page);
+                return;
+            }
             // The width changed and nothing has re-snapped for it yet. A rotation makes the browser
             // re-snap the mandatory track against the NEW page width — 3 x 390px is 1.95 pages of 600px,
             // so it lands on page 2 — and that snap ends in a `scrollend` (WebKit has one since Safari
@@ -379,7 +398,7 @@ window.wallCarousel = {
         state.pager = window.bwWheelPager.create({
             stepPx: 40,
             // Edit mode freezes the track on purpose; the wheel must behave as it did before.
-            accepts: () => !state.locked,
+            accepts: () => !state.locked && !this.beside(el),
             pageSize: () => el.clientWidth,
             onStep: (dir) => this.stepPage(el, state, dir),
         });
@@ -521,6 +540,11 @@ window.wallCarousel = {
         state.page = Math.min(count - 1, Math.max(0, state.page));
         state.resnapping = true;
         state.swiped = false;
+        if (this.beside(el)) {
+            state.resnapping = false;
+            this.markActive(el, state.page);
+            return;
+        }
         const target = this.targetOffset(el, state.page);
         if (Math.abs(el.scrollLeft - target) > 1) {
             el.scrollTo({ left: target, behavior: 'instant' });

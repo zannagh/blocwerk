@@ -172,6 +172,11 @@
         if (!(idx >= 0) || !el.children || el.children.length <= idx) {
             return;
         }
+        if (window.wallCarousel.beside(el)) {
+            el.classList.remove('carousel-pending');
+            landed(el);
+            return;
+        }
         const prev = el.style.scrollBehavior;
         el.style.scrollBehavior = 'auto';
         const target = window.wallCarousel.targetOffset(el, idx);

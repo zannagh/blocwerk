@@ -171,3 +171,31 @@ test('gym-map-view: a floor smaller than the free part of the canvas stays in th
     map.zoomAt([200, 100], 1);
     near([map.x, map.y], [150, 70]);
 });
+
+test('gym-map-view: the floor is whole as fitted, and not when a part is fitted or it was moved', () => {
+    const { view: v } = view();
+    assert.equal(v.whole(), false);
+    v.fit([0, 0, 100, 100]);
+    assert.equal(v.whole(), true);
+    v.zoomAt([200, 150], 2);
+    assert.equal(v.whole(), false);
+    v.fit([0, 0, 10, 10], [0, 0, 0, 0], false, 60, true);
+    assert.equal(v.whole(), false);
+});
+
+test('gym-map-view: as a page of a carousel one finger leaves the whole floor where it is, a mouse moves it', () => {
+    const { view: v } = view();
+    v.hooks.pages = () => true;
+    v.size = [400, 400];
+    const drag = pointerType => {
+        v.fit([0, 0, 100, 100]);
+        const x = v.x;
+        const send = (type, at) => v.canvas.dispatchEvent(Object.assign(new Event(type), { pointerId: 5, pointerType, clientX: at, clientY: 100 }));
+        send('pointerdown', 200);
+        send('pointermove', 150);
+        send('pointerup', 150);
+        return v.x - x;
+    };
+    assert.equal(drag('touch'), 0);
+    assert.equal(drag('mouse'), -50);
+});
