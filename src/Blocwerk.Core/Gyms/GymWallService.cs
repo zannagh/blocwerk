@@ -25,6 +25,9 @@ public sealed class GymWallService(
     /// <summary>The refusal for anybody but the wall's owner and the gym's admins.</summary>
     public const string NotAllowed = "Only the wall's owner and the gym's admins can take it out of the gym.";
 
+    /// <summary>The refusal when somebody else changed the wall or its gym at the same moment.</summary>
+    public const string ChangedMessage = "The wall or its gym changed in the meantime.";
+
     /// <inheritdoc />
     public async Task<GymWallState?> StateAsync(Guid wallId, CancellationToken ct = default)
     {
@@ -64,7 +67,7 @@ public sealed class GymWallService(
         var flagged = await PublicWalls.StoredAsync(db, wallId, ct) is { Flagged: true };
         if (!await PublicWalls.LeaveGymAsync(db, wall, user.Id, logger, ct))
         {
-            throw new InvalidOperationException("The wall or its gym changed in the meantime.");
+            throw new InvalidOperationException(ChangedMessage);
         }
 
         // In a hidden gym a wall without its own flag was not public any more: nothing ended for visitors now.

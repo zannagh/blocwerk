@@ -161,6 +161,10 @@ public partial class WallService
     public Task<Wall> CreateWallAsync(string name, string? description, int angle = 0) =>
         CreateCoreAsync(name, description, angle, null, null, CancellationToken.None);
 
+    public Task<Wall> CreateGymWallAsync(
+        string name, string? description, int angle, Gyms.GymWallPlacement gym, CancellationToken ct = default) =>
+        CreateCoreAsync(name, description, angle, null, null, ct, gym: gym);
+
     private async Task<Wall> CreateCoreAsync(
         string name, string? description, int angle, byte[]? photo, string? contentType, CancellationToken ct, Guid? key = null, bool detect = false,
         Gyms.GymWallPlacement? gym = null)

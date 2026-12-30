@@ -165,7 +165,7 @@ public sealed class GymWallOutTests
         Assert.False(await read.ActivityLog.IgnoreQueryFilters().AnyAsync(a => a.Type == ActivityType.WallMadePrivate));
     }
 
-    private static GymWallService ServiceAs(WallTestHarness h, User who, DataDocumentStore? documents = null, IKioskContext? kiosk = null)
+    internal static GymWallService ServiceAs(WallTestHarness h, User who, DataDocumentStore? documents = null, IKioskContext? kiosk = null)
     {
         var current = Substitute.For<ICurrentUserService>();
         current.GetCurrentUserAsync().Returns(who);
