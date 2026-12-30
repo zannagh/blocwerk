@@ -49,6 +49,7 @@ public sealed class MeGradeAscentsController(IGymAscentService ascents) : Contro
     /// <summary>Deletes one of the caller's climbs logged without a gym.</summary>
     [HttpDelete("{ascentId:guid}")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public Task<IActionResult> Delete(Guid ascentId, CancellationToken ct) =>
         GymAnswers.RunOwnAsync(async () => await ascents.DeleteWithoutGymAsync(ascentId, ct)
             ? NoContent()

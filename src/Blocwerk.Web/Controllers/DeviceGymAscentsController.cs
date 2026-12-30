@@ -52,6 +52,7 @@ public sealed class DeviceGymAscentsController(IGymAscentService ascents) : Cont
     /// <summary>Deletes one of the caller's climbs in the gym.</summary>
     [HttpDelete("ascents/{ascentId:guid}")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public Task<IActionResult> Delete(Guid gymId, Guid ascentId, CancellationToken ct) =>
         GymAnswers.RunAsync(async () => await ascents.DeleteMineAsync(gymId, ascentId, ct)
             ? NoContent()

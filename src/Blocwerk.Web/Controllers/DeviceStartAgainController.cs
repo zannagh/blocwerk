@@ -44,6 +44,7 @@ public sealed class DeviceStartAgainController(
     /// <summary>Empties the wall: what its first scan brought goes, for good. Admins only.</summary>
     [HttpPost]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public Task<IActionResult> Post(Guid wallId, [FromBody] StartAgainRequest request, CancellationToken ct) =>
         AsAdminAsync(
             wallId,

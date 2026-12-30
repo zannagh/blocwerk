@@ -46,16 +46,19 @@ public sealed class DeviceGymSectionWritesController(IGymSectionService sections
 
     /// <summary>Renames the section.</summary>
     [HttpPut("{sectionId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public Task<IActionResult> Rename(Guid gymId, Guid sectionId, [FromBody] DeviceSectionNameRequest? body, CancellationToken ct = default) =>
         ManageAsync(gymId, sectionId, () => sections.RenameAsync(sectionId, body?.Name ?? string.Empty, ct), ct);
 
     /// <summary>Closes the section: still read, and nothing new is added.</summary>
     [HttpPost("{sectionId:guid}/close")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public Task<IActionResult> Close(Guid gymId, Guid sectionId, CancellationToken ct = default) =>
         ManageAsync(gymId, sectionId, () => sections.SetArchivedAsync(sectionId, true, ct), ct);
 
     /// <summary>Opens a closed section again.</summary>
     [HttpPost("{sectionId:guid}/open")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public Task<IActionResult> Open(Guid gymId, Guid sectionId, CancellationToken ct = default) =>
         ManageAsync(gymId, sectionId, () => sections.SetArchivedAsync(sectionId, false, ct), ct);
 

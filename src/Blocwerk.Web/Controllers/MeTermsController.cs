@@ -34,6 +34,7 @@ public sealed class MeTermsController : ControllerBase
     /// <summary>Records the agreement; one that already agreed keeps the first date. 204 either way.</summary>
     [HttpPost]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Accept(CancellationToken ct)
     {
         try

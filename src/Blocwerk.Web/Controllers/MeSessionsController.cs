@@ -88,6 +88,7 @@ public sealed class MeSessionsController : ControllerBase
 
     /// <summary>Ends the live session. Idempotent: ending nothing is still a success.</summary>
     [HttpPost("end")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> End()
     {
         await sessionService.EndSessionAsync();

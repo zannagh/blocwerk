@@ -41,6 +41,7 @@ public sealed class DeviceGymBoulderWritesController(ISectionBoulderService boul
 
     /// <summary>Marks the boulder as gone.</summary>
     [HttpPost("archive")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public Task<IActionResult> Archive(Guid gymId, Guid boulderId, CancellationToken ct = default) =>
         RunAsync(
             gymId,
@@ -54,6 +55,7 @@ public sealed class DeviceGymBoulderWritesController(ISectionBoulderService boul
 
     /// <summary>Brings the boulder back from the archive.</summary>
     [HttpPost("bring-back")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public Task<IActionResult> BringBack(Guid gymId, Guid boulderId, CancellationToken ct = default) =>
         RunAsync(
             gymId,

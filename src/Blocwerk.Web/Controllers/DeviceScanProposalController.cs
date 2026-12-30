@@ -59,6 +59,7 @@ public sealed class DeviceScanProposalController(
     /// <summary>Discards the proposal ("scan again"): the wall keeps no model, the scan fails with its result kept. The body is optional.</summary>
     [HttpPost("discard")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public Task<IActionResult> Discard(Guid wallId, Guid scanId, [FromBody] ScanModelDiscard? discard, CancellationToken ct) =>
         RunAsync(
             wallId,

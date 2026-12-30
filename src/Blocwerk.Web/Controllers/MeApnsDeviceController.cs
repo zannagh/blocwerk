@@ -45,6 +45,7 @@ public sealed class MeApnsDeviceController : ControllerBase
     /// <summary>Stores the caller's device token. 204; 400 when it is not valid; 409 when it lost a race twice.</summary>
     [HttpPut]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Register([FromBody] ApnsDeviceRequest body, CancellationToken ct)
     {
         try
@@ -76,6 +77,7 @@ public sealed class MeApnsDeviceController : ControllerBase
     /// <summary>Removes the caller's device token; none is a no-op. 204.</summary>
     [HttpDelete]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Unregister(CancellationToken ct)
     {
         if (User.GetApiKeyId() is not { } keyId)

@@ -35,6 +35,7 @@ public sealed class MePublicWallNoticeController(IPublicWallNoticeService notice
     /// <summary>Marks the notice as seen, once the person has closed it. 204, also when there was none.</summary>
     [HttpPost("seen")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Seen([FromBody] PublicWallNoticeSeenRequest request, CancellationToken ct)
     {
         if (request.AsOf is not { } asOf)

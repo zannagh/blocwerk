@@ -57,6 +57,7 @@ public sealed class MeAppleController : ControllerBase
     /// <summary>Links the token's Apple ID to the caller's account.</summary>
     [HttpPost]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Link([FromBody] AppleLinkRequest body, CancellationToken ct)
     {
         try
@@ -93,6 +94,7 @@ public sealed class MeAppleController : ControllerBase
     /// </summary>
     [HttpDelete]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Unlink(CancellationToken ct)
     {
         try
