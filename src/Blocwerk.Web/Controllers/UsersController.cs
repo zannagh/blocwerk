@@ -43,6 +43,7 @@ public sealed class UsersController : ControllerBase
 
     /// <summary>The member's public profile, with their progression over <paramref name="windowDays"/> (7 to 365).</summary>
     [HttpGet("{userId:guid}")]
+    [ProducesResponseType<UserProfileResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Get(
         Guid userId,
         [FromQuery] int windowDays = DefaultWindowDays,

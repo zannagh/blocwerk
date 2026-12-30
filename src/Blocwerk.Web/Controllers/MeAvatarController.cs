@@ -41,6 +41,7 @@ public sealed class MeAvatarController : ControllerBase
     /// <summary>Replaces the avatar with the request body; the body's Content-Type names the format.</summary>
     [HttpPut]
     [RequestSizeLimit(MaxUploadBytes + 1)]
+    [ProducesResponseType<MeProfileResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Put(CancellationToken ct)
     {
         using var buffer = new MemoryStream();
@@ -56,6 +57,7 @@ public sealed class MeAvatarController : ControllerBase
 
     /// <summary>Removes the avatar.</summary>
     [HttpDelete]
+    [ProducesResponseType<MeProfileResponse>(StatusCodes.Status200OK)]
     public Task<IActionResult> Delete() => SetAsync(null, null);
 
     private async Task<IActionResult> SetAsync(byte[]? image, string? contentType)

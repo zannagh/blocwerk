@@ -45,6 +45,7 @@ public sealed class MeAccountController : ControllerBase
 
     /// <summary>The key's owner: id, name, e-mail, avatar link (null without one) and the key's own name.</summary>
     [HttpGet("account")]
+    [ProducesResponseType<MeAccountResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAccount(CancellationToken ct)
     {
         if (await OwnerIdAsync() is not { } userId || User.GetApiKeyId() is not { } keyId)

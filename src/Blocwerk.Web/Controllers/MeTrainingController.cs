@@ -66,6 +66,7 @@ public sealed class MeTrainingController : ControllerBase
     }
 
     [HttpPost("hangboard")]
+    [ProducesResponseType<HangboardSessionResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> SaveHangboard([FromBody] SaveHangboardRequest request)
     {
         if (TrainingRefusals.Hangboard(request.EdgeSizeMm, request.DurationSeconds, request.Sets) is { } wrong)
@@ -90,6 +91,7 @@ public sealed class MeTrainingController : ControllerBase
     }
 
     [HttpPost("pullups")]
+    [ProducesResponseType<PullupSessionResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> SavePullups([FromBody] SavePullupRequest request)
     {
         if (TrainingRefusals.Pullups(request.Repetitions, request.Sets) is { } wrong)

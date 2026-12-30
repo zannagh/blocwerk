@@ -31,6 +31,7 @@ public sealed class MeSessionFinishController : ControllerBase
     /// <summary>Ends this session; a repeat answers the same again.</summary>
     [HttpPost("{sessionId:guid}/finish")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<SessionFinishResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Finish(Guid sessionId)
     {
         if (await sessions.FinishSessionAsync(sessionId) is not { } session)

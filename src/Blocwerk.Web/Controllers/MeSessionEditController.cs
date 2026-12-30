@@ -30,12 +30,14 @@ public sealed class MeSessionEditController : ControllerBase
     /// <summary>Sets, replaces or clears (<c>boulderId: null</c>) the session's project.</summary>
     [HttpPut("{sessionId:guid}/project")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<SessionResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> SetProject(Guid sessionId, [FromBody] SessionProjectRequest request) =>
         Answer(await sessions.SetProjectAsync(sessionId, request.BoulderId));
 
     /// <summary>"Still climbing": inactivity counts from now.</summary>
     [HttpPost("{sessionId:guid}/keep")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<SessionResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Keep(Guid sessionId) => Answer(await sessions.KeepSessionAsync(sessionId));
 
     private IActionResult Answer(SessionEdit edit) => edit switch

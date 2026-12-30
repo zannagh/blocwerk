@@ -30,6 +30,7 @@ public sealed class MeTrainingByKeyController(ITrainingService training) : Contr
     /// changes nothing and answers the session as saved; 410 once it was thrown away.
     /// </summary>
     [HttpPut("hangboard/by-key/{key:guid}")]
+    [ProducesResponseType<HangboardSessionResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> SaveHangboard(Guid key, [FromBody] HangboardTotalsRequest request)
     {
         var wrong = TrainingRefusals.Hangboard(request.EdgeSizeMm, request.DurationSeconds, request.Sets)
@@ -60,6 +61,7 @@ public sealed class MeTrainingByKeyController(ITrainingService training) : Contr
 
     /// <summary>Saves a pull-up session with all its sets so far, by the rules of the hangboard route.</summary>
     [HttpPut("pullups/by-key/{key:guid}")]
+    [ProducesResponseType<PullupSessionResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> SavePullups(Guid key, [FromBody] PullupTotalsRequest request)
     {
         if (TrainingRefusals.Pullups(request.Repetitions, request.Sets) is { } wrong)

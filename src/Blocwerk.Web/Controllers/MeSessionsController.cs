@@ -35,6 +35,7 @@ public sealed class MeSessionsController : ControllerBase
     /// routes always name a wall. Any session is read at <c>GET /api/v1/sessions/active</c>.
     /// </summary>
     [HttpGet("active")]
+    [ProducesResponseType<SessionResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetActive()
     {
         var session = await sessionService.GetActiveSessionAsync();
@@ -48,6 +49,7 @@ public sealed class MeSessionsController : ControllerBase
 
     /// <summary>Starts a session on a wall, ending any session that was still open.</summary>
     [HttpPost]
+    [ProducesResponseType<SessionResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Start([FromBody] StartSessionRequest request)
     {
         if (request.WallId == Guid.Empty)

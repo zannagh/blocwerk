@@ -26,6 +26,7 @@ public sealed class MePastSessionsController(ISessionService sessions, IProgress
     /// <summary>Adds a session that is over, in a gym or in none; the same <c>clientRequestId</c> again answers the session it made.</summary>
     [HttpPost("past")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<PastSessionResponse>(StatusCodes.Status200OK)]
     public Task<IActionResult> AddPast([FromBody] PastSessionRequest? body)
     {
         if (body is null || !body.TryStart(out var start))

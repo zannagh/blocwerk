@@ -29,11 +29,13 @@ public sealed class MeBlocksController(IUserBlockService blocks) : ControllerBas
     /// <summary>The people the caller blocked, newest first: <c>[{ userId, name, blockedAt }]</c>.</summary>
     [HttpGet]
     [DeviceKeySyncRateLimit]
+    [ProducesResponseType<IReadOnlyList<BlockedPerson>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> List(CancellationToken ct) => Ok(await blocks.ListAsync(ct));
 
     /// <summary>Blocks a person; answers the block.</summary>
     [HttpPut("{userId:guid}")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<BlockedPerson>(StatusCodes.Status200OK)]
     public Task<IActionResult> Block(Guid userId, CancellationToken ct) =>
         ModerationAnswers.RunAsync(async () => Ok(await blocks.BlockAsync(userId, ct)));
 
