@@ -97,6 +97,7 @@ public partial class WallPhotoEditor
     /// <summary>Lets go of what undo or redo has made stale.</summary>
     private WallEditStep? AfterHistoryMove(WallEditStep? step)
     {
+        handChoices.Drop(step?.Changes ?? []);
         stackMemo = null;
         pendingDeleteHoldId = null;
         squeezePress = null;

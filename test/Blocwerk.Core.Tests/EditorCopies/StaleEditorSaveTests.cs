@@ -58,9 +58,14 @@ public class StaleEditorSaveTests
 
         var holds = new List<Hold> { await StaleEditor.StoredAsync(harness, seeded.Id) };
         var editor = StaleEditor.Open(harness.WallService, holds);
+        await harness.WallService.UpdateHoldAsync(
+            seeded.Id, new HoldEdit { X = 0, Y = 0, Radius = 0, KeepGeometry = true, Material = HoldMaterial.Wood });
         StaleEditor.Call(editor, "ConfirmProposedColor", holds[0]);
         await StaleEditor.Save(editor);
 
-        Assert.Null((await StaleEditor.StoredAsync(harness, seeded.Id)).ProposedColor);
+        // The material goes with it, as this editor shows it: wood set meanwhile does not take the colour.
+        var stored = await StaleEditor.StoredAsync(harness, seeded.Id);
+        Assert.Null(stored.ProposedColor);
+        Assert.Equal((holds[0].Color, holds[0].Material), (stored.Color, stored.Material));
     }
 }
