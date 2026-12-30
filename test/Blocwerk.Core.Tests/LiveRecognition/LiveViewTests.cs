@@ -70,9 +70,24 @@ public sealed class LiveViewTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task SuggestedDirections_ReachTheBrowser_WithHowTheyAreShown()
+    public async Task WhoMayNotEditTheHolds_HearsNothingOfSuggestedDirections_AndIsDoneWhenTheHoldsAreStored()
     {
         await OpenAsync();
+        using var run = previews.Begin(wall);
+        run.Detected([Hold(0.2), Hold(0.4)], Photo);
+        await UntilAsync(() => browser.Updates.Any(u => u.Holds.Count == 2));
+
+        run.Directed([(0, Down(), 6)]);
+        run.Directing(2);
+        await UntilAsync(() => browser.Updates[^1].Stage == "Done");
+        Assert.All(browser.Updates, u => Assert.Equal(0, u.Directions));
+        Assert.All(browser.Updates.SelectMany(u => u.Holds), h => Assert.True(h is { P: null, M: null }));
+    }
+
+    [Fact]
+    public async Task SuggestedDirections_ReachTheBrowser_WithHowTheyAreShown()
+    {
+        await OpenAsync(canEdit: true);
         using var run = previews.Begin(wall);
         run.Detected([Hold(0.2), Hold(0.4), Hold(0.6), Hold(0.8)], Photo);
         await UntilAsync(() => browser.Updates.Any(u => u.Holds.Count == 4));
@@ -212,10 +227,11 @@ public sealed class LiveViewTests : IAsyncDisposable
 
     private async Task<string> HtmlAsync() => (await page.ReadAsync()).Html;
 
-    private Task OpenAsync() => page.OpenAsync<LiveView>(ParameterView.FromDictionary(new Dictionary<string, object?>
+    private Task OpenAsync(bool canEdit = false) => page.OpenAsync<LiveView>(ParameterView.FromDictionary(new Dictionary<string, object?>
     {
         [nameof(LiveView.Subject)] = wall,
         [nameof(LiveView.PhotoUrl)] = "/photo.jpg",
+        [nameof(LiveView.CanEdit)] = canEdit,
         [nameof(LiveView.ChildContent)] = Text("plain line"),
         [nameof(LiveView.Found)] = Text("look it over"),
         [nameof(LiveView.Nothing)] = Text("nothing there"),

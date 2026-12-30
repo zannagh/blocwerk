@@ -53,7 +53,8 @@ public partial class LiveRecognition : IAsyncDisposable
     [EditorRequired]
     public string PhotoUrl { get; set; } = string.Empty;
 
-    /// <summary>Gets or sets a value indicating whether the viewer may edit the holds afterwards: the end then says what they can add.</summary>
+    /// <summary>Gets or sets a value indicating whether the viewer may edit the holds afterwards: only they see suggested
+    /// directions, and the end then says what they can add.</summary>
     [Parameter]
     public bool CanEdit { get; set; }
 
@@ -149,6 +150,7 @@ public partial class LiveRecognition : IAsyncDisposable
     private async Task<bool> StepAsync(CancellationToken ct)
     {
         var preview = stored ? null : Previews.Read(Subject, attempt, version);
+        preview = CanEdit ? preview : preview?.WithoutDirections();
         if (!visible)
         {
             // An ended search is the page's to show: it reads the stored holds.
