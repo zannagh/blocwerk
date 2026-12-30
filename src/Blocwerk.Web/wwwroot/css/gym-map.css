@@ -21,7 +21,7 @@
 .gym-map-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .gym-map .gym-map-name .gym-title { justify-content: flex-start; align-items: center; gap: 0; }
 /* A full target that does not make the head higher; its menu opens to the right, a short name leaves no room at the left. */
-.gym-map .content-menu > .content-menu-button { min-width: 44px; min-height: 44px; margin-block: -8px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-surface); color: var(--text-heading); font-size: 0; }
+.gym-map .content-menu > .content-menu-button { place-content: center; min-width: 44px; min-height: 44px; margin-block: -8px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-surface); color: var(--text-heading); font-size: 0; }
 .gym-map .content-menu > .content-menu-button::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: currentColor; box-shadow: -7px 0 currentColor, 7px 0 currentColor; }
 .gym-map .content-menu .content-menu-items { right: auto; left: 0; min-width: 0; width: max-content; }
 .gym-map .gym-map-head .page-title { font-size: 1.2rem; }

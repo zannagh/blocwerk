@@ -105,9 +105,9 @@ class GymMap {
        and else at its sides (the floors left, the filter right), so that nothing of the floor fitted lies under them. */
     insets() {
         const box = this.view.canvas.getBoundingClientRect();
-        // A phone on its side hides the legend (gym-page.css).
-        const legend = this.root.querySelector('.gym-map-legend');
-        let [top, right, bottom, left] = [legend && !legend.getClientRects().length ? 10 : 38, 10, (this.floor?.filtering ? 0 : this.sheet.cover()) + 10, 10];
+        // The legend's room, the same while there is none (a filter is set); a phone on its side has no legend (gym-page.css).
+        const legend = Number(getComputedStyle(this.root).getPropertyValue('--legend-room')) || 38;
+        let [top, right, bottom, left] = [legend, 10, (this.floor?.filtering ? 0 : this.sheet.cover()) + 10, 10];
         const above = !this.beside();
         for (const el of this.root.querySelectorAll('.gym-map-float .gym-map-floors, .gym-map-float .gym-map-filter')) {
             const r = el.getBoundingClientRect();
@@ -259,6 +259,8 @@ class GymMap {
                 this.keeper.resume();
             }
         }
+        // What is on the floor may have changed (a filter, a climb logged) where the view has not.
+        this.view.paint();
     }
 
     /* The navigation did not happen: the view is kept again. */

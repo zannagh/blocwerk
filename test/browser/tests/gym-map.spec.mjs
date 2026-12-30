@@ -2,6 +2,7 @@
 import path from 'node:path';
 import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
 import { forgetFilter, onlySalmon, openFilter } from '../harness/gym-filter.mjs';
+import { salmon } from '../harness/gym-map-canvas.mjs';
 import { mapReady, turnTo } from '../harness/gym-pages.mjs';
 
 const SIZES = [[390, 844], [768, 1024], [1280, 800], [844, 390]];
@@ -145,7 +146,9 @@ for (const width of [390, 1280]) {
         await openFilter(page);
         await page.waitForTimeout(700);
         expect(await scale()).toBeCloseTo(whole, 1);
+        await expect.poll(() => salmon(page), 'the whole floor has no dots').toBeNull();
         await onlySalmon(page);
+        await expect.poll(() => salmon(page), 'the dot that matches shows at once').not.toBeNull();
         await expect(matches).toHaveText('1 boulder matches');
         await expect(page.getByRole('button', { name: 'Ground floor , 1 match' })).toBeVisible();
         await expect(page).toHaveURL(/color=salmon/);
@@ -163,6 +166,7 @@ for (const width of [390, 1280]) {
         await expect(page).toHaveURL(/color=salmon/);
         // Leave nothing remembered for the next test.
         await forgetFilter(page);
+        await expect.poll(() => salmon(page), 'the dot goes with the filter').toBeNull();
     });
 }
 

@@ -89,7 +89,7 @@
     .gym-map:not(.no-map) .gym-pages[data-page="0"] .gym-list-page, .gym-map:not(.no-map) .gym-pages:not([data-page="0"]) .gym-info-page { display: none; }
     .gym-map .gym-map-whole { bottom: 10px !important; }
     /* The floors stand in a column: a number hangs at its button's side, not over the button above, and widens nothing (the floor is fitted beside them). */
-    .gym-map-float .gym-map-floors b { inset: 50% auto auto calc(100% - 6px); translate: 0 -50%; }
+    .gym-map-float .gym-map-floors b { inset: 50% auto auto calc(100% - 4px); translate: 0 -50%; }
 
     /* The card stands in the column, over what else is there. */
     .gym-map .gym-map-sheet { position: static; z-index: 1; grid-area: 2 / 2; height: auto !important; min-height: 0; border-left: 1px solid var(--border); border-radius: 0; background: var(--bg); box-shadow: none; }
@@ -116,7 +116,7 @@
     .gym-map-float .gym-map-floors { flex-direction: column; }
     .gym-map[data-card] .gym-map-float { display: grid; }
     /* No line of its own for the session, and no legend: the floor has the room. */
-    .gym-map { position: relative; }
+    .gym-map { --legend-room: 10; position: relative; }
     .gym-page .gym-map > .gym-session { position: absolute; z-index: 2; top: 0; right: 0; min-height: 0; height: 48px; border: 0; background: none; }
     .gym-map .gym-map-legend { display: none; }
     .gym-map-float { inset-block-start: 8px; }
