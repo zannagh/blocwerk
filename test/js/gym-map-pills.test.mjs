@@ -6,7 +6,7 @@ import { enters, nameVersions, place } from '../../src/Blocwerk.Web/wwwroot/js/g
 
 const colours = { head: '#000', text: '#111', soft: '#222', floor: '#fff', line: '#ccc' };
 const g = { font: '', measureText: text => ({ width: text.length * 7 }) };
-const view = { toS: ([x, y]) => [x * 10, y * 10] };
+const view = { toS: ([x, y]) => [x * 10, y * 10], toW: ([x, y]) => [x / 10, y / 10] };
 const square = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
 const ring = points => points.map(p => view.toS(p));
 const texts = word => word.lines.map(l => l.text).join(' | ');
@@ -52,7 +52,12 @@ test('no word leaves the frame: a name at the edge of the floor moves in, and ha
     const versions = nameVersions('Pilz', null, colours);
     const left = word => word.spot[0] * 10 - word.w;
     assert.ok(left(place(g, view, edge, versions, [])) < -3, 'without a frame it sticks out');
-    const word = place(g, view, edge, versions, [], [], [-15, -3, 400, 400]);
-    assert.ok(left(word) >= -15, `starts at ${left(word)}`);
+    const word = place(g, view, edge, versions, [], [], [-3, -3, 400, 400]);
+    assert.equal(texts(word), 'Pilz');
+    assert.ok(Math.abs(left(word) + 3) < 0.02, `starts at ${left(word)}`);
     assert.equal(place(g, view, edge, versions, [], [], [-3, -3, 15, 400]), null);
+});
+
+test('a section off the frame pulls no name in', () => {
+    assert.equal(place(g, view, square(0, 10, 2, 20), nameVersions('Pilz', null, colours), [], [], [100, -3, 400, 400]), null);
 });

@@ -2,7 +2,7 @@
 import { box, inside } from './gym-map-shapes.js';
 import { View } from './gym-map-view.js';
 import { drawFloor } from './gym-map-draw.js';
-import { LOW, drawPills } from './gym-map-pills.js';
+import { drawPills } from './gym-map-pills.js';
 import { LAYER_COLOURS } from './gym-map-layers.js';
 import { nearest, shownDots } from './gym-map-dots.js';
 import { Sheet } from './gym-map-sheet.js';
@@ -105,7 +105,9 @@ class GymMap {
        and else at its sides (the floors left, the filter right), so that nothing of the floor fitted lies under them. */
     insets() {
         const box = this.view.canvas.getBoundingClientRect();
-        let [top, right, bottom, left] = [box.height && box.height < LOW ? 10 : 38, 10, (this.floor?.filtering ? 0 : this.sheet.cover()) + 10, 10];
+        // A phone on its side hides the legend (gym-page.css).
+        const legend = this.root.querySelector('.gym-map-legend');
+        let [top, right, bottom, left] = [legend && !legend.getClientRects().length ? 10 : 38, 10, (this.floor?.filtering ? 0 : this.sheet.cover()) + 10, 10];
         const above = !this.beside();
         for (const el of this.root.querySelectorAll('.gym-map-float .gym-map-floors, .gym-map-float .gym-map-filter')) {
             const r = el.getBoundingClientRect();

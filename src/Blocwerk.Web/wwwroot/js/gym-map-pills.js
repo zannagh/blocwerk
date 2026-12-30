@@ -6,7 +6,7 @@ import { boxAt, clash, crossed, fontOf, within } from './gym-map-word-space.js';
 
 const FADE_FROM = 12; // pixels per unit of the floor: from here the names fade, and are gone at FADE_TO
 const FADE_TO = 20;
-export const LOW = 260; // pixels: a canvas lower than this has names without numbers, and no legend
+const LOW = 260; // pixels: a canvas lower than this has names without numbers
 
 const PAD = { x: 7, y: 3, gap: 2 };
 const LINE_HEIGHT = 1.28;
@@ -107,7 +107,7 @@ export function enters(rings, b) {
 /* The place of the first version that fits over nothing in taken (the order of the visitors' drawing, docs/gym-map-density.md):
    with its number inside the shape; with its number sticking out, but only where it enters no other section (others: their
    rings of screen points); the name alone inside, then sticking out; last the number alone. Null when none does.
-   frame: the box on the screen that no word leaves. */
+   frame: the box on the screen that no word leaves; one that may stick out moves in from its edge. */
 export function place(g, view, points, versions, taken, others = [], frame = null) {
     const [x, y, u, v] = box(points);
     const first = heart(points);
@@ -133,7 +133,8 @@ export function place(g, view, points, versions, taken, others = [], frame = nul
         for (const lines of versions.filter(of)) {
             const sized = layout(g, lines);
             const [w, h] = [sized.width / 2 + 1, sized.height / 2 + 1];
-            for (const spot of spots) {
+            for (const at of spots) {
+                const spot = loose ? movedIn(view, frame, at, w, h) : at;
                 const word = { lines, layout: sized, spot, w, h, points: loose ? null : points, loose, fade: true };
                 const b = boxAt(view, word);
                 if (!(frame && leaves(frame, b)) && (loose || within(ring, b)) && !(clear && enters(others, b)) && !taken.some(t => clash(t, b))) {
@@ -146,7 +147,19 @@ export function place(g, view, points, versions, taken, others = [], frame = nul
     return null;
 }
 
-const leaves = (frame, b) => b[0] < frame[0] || b[1] < frame[1] || b[2] > frame[2] || b[3] > frame[3];
+const HAIR = 0.01; // pixels: what the way to the floor's units and back may lose
+const leaves = (frame, b) => b[0] < frame[0] - HAIR || b[1] < frame[1] - HAIR || b[2] > frame[2] + HAIR || b[3] > frame[3] + HAIR;
+
+/* The spot, moved so far that a word on it stays in the frame. Only a spot that is in the frame itself: a section off the
+   screen pulls no name in. */
+function movedIn(view, frame, spot, w, h) {
+    const [x, y] = view.toS(spot);
+    if (!frame || leaves(frame, [x, y, x, y]) || 2 * w > frame[2] - frame[0] || 2 * h > frame[3] - frame[1]) {
+        return spot;
+    }
+    const to = [Math.min(Math.max(x, frame[0] + w), frame[2] - w), Math.min(Math.max(y, frame[1] + h), frame[3] - h)];
+    return to[0] === x && to[1] === y ? spot : view.toW(to);
+}
 
 /* Where words may stand: on the floor, and clear of what lies over the canvas. */
 function frameOf(view, floor) {

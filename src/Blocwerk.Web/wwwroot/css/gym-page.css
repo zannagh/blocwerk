@@ -88,8 +88,8 @@
     .gym-pages :is(.gym-info-page, .gym-list-page) { grid-area: 2 / 2; width: auto; min-width: 0; border-left: 1px solid var(--border); }
     .gym-map:not(.no-map) .gym-pages[data-page="0"] .gym-list-page, .gym-map:not(.no-map) .gym-pages:not([data-page="0"]) .gym-info-page { display: none; }
     .gym-map .gym-map-whole { bottom: 10px !important; }
-    /* The floors stand in a column: a number beside its letter, not over the button above. */
-    .gym-map-float .gym-map-floors b { position: static; margin-left: 5px; }
+    /* The floors stand in a column: a number hangs at its button's side, not over the button above, and widens nothing (the floor is fitted beside them). */
+    .gym-map-float .gym-map-floors b { inset: 50% auto auto calc(100% - 6px); translate: 0 -50%; }
 
     /* The card stands in the column, over what else is there. */
     .gym-map .gym-map-sheet { position: static; z-index: 1; grid-area: 2 / 2; height: auto !important; min-height: 0; border-left: 1px solid var(--border); border-radius: 0; background: var(--bg); box-shadow: none; }
@@ -121,6 +121,10 @@
     .gym-map .gym-map-legend { display: none; }
     .gym-map-float { inset-block-start: 8px; }
     .gym-map-sheet .gym-map-body > .gym-map-two:last-child { position: sticky; bottom: 0; padding-block: 6px; background: var(--bg); }
+}
+/* A small one: the gym's name and its buttons need the room of the session's words, which are only read out. */
+@media (orientation: landscape) and (min-width: 640px) and (max-width: 800px) and (max-height: 520px) {
+    .gym-map > .gym-session .gym-session-text { gap: 0; font-size: 0; }
 }
 /* From 1200 px: info, map and sections side by side. */
 @media (min-width: 1200px) {
@@ -159,11 +163,11 @@
 }
 @media (min-width: 900px), (orientation: landscape) and (min-width: 640px) and (max-height: 520px) {
     .guest-gym .gym-pages .gym-map-page { display: flex; grid-area: 1 / 1 / 3 / 2; width: auto; min-width: 0; }
-    /* Without the script a name leads to its page by its address. */
-    .guest-gym:not(.no-map) .gym-pages .gym-info-page:target { display: block; }
-    .guest-gym:not(.no-map) .gym-pages .gym-info-page:target ~ .gym-list-page { display: none; }
+    /* Without the script (which takes carousel-pending away) a name leads to its page by its address. */
+    .guest-gym:not(.no-map) .gym-pages .carousel-pending > .gym-info-page:target { display: block; }
+    .guest-gym:not(.no-map) .gym-pages .carousel-pending > .gym-info-page:target ~ .gym-list-page { display: none; }
 }
 @media (min-width: 1200px) {
     .guest-gym .gym-pages .gym-map-page { grid-area: 1 / 2; }
-    .guest-gym:not(.no-map) .gym-pages .gym-info-page:target ~ .gym-list-page { display: block; }
+    .guest-gym:not(.no-map) .gym-pages .carousel-pending > .gym-info-page:target ~ .gym-list-page { display: block; }
 }

@@ -17,9 +17,9 @@ function page({ beside = true } = {}) {
     });
     // An Event's target is its dispatcher: the fake says who was focused.
     const listen = root.addEventListener.bind(root);
-    root.addEventListener = (type, handler, options) => listen(type, e => handler({ target: e.on }), options);
+    root.addEventListener = (type, handler, options) => listen(type, e => handler({ target: e.on ?? globalThis.document.activeElement }), options);
     const nodes = {
-        card: node('card', '.gym-list-page'), other: node('other', '.gym-list-page'), close: node('close', '.gym-map-sheet'), info: node('info', null),
+        card: node('card', '.gym-list-page'), other: node('other', '.gym-list-page'), close: node('close', '.gym-map-sheet'), info: node('info', null), filter: node('filter', '.gym-map-float'),
     };
     root.querySelector = selector => (selector === '.gym-map-close' ? nodes.close : selector.includes('carousel-beside') ? nodes.info
         : selector.includes('"s1"') ? nodes.other : null);
@@ -47,6 +47,32 @@ test('gym-map-focus: a card opened on the map leads to its section in the list, 
         focus.follow(false, 's1');
         assert.equal(at(), expected);
     }
+});
+
+test('gym-map-focus: a mouse moves no focus, though its press focuses what it hits', () => {
+    const { root, focus, card, close, at } = page();
+    root.dispatchEvent(new Event('pointerdown'));
+    card.focus();
+    focus.follow(true, 's1');
+    assert.equal(at(), 'card');
+    close.focus();
+    focus.follow(false, 's1');
+    assert.equal(at(), 'close');
+    // A key counts again, on what the mouse had focused too.
+    card.focus();
+    root.dispatchEvent(new Event('keydown'));
+    focus.follow(true, 's1');
+    assert.equal(at(), 'close');
+});
+
+test('gym-map-focus: the filter closed by a key gives the focus back to its button', () => {
+    const { focus, filter, close, at } = page();
+    filter.focus();
+    focus.follow(true, null);
+    assert.equal(at(), 'filter', 'opening it moves nothing');
+    close.focus();
+    focus.follow(false, null);
+    assert.equal(at(), 'filter');
 });
 
 test('gym-map-focus: a tap on the map and a phone\'s card move no focus', () => {
