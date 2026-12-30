@@ -35,6 +35,12 @@ public partial class WallPhotoEditor
         internal IReadOnlyDictionary<Guid, HoldEdit> AfterMark { get; init; } = new Dictionary<Guid, HoldEdit>();
 
         /// <summary>
+        /// The holds as they were before what was changed here, by id. A host then writes only what differs from that, so
+        /// an editor that is behind does not write over what was saved meanwhile. A hold without one is written whole.
+        /// </summary>
+        internal IReadOnlyDictionary<Guid, Hold> Before { get; init; } = new Dictionary<Guid, Hold>();
+
+        /// <summary>
         /// Set by a host that did not save the batch (Wall Training: saved meanwhile elsewhere, or refused). The editor
         /// then keeps every change pending, and the pre-deploy flush reports it as not saved. Wall hosts never set it.
         /// </summary>
