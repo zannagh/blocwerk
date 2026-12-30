@@ -43,7 +43,7 @@
                 {
                     <p class="gym-map-none">No sections on this floor yet.@(Loggable ? " Log what you climbed by its grade, on the page Sections." : null)</p>
                 }
-                else if (!filter.IsSet && floor.Sections.Any(s => s.Points is not null))
+                else if (floor.Sections.Any(s => s.Points is not null))
                 {
                     <div class="gym-map-legend">
                         <span><i class="gym-map-age fresh"></i>this week</span>

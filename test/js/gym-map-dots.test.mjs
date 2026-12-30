@@ -201,3 +201,11 @@ test('gym-map-dots: a done one keeps 70 % of its colour and gets a green check, 
     assert.deepEqual(done.seen, [dimmed('#cc3333', colours.floor, 0.7)]);
     assert.equal(done.strokes.at(-1), CHECK);
 });
+
+test('gym-map-dots: no half dots of other sections beside the buttons over the map', () => {
+    // Both dots are drawn at 21, 21; the button covers a corner of that spot.
+    const over = more => ({ ...view(21), hooks: { over: () => [more] } });
+    assert.deepEqual(ids(shownDots(over([0, 0, 15, 15]), floor(), 'a')), ['1'], 'the open section keeps its own');
+    assert.deepEqual(ids(shownDots(over([0, 0, 15, 15]), floor(), null)), []);
+    assert.deepEqual(ids(shownDots(over([40, 0, 60, 60]), floor(), null)), ['1', '2']);
+});
