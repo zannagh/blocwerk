@@ -42,6 +42,11 @@
             <p class="section-note" role="status">This section is closed.@(section.Boulders.Count > 0 ? " Its boulders stay here to look at." : null)</p>
         }
 
+        @if (!Archive && !section.IsArchived && past is null)
+        {
+            <SectionPlanNote @key="@(("plan", section))" GymId="GymId" Section="section" OnChanged="ReadAsync" />
+        }
+
         @if (section.MayAdd && !Archive)
         {
             <a href="@SectionBoulderAdd.Href(GymId, SectionId)" class="btn-primary section-add-boulders">Add boulders</a>

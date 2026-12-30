@@ -1,0 +1,85 @@
+@page "/gyms/{GymId:guid}/plan"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using Blocwerk.Core.Gyms.Plan
+
+<PageTitle>Setting plan - Blocwerk</PageTitle>
+
+<div class="gym-page">
+    @if (loading)
+    {
+        <p class="loading">Loading...</p>
+    }
+    else if (plan is not { Runs: true })
+    {
+        <a href="@WallBrowse.GymsHref" class="back-link">&larr; Gyms</a>
+        <h1 class="page-title">Gym</h1>
+        <p class="empty-msg">Gym not found.</p>
+    }
+    else
+    {
+        <a href="/gyms/@GymId" class="back-link">&larr; @gymName</a>
+        <h1 class="page-title">Setting plan</h1>
+        <p class="plan-meta">The boulders of a section go to the archive at 5 in the morning of its date.</p>
+        <UntilLive>
+            <div class="plan-box">
+                <label class="plan-field">
+                    We usually have finished setting by
+                    <input type="time" class="form-input" value="@plan.UsualFinishBy.ToString("HH:mm")" disabled="@busy" @onchange="UsualAsync" />
+                </label>
+                <label class="plan-field">
+                    The gym's time zone
+                    <select class="form-input" disabled="@busy" @bind="zone">
+                        <option value="">Choose</option>
+                        @foreach (var id in Zones)
+                        {
+                            <option value="@id">@id</option>
+                        }
+                    </select>
+                </label>
+                <p class="plan-meta">The time zone is saved with the next date you save.</p>
+                @if (errorFor == Guid.Empty && error is not null)
+                {
+                    <p class="field-error" role="alert">@error</p>
+                }
+            </div>
+            @if (plan.Sections.Count == 0)
+            {
+                <p class="empty-msg">This gym has no open section.</p>
+            }
+            else if (ticked.Count == 0)
+            {
+                <p class="plan-meta">One date for several sections: tick them.</p>
+            }
+            @foreach (var section in plan.Sections)
+            {
+                <SettingPlanRow @key="section.SectionId" Section="section" Tomorrow="plan.Today.AddDays(1)" Busy="busy"
+                                Error="@(errorFor == section.SectionId ? error : null)"
+                                Ticked="ticked.Contains(section.SectionId)" TickedChanged="on => Tick(section.SectionId, on)"
+                                OnSet="v => SetAsync([section.SectionId], v.Day, v.FinishBy, section.SectionId)"
+                                OnClear="() => ClearAsync(section.SectionId)" />
+            }
+            @if (ticked.Count > 0)
+            {
+                <div class="plan-box plan-bulk">
+                    <p class="plan-meta">@string.Join(", ", plan.Sections.Where(s => ticked.Contains(s.SectionId)).Select(s => s.Name))</p>
+                    <label class="plan-field">
+                        Date for the ticked sections
+                        <input type="date" class="form-input" min="@plan.Today.AddDays(1).ToString("yyyy-MM-dd")" disabled="@busy" @bind="bulkDay" />
+                    </label>
+                    <button type="button" class="btn-primary" disabled="@(busy || bulkDay is null)" @onclick="SetTickedAsync">
+                        Set for @(ticked.Count == 1 ? "1 section" : $"{ticked.Count} sections")
+                    </button>
+                    @if (errorFor == Bulk && error is not null)
+                    {
+                        <p class="field-error" role="alert">@error</p>
+                    }
+                </div>
+            }
+            @if (said is not null)
+            {
+                <p class="manage-said" role="status">@said</p>
+            }
+        </UntilLive>
+    }
+</div>

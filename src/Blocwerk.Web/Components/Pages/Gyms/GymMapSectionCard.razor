@@ -5,6 +5,10 @@
     <span class="gym-map-card-text">
         <span class="gym-map-card-name">@Card.Name</span>
         <span class="gym-map-meta">@(Why ?? GymMapWords.Meta(Card, Today, Matches is null ? null : (Matches.Count, Total)))</span>
+        @if (Card.NextReset is { } next && Why is null)
+        {
+            <span class="gym-map-meta">@SettingPlanWords.NewOn(next)</span>
+        }
         @if (Colors.Count > 0)
         {
             <span class="visually-hidden">@string.Join(", ", Colors.Select(SectionColors.Name))</span>

@@ -4,4 +4,4 @@
 namespace Blocwerk.Core.Public;
 
 /// <summary>One standing boulder with its section, for a link to it.</summary>
-public sealed record PublicGymBoulder(Guid GymId, Guid SectionId, string SectionName, PublicSectionBoulder Boulder);
+public sealed record PublicGymBoulder(Guid GymId, Guid SectionId, string SectionName, PublicSectionBoulder Boulder, DateOnly? NextReset = null);

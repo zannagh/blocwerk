@@ -28,6 +28,10 @@
             <HoldColorDot Color="@boulder.HoldColor" />
             @PublicBoulderWords.Meta(boulder with { Rule = null })
         </p>
+        @if (view.NextReset is { } next)
+        {
+            <p class="public-muted">@SettingPlanWords.NewOn(next)</p>
+        }
         @if (!string.IsNullOrWhiteSpace(boulder.Rule))
         {
             <p class="public-rule"><strong>Rule:</strong> @boulder.Rule</p>

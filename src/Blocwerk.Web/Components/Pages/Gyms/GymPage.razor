@@ -29,6 +29,7 @@
             <ChildContent>
                 @Session(gym)
                 @Actions(gym)
+                <GymPlanCard @key="gym.Id" GymId="gym.Id" />
                 @Rest(gym)
             </ChildContent>
         </GymMapPart>
@@ -44,6 +45,7 @@
         </header>
 
         @Session(gym)
+        <GymPlanCard @key="gym.Id" GymId="gym.Id" />
         @if (sections.Count > 0)
         {
             <GymSections GymId="gym.Id" Sections="@(past?.Sections ?? sections)" Why="past?.Why" />
@@ -77,6 +79,10 @@
                 <div class="gym-actions">
                     <span class="gym-role">You are its @(gym.IsOwner ? "maintainer" : role.ToString().ToLowerInvariant())</span>
                     <a href="/gyms/@GymId/settings" class="gym-action">Settings</a>
+                    @if (sections.Count > 0 && !gym.IsHidden)
+                    {
+                        <a href="@GymPlanPage.Href(GymId)" class="gym-action">Setting plan</a>
+                    }
                     @if (!gym.IsHidden)
                     {
                         <a href="/gyms/@gym.Id/map" class="gym-action">@(map is null ? "Draw a map of this gym" : "Change the map")</a>

@@ -13,7 +13,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace Blocwerk.Core.Gyms.Plan;
 
 /// <inheritdoc />
-public sealed class SettingPlanService(
+public sealed partial class SettingPlanService(
     IDbContextFactory<BlocwerkDbContext> contexts,
     ICurrentUserService currentUser,
     TimeProvider? clock = null,
