@@ -67,13 +67,6 @@ public partial class GymMapPart
         await InvokeAsync(StateHasChanged);
     }
 
-    private string BoulderTitle(GymMapBoulder boulder) =>
-        string.IsNullOrWhiteSpace(boulder.Name) ? $"A {boulder.HoldColor ?? "boulder"} boulder" : boulder.Name;
-
-    private string BoulderMeta(GymMapBoulder boulder) => string.Join(
-        " \u00b7 ",
-        new[] { Reads.Of(boulder.Grade, boulder.Level), Sections.FirstOrDefault(c => c.Id == boulder.SectionId)?.Name, boulder.SetOn is { } day ? $"Set {SectionPage.Day(day)}" : null }.Where(part => !string.IsNullOrEmpty(part)));
-
     // The leave did not happen: the script keeps the view again.
     private async Task StayedAsync()
     {
