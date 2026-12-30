@@ -54,6 +54,11 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Every other job needs this one, so nothing is built or published without the snapshot. A prerelease may go ahead.
+      - name: The release's app API is published
+        if: github.event_name == 'release' && !github.event.release.prerelease
+        run: build/check-api-snapshot.sh
+
       - name: Check for code changes
         id: check_changes
         env:
