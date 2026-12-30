@@ -21,7 +21,8 @@
 .gym-map-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .gym-map .gym-map-name .gym-title { justify-content: flex-start; align-items: center; gap: 0; }
 /* A full target that does not make the head higher; its menu opens to the right, a short name leaves no room at the left. */
-.gym-map .content-menu > .content-menu-button { min-width: 44px; min-height: 44px; margin-block: -8px; color: var(--text-heading); font-size: 1.4rem; font-weight: 700; }
+.gym-map .content-menu > .content-menu-button { min-width: 44px; min-height: 44px; margin-block: -8px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-surface); color: var(--text-heading); font-size: 0; }
+.gym-map .content-menu > .content-menu-button::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: currentColor; box-shadow: -7px 0 currentColor, 7px 0 currentColor; }
 .gym-map .content-menu .content-menu-items { right: auto; left: 0; min-width: 0; width: max-content; }
 .gym-map .gym-map-head .page-title { font-size: 1.2rem; }
 .gym-map-floors button { min-height: 44px; border: 0; background: var(--bg-surface); font-weight: 600; font-size: 0.9rem; white-space: nowrap; }
@@ -128,7 +129,7 @@
 /* On its side a phone has no height to spare. */
 @media (orientation: landscape) and (min-width: 640px) and (max-height: 520px) {
     .gym-map .gym-map-head { padding-block: 2px; }
-    .gym-map .gym-map-name .page-title { overflow: hidden; max-width: 110px; text-overflow: ellipsis; white-space: nowrap; }
+    .gym-map .gym-map-name .page-title { overflow: hidden; max-width: 34vw; text-overflow: ellipsis; white-space: nowrap; }
 }
 /* Over the map: the floors are small buttons in a column at its left edge, the filter floats at its right. */
 .gym-map-float { position: absolute; inset: 40px 10px auto; z-index: 3; display: grid; grid-template-columns: auto auto; justify-content: space-between; align-items: start; gap: 8px; pointer-events: none; }
@@ -147,9 +148,9 @@
 
 /* The same floor drawn by the server, on the pages of a signed-out visitor (PublicGymMap.razor). */
 .gym-plan { margin: 16px 0; }
-.gym-plan-floors { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
-.gym-plan-floors a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--r-md); text-decoration: none; }
-.gym-plan-floors a[aria-current] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 700; }
+.gym-plan-floors { display: flex; flex-wrap: wrap; gap: 3px; width: max-content; max-width: 100%; margin-bottom: 8px; padding: 3px; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--bg-surface); box-shadow: 0 2px 10px var(--shadow-lg); }
+.gym-plan-floors a { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 8px; border-radius: var(--r-md); color: var(--text-secondary); font-size: 0.85rem; font-weight: 600; text-decoration: none; }
+.gym-plan .gym-plan-floors a[aria-current] { background: var(--text-heading); color: var(--bg-surface); }
 /* The page's letter-spacing is in pixels: here it would count in units of the floor. */
 .gym-plan-stage { position: relative; }
 .gym-plan-stage > svg { letter-spacing: 0; display: block; width: 100%; max-height: 70vh; border-radius: var(--r-lg); background: var(--map-ground); stroke-linecap: round; stroke-linejoin: round; }
@@ -183,6 +184,7 @@
 .gym-plan-count { fill: var(--text); font-weight: 600; text-anchor: middle; pointer-events: none; }
 /* Dots on the whole floor: a tap opens a boulder only once its dot is large; before, it is the section's. The grade shows from as far in. */
 .gym-plan-dotlink { pointer-events: none; }
+.gym-plan-stage > svg[data-overall] .gym-plan-dotlink { display: none; }
 .gym-plan-stage > svg[data-large] .gym-plan-dotlink { pointer-events: auto; }
 .gym-plan-dotlink .gym-plan-dot-grade { display: none; }
 .gym-plan-stage > svg[data-large] .gym-plan-dotlink .gym-plan-dot-grade { display: inline; }

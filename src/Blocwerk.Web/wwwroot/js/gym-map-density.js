@@ -21,6 +21,7 @@ export const LARGE_RADIUS = 13; // pixels: the radius of a large dot (grade, tap
 export const LARGE_FROM = 21; // pixels per unit of the floor: dots are large from here at the earliest
 export const ZOOMED_IN = 2; // times the scale of the whole floor: from here the cap is lifted
 export const RELEASE_MOST = 70; // pixels per unit: the zoom (the map's most is 90) by which the cap is lifted on any floor
+export const MARKS_FROM = 1.15; // times the scale of the whole floor: from here the small marks show
 export const ROOM = 9; // pixels: the cap at which a dot has room for its grade before the release
 const EASING = 0.6; // the cap gives way from this share of the release scale
 const CLOSEST = 0.1; // the share of the dots that stand closer than the spacing
@@ -60,6 +61,11 @@ export function capAt(s, spacing, whole = 0) {
 }
 
 /* Whether dots are large (with their grade, tappable) at s. */
+/* Whether the small marks show: not on the whole floor, which has the names and numbers alone. They come with zooming in. */
+export function marksAt(s, whole = 0) {
+    return !whole || s > whole * MARKS_FROM;
+}
+
 export function largeAt(s, spacing, whole = 0) {
     return s >= LARGE_FROM && capAt(s, spacing, whole) >= ROOM;
 }

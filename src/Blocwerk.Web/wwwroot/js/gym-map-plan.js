@@ -1,7 +1,7 @@
 /* A visitor's map (PublicGymMap.razor): the server's drawing moves by its viewBox, with the same View as the signed-in map. */
 import { View } from './gym-map-view.js';
 import { radiusAt } from './gym-map-dots.js';
-import { capAt, largeAt, spacingOf } from './gym-map-density.js';
+import { capAt, largeAt, marksAt, spacingOf } from './gym-map-density.js';
 import { spreadPills } from './gym-map-pill-space.js';
 import { nameAlpha } from './gym-map-pills.js';
 
@@ -98,6 +98,7 @@ class Plan {
             this.svg.toggleAttribute('data-wide', s < Math.sqrt(home.s * whole));
         }
         this.svg.toggleAttribute('data-large', largeAt(s, this.spacing, whole));
+        this.svg.toggleAttribute('data-overall', !this.cropped && !largeAt(s, this.spacing, whole) && !marksAt(s, whole));
         // The names fade as the dots take over, as on the signed-in map.
         if (this.pills) {
             this.pills.style.opacity = nameAlpha(s, whole);

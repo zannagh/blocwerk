@@ -8,12 +8,22 @@
 @if (Shown is { } floor)
 {
     <div class="gym-plan @(Crop ? "gym-plan-crop" : null)">
+        @if (Everywhere && GymMapPart.IsDrawn(floor))
+        {
+            <div class="gym-map-legend">
+                <span><i class="gym-map-age fresh"></i>this week</span>
+                <span><i class="gym-map-age month"></i>this month</span>
+                <span><i class="gym-map-age older"></i>older</span>
+                <span class="gym-map-legend-note">boulders</span>
+            </div>
+        }
         @if (Map.Floors.Count > 1 && !Crop)
         {
+            var labels = GymMapWords.FloorLabels(Map.Floors.Select(f => f.Name).ToList());
             <nav class="gym-plan-floors" aria-label="Floor">
-                @foreach (var each in Map.Floors)
+                @foreach (var (each, label) in Map.Floors.Zip(labels))
                 {
-                    <a href="@($"{Page}?floor={each.Id}")" aria-current="@(each.Id == floor.Id ? "true" : null)">@each.Name</a>
+                    <a href="@($"{Page}?floor={each.Id}")" title="@each.Name" aria-label="@each.Name" aria-current="@(each.Id == floor.Id ? "true" : null)">@label</a>
                 }
             </nav>
         }
@@ -25,7 +35,7 @@
             var overall = floor.Width / 30;
             <div class="gym-plan-stage">
             @* The script moves the drawing by its viewBox: it starts from data-view and has data-whole for the button. *@
-            <svg viewBox="@(crop?.ViewBox ?? whole)" data-view="@(crop?.ViewBox ?? whole)" data-whole="@whole" role="group" aria-label="@Label(floor)"
+            <svg viewBox="@(crop?.ViewBox ?? whole)" data-view="@(crop?.ViewBox ?? whole)" data-whole="@whole" role="group" aria-label="@Label(floor)" data-overall="@(Everywhere && crop is null ? "" : null)"
                  style="@(crop is null ? null : $"aspect-ratio: {crop.Ratio}")">
                 @if (floor.Outline is { } ground)
                 {

@@ -6,6 +6,7 @@ import { boxAt, clash, crossed, fontOf, within } from './gym-map-word-space.js';
 
 const FADE_FROM = 12; // pixels per unit of the floor: from here the names fade, and are gone at FADE_TO
 const FADE_TO = 20;
+export const LOW = 260; // pixels: a canvas lower than this has names without numbers, and no legend
 
 const PAD = { x: 7, y: 3, gap: 2 };
 const LINE_HEIGHT = 1.28;
@@ -105,8 +106,9 @@ export function enters(rings, b) {
 
 /* The place of the first version that fits over nothing in taken (the order of the visitors' drawing, docs/gym-map-density.md):
    with its number inside the shape; with its number sticking out, but only where it enters no other section (others: their
-   rings of screen points); the name alone inside, then sticking out; last the number alone. Null when none does. */
-export function place(g, view, points, versions, taken, others = []) {
+   rings of screen points); the name alone inside, then sticking out; last the number alone. Null when none does.
+   frame: the box on the screen that no word leaves. */
+export function place(g, view, points, versions, taken, others = [], frame = null) {
     const [x, y, u, v] = box(points);
     const first = heart(points);
     const far = p => Math.hypot(p[0] - first[0], p[1] - first[1]);
@@ -134,7 +136,7 @@ export function place(g, view, points, versions, taken, others = []) {
             for (const spot of spots) {
                 const word = { lines, layout: sized, spot, w, h, points: loose ? null : points, loose, fade: true };
                 const b = boxAt(view, word);
-                if ((loose || within(ring, b)) && !(clear && enters(others, b)) && !taken.some(t => clash(t, b))) {
+                if (!(frame && leaves(frame, b)) && (loose || within(ring, b)) && !(clear && enters(others, b)) && !taken.some(t => clash(t, b))) {
                     taken.push(b);
                     return word;
                 }
@@ -142,6 +144,19 @@ export function place(g, view, points, versions, taken, others = []) {
         }
     }
     return null;
+}
+
+const leaves = (frame, b) => b[0] < frame[0] || b[1] < frame[1] || b[2] > frame[2] || b[3] > frame[3];
+
+/* Where words may stand: on the floor, and clear of what lies over the canvas. */
+function frameOf(view, floor) {
+    const ground = floor.outline ?? (floor.width ? [[0, 0], [floor.width, floor.height]] : null);
+    if (!ground) {
+        return null;
+    }
+    const [x, y, u, v] = box(ground.map(p => view.toS(p)));
+    const [top, right, bottom, left] = view.hooks?.free?.() ?? [0, 0, 0, 0];
+    return [Math.max(x, left) - 3, Math.max(y, top) - 3, Math.min(u, (view.w || Infinity) - right) + 3, Math.min(v, (view.h || Infinity) - bottom) + 3];
 }
 
 /* The size of a section's shape: its box. */
@@ -156,7 +171,10 @@ function search(g, view, floor, colours, taken, named) {
     const larger = (a, b) => area(b.points) - area(a.points);
     const shapes = floor.sections.filter(s => s.points).map(s => ({ section: s, ring: s.points.map(p => view.toS(p)) }));
     const others = s => shapes.filter(o => o.section !== s).map(o => o.ring);
-    const found = named ? floor.sections.filter(s => s.name || s.count).sort(larger).map(s => place(g, view, s.points, nameVersions(s.name, s.count, colours), taken, others(s))).filter(Boolean) : [];
+    const frame = frameOf(view, floor);
+    // A phone on its side has room for the names alone.
+    const count = s => (view.h < LOW ? null : s.count);
+    const found = named ? floor.sections.filter(s => s.name || s.count).sort(larger).map(s => place(g, view, s.points, nameVersions(s.name, count(s), colours), taken, others(s), frame)).filter(Boolean) : [];
     for (const label of floor.labels) {
         const lines = [{ text: label.text, px: 12.5, weight: 600, colour: colours.soft }];
         const sized = layout(g, lines);
