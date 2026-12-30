@@ -4,6 +4,7 @@
 @using Blocwerk.Core.Enums
 @using Blocwerk.Core.WallTraining
 @using Blocwerk.Web.Components.Shared
+@using Blocwerk.Web.Components.Shared.Live
 @implements IDisposable
 
 <div class="training-editor">
@@ -11,9 +12,20 @@
     {
         <p class="loading">Loading the labels...</p>
     }
-    else if (draft.Detection is TrainingDetectionState.Pending or TrainingDetectionState.Running)
+    else if (Watching)
     {
-        <p class="detecting" role="status">Detecting holds. This can take a minute; you may leave the page meanwhile.</p>
+        <LiveRecognition Subject="ProjectId" PhotoUrl="@PhotoUrl" OnShown="on => watched = on">
+            <ChildContent>
+                <p class="detecting" role="status">Detecting holds. This can take a minute; you may leave the page meanwhile.</p>
+            </ChildContent>
+            <Found>
+                <button type="button" class="btn-primary" @onclick="LeaveWatchAsync">Look it over</button>
+            </Found>
+            <Nothing>
+                <a class="btn-primary" href="/wall-training">Use another photo</a>
+                <button type="button" class="btn-secondary" @onclick="LeaveWatchAsync">Add holds by hand</button>
+            </Nothing>
+        </LiveRecognition>
     }
     else
     {
@@ -84,7 +96,7 @@
         }
     }
 
-    @if (draft is not null && draft.Editable)
+    @if (draft is not null && draft.Editable && !Watching)
     {
         <TrainingFinishPanel OnFinish="OpenFinishAsync" />
         @if (finishing)
