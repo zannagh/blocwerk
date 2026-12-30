@@ -46,12 +46,15 @@ internal static class GradeLevelMoves
             .Where(v => touched.Contains(v.BoulderId) && (v.LevelId != null || (v.Lap == 1 && !v.Settled))).ToListAsync(ct)).ToLookup(v => v.BoulderId);
         var talks = (await db.GradeDiscussions.IgnoreQueryFilters()
             .Where(d => ids.Contains(d.BoulderId) && d.Lap == 1 && d.ResolvedAt == null).ToListAsync(ct)).ToLookup(d => d.BoulderId);
+        // At an open top the set grade is no vote, so a vote naming it is somebody's own and stays.
+        var open = await db.GymGradeLevels.AsNoTracking().Where(l => l.GymId == gymId && l.To == null).Select(l => l.Id).ToListAsync(ct);
         foreach (var (boulder, grade) in moved)
         {
+            var openTop = !boulder.GradeIsExact && boulder.GradeLevelId is { } level && open.Contains(level);
             foreach (var vote in votes[boulder.Id].Where(v => v is { Lap: 1, Settled: false } && CountedGradeVote.SameGrade(v.Against, boulder.Grade)))
             {
                 // Who agreed with the set grade by naming it still agrees with the one it moves to.
-                if (vote.LevelId is null && CountedGradeVote.SameGrade(vote.Grade, boulder.Grade))
+                if (!openTop && vote.LevelId is null && CountedGradeVote.SameGrade(vote.Grade, boulder.Grade))
                 {
                     vote.Grade = grade;
                 }

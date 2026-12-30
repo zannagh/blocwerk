@@ -111,7 +111,14 @@ public record DaySummary(
 /// <param name="BestResult">The best result.</param>
 /// <param name="AttemptCount">All entries on the boulder.</param>
 /// <param name="Laps">The finished laps of the best result on a circuit, when stated.</param>
-public record BoulderAttemptSummary(string BoulderName, string? Grade, AttemptType BestResult, int AttemptCount, int? Laps = null);
+public record BoulderAttemptSummary(string BoulderName, string? Grade, AttemptType BestResult, int AttemptCount, int? Laps = null)
+{
+    /// <summary>
+    /// What a gym with grades of its own calls this boulder's level, for a reader who sees levels; else null. For the web:
+    /// the app's answer keeps <see cref="Grade"/>.
+    /// </summary>
+    public string? Level { get; init; }
+}
 
 public record ActivitySummary(
     Guid Id,
@@ -470,12 +477,13 @@ public partial class ProgressionService : IProgressionService
                 .ToList();
             DateTimeOffset InstantOf(Attempt a) => PersonDay.InstantOf(a.Timestamp, a.TimeIsWallClock, zone);
 
+            var levels = await LevelNamesAsync(db, user, attempts);
             var boulders = attempts
                 .GroupBy(a => a.BoulderId)
                 .Select(g =>
                 {
                     var best = BestAttempt.Of(g);
-                    return new BoulderAttemptSummary(g.First().Boulder.Name, best.Grade, best.Type, g.Count(), best.Laps);
+                    return new BoulderAttemptSummary(g.First().Boulder.Name, best.Grade, best.Type, g.Count(), best.Laps) { Level = levels.GetValueOrDefault(g.Key) };
                 })
                 .ToList();
 
@@ -652,12 +660,13 @@ public partial class ProgressionService : IProgressionService
                 .Where(a => a.ActivityId == activityId)
                 .ToListAsync();
 
+            var levels = await LevelNamesAsync(db, user, attempts);
             var boulders = attempts
                 .GroupBy(a => a.BoulderId)
                 .Select(g =>
                 {
                     var best = BestAttempt.Of(g);
-                    return new BoulderAttemptSummary(g.First().Boulder.Name, best.Grade, best.Type, g.Count(), best.Laps);
+                    return new BoulderAttemptSummary(g.First().Boulder.Name, best.Grade, best.Type, g.Count(), best.Laps) { Level = levels.GetValueOrDefault(g.Key) };
                 })
                 .ToList();
 

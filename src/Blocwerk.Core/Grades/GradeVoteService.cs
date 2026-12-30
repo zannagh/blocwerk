@@ -214,7 +214,9 @@ public sealed partial class GradeVoteService(
         logger.LogInformation("Grade vote on boulder {BoulderId}, lap {Lap}, by {UserId}", boulderId, lap, user.Id);
         if (push is not null && !CountedGradeVote.SameGrade(felt, setGrade))
         {
-            await push.NotifyGradeProposalAsync(boulderId, user.Id, level is null ? felt : $"level {level.Name}", lap);
+            // A gym with levels of its own has readers who see those and readers who see grades: no grade for either.
+            var said = await SectionGrading.LoadForWallAsync(db, boulder.WallId, ct) is null ? felt : null;
+            await push.NotifyGradeProposalAsync(boulderId, user.Id, said, lap);
         }
 
         return vote;

@@ -21,7 +21,10 @@
                     {
                         @if (block.OpenTop)
                         {
-                            <p class="dispute-note">The gym says only "at least @block.SetLabel", which is no vote.</p>
+                            @if (SaysAtLeast(block))
+                            {
+                                <p class="dispute-note">The gym says only "at least @block.SetLabel", which is no vote.</p>
+                            }
                         }
                         else if (LevelsOf(block) is null)
                         {
@@ -137,9 +140,12 @@
     }
 
     private string KeepText(GradeVoteBlock block) =>
-        block.OpenTop ? $"Keep \u2265 {block.SetLabel}"
+        SaysAtLeast(block) ? $"Keep \u2265 {block.SetLabel}"
         : (LevelsOf(block)?.Set?.Name ?? block.SetLabel) is { } set ? $"Keep {set}"
         : "Leave it without";
+
+    // Not while the gym's grades are off: then no reader is told "at least".
+    private static bool SaysAtLeast(GradeVoteBlock block) => block is { OpenTop: true, Levels: not null };
 
     private bool TakesBack(GradeVoteBlock block) => OffersTakeBack && !block.CanVote && block.Mine is not null;
 

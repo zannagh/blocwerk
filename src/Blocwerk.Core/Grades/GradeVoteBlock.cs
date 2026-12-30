@@ -40,4 +40,11 @@ public sealed record GradeVoteBlock(
     bool CanDecide,
     [property: JsonIgnore] GradeAverage? Average = null,
     GradeLevelVotes? Levels = null,
-    [property: JsonIgnore] bool OpenTop = false);
+    [property: JsonIgnore] bool OpenTop = false)
+{
+    /// <summary>
+    /// What an ascent counts as while the grade is disputed, as a whole or in-between Font grade by the server's own rule,
+    /// an open top included; null while that is the set grade, and for a read-only guest.
+    /// </summary>
+    public string? CountsAs => Average?.CountsAs;
+}
