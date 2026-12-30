@@ -62,6 +62,13 @@ public sealed partial class TrainingProjectService(
         return new TrainingProjectDetail(project, similar, project.Sharpness < BlurryBelow);
     }
 
+    public async Task<bool> IsMineAsync(Guid projectId, CancellationToken ct = default)
+    {
+        await using var db = await dbContextFactory.CreateDbContextAsync(ct);
+        var user = await gate.OwnerAsync(db);
+        return await db.TrainingProjects.AnyAsync(p => p.Id == projectId && p.OwnerUserId == user.Id, ct);
+    }
+
     public async Task<bool> RenameAsync(Guid projectId, string title, CancellationToken ct = default)
     {
         var trimmed = title.Trim();

@@ -434,6 +434,7 @@ The web's Wall Training pages (`/wall-training`, [wall-training.md](wall-trainin
 | `PUT …/projects/{id}/rights` | `{ source, detail, licenceName, licenceText, authorCredit, accepted, statementVersion }` | the project, with `rightsMissing` (null when the statement is complete). `statementVersion` (from contract 1.12.0) is the project's own, of the `statement` the person was shown. Without it the photo counts as given under the first text, for finding holds alone. When `rights.statementVersion` is lower than the project's, show the statement and ask again |
 | `DELETE …/projects/{id}` | none | 204; the photo and everything labelled on it go at once |
 | `GET …/projects/{id}/preview` | none | the preview JPEG (people already grey), what the editors draw on |
+| `GET …/projects/{id}/recognition?attempt=&since=` | none | From contract 1.19.0. What the detection has found so far, see *Watching a recognition*. 204 when none runs |
 | `GET …/projects/{id}/versions` | none | `[{ id, version, confirmedAt, approved, rejected, withdrawn, reason }]` |
 | `POST …/projects/{id}/edit-again` | none | the project, a new draft; 409 when there is nothing confirmed to edit |
 | `POST …/projects/{id}/withdraw` | none | the project, withdrawn for good |
@@ -470,6 +471,14 @@ From contract 1.8.0, on the services of the website's card and offer (`ITraining
 
 The text and the notice always come from the server: the agreement is stored with their version.
 
+**Watching a recognition** (from contract 1.19.0). The hold search of a new wall's first photo and the detection of a training photo can be watched: `{ attempt, version, stage, holdCount, volumeCount, tracedCount, holds: [{ id, x, y, width, height, volume, traced, shape, shapeHoles, color }] }`.
+
+- Ask about once a second. Send the last answer's `attempt` and `version` back as `attempt` and `since`; `holds` then has only what changed, each complete, by its `id`. Without them, or when another attempt runs, every hold comes: forget the old ones.
+- `stage`: `Detecting` (nothing to show yet), `Outlining` (all boxes came at once, outlines arrive in parts, large and central holds first), `Saving`, `Done` (read the wall or the draft now), `Failed` (no holds; the standing or the draft says what to do). Treat any other word as still working.
+- `x`, `y`, `width` and `height` are the box, in shares of the photo. `shape` is offsets from the centre as elsewhere, `null` until traced; `traced` without a `shape` means that none was found. `color` is a palette key or `null`.
+- `holdCount` leaves the volumes out. `tracedCount` counts both.
+- It is a view, not data: ids are no hold ids, and stored outlines can differ a little, because overlaps are cleaned up at the end. 204 also after a restart of the server; the search goes on, so fall back to the sentence. Closing the screen stops nothing.
+
 From contract 1.18.0 the switch also has `facts`: `{ used: { heading, items }, notUsed: { heading, items }, note }`, what the website shows beside it (`TrainingWallFacts`). Show it with the switch, on or off. It is always there; an older server leaves it out.
 
 `GET /api/v1/walls/{w}/panels/{p}/crop` also has `takesTrainingPhotoBack` from 1.8.0: say before a crop is saved that it takes back the training photo made from this picture. Undoing a crop takes nothing back.
@@ -494,6 +503,7 @@ The native wall settings pages call the web settings card's own service calls. *
 | `POST /api/v1/walls/{w}/boulder-styles`, `POST .../hold-types` | admins | `{ name }` | as `GET`. 400 for a name that is taken or not allowed and when the wall can have no more. A repeat after a lost answer is that 400, never a second one |
 | `PUT /api/v1/walls/{w}/boulder-styles/{flag}`, `PUT .../hold-types/{flag}` | admins | any of `{ name, hidden }` | as `GET`; only what is sent changes, and a refused name changes nothing. 400 for a built-in one, 404 `{ message }` for a flag the wall does not have. Nothing is ever deleted |
 | `GET /api/v1/walls/{w}/standing` | members | none | `{ photo, scan }`, the wall page's two lines; both `null` for a guest. `photo`: `null` or `{ text, busy, alert, canRetry }`. `scan`: `null` or `{ scanId, step, text, busy, alert, canStart, start, scanAgain, checkModel, openUpdate, reviewWaits }`. `text` is the page's sentence and `start` the button's word; the buttons are for admins and off on a kiosk. `scanAgain` (absent on an older server): another try cannot help, so `canStart` is false; offer another scan. With `reviewWaits` the update waits for the admin's review: show this line or the update's own notice, not both. A scan is started with `POST /api/walls/{w}/scans/{scanId}/process` |
+| `GET /api/v1/walls/{w}/standing/recognition?attempt=&since=` | members | none | From contract 1.19.0. What the first photo's hold search has found so far, see *Watching a recognition*. 204 when none runs, and for a guest |
 | `POST /api/v1/walls/{w}/standing/retry-photo` | admins, not from a kiosk | none | 204, the hold search of the first photo starts again. 409 when none is waiting |
 | `GET /api/v1/walls/{w}/public` | members | none | `{ available, isPublic, switchedOn, leaderboardShown }`. `available` is true for the owner only (not other admins, never the demo wall); `isPublic` is false whenever `available` is. 404 while the server has public walls switched off (`BLOCWERK__PUBLICWALLS__ENABLED`), except for the owner of a wall still marked public: `switchedOn` is false then, and making it private is all that is left. |
 | `PUT /api/v1/walls/{w}/public` | the owner only | `{ isPublic, visitorsSeeTheWall, photosLookedOver, settersAgreed }` | as `GET`. Going public needs the three checklist fields `true` (400 otherwise); `{ isPublic: false }` makes the wall private at once. 403 for anybody but the owner, 400 for the demo wall, 404 while public walls are switched off. |

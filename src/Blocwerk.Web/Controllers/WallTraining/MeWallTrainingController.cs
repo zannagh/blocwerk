@@ -4,6 +4,7 @@
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Handlers;
 using Blocwerk.Core.Configuration;
+using Blocwerk.Core.Recognition.Live;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.WallTraining;
 using Blocwerk.Core.WallTraining.Bundles;
@@ -35,7 +36,8 @@ public sealed partial class MeWallTrainingController(
     ITrainingAccessService access,
     ITrainingProjectService projects,
     ITrainingBundleService bundles,
-    ILogger<MeWallTrainingController> logger) : ControllerBase
+    ILogger<MeWallTrainingController> logger,
+    RecognitionPreviews? previews = null) : ControllerBase
 {
     /// <summary>The answer for a project that can no longer be changed (confirmed, withdrawn), as on the web.</summary>
     public const string NoLongerChangeable = "This project can no longer be changed.";
@@ -139,6 +141,19 @@ public sealed partial class MeWallTrainingController(
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public Task<IActionResult> Preview(Guid projectId, CancellationToken ct) => RunAsync(async () =>
         await projects.PreviewPathAsync(projectId, ct) is { } path ? PhysicalFile(path, "image/jpeg") : NotFound());
+
+    /// <summary>
+    /// What the detection has found on the photo so far, to draw while it runs. 204 when none is running: read the draft's
+    /// <c>detection</c>. Ask about once a second, with the attempt and version of the last answer.
+    /// </summary>
+    [HttpGet("projects/{projectId:guid}/recognition")]
+    [DeviceKeySyncRateLimit]
+    [ProducesResponseType<DeviceRecognitionPreview>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public Task<IActionResult> Recognition(
+        Guid projectId, [FromQuery] Guid? attempt = null, [FromQuery] int since = 0, CancellationToken ct = default) => RunAsync(async () =>
+        await projects.IsMineAsync(projectId, ct) ? DeviceRecognitionPreview.Answer(previews, projectId, attempt, since) : NotFound());
 
     /// <summary>The confirmed versions and what the administrator decided on each.</summary>
     [HttpGet("projects/{projectId:guid}/versions")]

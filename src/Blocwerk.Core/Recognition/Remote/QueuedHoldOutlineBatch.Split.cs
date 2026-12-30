@@ -6,6 +6,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Recognition.Live;
 using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.Recognition.Remote;
@@ -26,6 +27,7 @@ public sealed partial class QueuedHoldOutlineBatch
         IReadOnlyList<HoldSeed> seeds,
         HoldOutlineBatchOptions options,
         IReadOnlyList<int[]> chunks,
+        bool live,
         CancellationToken ct)
     {
         logger?.LogInformation(
@@ -61,7 +63,8 @@ public sealed partial class QueuedHoldOutlineBatch
         HoldOutlineBatchResult?[] results;
         try
         {
-            results = await AwaitChunksAsync(tasks, jobs, unserved, stop, ct);
+            results = await AwaitChunksAsync(
+                tasks, jobs, unserved, stop, (i, served) => ShowPart(live, chunks[i], served), ct);
         }
         catch when (lane == RecognitionLane.Background && !ct.IsCancellationRequested)
         {
@@ -75,7 +78,7 @@ public sealed partial class QueuedHoldOutlineBatch
             throw;
         }
 
-        return await MergeAsync(photo, size, seeds, options, chunks, results, ct);
+        return await MergeAsync(photo, size, seeds, options, chunks, results, live, ct);
     }
 
     /// <summary>A chunk's job is queued: remembered, and cancelled at once when a sibling was already left unserved.</summary>
@@ -101,6 +104,7 @@ public sealed partial class QueuedHoldOutlineBatch
         ConcurrentDictionary<int, Guid> jobs,
         StrongBox<bool> unserved,
         CancellationTokenSource stop,
+        Action<int, HoldOutlineBatchResult> served,
         CancellationToken ct)
     {
         var results = new HoldOutlineBatchResult?[tasks.Length];
@@ -126,7 +130,11 @@ public sealed partial class QueuedHoldOutlineBatch
                 continue;
             }
 
-            if (results[chunk] is null && !unserved.Value)
+            if (results[chunk] is { } result)
+            {
+                served(chunk, result);
+            }
+            else if (!unserved.Value)
             {
                 unserved.Value = true;
                 await CancelUnclaimedAsync(open, jobs);
@@ -142,6 +150,14 @@ public sealed partial class QueuedHoldOutlineBatch
         return results;
     }
 
+    private static void ShowPart(bool live, int[] part, HoldOutlineBatchResult result)
+    {
+        if (live)
+        {
+            RecognitionPreviewScope.Current?.Outlined(part, result.Outlines);
+        }
+    }
+
     private async Task CancelUnclaimedAsync(List<int> open, ConcurrentDictionary<int, Guid> jobs)
     {
         foreach (var chunk in open)
@@ -155,7 +171,8 @@ public sealed partial class QueuedHoldOutlineBatch
 
     /// <summary>
     /// The served chunks in seed order; what the queue did not serve (<c>queue+fallback</c>) is outlined by the app in ONE joint
-    /// call over all those seeds. Null when nothing was served: the caller then outlines everything in the app.
+    /// call over all those seeds, or part by part while somebody watches. Null when nothing was served: the caller then outlines
+    /// everything in the app.
     /// </summary>
     private async Task<HoldOutlineBatchResult?> MergeAsync(
         byte[] photo,
@@ -164,6 +181,7 @@ public sealed partial class QueuedHoldOutlineBatch
         HoldOutlineBatchOptions options,
         IReadOnlyList<int[]> chunks,
         HoldOutlineBatchResult?[] results,
+        bool live,
         CancellationToken ct)
     {
         var left = Enumerable.Range(0, chunks.Count).Where(i => results[i] is null).ToList();
@@ -188,13 +206,10 @@ public sealed partial class QueuedHoldOutlineBatch
 
         if (left.Count > 0)
         {
-            var rest = left.SelectMany(i => chunks[i]).Order().ToArray();
-            var restSeeds = rest.Select(x => seeds[x]).ToList();
-            var inApp = await caller.InAppAsync(RecognitionKinds.OutlineHolds, () => inProcess.OutlineAsync(photo, restSeeds, options, ct));
-            for (var k = 0; k < rest.Length; k++)
-            {
-                outlines[rest[k]] = inApp.Outlines[k];
-            }
+            IReadOnlyList<int[]> rest = live ? [.. left.Select(i => chunks[i])] : [[.. left.SelectMany(i => chunks[i]).Order()]];
+            await caller.InAppAsync(
+                RecognitionKinds.OutlineHolds,
+                () => LiveOutlines.OutlinePartsAsync(inProcess, photo, seeds, options, rest, outlines, ct));
         }
 
         return new HoldOutlineBatchResult(size.Width, size.Height, outlines);
