@@ -127,7 +127,7 @@ public sealed class DeviceSectionBoulderReadTests
     }
 
     [Fact]
-    public async Task AClosedSection_IsRead_AndTakesNothing()
+    public async Task AClosedSection_IsReadByTheGymsTeamOnly_AndTakesNothing()
     {
         using var h = new WallTestHarness();
         var w = await SectionKit.WorldAsync(h);
@@ -136,13 +136,20 @@ public sealed class DeviceSectionBoulderReadTests
             await db.Walls.IgnoreQueryFilters().Where(s => s.Id == w.SectionId).ExecuteUpdateAsync(s => s.SetProperty(x => x.IsActive, false));
         }
 
-        var climber = new DeviceSectionBoulderKit(h, await GymKit.AccountAsync(h, "climber"));
-        var read = Ok<DeviceSectionBoulderPage>(await climber.GetAsync(w));
+        foreach (var who in new[] { await GymKit.AccountAsync(h, "climber"), await GymKit.AccountAsync(h, "root", appAdmin: true) })
+        {
+            var outsider = new DeviceSectionBoulderKit(h, who);
+            Assert.Equal(404, Status(await outsider.GetAsync(w)));
+            Assert.Equal(404, Status(await outsider.CommentsAsync(w)));
+        }
 
-        Assert.Equal((true, false), (read.IsSectionClosed, read.MayTakePart));
-        Ok<DeviceSectionComments>(await climber.CommentsAsync(w));
-        Assert.Equal(403, Status(await climber.UploadAsync(w)));
-        Assert.Equal(403, Status(await climber.Votes.Put(w.GymId, w.BoulderId, new DeviceGradeVoteRequest("6A", null))));
+        foreach (var who in new[] { w.Owner, w.Moderator })
+        {
+            var team = new DeviceSectionBoulderKit(h, who);
+            var read = Ok<DeviceSectionBoulderPage>(await team.GetAsync(w));
+            Assert.Equal((true, false), (read.IsSectionClosed, read.MayTakePart));
+            Ok<DeviceSectionComments>(await team.CommentsAsync(w));
+        }
     }
 
     private static async Task AllMissingAsync(DeviceSectionBoulderKit kit, SectionWorld w)

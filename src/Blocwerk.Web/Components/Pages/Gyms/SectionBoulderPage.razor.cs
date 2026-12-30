@@ -75,7 +75,7 @@ public partial class SectionBoulderPage : IAsyncDisposable
     private string? Note => detail switch
     {
         { Boulder.IsTakenDown: true } => "This boulder was taken down. Only the gym's team and whoever added it see it.",
-        { SectionIsArchived: true } => "This section is closed. Its boulders stay here to look at.",
+        { SectionIsArchived: true } => "This section is closed. Only the gym's admins and moderators see it.",
         { MayTakePart: false } => GymClimberAccess.NotNow,
         { Boulder.IsArchived: true } => "This boulder is gone from the wall. You can still log it.",
         _ => null,

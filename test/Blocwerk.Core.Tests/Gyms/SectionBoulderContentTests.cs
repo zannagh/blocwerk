@@ -163,14 +163,13 @@ public sealed class SectionBoulderContentTests
     {
         using var h = new WallTestHarness();
         var w = await SectionKit.WorldAsync(h);
-        var climber = await GymKit.AccountAsync(h, "climber");
-        var open = await HtmlAsync(h, climber, w);
+        var open = await HtmlAsync(h, w.Moderator, w);
         await using (var db = h.CreateContext())
         {
             await db.Walls.IgnoreQueryFilters().Where(x => x.Id == w.SectionId).ExecuteUpdateAsync(s => s.SetProperty(x => x.IsActive, false));
         }
 
-        var closed = await HtmlAsync(h, climber, w);
+        var closed = await HtmlAsync(h, w.Moderator, w);
 
         Assert.DoesNotContain(NoClips, open, StringComparison.Ordinal);
         Assert.Contains(NoClips, closed, StringComparison.Ordinal);
