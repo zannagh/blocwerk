@@ -3576,6 +3576,12 @@ namespace Blocwerk.Core.Migrations
                     b.Property<Guid>("EnabledByUserId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("SwitchedOffAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("SwitchedOffByUserId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("UserId");
 
                     b.ToTable("TrainingAccesses");

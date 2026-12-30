@@ -7,9 +7,15 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.WallTraining;
 
-/// <summary>The per-user limits: stored bytes and number of projects, everything stored counted, not a time window.</summary>
+/// <summary>
+/// The limits per user (stored bytes and number of projects) and for all users together (stored bytes). Everything
+/// stored counts, not a time window.
+/// </summary>
 public sealed class TrainingQuota(BlocwerkSettings settings)
 {
+    public const string TotalFull =
+        "Wall Training takes no new photos at the moment. Your photos are safe, and you can go on with them.";
+
     public async Task<TrainingUsage> UsageAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct)
     {
         var sizes = await db.TrainingProjects.AsNoTracking()
@@ -32,6 +38,40 @@ public sealed class TrainingQuota(BlocwerkSettings settings)
         {
             throw new TrainingRefusedException(
                 $"Your training photos would take more than {TrainingUsage.Megabytes(usage.MaxBytes)} MB. Delete a project first.");
+        }
+    }
+
+    /// <summary>
+    /// Throws when a version of <paramref name="incomingBytes"/> does not fit into the user's bytes. The number of projects
+    /// does not matter here: the photo is one of them already.
+    /// </summary>
+    public async Task EnsureRoomToSendAsync(BlocwerkDbContext db, Guid userId, long incomingBytes, CancellationToken ct)
+    {
+        var usage = await UsageAsync(db, userId, ct);
+        if (usage.Bytes + incomingBytes > usage.MaxBytes)
+        {
+            throw new TrainingRefusedException(
+                $"With this photo sent, your training photos would take more than {TrainingUsage.Megabytes(usage.MaxBytes)} MB. "
+                + "Your labels are saved. Delete a photo you no longer need, then send this one again.");
+        }
+    }
+
+    public async Task<TrainingTotal> TotalAsync(BlocwerkDbContext db, CancellationToken ct)
+    {
+        var stored = db.TrainingProjects.Where(p => p.State != Enums.TrainingProjectState.Withdrawn);
+        return new TrainingTotal(await stored.CountAsync(ct), await stored.SumAsync(p => p.StoredBytes, ct), settings.Training.TotalQuotaBytes);
+    }
+
+    /// <summary>
+    /// Throws when a new photo of <paramref name="incomingBytes"/> does not fit into what all users may store together.
+    /// Ask before a serializable transaction, not in it: reading everybody's rows there makes uploads of different users
+    /// fail each other. So photos arriving at the same moment can pass the total by their own size.
+    /// </summary>
+    public async Task EnsureTotalRoomAsync(BlocwerkDbContext db, long incomingBytes, CancellationToken ct)
+    {
+        if (settings.Training.TotalQuotaBytes > 0 && !(await TotalAsync(db, ct)).HasRoomFor(incomingBytes))
+        {
+            throw new TrainingRefusedException(TotalFull);
         }
     }
 }

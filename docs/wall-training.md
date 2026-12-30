@@ -4,7 +4,14 @@ Users label photos of climbing walls so the hold detector can be trained on them
 
 ## Access
 
-Off for everyone. An instance administrator switches a user on under **Administration → Wall Training**. `TRAINING__OPENTOEVERYBODY=true` switches it on for every account of the instance; each version still needs an administrator's approval. With it on, a single person cannot be left out, and the limits below count per person only.
+Off for everyone. An instance administrator switches a user on under **Administration → Wall Training**. `TRAINING__OPENTOEVERYBODY=true` switches it on for every account of the instance; each version still needs an administrator's approval.
+
+An administrator's answer about one person wins over that setting. "Switch off" is kept (`TrainingAccesses.SwitchedOffAt`), so the person stays out when the instance is opened; "Keep off" does the same for somebody who was never on. The list shows **on**, **on (everybody)** (nobody answered, the instance is open), **switched off** and **off** (nobody answered, the instance is not open). Before opening an instance:
+
+- Whoever was switched off before this was kept (1.29 and older) has no row and would be in. Search for them and press "Keep off".
+- Set a total limit ([Settings](#settings)). The volume enforces nothing by itself.
+
+A person who deletes their account and makes a new one is a new person here.
 
 Before the first use a dialogue explains what the photos are used for: what is used, who sees it, people painted grey, taking a photo back. The server stores when a person read which version of the text (`TrainingNoticeReads`). Until then nothing can be uploaded or changed, on the website and through the app's routes; looking at, withdrawing and deleting one's own photos always works. A changed text (`TrainingNotice.Version`) is shown to everybody again.
 
@@ -160,7 +167,7 @@ As in the download, the newest approved version counts. A second line says what 
 
 ## Removing
 
-Deleting a project removes its files at once. Deleting an account removes all its training projects. Merging accounts moves the projects and the agreements for walls to the surviving account; the account's own switch does not move.
+Deleting a project removes its files at once. Deleting an account removes all its training projects. Merging accounts moves the projects and the agreements for walls to the surviving account; the account's own switch does not move, unless it is off: if either account was switched off, the surviving one is.
 
 Database and file backups keep older data until they expire.
 
@@ -170,13 +177,28 @@ What stays differs: withdrawing keeps the ids, hashes and dates of every photo t
 
 | Environment | `Blocwerk:…` | Default |
 |---|---|---|
-| `TRAINING__OPENTOEVERYBODY` | `Training:OpenToEverybody` | off: only for users an administrator switched on |
+| `TRAINING__OPENTOEVERYBODY` | `Training:OpenToEverybody` | off: only for users an administrator switched on. On: for everybody but those switched off |
 | `TRAINING__QUOTABYTES` | `Training:QuotaBytes` | 2 GB per user |
+| `TRAINING__TOTALQUOTABYTES` | `Training:TotalQuotaBytes` | 0: no limit. All users together, e.g. `5368709120` for 5 GB |
 | `TRAINING__MAXPROJECTSPERUSER` | `Training:MaxProjectsPerUser` | 100 |
 | `TRAINING__MAXUPLOADBYTES` | `Training:MaxUploadBytes` | 40 MB |
 | `TRAINING__PARALLELINTAKES` | `Training:ParallelIntakes` | 2 photos decoded at once, all users together |
 | `TRAINING__EXPORTMINSHARPNESS` | `Training:ExportMinSharpness` | 20; blurrier photos stay out of downloads |
 
+**A person's bytes** count for a new photo and for each version sent, because every version is a file of its own. A version that does not fit is refused and the labels stay saved; the person deletes a photo they no longer need and sends again.
+
+**The total** stops new photos only, uploaded or made from a wall, for everybody. Photos already there can still be labelled and sent, so nobody loses work; their versions, and photos arriving at the same moment, can take it somewhat over the limit. Leave room on the volume for that. Administrators see how much is used above the list of people, marked from 80 percent on. Withdrawn photos take nothing.
+
 One user has one upload in progress at a time. An upload is written to disk as it arrives and decoded only in its turn. A daily sweep removes files in `training/` that no project names and that are older than a day.
 
 HEIC needs `heif-convert`, as wall photos do.
+
+## Going back to an older version
+
+A version before `AddTrainingSwitchedOff` (1.29 and older) reads every row of `TrainingAccesses` as "on", also those switched off here. Before starting one on this database, run:
+
+```sql
+DELETE FROM "TrainingAccesses" WHERE "SwitchedOffAt" IS NOT NULL;
+```
+
+Those people are then without an answer: off, unless the instance is open to everybody. The older version cannot leave anybody out, so set `TRAINING__OPENTOEVERYBODY` to `false` as well. Undoing the migration deletes the rows by itself.

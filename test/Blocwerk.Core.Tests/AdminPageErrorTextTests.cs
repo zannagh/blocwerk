@@ -78,7 +78,7 @@ public class AdminPageErrorTextTests
         async Task SaysAsync(object panel, string method, object service, string otherwise, params object[] arguments) =>
             Assert.Equal(shown ?? otherwise, await PageActions.ShownAfterAsync(panel, method, [service], arguments));
 
-        await SaysAsync(new WallTrainingUsersPanel(), "SetAsync", refusing, Again, new TrainingUserRow(Guid.NewGuid(), "A", false, false, 0));
+        await SaysAsync(new WallTrainingUsersPanel(), "SetAsync", refusing, Again, new TrainingUserRow(Guid.NewGuid(), "A", false, false, 0), true);
         await SaysAsync(new WallTrainingUsersPanel(), "LoadAsync", unread, "The list could not be loaded. Reload the page and try again.");
         await SaysAsync(new WallTrainingReviewPanel(), "LoadAsync", review, "The photos could not be loaded. Reload the page and try again.");
         await SaysAsync(new WallTrainingReviewPanel(), "DecideAsync", review, Again, new[] { Guid.NewGuid() }, true, null!);

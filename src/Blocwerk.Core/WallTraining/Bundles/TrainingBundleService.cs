@@ -15,6 +15,7 @@ namespace Blocwerk.Core.WallTraining.Bundles;
 public sealed partial class TrainingBundleService(
     IDbContextFactory<BlocwerkDbContext> dbContextFactory,
     TrainingGate gate,
+    TrainingQuota quota,
     TrainingFileStore store,
     ILogger<TrainingBundleService> logger,
     TimeProvider? time = null) : ITrainingBundleService
@@ -65,6 +66,7 @@ public sealed partial class TrainingBundleService(
         }
 
         var zip = BundleZip.Write(document, bundleImage, project.ProposalJson ?? EmptyProposal);
+        await quota.EnsureRoomToSendAsync(db, user.Id, zip.LongLength, ct);
         bundle.File = await store.Files.SaveAsync(zip, ".zip", ct);
         try
         {

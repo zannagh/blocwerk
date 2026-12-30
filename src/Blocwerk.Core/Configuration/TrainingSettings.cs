@@ -7,13 +7,16 @@ namespace Blocwerk.Core.Configuration;
 public class TrainingSettings
 {
     /// <summary>
-    /// Wall Training is on for every account, not only for those an administrator switched on. Off unless set; each photo
-    /// still needs an administrator's approval.
+    /// Wall Training is on for every account but those an administrator switched off, not only for those switched on. Off
+    /// unless set; each photo still needs an administrator's approval.
     /// </summary>
     public bool OpenToEverybody { get; set; }
 
     /// <summary>Stored bytes one user may hold, all projects together.</summary>
     public long QuotaBytes { get; set; } = 2L * 1024 * 1024 * 1024;
+
+    /// <summary>Stored bytes of all users together, from which on no new photo is taken. 0 (the default): no limit.</summary>
+    public long TotalQuotaBytes { get; set; }
 
     public int MaxProjectsPerUser { get; set; } = 100;
 

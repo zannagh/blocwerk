@@ -1,0 +1,108 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.WallTraining;
+using Blocwerk.Core.WallTraining.Walls;
+using Blocwerk.Web.Components.Pages.Administration;
+
+namespace Blocwerk.Core.Tests.WallTraining;
+
+/// <summary>The limit for everybody's photos together: it stops new photos, not the work on those there are.</summary>
+public sealed class TrainingTotalTests : IDisposable
+{
+    private const long Gb = 1024L * 1024 * 1024;
+    private readonly WallTestHarness h = new();
+
+    public void Dispose() => h.Dispose();
+
+    [Fact]
+    public async Task AFullTotal_RefusesEverybodysNewPhotos_ButLetsThePhotosThereBeSent()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var id = await s.ReadyAsync();
+        s.Settings.Training.TotalQuotaBytes = (await s.Projects().UsageAsync()).Bytes;
+        s.ActAs(s.Admin);
+        await s.Access().SetEnabledAsync(s.Stranger.Id, true);
+
+        foreach (var user in new[] { s.Stranger, s.Trainer })
+        {
+            s.ActAs(user);
+            var refused = await Assert.ThrowsAsync<TrainingRefusedException>(() => s.Projects().CreateAsync(DrawnPhoto.Jpeg(2)));
+            Assert.Equal(TrainingQuota.TotalFull, refused.Message);
+            await Assert.ThrowsAsync<TrainingRefusedException>(() => s.Projects().EnsureCanUploadAsync(0));
+        }
+
+        Assert.Equal(2, s.StoredFiles());
+        Assert.Equal(1, await s.Bundles().ConfirmAsync(id, await s.StampAsync(id)));
+
+        Assert.True(await s.Bundles().WithdrawAsync(id));
+        await s.Projects().EnsureCanUploadAsync(0);
+    }
+
+    /// <summary>Not full yet, but this photo is larger than what is left.</summary>
+    [Fact]
+    public async Task APhotoLargerThanWhatIsLeft_IsRefused_AndLeavesNoFile()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        s.Settings.Training.TotalQuotaBytes = 1000;
+
+        await s.Projects().EnsureCanUploadAsync(1000);
+        await Assert.ThrowsAsync<TrainingRefusedException>(() => s.Projects().EnsureCanUploadAsync(1001));
+        await Assert.ThrowsAsync<TrainingRefusedException>(() => s.Projects().CreateAsync(DrawnPhoto.Jpeg()));
+
+        Assert.Equal(0, s.StoredFiles());
+    }
+
+    [Fact]
+    public async Task AWallsPhotos_CountToo_ButTyingAnUploadToItsPanelStoresNothing()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        await s.SeedPanelsAsync();
+        await s.Consents().SwitchOnAsync(h.WallId, TrainingWallStatement.Version);
+        var upload = await s.Projects().CreateAsync(DrawnPhoto.Jpeg(11));
+        s.Settings.Training.TotalQuotaBytes = (await s.Projects().UsageAsync()).Bytes;
+
+        var result = await s.WallPhotos().MakeAsync(h.WallId, TrainingScenario.Generation);
+
+        Assert.Empty(result.Made);
+        Assert.Equal([upload], result.AlreadyThere);
+        var refusal = Assert.Single(result.Refused);
+        Assert.Equal((s.RightPanel, TrainingQuota.TotalFull), (refusal.PanelId, refusal.Message));
+        Assert.Equal(2, s.StoredFiles());
+    }
+
+    [Fact]
+    public async Task OnlyAnAdministrator_ReadsTheTotal()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        await s.Projects().CreateAsync(DrawnPhoto.Jpeg());
+        var mine = (await s.Projects().UsageAsync()).Bytes;
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => s.Access().TotalAsync());
+
+        s.ActAs(s.Admin);
+        Assert.Equal(new TrainingTotal(1, mine, 0), await s.Access().TotalAsync());
+    }
+
+    [Theory]
+    [InlineData(0, 0, false, false)]
+    [InlineData(900, 0, false, false)]
+    [InlineData(7, 10, false, false)]
+    [InlineData(8, 10, true, false)]
+    [InlineData(10, 10, true, true)]
+    [InlineData(11, 10, true, true)]
+    public void TheTotal_IsMarkedFrom80Percent(long gb, long max, bool marked, bool full)
+    {
+        var total = new TrainingTotal(3, gb * Gb, max * Gb);
+
+        Assert.Equal((marked, full), (total.NearlyFull, total.Full));
+    }
+
+    [Fact]
+    public void TheAdministratorsLine_SaysHowFullItIs()
+    {
+        Assert.Contains("No total limit", WallTrainingUsersPanel.TotalText(new(310, 5 * Gb, 0)));
+        Assert.Equal("All together: 1 photo, 5.0 GB of 10.0 GB used.", WallTrainingUsersPanel.TotalText(new(1, 5 * Gb, 10 * Gb)));
+        Assert.Contains("Nearly full", WallTrainingUsersPanel.TotalText(new(310, 8 * Gb, 10 * Gb)));
+        Assert.Contains("Full: no new photos", WallTrainingUsersPanel.TotalText(new(310, 10 * Gb, 10 * Gb)));
+    }
+}

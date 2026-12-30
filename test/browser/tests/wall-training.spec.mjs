@@ -41,6 +41,30 @@ for (const [size, phone, seed] of [['desktop', null, 1], ['phone', 'iPhone 13', 
     });
 }
 
+test('somebody who was never on is kept off, and stays in the list', async ({ page, world }, testInfo) => {
+    await signIn(page, world.users.tara, '/administration/wall-training');
+    const row = page.locator('tr', { hasText: 'Quinn' });
+    const search = page.getByRole('textbox', { name: 'Search users by name' });
+    await expect(async () => {
+        await search.fill('Quinn');
+        await search.press('Tab');
+        await page.getByRole('button', { name: 'Search' }).click();
+        await expect(row).toBeVisible({ timeout: 1000 });
+    }).toPass();
+    // An earlier attempt on the same server may have done it already.
+    const keepOff = row.getByRole('button', { name: 'Keep off' });
+    if (await keepOff.count()) {
+        await checkLayout(page, testInfo, 'admin-never-on');
+        await keepOff.click();
+    }
+    await expect(row).toContainText('switched off');
+    await expect(keepOff).toHaveCount(0);
+
+    await page.reload();
+    await expect(row).toContainText('switched off');
+    await expect(page.locator('[data-training-total]')).toContainText('No total limit is set');
+});
+
 test('what the photos are used for is shown once, before the first upload', async ({ page, world }, testInfo) => {
     const reader = world.users[`reader-${testInfo.project.name === 'webkit' ? 'webkit' : 'chromium'}-${testInfo.retry}`];
     await signIn(page, reader, '/wall-training');

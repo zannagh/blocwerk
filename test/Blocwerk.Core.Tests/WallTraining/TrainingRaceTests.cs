@@ -54,7 +54,7 @@ public sealed class TrainingRaceTests : IDisposable
             db.TrainingAccesses.Add(new TrainingAccess { UserId = s.Stranger.Id, EnabledByUserId = s.Admin.Id, EnabledAt = DateTimeOffset.UtcNow });
             await db.SaveChangesAsync();
         });
-        var access = new TrainingAccessService(new InterceptedFactory(h.DbContextFactory.ConnectionString, other), s.Gate());
+        var access = new TrainingAccessService(new InterceptedFactory(h.DbContextFactory.ConnectionString, other), s.Gate(), new TrainingQuota(s.Settings));
 
         await access.SetEnabledAsync(s.Stranger.Id, true);
 
@@ -83,7 +83,7 @@ public sealed class TrainingRaceTests : IDisposable
             }
         });
         var withdrawing = new TrainingBundleService(
-            new InterceptedFactory(h.DbContextFactory.ConnectionString, other), s.Gate(), s.Store, NullLogger<TrainingBundleService>.Instance);
+            new InterceptedFactory(h.DbContextFactory.ConnectionString, other), s.Gate(), new TrainingQuota(s.Settings), s.Store, NullLogger<TrainingBundleService>.Instance);
 
         Assert.True(await withdrawing.WithdrawAsync(id));
 
@@ -134,7 +134,7 @@ public sealed class TrainingRaceTests : IDisposable
         // The withdrawal has read the project and its versions; the other tab's confirm commits before it saves.
         var paused = new BeforeSave(async () => version = await s.Bundles().ConfirmAsync(id, stamp));
         var withdrawing = new TrainingBundleService(
-            new InterceptedFactory(pg.DbContextFactory.ConnectionString, paused), s.Gate(), s.Store, NullLogger<TrainingBundleService>.Instance);
+            new InterceptedFactory(pg.DbContextFactory.ConnectionString, paused), s.Gate(), new TrainingQuota(s.Settings), s.Store, NullLogger<TrainingBundleService>.Instance);
 
         Assert.True(await withdrawing.WithdrawAsync(id));
 
@@ -157,7 +157,7 @@ public sealed class TrainingRaceTests : IDisposable
         // The confirm has built and stored its zip; the withdrawal commits before the confirm saves its rows.
         var paused = new BeforeSave(async () => await s.Bundles().WithdrawAsync(id));
         var confirming = new TrainingBundleService(
-            new InterceptedFactory(pg.DbContextFactory.ConnectionString, paused), s.Gate(), s.Store, NullLogger<TrainingBundleService>.Instance);
+            new InterceptedFactory(pg.DbContextFactory.ConnectionString, paused), s.Gate(), new TrainingQuota(s.Settings), s.Store, NullLogger<TrainingBundleService>.Instance);
 
         var lost = await Assert.ThrowsAnyAsync<Exception>(() => confirming.ConfirmAsync(id, stamp));
 

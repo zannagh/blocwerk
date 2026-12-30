@@ -13,3 +13,7 @@
     background: var(--input-bg);
     color: var(--text);
 }
+
+/* The state, then what can be done about it, side by side; a narrow screen wraps the buttons below it. */
+.answer > span { display: inline-block; min-width: 8.5em; margin-right: 8px; }
+.answer > .apikey-btn { min-height: 44px; margin: 2px 8px 2px 0; padding-inline: 14px; }

@@ -264,6 +264,7 @@ public class BlocwerkSettings
                 section["Training:OpenToEverybody"] ?? Environment.GetEnvironmentVariable("TRAINING__OPENTOEVERYBODY"),
                 out var trainingForAll) && trainingForAll,
             QuotaBytes = ParseBytes(section["Training:QuotaBytes"], "TRAINING__QUOTABYTES", 2L * 1024 * 1024 * 1024),
+            TotalQuotaBytes = ParseBytes(section["Training:TotalQuotaBytes"], "TRAINING__TOTALQUOTABYTES", 0),
             MaxProjectsPerUser = (int)ParseBytes(section["Training:MaxProjectsPerUser"], "TRAINING__MAXPROJECTSPERUSER", 100),
             MaxUploadBytes = ParseBytes(section["Training:MaxUploadBytes"], "TRAINING__MAXUPLOADBYTES", 40L * 1024 * 1024),
             ParallelIntakes = Math.Max(1, (int)ParseBytes(section["Training:ParallelIntakes"], "TRAINING__PARALLELINTAKES", 2)),

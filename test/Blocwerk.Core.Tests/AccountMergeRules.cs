@@ -75,6 +75,7 @@ internal static class AccountMergeRules
         ["RecoveryCode.UserId"] = "dropped: none there, an account with two-factor is never the one that goes away",
         ["TopLoggerConnection.UserId"] = "dropped: nothing uses the connection for the target",
         ["TrainingAccess.EnabledByUserId"] = "left: a record of the administrator who gave access; the access counts without it",
+        ["TrainingAccess.SwitchedOffByUserId"] = "left: a record of the administrator who switched it off; SwitchedOffAt decides, not this",
         ["TrainingAccess.UserId"] = "dropped: only an administrator grants it",
         ["TrainingBundle.ApprovedByUserId"] = "left: a record of who approved; the state of the bundle decides, not this",
         ["TrainingBundle.RejectedByUserId"] = "left: a record of who rejected; the state of the bundle decides, not this",

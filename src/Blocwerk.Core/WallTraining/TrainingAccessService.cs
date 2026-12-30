@@ -13,6 +13,7 @@ namespace Blocwerk.Core.WallTraining;
 public sealed partial class TrainingAccessService(
     IDbContextFactory<BlocwerkDbContext> dbContextFactory,
     TrainingGate gate,
+    TrainingQuota quota,
     TimeProvider? time = null) : ITrainingAccessService
 {
     private const int SearchLimit = 25;
@@ -37,15 +38,23 @@ public sealed partial class TrainingAccessService(
         }
     }
 
+    public async Task<TrainingTotal> TotalAsync(CancellationToken ct = default)
+    {
+        await using var db = await dbContextFactory.CreateDbContextAsync(ct);
+        await gate.AdminAsync(db, ct);
+        return await quota.TotalAsync(db, ct);
+    }
+
     public async Task<IReadOnlyList<TrainingUserRow>> ListUsersAsync(string? search, CancellationToken ct = default)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         await gate.AdminAsync(db, ct);
 
         // A hidden account is listed, or nobody could switch it on; it is marked, and its projects count nowhere.
-        var enabled = await db.TrainingAccesses.AsNoTracking().Select(a => a.UserId).ToListAsync(ct);
-        var users = await db.Users.AsNoTracking().Where(u => enabled.Contains(u.Id) && u.DeletedAt == null).ToListAsync(ct);
-        users.AddRange(await MatchesAsync(db, search, enabled, ct));
+        var answers = await db.TrainingAccesses.AsNoTracking().ToDictionaryAsync(a => a.UserId, a => a.SwitchedOffAt is null, ct);
+        var answered = answers.Keys.ToList();
+        var users = await db.Users.AsNoTracking().Where(u => answered.Contains(u.Id) && u.DeletedAt == null).ToListAsync(ct);
+        users.AddRange(await MatchesAsync(db, search, answered, ct));
         var ids = users.Select(u => u.Id).ToList();
         var counts = await db.TrainingProjects.Where(p => ids.Contains(p.OwnerUserId))
             .GroupBy(p => p.OwnerUserId)
@@ -53,7 +62,7 @@ public sealed partial class TrainingAccessService(
             .ToDictionaryAsync(g => g.Key, g => g.Count, ct);
 
         return users
-            .Select(u => Row(db, u, enabled.Contains(u.Id), counts.GetValueOrDefault(u.Id)))
+            .Select(u => Row(db, u, answers.TryGetValue(u.Id, out var on) ? on : null, counts.GetValueOrDefault(u.Id)))
             .OrderByDescending(r => r.Enabled)
             .ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -64,44 +73,53 @@ public sealed partial class TrainingAccessService(
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         var admin = await gate.AdminAsync(db, ct);
         var row = await db.TrainingAccesses.FirstOrDefaultAsync(a => a.UserId == userId, ct);
-        if (!enabled && row is not null)
+        if (row is not null && (row.SwitchedOffAt is null) == enabled)
         {
-            db.TrainingAccesses.Remove(row);
+            return;
         }
-        else if (enabled && row is null)
+
+        var now = clock.GetUtcNow();
+        if (row is null)
         {
             if (GhostUser.Is(userId) || !await db.Users.AnyAsync(u => u.Id == userId && u.DeletedAt == null, ct))
             {
                 throw new TrainingRefusedException("That account does not exist.");
             }
 
-            db.TrainingAccesses.Add(new TrainingAccess { UserId = userId, EnabledByUserId = admin.Id, EnabledAt = clock.GetUtcNow() });
+            row = new TrainingAccess { UserId = userId, EnabledByUserId = admin.Id, EnabledAt = now };
+            db.TrainingAccesses.Add(row);
+        }
+        else if (enabled)
+        {
+            (row.EnabledByUserId, row.EnabledAt) = (admin.Id, now);
         }
 
+        row.SwitchedOffAt = enabled ? null : now;
+        row.SwitchedOffByUserId = enabled ? null : admin.Id;
+        await SaveAnswerAsync(db, userId, enabled, ct);
+    }
+
+    private async Task SaveAnswerAsync(BlocwerkDbContext db, Guid userId, bool enabled, CancellationToken ct)
+    {
         try
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException) when (enabled)
+        catch (DbUpdateException)
         {
-            // Another administrator may have switched the same user on a moment earlier: that is what was asked for.
-            if (!await IsEnabledAsync(userId, ct))
+            // Another administrator may have given the same answer a moment earlier: that is what was asked for.
+            await using var fresh = await dbContextFactory.CreateDbContextAsync(ct);
+            if (await TrainingGate.AnswerAsync(fresh, userId, ct) != enabled)
             {
                 throw;
             }
         }
     }
 
-    private async Task<bool> IsEnabledAsync(Guid userId, CancellationToken ct)
-    {
-        await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        return await db.TrainingAccesses.AnyAsync(a => a.UserId == userId, ct);
-    }
-
-    private static TrainingUserRow Row(BlocwerkDbContext db, User user, bool enabled, int projects)
+    private TrainingUserRow Row(BlocwerkDbContext db, User user, bool? answer, int projects)
     {
         var hidden = db.IsListedAsHidden(user.Id);
-        return new TrainingUserRow(user.Id, user.Name, enabled, hidden, hidden ? 0 : projects);
+        return new TrainingUserRow(user.Id, user.Name, answer ?? gate.OpenToEverybody, hidden, hidden ? 0 : projects, answer is not null);
     }
 
     private static async Task<List<User>> MatchesAsync(BlocwerkDbContext db, string? search, List<Guid> skip, CancellationToken ct)
