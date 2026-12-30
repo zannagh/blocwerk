@@ -115,6 +115,7 @@ internal static class GuestRoutesWithoutAWall
         ["DELETE api/v1/gyms/{gymId:guid}/map-filter"] = GymSetting,
         ["PUT api/v1/gyms/{gymId:guid}/members/{userId:guid}"] = Gym,
         ["DELETE api/v1/gyms/{gymId:guid}/members/{userId:guid}"] = Gym,
+        ["POST api/v1/gyms/{gymId:guid}/walls"] = "A new wall in a gym the caller helps run; no wall is there yet.",
         ["POST api/v1/gyms/{gymId:guid}/invitations"] = Gym,
         ["DELETE api/v1/gyms/{gymId:guid}/invitations/{invitationId:guid}"] = Gym,
         ["POST api/v1/gyms/invitations/open"] = Gym,

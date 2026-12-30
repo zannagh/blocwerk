@@ -8,6 +8,9 @@ public interface IWallService
 {
     Task<Wall> CreateWallAsync(string name, string? description, int angle = 0);
 
+    /// <summary>As <see cref="CreateWallAsync"/>, for a wall in a gym the caller helps run; it is public from the start.</summary>
+    Task<Wall> CreateGymWallAsync(string name, string? description, int angle, Gyms.GymWallPlacement gym, CancellationToken ct = default);
+
     /// <summary>Saves a form once with its optional photo and starts requested detection in the background.</summary>
     Task<Wall> CreateFromFormAsync(Guid key, string name, string? description, int angle, byte[]? photo,
         string? contentType, bool autoDetect, CancellationToken ct, Gyms.GymWallPlacement? gym = null);

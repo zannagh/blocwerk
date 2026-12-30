@@ -4,7 +4,7 @@
 namespace Blocwerk.Web.Controllers;
 
 /// <summary>The body of <c>POST /api/v1/walls</c>: the web's "+ New Wall" form, without the photo (sent after).</summary>
-public sealed class DeviceCreateWallRequest
+public class DeviceCreateWallRequest
 {
     /// <summary>The replay key; required, since a retried create would otherwise make a second wall.</summary>
     public Guid? ClientRequestId { get; set; }

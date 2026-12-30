@@ -102,5 +102,21 @@ internal static partial class ApiDocsData
             "{\n  \"clientRequestId\": \"<guid>\",\n  \"name\": \"The Attic\",\n  \"description\": null,\n  \"angle\": 40\n}",
             "{\n  \"wallId\": \"<guid>\",\n  \"name\": \"The Attic\",\n  \"description\": null,\n  \"angle\": 40\n}",
             "Device key only. clientRequestId is required; the same one again returns the same wall. Name 1-256, angle 0-90."),
+        new("POST", "/api/v1/gyms/{gymId}/walls", "Create a wall in a gym you help run; upload its photo with PUT …/photo next.",
+            [GymParam],
+            "{\n  \"clientRequestId\": \"<guid>\",\n  \"name\": \"Spray wall\",\n  \"description\": null,\n  \"angle\": 40,\n"
+                + "  \"visitorsSeeTheWall\": true,\n  \"photosLookedOver\": true,\n  \"settersAgreed\": true\n}",
+            "{\n  \"wallId\": \"<guid>\",\n  \"name\": \"Spray wall\",\n  \"description\": null,\n  \"angle\": 40\n}",
+            "Device key only. As POST /api/v1/walls. A gym's wall is public, so all three points must be true (400 else). 403 when you don't help run the gym."),
+        new("GET", "/api/v1/walls/{wallId}/gym", "The gym you may take the wall out of; 204 when there is none, or not for you.",
+            [WallParam],
+            null,
+            "{\n  \"gymId\": \"<guid>\",\n  \"gymName\": \"Blockhaus\",\n  \"isOwner\": true\n}",
+            "Device key only. For the wall's owner and the gym's admins."),
+        new("DELETE", "/api/v1/walls/{wallId}/gym", "Take the wall out of its gym: a private home wall again, for good.",
+            [WallParam],
+            null,
+            null,
+            "Device key only. The wall's owner and the gym's admins, else 403. 204, also for a wall in no gym. An existing wall can't be put into a gym."),
     ];
 }
