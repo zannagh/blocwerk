@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services;
 
 namespace Blocwerk.Web.Components.Shared;
@@ -30,6 +31,23 @@ public partial class WallPhotoEditor
         HoldStampProperty.Product => "The hold product (manufacturer and model): stamp it onto every hold of the same set.",
         _ => property.ToString(),
     };
+
+    // The fields a stamp has just set on the hold.
+    private static string[] StampedFields(HoldStamp stamp, Hold target)
+    {
+        var edit = stamp.ToEdit(target);
+        (bool Set, string Field)[] fields =
+        [
+            (stamp.Has(HoldStampProperty.Size), nameof(Hold.Radius)),
+            (edit.Color.HasValue, nameof(Hold.Color)),
+            (edit.Material.HasValue, nameof(Hold.Material)),
+            (edit.HandType.HasValue, nameof(Hold.HandType)),
+            (edit.Category.HasValue, nameof(Hold.Category)),
+            (edit.IsOnKickboard.HasValue, nameof(Hold.IsOnKickboard)),
+            (edit.Product.HasValue, nameof(Hold.HoldProductId)),
+        ];
+        return [.. fields.Where(f => f.Set).Select(f => f.Field)];
+    }
 
     private static string StampSummary(HoldStamp stamp) =>
         string.Join(", ", StampProperties.Where(p => stamp.Has(p.Property)).Select(p => p.Label.ToLowerInvariant()));

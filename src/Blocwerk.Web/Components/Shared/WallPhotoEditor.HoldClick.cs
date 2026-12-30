@@ -56,6 +56,7 @@ public partial class WallPhotoEditor
                 hold.Color = _paintColor;
                 hold.ProposedColor = null;
                 SyncMaterialToColor(hold);
+                handChoices.Note(hold, nameof(Hold.Color));
                 _updatedHoldIds.Add(hold.Id);
                 return;
             case HoldTouchupTool.Pipette:
@@ -70,6 +71,7 @@ public partial class WallPhotoEditor
                 TakeSnapshot();
                 if (stamp.ApplyTo(hold))
                 {
+                    handChoices.Note(hold, StampedFields(stamp, hold));
                     _updatedHoldIds.Add(hold.Id);
                 }
 

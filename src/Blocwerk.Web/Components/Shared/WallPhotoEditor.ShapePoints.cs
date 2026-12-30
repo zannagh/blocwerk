@@ -25,11 +25,13 @@ public partial class WallPhotoEditor
         tools.SetTool(HoldTouchupTool.Shape);
         ClearToolState(HoldTouchupTool.Shape);
         _shapeEditHoldId = id;
-        EnsureSnapshot();      // before the outline below, or it would count as already saved
         if (hold.ShapePoints is not { Count: >= 3 })
         {
             hold.ShapePoints = ShapePoint.DefaultOctagon(hold.Radius);
+            handChoices.Note(hold, nameof(Hold.ShapePoints));      // to be saved also when it is taken as is
         }
+
+        EnsureSnapshot();      // after the outline above: Discard goes back to it
 
         // Counted as an edit from the start, so Save hands a new outline back even if it is taken as is.
         _updatedHoldIds.Add(id);
