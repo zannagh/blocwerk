@@ -12,7 +12,7 @@ namespace Blocwerk.Core.Tests.ApiAnswers;
 public sealed class OperationsSayTheirAnswerTests
 {
     // How many the list holds. Lower it with every one that leaves; it never goes up.
-    private const int Listed = 287;
+    private const int Listed = 286;
 
     private const string HowTo =
         "Declare it on the action ([ProducesResponseType<T>(200)], or [ProducesResponseType(204)] for no content) or on the "

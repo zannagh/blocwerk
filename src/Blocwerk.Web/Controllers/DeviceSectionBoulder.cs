@@ -18,12 +18,13 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="MyBest">The caller's best result on it, Attempt, Send or Flash; null when they have not logged it.</param>
 /// <param name="Tags">Its styles and hold types.</param>
 /// <param name="Level">Its level in the gym's own grades; null while they are off.</param>
+/// <param name="Place">Its place on the gym's map as it was tapped, or null.</param>
 public sealed record DeviceSectionBoulder(
     Guid Id, string Name, string? Grade, string? HoldColor, DateOnly? SetOn, string? Rule, bool IsTakenDown, string? MyBest,
-    DeviceSectionTags? Tags = null, BoulderLevel? Level = null)
+    DeviceSectionTags? Tags = null, BoulderLevel? Level = null, SectionBoulderPlace? Place = null)
 {
     /// <summary>The app's shape of <paramref name="boulder"/>, with the caller's own best result on it.</summary>
     public static DeviceSectionBoulder From(SectionBoulderView boulder, AttemptType? best) => new(
         boulder.Id, boulder.Name, boulder.Grade, boulder.HoldColor, boulder.SetOn, boulder.Rule, boulder.IsTakenDown, best?.ToString(),
-        DeviceSectionTags.From(boulder.Tags), boulder.Level);
+        DeviceSectionTags.From(boulder.Tags), boulder.Level, boulder.Place);
 }

@@ -146,6 +146,7 @@ public sealed class DeviceApiRoutePostureTests
         ("POST", "api/v1/gyms/{gymId:guid}/setting-plan/clear"),
         ("PUT", "api/v1/gyms/{gymId:guid}/setting-plan/usual-finish"),
         ("PUT", "api/v1/gyms/{gymId:guid}/favourite"),
+        ("PUT", "api/v1/gyms/{gymId:guid}/climbers-add-boulders"),
         ("GET", "api/v1/gyms/{gymId:guid}/map-filter"),
         ("PUT", "api/v1/gyms/{gymId:guid}/map-filter"),
         ("DELETE", "api/v1/gyms/{gymId:guid}/map-filter"),

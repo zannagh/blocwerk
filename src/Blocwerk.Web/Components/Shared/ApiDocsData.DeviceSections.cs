@@ -16,7 +16,7 @@ internal static partial class ApiDocsData
 
     private const string SectionBoulderJson =
         "{\n  \"id\": \"<guid>\", \"name\": \"Red\", \"grade\": \"6A\", \"holdColor\": \"red\", \"setOn\": \"2026-12-20\",\n"
-        + "  \"rule\": null, \"isTakenDown\": false, \"myBest\": null,\n"
+        + "  \"rule\": null, \"isTakenDown\": false, \"myBest\": null, \"place\": { \"x\": 3.2, \"y\": 4.1 },\n"
         + "  \"tags\": " + SectionTagsJson + "\n}";
 
     private const string BroughtBackJson = "{\n  \"broughtBack\": 12,\n  \"left\": 0\n}";
@@ -54,13 +54,13 @@ internal static partial class ApiDocsData
             "Device key only. The same colour and at most one grade away, in the shape of the section's list; empty for unknown values."),
         new("POST", "/api/v1/gyms/{gymId}/sections/{sectionId}/boulders", "Add a boulder to a section.", SectionParams,
             "{\n  \"clientRequestId\": \"<guid>\",\n  \"grade\": \"6A\",\n  \"holdColor\": \"red\",\n  \"setOn\": \"2026-12-20\",\n"
-            + "  \"styles\": [ \"Power\" ],\n  \"holdTypes\": []\n}",
+            + "  \"place\": { \"x\": 3.2, \"y\": 4.1 },\n  \"styles\": [ \"Power\" ],\n  \"holdTypes\": []\n}",
             SectionBoulderJson,
-            SectionWriteNotes + " For who may add there (mayAdd). grade and holdColor are required; name, setOn and rule are optional. "
+            SectionWriteNotes + " For who may add there (mayAdd). grade and holdColor are required; name, setOn and rule are optional, and so is place: a point inside the section on the gym's published map, else 400. "
             + "The same clientRequestId again answers the boulder already added; 409 while the first send is still running."),
         new("PUT", "/api/v1/gyms/{gymId}/boulders/{boulderId}", "Change a section's boulder.", SectionBoulderParams,
             "{\n  \"holdColor\": \"blue\",\n  \"name\": \"Dach\",\n  \"styles\": [ \"Power\" ]\n}", SectionBoulderJson,
-            SectionWriteNotes + " The body is the whole boulder: name, setOn or rule left out is cleared, grade left out stays. "
+            SectionWriteNotes + " The body is the whole boulder: name, setOn or rule left out is cleared, grade or place left out stays, and clearPlace: true takes the boulder off the map. "
             + "Another grade is for the people who run the gym."),
         new("POST", "/api/v1/gyms/{gymId}/boulders/{boulderId}/archive", "Mark a boulder as gone.", SectionBoulderParams,
             null, null, SectionWriteNotes + " 204."),
