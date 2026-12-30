@@ -12387,7 +12387,7 @@
               },
               {
                 "$ref": "#/components/schemas/LookOverFindingKind",
-                "description": "For `settle`: UnsureMatch, SameSpot or DiscardedDetection."
+                "description": "For `settle`: UnsureMatch, SameSpot, DiscardedDetection or UnsureLink."
               }
             ]
           },
@@ -44577,7 +44577,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Settles the listed open findings of `kind` as fine as they are (unsure match: same hold; same spot: both are\nthere; discarded detection: not a hold). `onlyWithoutBoulders` keeps those a boulder uses open.",
+        "summary": "Settles the listed open findings of `kind` as fine as they are (unsure match: same hold; same spot: both are\nthere; discarded detection: not a hold; unsure link: the same hold on both photos). `onlyWithoutBoulders` keeps those a boulder uses open.",
         "tags": [
           "WallLookOverBulkApi"
         ]

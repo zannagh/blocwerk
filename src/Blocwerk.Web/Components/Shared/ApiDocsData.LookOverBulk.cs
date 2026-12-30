@@ -19,7 +19,7 @@ internal static partial class ApiDocsData
             RefreshWall,
             "{\n  \"kind\": \"UnsureMatch\",\n  \"findingIds\": [\"<guid>\"],\n  \"onlyWithoutBoulders\": false\n}",
             LookOverBulkAnswerJson,
-            "kind: UnsureMatch (same hold), SameSpot (both are there) or DiscardedDetection (not a hold); onlyWithoutBoulders "
+            "kind: UnsureMatch (same hold), SameSpot (both are there), DiscardedDetection (not a hold) or UnsureLink (the same hold on both photos); onlyWithoutBoulders "
                 + "keeps the ones a boulder uses open. " + LookOverBulkNote),
         new("POST", LookOverBase + "/keep-unchanged", "\"Still there\" for the holds the update could not find that look unchanged.",
             RefreshWall,

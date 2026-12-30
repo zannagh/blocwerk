@@ -121,6 +121,23 @@ public class LookOverBulkApiTests
     }
 
     [Fact]
+    public async Task Settle_TakesEveryKindThePageSettlesAllOf_AndNoOther()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var service = Substitute.For<IWallLookOverService>();
+        service.GetStateAsync(h.WallId).Returns(new WallLookOverState(true, DateTimeOffset.UtcNow, 3, 2, 5, null, null, true));
+        var api = Api(h, service).As(DeviceKeyTestPrincipals.Device());
+
+        foreach (var kind in Enum.GetValues<LookOverFindingKind>())
+        {
+            var status = AutomationApiFixture.Status(await api.Settle(h.WallId, new LookOverBulkRequest([Guid.NewGuid()], kind)));
+
+            Assert.Equal((kind, LookOverRules.CanSettleAll(kind) ? 200 : 400), (kind, status));
+        }
+    }
+
+    [Fact]
     public async Task ThePanelSize_IsThePhotos_Or404()
     {
         using var h = new WallTestHarness();
