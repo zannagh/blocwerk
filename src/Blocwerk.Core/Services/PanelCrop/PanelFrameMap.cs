@@ -44,7 +44,7 @@ public readonly record struct PanelFrameMap(double ScaleX, double ScaleY, double
     public (double X, double Y) Point(double x, double y) => ((ScaleX * x) + OffsetX, (ScaleY * y) + OffsetY);
 
     /// <summary>
-    /// Maps a hold's centre, outline (centre-relative offsets scale per axis) and pocket holes in place. The radius is a
+    /// Maps a hold's centre, outline (centre-relative offsets scale per axis), pocket holes and arrows in place. The radius is a
     /// single number drawn on both axes, so it scales by the geometric mean of the two axis scales, which keeps its area.
     /// Nothing metric changes: the hold did not move on the wall, so its facet position and sizes stay valid.
     /// </summary>
@@ -56,6 +56,10 @@ public readonly record struct PanelFrameMap(double ScaleX, double ScaleY, double
         hold.ShapePoints = Offsets(hold.ShapePoints);
         var map = this;
         hold.ShapeHoles = hold.ShapeHoles?.Select(ring => map.Offsets(ring)!).ToList();
+        (hold.PullDx, hold.PullDy) = Arrow(hold.PullDx, hold.PullDy);
+
+        // Both scales are positive, so the axis keeps its one sign.
+        (hold.SqueezeDx, hold.SqueezeDy) = Arrow(hold.SqueezeDx, hold.SqueezeDy);
     }
 
     /// <summary>Maps a hold's geometry onto a detached copy (for previews), leaving the hold untouched.</summary>
@@ -66,6 +70,23 @@ public readonly record struct PanelFrameMap(double ScaleX, double ScaleY, double
         var copy = hold.Clone();
         Apply(copy);
         return copy;
+    }
+
+    /// <summary>
+    /// Scales an arrow per axis, so that it points the same way in pixels. Only its direction means something: one that a
+    /// small crop would make too long to store is shortened.
+    /// </summary>
+    private (double? Dx, double? Dy) Arrow(double? dx, double? dy)
+    {
+        if (dx is not { } x || dy is not { } y)
+        {
+            return (dx, dy);
+        }
+
+        (x, y) = (x * ScaleX, y * ScaleY);
+        var length = Math.Sqrt((x * x) + (y * y));
+        var fit = length > Hold.MaxPullLength ? Hold.MaxPullLength / 2 / length : 1;
+        return (x * fit, y * fit);
     }
 
     /// <summary>Scales centre-relative offsets (outline points) per axis.</summary>
