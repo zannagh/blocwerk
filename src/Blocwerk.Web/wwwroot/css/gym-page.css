@@ -124,7 +124,11 @@
 /* A visitor without an account (PublicGymPages.razor): the same pages, static, with the server's drawing of the map. */
 @media (scripting: none) { .guest-gym .carousel-pending { visibility: visible; } }
 .gym-map a.gym-map-card { color: var(--text); text-decoration: none; }
-.guest-gym .gym-map-two > a { display: grid; place-items: center; margin: 0; text-decoration: none; }
+.guest-gym .gym-map-two > a { display: grid; place-items: center; margin: 0; text-align: center; text-decoration: none; }
+/* The links of a public page are in the accent (pages.css), which these are not. */
+.guest-gym a.btn-primary { color: var(--on-accent); }
+.guest-gym :is(a.btn-secondary, .gym-map-head .back-link) { color: var(--text-heading); }
+.gym-box > p:has(+ .gym-map-two) { margin: 0 0 10px; }
 .guest-gym .plan-rest > summary { display: flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 600; cursor: pointer; }
 .guest-gym .plan-rest[open] > summary { display: none; }
 .guest-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; font-size: 0.85rem; }
@@ -134,6 +138,7 @@
 .guest-gym .gym-plan-stage { flex: 1; min-height: 0; padding: 8px 0; }
 .guest-gym .gym-plan-stage > svg { height: 100%; max-height: none; border-radius: 0; }
 .public-main:has(.gym-map) { max-width: none; padding: 0; }
+.public-main > .gym-page:has(.gym-map) { width: 100%; max-width: none; }
 .public-shell:has(.gym-map) > .public-footer { display: none; }
 @media (min-height: 520px), (min-width: 640px) {
     .public-shell:has(.gym-map) { box-sizing: border-box; height: var(--bw-app-h, 100dvh); min-height: 0; }

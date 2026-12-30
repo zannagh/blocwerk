@@ -118,8 +118,8 @@
 @media (min-height: 520px), (min-width: 640px) {
     html:has(.gym-map), body:has(.gym-map) { height: var(--bw-app-h, 100dvh); overflow: hidden; overscroll-behavior: none; }
     .app-shell:has(.gym-map) { height: var(--bw-app-h, 100dvh); min-height: 0; }
-    /* The tab bar's reservation is a little higher than the bar: what shows between is the sheet's ground. */
-    .app-shell:has(.gym-map) > .content { min-height: 0; display: flex; flex-direction: column; background: var(--bg-surface); }
+    /* The tab bar's reservation is a little higher than the bar: what shows between is the page's ground, as around the dots. */
+    .app-shell:has(.gym-map) > .content { min-height: 0; display: flex; flex-direction: column; background: var(--bg); }
     .app-shell:has(.gym-map) > .content > :has(.gym-map) { flex: 1 1 0; min-height: 0; width: 100%; display: flex; flex-direction: column; }
     .gym-map { flex: 1 1 0; min-height: 0; }
     .gym-map .gym-map-stage { min-height: 0; }

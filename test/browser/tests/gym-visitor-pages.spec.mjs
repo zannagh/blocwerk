@@ -15,6 +15,8 @@ test('names, dots and arrow keys turn a visitor\'s pages, and Back finds the lis
     await expect.poll(() => pageAtRest(page)).toBe('info');
     await expect(page.locator('.carousel-names [aria-current]')).toHaveText('Info');
     await expect(page.locator('.gym-where')).toContainText('Saegeweg 3');
+    const words = await page.locator('.gym-info a.btn-primary').evaluate(el => getComputedStyle(el).color);
+    expect(words, 'a button is no link in the accent').toBe('rgb(255, 255, 255)');
     await page.locator('.carousel-dots').getByRole('link', { name: 'Sections' }).click();
     await expect.poll(() => pageAtRest(page)).toBe('list');
     await expect(page).toHaveURL(/view=list/);
@@ -44,6 +46,8 @@ test('at 1280 a visitor has all three side by side', async ({ page, world }) => 
     expect(info.x + info.width).toBeLessThanOrEqual(map.x + 1);
     expect(map.x + map.width).toBeLessThanOrEqual(list.x + 1);
     expect(map.height).toBeGreaterThan(300);
+    expect(info.x).toBeLessThanOrEqual(1);
+    expect(list.x + list.width).toBeGreaterThanOrEqual(1264);
 });
 
 test.describe('without scripts', () => {
