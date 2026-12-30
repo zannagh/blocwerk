@@ -32,4 +32,14 @@ public sealed record BundleHold(
     IReadOnlyList<Guid> Origins,
     IReadOnlyList<string> Actions,
     bool Checked,
-    string? CheckedBy);
+    string? CheckedBy)
+{
+    /// <summary>
+    /// The direction a climber pulls on it, as [x, y] of length 1 in pixels of image.jpg (x right, y down). Left out while
+    /// nobody said one, which is not "no direction"; <see cref="Checked"/> says nothing about it.
+    /// </summary>
+    public double[]? Pull { get; init; }
+
+    /// <summary>A pinch's axis in the same form. It has no front: [x, y] and [-x, -y] are the same.</summary>
+    public double[]? Squeeze { get; init; }
+}

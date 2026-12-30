@@ -10,6 +10,8 @@ public sealed class ExportReport(DateTimeOffset? since, DateTimeOffset until)
     private int labels;
     private int droppedAtEdge;
     private int uncheckedHolds;
+    private int pulls;
+    private int squeezes;
 
     public HashSet<Guid> Exported { get; } = [];
 
@@ -31,6 +33,8 @@ public sealed class ExportReport(DateTimeOffset? since, DateTimeOffset until)
         labels += frame.Labels.Count;
         droppedAtEdge += frame.DroppedAtEdge;
         uncheckedHolds += frame.Unchecked;
+        pulls += frame.Labels.Count(l => l.Pull is not null);
+        squeezes += frame.Labels.Count(l => l.Squeeze is not null);
     }
 
     public object Finish(int withdrawn) => new
@@ -43,6 +47,8 @@ public sealed class ExportReport(DateTimeOffset? since, DateTimeOffset until)
         labels,
         labelsDroppedAtPaintedEdge = droppedAtEdge,
         uncheckedHoldsNotUsed = uncheckedHolds,
+        labelsWithPull = pulls,
+        labelsWithSqueeze = squeezes,
         leftOutBlurry = Blurry,
         leftOutMissing = Missing,
         leftOutDamaged = Damaged,

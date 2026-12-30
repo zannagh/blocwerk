@@ -103,7 +103,7 @@ public partial class WallPhotoEditor
             case "n" when tools: SetMode(HoldTouchupTool.Name); return true;
             case "d" when tools: SetMode(HoldTouchupTool.Delete); return true;
             case "t" when tools: SetMode(HoldTouchupTool.ShapeTilt); return true;
-            case "w" when tools && !HoldsOnly: SetMode(HoldTouchupTool.Pull); return true;
+            case "w" when tools && HasPull: SetMode(HoldTouchupTool.Pull); return true;
             case "c" when tools && !HoldsOnly: SetMode(HoldTouchupTool.MarkUnchanged); return true;
             case "x" when tools && !HoldsOnly: SetMode(HoldTouchupTool.MarkChanged); return true;
             case "k" when tools && !HoldsOnly: SetMode(HoldTouchupTool.MakeActual); return true;

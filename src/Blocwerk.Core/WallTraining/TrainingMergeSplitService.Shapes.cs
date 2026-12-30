@@ -16,6 +16,15 @@ public sealed partial class TrainingMergeSplitService
 
     private static Hold Hold(TrainingHold label) => TrainingHoldMapper.ToHold(label, Guid.Empty);
 
+    // As on a wall: an arrow the hold that stays has not comes from the other one.
+    private static void FillArrows(Hold kept, TrainingHold removed)
+    {
+        (kept.PullDx, kept.PullDy) = kept.GetPull() is null ? (removed.Pull?.Dx, removed.Pull?.Dy) : (kept.PullDx, kept.PullDy);
+        (kept.SqueezeDx, kept.SqueezeDy) = kept.GetSqueeze() is null
+            ? (removed.Squeeze?.Dx, removed.Squeeze?.Dy)
+            : (kept.SqueezeDx, kept.SqueezeDy);
+    }
+
     // Only proposed holds count as origins: a hold a person added has none.
     private static List<Guid> Origins(TrainingHold label, IReadOnlySet<Guid> proposed) =>
         [.. (label.Origins ?? [label.Id]).Where(proposed.Contains)];

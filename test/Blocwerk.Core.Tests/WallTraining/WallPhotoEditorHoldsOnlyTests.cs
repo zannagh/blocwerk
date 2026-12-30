@@ -18,11 +18,13 @@ public sealed class WallPhotoEditorHoldsOnlyTests
         var editor = new WallPhotoEditor();
 
         Assert.False(editor.HoldsOnly);
+        Assert.False(editor.WithPull);
         Assert.Null(editor.MergeSplitOverride);
         Assert.Null(editor.FocusHoldId);
     }
 
     [Theory]
+    [InlineData("w")]
     [InlineData("c")]
     [InlineData("x")]
     [InlineData("k")]

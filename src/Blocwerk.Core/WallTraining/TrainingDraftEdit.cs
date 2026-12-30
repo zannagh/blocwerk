@@ -45,9 +45,13 @@ public static class TrainingDraftEdit
         {
             if (at.TryGetValue(hold.Id, out var index))
             {
-                touched.Add(TrainingAreaRules.Outline(holds[index]));
-                holds[index] = TrainingHoldMapper.ToLabel(hold, holds[index]);
-                touched.Add(TrainingAreaRules.Outline(holds[index]));
+                var before = holds[index];
+                holds[index] = TrainingHoldMapper.ToLabel(hold, before);
+                if (!TrainingHoldMapper.ArrowsAlone(before, holds[index]))
+                {
+                    touched.Add(TrainingAreaRules.Outline(before));
+                    touched.Add(TrainingAreaRules.Outline(holds[index]));
+                }
             }
             else
             {
@@ -92,7 +96,12 @@ public static class TrainingDraftEdit
         && Enum.IsDefined(hold.Category)
         && (hold.Material is not { } material || Enum.IsDefined(material))
         && (hold.HandType is not { } handType || Enum.IsDefined(handType))
+        && Arrow(hold.PullDx, hold.PullDy) && Arrow(hold.SqueezeDx, hold.SqueezeDy)
         && (hold.ShapeHoles is null || (hold.ShapeHoles.Count <= MaxHoles && hold.ShapeHoles.All(Ring)));
+
+    // None, or one that points somewhere.
+    private static bool Arrow(double? dx, double? dy) =>
+        dx is { } x && dy is { } y ? Hold.IsValidPull(new ShapePoint { Dx = x, Dy = y }) : dx is null && dy is null;
 
     private static bool Ring(List<ShapePoint>? points) =>
         points is null || (points.Count <= MaxPoints && points.All(p => Finite(p.Dx) && Finite(p.Dy)));

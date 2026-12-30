@@ -29,7 +29,7 @@ public sealed class CocoWriter
                     ["counts"] = new JsonArray([.. CocoRle.Encode(label.Outline, holes, frame.Width, frame.Height).Select(c => (JsonNode)c)]),
                 }
                 : new JsonArray(new JsonArray([.. label.Outline.SelectMany(p => p).Select(v => (JsonNode)v)]));
-            annotations.Add(new JsonObject
+            var annotation = new JsonObject
             {
                 ["id"] = nextAnnotation++,
                 ["image_id"] = imageId,
@@ -38,7 +38,10 @@ public sealed class CocoWriter
                 ["area"] = Math.Round(Math.Max(0, Math.Abs(Area(label.Outline)) - (label.Holes ?? []).Sum(h => Math.Abs(Area(h)))), 1),
                 ["iscrowd"] = 0,
                 ["segmentation"] = segmentation,
-            });
+            };
+            AddArrow(annotation, "pull", label.Pull);
+            AddArrow(annotation, "squeeze", label.Squeeze);
+            annotations.Add(annotation);
         }
     }
 
@@ -48,6 +51,15 @@ public sealed class CocoWriter
         ["annotations"] = annotations,
         ["categories"] = new JsonArray([.. ExportLabel.ClassNames.Select((name, i) => (JsonNode)new JsonObject { ["id"] = i + 1, ["name"] = name })]),
     }.ToJsonString(new JsonSerializerOptions { WriteIndented = false });
+
+    // Fields of our own, which COCO readers pass over; left out where nobody said a direction.
+    private static void AddArrow(JsonObject annotation, string name, double[]? arrow)
+    {
+        if (arrow is [var x, var y])
+        {
+            annotation[name] = new JsonArray(x, y);
+        }
+    }
 
     private static double Area(double[][] ring) =>
         ring.Select((p, i) => (p[0] * ring[(i + 1) % ring.Length][1]) - (ring[(i + 1) % ring.Length][0] * p[1])).Sum() / 2;

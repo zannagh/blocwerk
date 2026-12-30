@@ -355,7 +355,7 @@
             {
                 <WallLayerSwitch Name="Wall border" On="_showBorder" OnToggle="ToggleShowBorder" />
             }
-            @if (!HoldsOnly)
+            @if (HasPull)
             {
                 <WallLayerSwitch Name="Pull directions" On="layerPull" OnToggle="() => layerPull = !layerPull" />
             }
