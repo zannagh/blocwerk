@@ -13,7 +13,7 @@ public sealed class RecognitionPreviewsTests
 {
     private static readonly byte[] Photo = HoldColorTestPhoto.BuildJpeg((0.5, 0.5, 0.1, HoldColorTestPhoto.Red));
 
-    private readonly MutableTestClock clock = new();
+    private readonly MutableTestClock clock = new(new DateTimeOffset(2026, 12, 30, 12, 0, 0, TimeSpan.Zero));
     private readonly Guid wall = Guid.NewGuid();
 
     [Fact]
