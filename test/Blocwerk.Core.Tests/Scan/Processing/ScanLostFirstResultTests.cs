@@ -58,6 +58,58 @@ public sealed class ScanLostFirstResultTests
         Assert.Equal(lastJob, (await s.Scan.JobAsync()).Id);      // no job was added
     }
 
+    [Fact]
+    public async Task AnotherScan_LeavesTheConfirmedModel()
+    {
+        using var h = new WallTestHarness();
+        using var s = await FirstScanScenario.CreateAsync(h);
+        await s.ProposeAsync();
+        File.Delete(s.Scan.Files.ResolvePhysicalPath((await s.Scan.JobAsync()).ResultPath!)!);
+        await s.ConfirmAsync();
+        var confirmed = await ActiveModelAsync(h, s.WallId);
+        var other = await CopyOfTheScanAsync(h, s.Scan.ScanId);
+
+        await Assert.ThrowsAsync<ScanUploadException>(() => s.Scan.Service.StartAsync(s.WallId, other, null, CancellationToken.None));
+
+        Assert.Equal(confirmed, await ActiveModelAsync(h, s.WallId));
+    }
+
+    [Fact]
+    public async Task OtherPhotosWhileTheResultIsKept_LeaveTheConfirmedModel()
+    {
+        using var h = new WallTestHarness();
+        using var s = await FirstScanScenario.CreateAsync(h);
+        await s.ProposeAsync();
+        s.Scan.Actors.During = () => throw new InvalidOperationException("stopped");
+        Assert.Equal(WallCaptureStatus.ProcessingFailed, (await s.ConfirmAsync()).Status);
+        s.Scan.Actors.During = null;
+        var confirmed = await ActiveModelAsync(h, s.WallId);
+        var kept = (await s.Scan.JobAsync()).Id;
+        ScanPanelPhoto[] leftOnly = [new(ScanImportScenario.Photo, 0, 0)];
+
+        await Assert.ThrowsAsync<ScanUploadException>(
+            () => s.Scan.Service.StartAsync(s.WallId, s.Scan.ScanId, leftOnly, CancellationToken.None));
+
+        Assert.NotNull(confirmed);
+        Assert.Equal(confirmed, await ActiveModelAsync(h, s.WallId));
+        Assert.Equal(kept, await s.Scan.Service.StartAsync(s.WallId, s.Scan.ScanId, null, CancellationToken.None));
+    }
+
+    // A second scan of the same wall with the same files.
+    private static async Task<Guid> CopyOfTheScanAsync(WallTestHarness h, Guid scanId)
+    {
+        await using var db = h.CreateContext();
+        var capture = await db.WallCaptures.IgnoreQueryFilters().AsNoTracking().FirstAsync(c => c.Id == scanId);
+        var scan = await db.WallScans.IgnoreQueryFilters().AsNoTracking().FirstAsync(x => x.CaptureId == scanId);
+        var id = Guid.NewGuid();
+        (capture.Id, capture.Status, capture.Error) = (id, WallCaptureStatus.Received, null);
+        (scan.CaptureId, scan.ManifestJson) = (id, scan.ManifestJson.Replace(scanId.ToString(), id.ToString()));
+        db.WallCaptures.Add(capture);
+        db.WallScans.Add(scan);
+        await db.SaveChangesAsync();
+        return id;
+    }
+
     private static async Task<Guid?> ActiveModelAsync(WallTestHarness h, Guid wallId)
     {
         await using var db = h.DbContextFactory.CreateDbContext();

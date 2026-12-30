@@ -83,15 +83,19 @@ public sealed partial class WallScanProcessService
     /// <summary>
     /// A first model that was confirmed, but whose photos and holds never came onto the wall (the result was lost on the
     /// way): an update job on it would be refused for having no holds to be placed by, so the wall could not go on. It is
-    /// taken back as "start again" does, and the start makes a first model once more. True when it was.
+    /// taken back as "start again" does, and the start makes a first model once more. True when it was. Only for the scan
+    /// that made it, and not while its result is kept: that result can still be imported onto the model.
     /// </summary>
-    private async Task<bool> TakeBackUnfilledModelAsync(BlocwerkDbContext db, Guid wallId, WallGeometryModel model, CancellationToken ct)
+    private async Task<bool> TakeBackUnfilledModelAsync(BlocwerkDbContext db, WallCapture capture, WallGeometryModel model, CancellationToken ct)
     {
+        var wallId = capture.WallId;
         var wallMarkers = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId).Select(w => w.GlyphsEnabled).FirstAsync(ct);
         // With creating switched off there is no new first model to make, so the confirmed one stays.
         if (!(uploadOptions?.CreateEnabled ?? false)
             || ScanJobPlacement.ByMarkers(wallMarkers, ScanJobModel.Read(model.Json))
             || await FirstScanAsync(db, wallId, ct) is not { Recorded: true, Panels.Count: 0, Holds.Count: 0 } first
+            || first.ScanId != capture.Id
+            || await ReusableJobAsync(db, files, capture.Id, capture.Status, model, ct) is not null
             || await StartAgainStopAsync(db, wallId, first, ct) is not null)
         {
             return false;
