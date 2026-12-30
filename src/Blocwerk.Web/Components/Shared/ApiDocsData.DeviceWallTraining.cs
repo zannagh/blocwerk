@@ -24,8 +24,14 @@ internal static partial class ApiDocsData
             [],
             null,
             "{\n  \"visible\": true,\n  \"enabled\": true,\n  \"usage\": { \"projects\": 1, \"maxProjects\": 100, \"bytes\": 2400000, \"maxBytes\": 2147483648 },"
-                + "\n  \"projects\": [ { \"id\": \"<guid>\", \"title\": \"Spraywall\", \"state\": \"Draft\", \"detection\": \"Done\", \"createdAt\": \"…\", \"storedBytes\": 2400000 } ]\n}",
-            TrainingNotes + " Sync limit. Not visible: usage null and no projects."),
+                + "\n  \"projects\": [ { \"id\": \"<guid>\", \"title\": \"Spraywall\", \"state\": \"Draft\", \"detection\": \"Done\", \"createdAt\": \"…\", \"storedBytes\": 2400000 } ],"
+                + "\n  \"notice\": { \"version\": 1, \"title\": \"What your photos are used for\", \"sections\": [ { \"heading\": \"What for\", \"text\": \"…\" } ] }\n}",
+            TrainingNotes + " Sync limit. Not visible: usage null and no projects. notice: to be shown and answered before the first upload; null once read."),
+        new("POST", "/api/v1/me/wall-training/notice", "The user read what the photos are used for.",
+            [],
+            "{\n  \"version\": 1\n}",
+            "204 No Content",
+            TrainingNotes + " Write limit. 400 { message } for another version than the current one: show the new text."),
         new("POST", "/api/v1/me/wall-training/projects", "Upload a photo as a new project (multipart/form-data, the file in photo).",
             [],
             "multipart/form-data: photo",

@@ -23,13 +23,17 @@
     else
     {
         var project = detail.Project;
-        var editable = entry.Enabled && project.State == TrainingProjectState.Draft;
+        var editable = entry.CanWork && project.State == TrainingProjectState.Draft;
         <h1>@project.Title</h1>
+        @if (entry.NoticeUnread)
+        {
+            <TrainingNoticeDialog OnRead="NoticeReadAsync" />
+        }
         @if (project.State != TrainingProjectState.Withdrawn)
         {
-            <TrainingLabelEditor @key="project.State" ProjectId="project.Id" OnConfirmed="ReloadAsync" />
+            <TrainingLabelEditor @key="(project.State, entry.CanWork)" ProjectId="project.Id" OnConfirmed="ReloadAsync" />
         }
-        <TrainingVersionsPanel ProjectId="project.Id" State="project.State" Enabled="entry.Enabled" OnChanged="ReloadAsync" />
+        <TrainingVersionsPanel ProjectId="project.Id" State="project.State" Enabled="entry.CanWork" OnChanged="ReloadAsync" />
         <p class="facts">@project.ImageWidth &times; @project.ImageHeight pixels &middot; @project.State</p>
         @if (detail.Blurry)
         {
@@ -95,6 +99,12 @@
         entry = await Access.MineAsync();
         await LoadAsync();
         loading = false;
+    }
+
+    private async Task NoticeReadAsync()
+    {
+        entry = await Access.MineAsync();
+        await ReloadAsync();
     }
 
     private async Task ReloadAsync()

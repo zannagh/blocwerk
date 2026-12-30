@@ -53,6 +53,7 @@ JournalBlobs: Sha256 Bytes
 PullupSessions: Notes
 RecognitionJobs: CallerKey Error FailedRunnerIdsJson InputPath InputSha256 Kind ResultJson Stage
 TrainingAccesses:
+TrainingNoticeReads:
 UserGradeMappings: FontGrade RawGradeKey
 UserIdentities: Provider ProviderUserId
 Users: Id CreatedAt DeletedAt DisabledNotifications EmailVerified HomeGymId HomeWallId PreferFontGrades ProgressionGroupBy ProgressionWindowDays PublicWallNoticeSeenAt Role SessionsEndedAt SuspendedAt TermsAcceptedAt SharesInfoOnPublicWalls SharedInfoBefore HiddenOnPublicWalls SharesInfoInGyms SharedInfoInGymsBefore HiddenInGyms PublicWallNoticeFirstSeenAt
