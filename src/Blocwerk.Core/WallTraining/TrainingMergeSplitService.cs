@@ -44,7 +44,7 @@ public sealed partial class TrainingMergeSplitService(TrainingDraftWriter writer
             var (kept, removed) = (Find(labels, keptId), Find(labels, removedId));
             var hold = Hold(kept);
             Merged(kept, removed, keptId, removedId, aspect).Shape.WriteTo(hold);
-            var label = TrainingHoldMapper.ToLabel(hold, kept) with { Origins = [.. Origins(kept, proposed).Union(Origins(removed, proposed))] };
+            var label = TrainingHoldMapper.Changed(TrainingHoldMapper.ToLabel(hold, kept)) with { Origins = [.. Origins(kept, proposed).Union(Origins(removed, proposed))] };
             var holds = labels.Holds
                 .Where(h => h.Id != removedId)
                 .Select(h => h.Id == keptId ? label : h.StackedOnId == removedId ? h with { StackedOnId = keptId } : h)
@@ -84,7 +84,7 @@ public sealed partial class TrainingMergeSplitService(TrainingDraftWriter writer
             var (larger, smaller) = (Hold(source), Hold(source with { Id = partId }));
             cut.Larger!.WriteTo(larger);
             cut.Smaller!.WriteTo(smaller);
-            var kept = TrainingHoldMapper.ToLabel(larger, source) with { Origins = Origins(source, proposed) };
+            var kept = TrainingHoldMapper.Changed(TrainingHoldMapper.ToLabel(larger, source)) with { Origins = Origins(source, proposed) };
             var part = TrainingHoldMapper.ToLabel(smaller, null) with { Origins = Origins(source, proposed) };
             var holds = labels.Holds.SelectMany(h => h.Id == holdId ? new[] { kept, part } : [h]).ToList();
             return Touched(labels with { Holds = holds }, source, kept, part);

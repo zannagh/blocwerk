@@ -1,7 +1,10 @@
 // Wall Training from switching a user on to their project, on desktop and phone, light and dark.
 import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
 import { addHoldAndSave, checkLayout, editHolds, switchOnTess, tapPhoto, uploadPhoto } from '../harness/wall-training.mjs';
-import { save } from '../harness/wall-wide.mjs';
+import { done, railTool, save, top } from '../harness/wall-wide.mjs';
+
+/** Longer than a press after an answer is ignored (TrainingLabelEditor.Settling). */
+const settle = page => page.waitForTimeout(900);
 
 for (const [size, phone, seed] of [['desktop', null, 1], ['phone', 'iPhone 13', 2]]) {
     test.describe(size, () => {
@@ -217,4 +220,66 @@ test('the holds nobody checked yet can be stepped through', async ({ page, world
     } else {
         await expect(list).toHaveCount(0);
     }
+});
+
+test('the holds are gone through one by one: the unsure one first, "Right" goes on, the way back takes it back', async ({ page, world }, testInfo) => {
+    await switchOnTess(page, world);
+    await signIn(page, world.users.tess, '/wall-training');
+    await page.locator('.projects a', { hasText: `Look over ${testInfo.project.name === 'webkit' ? 'webkit' : 'chromium'} ${testInfo.retry}` }).click();
+    await page.waitForURL(/\/wall-training\/[0-9a-f-]{36}$/);
+    const list = page.getByRole('group', { name: 'Holds not checked yet' });
+    await expect(list).toContainText('3 not checked yet');
+    await clickUntil(page.getByRole('button', { name: 'Edit the holds' }), () => expect(top(page)).toBeVisible({ timeout: 1500 }));
+    await page.getByRole('button', { name: 'OK', exact: true }).click({ timeout: 2000 }).catch(() => {});
+    await expect(railTool(page, 'Select')).toHaveAttribute('aria-pressed', 'true');
+
+    const place = page.locator('.wall-walk b');
+    const right = page.locator('.wall-hold-card').getByRole('button', { name: 'Right', exact: true });
+    await page.locator('.wall-layers input[value="unchecked"]').check();
+    await expect(place).toHaveText('1 hold not checked yet');
+    await page.getByTitle('Next hold').click();
+    await expect(place).toHaveText('1 of 1');
+    await expect(page.locator('.wall-walk')).toContainText('The detector was unsure here');
+    await page.screenshot({ path: testInfo.outputPath('look-over.png') });
+
+    // The unsure one is answered: the other two light up, and the walk is at one of them. Two taps are one answer: the hold
+    // that stands there after the first tap was not looked at.
+    await right.dblclick();
+    await expect(place).toHaveText(/^[12] of 2$/);
+    await settle(page);
+    await expect(place).toHaveText(/^[12] of 2$/);
+    await right.click();
+    await expect(place).toHaveText('1 of 1');
+    await settle(page);
+    // The last one: the button that takes it back is there after the first tap, and is not pressed by the second.
+    await right.dblclick();
+    await expect(page.locator('.wall-walk')).toContainText('Nothing is left to look at');
+    await settle(page);
+    await expect(page.locator('.wall-walk')).toContainText('Nothing is left to look at');
+
+    await page.getByTitle('Previous hold').click();
+    await expect(place).toHaveText('Answered');
+    await page.getByRole('button', { name: 'Not sure after all' }).click();
+    await expect(place).toHaveText('1 of 1');
+
+    // Every answer was saved by itself.
+    await expect(save(page)).not.toHaveText(/Save \d/);
+    await done(page).click();
+    await page.reload();
+    await expect(list).toContainText('1 not checked yet');
+});
+
+test('a double tap on "Right" on the page answers for one hold', async ({ page, world }, testInfo) => {
+    await switchOnTess(page, world);
+    await signIn(page, world.users.tess, '/wall-training');
+    await page.locator('.projects a', { hasText: `Two taps ${testInfo.project.name === 'webkit' ? 'webkit' : 'chromium'} ${testInfo.retry}` }).click();
+    await page.waitForURL(/\/wall-training\/[0-9a-f-]{36}$/);
+    const list = page.getByRole('group', { name: 'Holds not checked yet' });
+    const right = list.getByRole('button', { name: 'Right', exact: true });
+    await clickUntil(list.getByRole('button', { name: 'Next not checked' }), () => expect(right).toBeVisible({ timeout: 1000 }));
+    await right.dblclick();
+    await expect(list).toContainText('2 not checked yet');
+    await settle(page);
+    await page.reload();
+    await expect(list).toContainText('2 not checked yet');
 });
