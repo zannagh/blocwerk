@@ -5,8 +5,8 @@
  * reloaded it) in a `::notice::`: those tests pass at once, so only the count shows when it gets more frequent. A page
  * reloaded by its own guard ('[guard reload]' lines) is counted the same way, but without a sign of a crash of WebKit it
  * is a `::warning::`: that may be the app's fault. A '[member lost]' line (kiosk.mjs: the crash took the member a tablet
- * acted as, and the setup acted as them once more) is a `::notice::` too, and so is a '[page lost]' line (the same file: the
- * crash failed the opening of a page on the tablet, which was opened once more).
+ * acted as, and the setup acted as them once more) is a `::notice::` too, and so is a '[page lost]' line (goto-again.mjs: the
+ * crash failed the opening of a page, which was opened once more).
  * Exits 0 either way: a flaky test is a warning, not a failure.
  * Usage: node harness/flaky-report.mjs <results.json>
  */
@@ -78,7 +78,7 @@ if (memberLost.length > 0) {
     console.log(`::notice title=Member on a tablet lost in a crash of WebKit::${summary(memberLost)}`);
 }
 if (pageLost.length > 0) {
-    console.log(`::notice title=Page on a tablet lost in a crash of WebKit::${summary(pageLost)}`);
+    console.log(`::notice title=Page opened again after a crash of WebKit::${summary(pageLost)}`);
 }
 if (guardWithoutSign.length > 0) {
     console.log(`::warning title=Page reloaded by its guard WITHOUT a sign of a crash::${summary(guardWithoutSign)}`);

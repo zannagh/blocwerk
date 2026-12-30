@@ -1,8 +1,8 @@
-// The harness itself: when WebKit crashes while a page opens on the tablet, `openOnTablet` opens it once more. Any other
+// The harness itself: when WebKit crashes while a page opens, `page.goto` opens it once more (goto-again.mjs). Any other
 // failure, any failure in Chromium, and a second crash fail the test: they may be the app's own fault.
-// On a stand-in for the tablet's page, so that no real crash can come in between.
+// On a stand-in for a page, so that no real crash can come in between.
 import { test, expect } from '@playwright/test';
-import { openOnTablet } from '../harness/kiosk.mjs';
+import { gotoAgainAfterCrash } from '../harness/goto-again.mjs';
 import { StandInTablet, loggedBy } from '../harness/stand-in-page.mjs';
 
 const CRASH = 'page.goto: WebKit encountered an internal error';
@@ -20,7 +20,8 @@ async function open(message, failures) {
         }
         await goto(url);
     };
-    const lines = await loggedBy(() => openOnTablet(tablet, '/walls/1').catch(e => { seen.error = e.message; }));
+    gotoAgainAfterCrash(tablet, test.info().project.name);
+    const lines = await loggedBy(() => tablet.goto('/walls/1').catch(e => { seen.error = e.message; }));
     return { ...seen, lines };
 }
 

@@ -88,6 +88,8 @@ test('the pencil opens the full editor, where the custom rule is set and then sh
     await expect(page).toHaveURL(new RegExp(`/boulders/${mp.boulder}/revise$`));
     await expect(page.locator('.form-group', { hasText: 'Name' }).locator('input')).toBeVisible();
     await expect(page.locator('.form-group', { hasText: 'Grade' })).toBeVisible();
+    // The live page replaces the finished HTML's fields: only then does the rule stay.
+    await expect(page.locator('fieldset.until-live[disabled]')).toHaveCount(0);
     const rule = page.locator('#boulder-custom-rule');
     await rule.scrollIntoViewIfNeeded();
     await expect.poll(() => rule.evaluate(e => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(16);

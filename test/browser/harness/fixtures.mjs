@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { outDir, stateFile } from './environment.mjs';
 import { watchForCrash } from './worker.mjs';
+import { gotoAgainAfterCrash } from './goto-again.mjs';
 
 export { expect };
 
@@ -75,6 +76,9 @@ export const test = base.extend({
             const chrome = device('Desktop Chrome');
             context = await browser.newContext({ ...chrome, ...options });
         }
+        // Every page of the test, also one it opens itself.
+        context.pages().forEach(page => gotoAgainAfterCrash(page, browserName));
+        context.on('page', page => gotoAgainAfterCrash(page, browserName));
         await context.tracing.start({ screenshots: true, snapshots: true });
         await use(context);
         const failed = testInfo.status !== testInfo.expectedStatus;
