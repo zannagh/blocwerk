@@ -55,6 +55,8 @@ for (const [width, height] of SIZES) {
             await shoot('filtered-list');
             await page.goto(`/gyms/${world.mapGyms.floors.id}`);
             await page.waitForSelector('.gym-map-sheet[data-at]');
+            // The colours picked above are remembered, and a set filter adds its count to the floors' names.
+            await forgetFilter(page);
             await floor('Upstairs');
             await shoot('upstairs');
             await floor('List');
