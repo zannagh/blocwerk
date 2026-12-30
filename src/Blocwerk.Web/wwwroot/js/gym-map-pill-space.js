@@ -69,9 +69,11 @@ export function decide({ name, count, section }, placed, floor = null) {
         const [left, right] = [Math.min(...layout.boxes.map(b => b.left)), Math.max(...layout.boxes.map(b => b.right))];
         return !floor || right - left > floor.right - floor.left ? 0 : Math.max(floor.left - left, Math.min(0, floor.right - right));
     };
+    // Up and down it takes a place that lies on the floor; a hair over the outline, which is drawn wide, is on it.
+    const onFloor = b => !floor || (b.top >= floor.top - GAP && b.bottom <= floor.bottom + GAP);
     const choice = options.flatMap(layout => STEPS.map(k => ({ layout, dx: inward(layout), dy: k * height * 0.8 })))
         .sort((a, b) => nameOnly(a) - nameOnly(b) || Math.abs(a.dy) - Math.abs(b.dy) || options.indexOf(a.layout) - options.indexOf(b.layout))
-        .find(({ layout, dx, dy }) => near(dy) && layout.boxes.every(b => !placed.some(p => meets(shifted(b, dx, dy), p))));
+        .find(({ layout, dx, dy }) => near(dy) && layout.boxes.map(b => shifted(b, dx, dy)).every(b => onFloor(b) && !placed.some(p => meets(b, p))));
     return choice ?? { layout: options.at(-1), dx: inward(options.at(-1)), dy: 0 };
 }
 

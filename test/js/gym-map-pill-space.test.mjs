@@ -58,3 +58,13 @@ test('a pill wider than the floor stays, and one moved in still gives way to the
     assert.equal(where.dx, 10);
     assert.notEqual(where.dy, 0);
 });
+
+test('a number that would hang over the lower edge of the floor stands beside its name', () => {
+    const at = rect(90, 170, 130, 182);
+    const count = rect(100, 184, 120, 196);
+    const section = { left: 40, top: 150, right: 240, bottom: 190, ring: null };
+    const where = decide({ name: at, count, section }, [], rect(0, 0, 300, 190));
+    assert.equal(where.dy, 0);
+    assert.equal(where.layout.count[0], 34, 'to the right of the name');
+    assert.notEqual(decide({ name: at, count, section }, [], rect(0, 0, 300, 200)).layout.count[0], 34, 'under it where there is room');
+});
