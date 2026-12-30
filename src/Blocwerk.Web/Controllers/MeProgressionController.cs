@@ -23,6 +23,7 @@ public sealed class MeProgressionController : ControllerBase
     }
 
     [HttpGet("progression")]
+    [ProducesResponseType<ProgressionResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetProgression()
     {
         var progression = await progressionService.GetProgressionAsync();
@@ -31,6 +32,7 @@ public sealed class MeProgressionController : ControllerBase
 
     /// <summary>Activities (gap-clustered sessions) within the progression window, newest first.</summary>
     [HttpGet("activities")]
+    [ProducesResponseType<IReadOnlyList<ActivitySummaryResponse>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetActivities()
     {
         var activities = await progressionService.GetActivitiesAsync();
@@ -53,6 +55,7 @@ public sealed class MeProgressionController : ControllerBase
 
     /// <summary>Per-day intensity for the last <paramref name="weeks"/> weeks.</summary>
     [HttpGet("activity-grid")]
+    [ProducesResponseType<IReadOnlyList<DayActivityResponse>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetActivityGrid([FromQuery] int weeks = 20)
     {
         var grid = await progressionService.GetActivityGridAsync(Math.Clamp(weeks, 1, MaxWeeks));

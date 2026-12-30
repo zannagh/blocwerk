@@ -23,6 +23,7 @@ public sealed class MeEffortStatisticsController(IEffortStatisticsService statis
     /// <summary>Average effort and load over the caller's saved progression window and grouping.</summary>
     [HttpGet]
     [EnableRateLimiting(FeedEndpoints.RateLimitPolicy)]
+    [ProducesResponseType<EffortStatisticsResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Get()
     {
         var found = await statistics.GetAsync();

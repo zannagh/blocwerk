@@ -44,6 +44,7 @@ public sealed class MeActivityController : ControllerBase
     /// <summary>Saves the progression window and/or grouping and answers the progression under them.</summary>
     [HttpPatch("progression")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<ProgressionResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> SetProgressionPreference([FromBody] ProgressionPreferenceRequest request)
     {
         if (request.WindowDays is < MinWindowDays or > MaxWindowDays)
@@ -79,6 +80,7 @@ public sealed class MeActivityController : ControllerBase
     /// <summary>Sets an activity's duration, as the activity page's Save does, and answers the activity.</summary>
     [HttpPatch("activities/{activityId:guid}")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<ActivityDetailResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> SetDuration(Guid activityId, [FromBody] ActivityDurationRequest request)
     {
         if (request.DurationMinutes is < 0 or > MaxDurationMinutes)
@@ -104,6 +106,7 @@ public sealed class MeActivityController : ControllerBase
     /// <summary>Sets or clears (<c>effort: null</c>) how hard one of the caller's activities felt, and answers the activity.</summary>
     [HttpPut("activities/{activityId:guid}/effort")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<ActivityDetailResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> SetEffort(Guid activityId, [FromBody] ActivityEffortRequest request)
     {
         if (request.Effort is { } effort && !EffortScale.IsValid(effort))
@@ -129,6 +132,7 @@ public sealed class MeActivityController : ControllerBase
     /// <summary>Sets or clears (<c>rating: null</c>) how good one of the caller's activities was, and answers the activity.</summary>
     [HttpPut("activities/{activityId:guid}/rating")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<ActivityDetailResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> SetRating(Guid activityId, [FromBody] ActivityRatingRequest request)
     {
         if (request.Rating is { } rating && !SessionRatingScale.IsValid(rating))
@@ -154,6 +158,7 @@ public sealed class MeActivityController : ControllerBase
     /// <summary>What the caller did on <paramref name="date"/> (yyyy-MM-dd, in the time zone of their profile; UTC while it has none), inside the progression window or not.</summary>
     [HttpGet("days/{date}")]
     [EnableRateLimiting(FeedEndpoints.RateLimitPolicy)]
+    [ProducesResponseType<DaySummaryResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetDay(string date)
     {
         if (!DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day))

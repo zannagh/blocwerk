@@ -33,11 +33,13 @@ public sealed class MeHealthController : ControllerBase
 
     [HttpGet("health")]
     [EnableRateLimiting(FeedEndpoints.RateLimitPolicy)]
+    [ProducesResponseType<HealthOptInResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetOptIn() => Ok(await OptInAsync());
 
     /// <summary>Opts in or out; opting out deletes the stored Health times and ratings.</summary>
     [HttpPut("health")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<HealthOptInResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> SetOptIn([FromBody] HealthOptInRequest request)
     {
         await health.SetOptInAsync(request.Enabled);
@@ -47,6 +49,7 @@ public sealed class MeHealthController : ControllerBase
     /// <summary>Lets ratings from Health count in the caller's effort statistics, or takes that back.</summary>
     [HttpPut("health/ratings-count")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<HealthOptInResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> SetRatingsCount([FromBody] HealthOptInRequest request) =>
         await health.SetRatingsCountAsync(request.Enabled) || !request.Enabled
             ? Ok(await OptInAsync())
@@ -83,6 +86,7 @@ public sealed class MeHealthController : ControllerBase
     /// <summary>The caller's activities from <paramref name="since"/> on, with what a phone needs to match workouts.</summary>
     [HttpGet("activities/sync")]
     [EnableRateLimiting(FeedEndpoints.RateLimitPolicy)]
+    [ProducesResponseType<HealthSyncResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Sync([FromQuery] DateTimeOffset? since)
     {
         if (since is not { } from)

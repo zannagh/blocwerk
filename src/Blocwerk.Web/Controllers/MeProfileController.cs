@@ -46,6 +46,7 @@ public sealed class MeProfileController : ControllerBase
     /// <summary>The caller's identity and preferences.</summary>
     [HttpGet]
     [EnableRateLimiting(FeedEndpoints.RateLimitPolicy)]
+    [ProducesResponseType<MeProfileResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Get()
     {
         try
@@ -61,6 +62,7 @@ public sealed class MeProfileController : ControllerBase
     /// <summary>Changes the fields sent (a merge patch, <see cref="ProfilePatch"/>) and answers the whole profile.</summary>
     [HttpPatch]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<MeProfileResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Patch([FromBody] JsonElement body)
     {
         var (patch, error) = ProfilePatch.Parse(body);

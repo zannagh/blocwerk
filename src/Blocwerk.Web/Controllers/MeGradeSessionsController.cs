@@ -29,12 +29,14 @@ public sealed class MeGradeSessionsController(ISessionService sessions) : Contro
     /// <summary>Starts a session in no place (no wall, no gym), ending any session that was still open.</summary>
     [HttpPost("grades")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<PlacedSessionResponse>(StatusCodes.Status200OK)]
     public Task<IActionResult> StartByGrade([FromBody] DeviceGymSessionRequest? body) =>
         GymAnswers.RunOwnAsync(async () => Ok((await sessions.StartGradeSessionAsync(body?.ClientRequestId)).ToPlacedResponse()));
 
     /// <summary>The caller's live session wherever it is, with its kind of place; 404 when none is open.</summary>
     [HttpGet("/api/v1/sessions/active")]
     [DeviceKeySyncRateLimit]
+    [ProducesResponseType<PlacedSessionResponse>(StatusCodes.Status200OK)]
     public Task<IActionResult> Active() =>
         GymAnswers.RunOwnAsync(async () => await sessions.GetActiveSessionAsync() is { } session
             ? Ok(session.ToPlacedResponse())

@@ -25,6 +25,7 @@ public sealed class MeGradeAscentsController(IGymAscentService ascents) : Contro
     /// <summary>One page of the caller's climbs logged without a gym, newest first: <c>?page=0&amp;limit=20</c> (at most 50 a page, 20 pages).</summary>
     [HttpGet]
     [DeviceKeySyncRateLimit]
+    [ProducesResponseType<DeviceGymAscentPage>(StatusCodes.Status200OK)]
     public Task<IActionResult> List([FromQuery] int page = 0, [FromQuery] int limit = 20, CancellationToken ct = default) =>
         GymAnswers.RunOwnAsync(async () =>
         {
@@ -35,6 +36,7 @@ public sealed class MeGradeAscentsController(IGymAscentService ascents) : Contro
     /// <summary>Logs a climb by its grade, in no gym; the same <c>clientRequestId</c> again answers the climb it made.</summary>
     [HttpPost]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<DeviceGymAscent>(StatusCodes.Status200OK)]
     public Task<IActionResult> Log([FromBody] DeviceGymAscentRequest? body, CancellationToken ct)
     {
         if (!GymAnswers.IsType(body?.Type, out var type))

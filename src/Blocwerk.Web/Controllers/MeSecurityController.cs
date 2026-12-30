@@ -42,6 +42,7 @@ public sealed class MeSecurityController : ControllerBase
 
     /// <summary>The account's security set-up.</summary>
     [HttpGet]
+    [ProducesResponseType<DeviceSecurityState>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Get()
     {
         try

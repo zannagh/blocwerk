@@ -222,6 +222,101 @@
         ],
         "type": "object"
       },
+      "ActivitySummaryResponse": {
+        "properties": {
+          "boulderCount": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "durationMinutes": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "effort": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "effortSource": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "gymName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hangboardCount": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "pullupCount": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "sessionRating": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "wallName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "startedAt",
+          "durationMinutes",
+          "boulderCount",
+          "hangboardCount",
+          "pullupCount",
+          "wallName"
+        ],
+        "type": "object"
+      },
       "AddCommentRequest": {
         "properties": {
           "boulderId": {
@@ -514,6 +609,31 @@
           "Send",
           "Flash"
         ]
+      },
+      "BlockedPerson": {
+        "description": "One person on the caller's block list.",
+        "properties": {
+          "blockedAt": {
+            "description": "When the caller blocked them.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "description": "Their display name.",
+            "type": "string"
+          },
+          "userId": {
+            "description": "The blocked person.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "name",
+          "blockedAt"
+        ],
+        "type": "object"
       },
       "BoulderAttemptSummaryResponse": {
         "properties": {
@@ -1126,6 +1246,55 @@
         "required": [
           "date",
           "intensity"
+        ],
+        "type": "object"
+      },
+      "DaySummaryResponse": {
+        "description": "Answer of `GET /api/v1/me/days/{date}`: what the Activity page's day panel shows for one date.",
+        "properties": {
+          "boulders": {
+            "description": "The boulders tried that day, with the best result and the number of tries.",
+            "items": {
+              "$ref": "#/components/schemas/BoulderAttemptSummaryResponse"
+            },
+            "type": "array"
+          },
+          "date": {
+            "description": "The day, in the time zone of the caller's profile; a UTC day while it has none.",
+            "format": "date",
+            "type": "string"
+          },
+          "hangboard": {
+            "description": "The hangboard sessions that day.",
+            "items": {
+              "$ref": "#/components/schemas/HangboardSessionResponse"
+            },
+            "type": "array"
+          },
+          "pullups": {
+            "description": "The pull-up sessions that day.",
+            "items": {
+              "$ref": "#/components/schemas/PullupSessionResponse"
+            },
+            "type": "array"
+          },
+          "sessionDurationMinutes": {
+            "description": "How long the day's climbing lasted, or null without any.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "date",
+          "boulders",
+          "hangboard",
+          "pullups",
+          "sessionDurationMinutes"
         ],
         "type": "object"
       },
@@ -2375,6 +2544,95 @@
           "isHidden",
           "isOwner",
           "myRole"
+        ],
+        "type": "object"
+      },
+      "DeviceGymAscent": {
+        "description": "A climb logged by grade, in a gym or in none, as the companion app reads its own.",
+        "properties": {
+          "activityId": {
+            "description": "The history entry it belongs to.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "clientRequestId": {
+            "description": "The replay key it was sent with, if any.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "grade": {
+            "description": "The grade as a Font label; the app shows it in the scale of the profile, like a boulder's.",
+            "type": "string"
+          },
+          "gymId": {
+            "description": "The gym it was logged in; null for one logged without a gym and once the gym was deleted.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "description": "The climb.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "loggedAt": {
+            "description": "When it was climbed.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "type": {
+            "description": "Attempt, Send or Flash.",
+            "type": "string"
+          },
+          "withoutGym": {
+            "default": false,
+            "description": "Logged in no gym at all; false for a climb whose gym was deleted.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "gymId",
+          "grade",
+          "type",
+          "loggedAt",
+          "clientRequestId",
+          "activityId"
+        ],
+        "type": "object"
+      },
+      "DeviceGymAscentPage": {
+        "description": "One page of the caller's own logs by grade.",
+        "properties": {
+          "ascents": {
+            "description": "The logs, the newest first.",
+            "items": {
+              "$ref": "#/components/schemas/DeviceGymAscent"
+            },
+            "type": "array"
+          },
+          "nextPage": {
+            "description": "The number of the next page, or null on the last one.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "ascents",
+          "nextPage"
         ],
         "type": "object"
       },
@@ -6043,6 +6301,68 @@
         ],
         "type": "object"
       },
+      "DeviceSecurityState": {
+        "description": "The web profile's \"Sign-in and security\" section as read-only state, for the companion app: what is set up, never a\nsecret. Changing any of it stays on the web (see `ApiKeySessionGuard`).",
+        "properties": {
+          "email": {
+            "description": "The account's e-mail address, or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "emailVerified": {
+            "description": "True when the address was confirmed with a code.",
+            "type": "boolean"
+          },
+          "hasPassword": {
+            "description": "True when password sign-in is set up.",
+            "type": "boolean"
+          },
+          "linkedProviders": {
+            "description": "The linked sign-in providers: github, google, microsoft, apple.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "loginUsername": {
+            "description": "The password sign-in's username, or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "manageUrl": {
+            "description": "Where the app sends the person to change any of it: the web profile's account tab.",
+            "type": "string"
+          },
+          "recoveryCodesLeft": {
+            "description": "How many recovery codes still work; 0 without two-factor. Never the codes.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "totpEnabled": {
+            "description": "True when two-factor authentication is on.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "email",
+          "emailVerified",
+          "hasPassword",
+          "loginUsername",
+          "totpEnabled",
+          "recoveryCodesLeft",
+          "linkedProviders",
+          "manageUrl"
+        ],
+        "type": "object"
+      },
       "DeviceSettingDatesAnswer": {
         "description": "What setting dates left to do.",
         "properties": {
@@ -8024,6 +8344,141 @@
         ],
         "type": "object"
       },
+      "EffortPeriodResponse": {
+        "description": "One period of the effort statistics; averageEffort and load are null when nothing in it is rated.",
+        "properties": {
+          "activities": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "averageEffort": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          },
+          "end": {
+            "format": "date",
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "load": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "rated": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "start": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "label",
+          "averageEffort",
+          "load",
+          "rated",
+          "activities"
+        ],
+        "type": "object"
+      },
+      "EffortStatisticsResponse": {
+        "description": "Answer of `GET /api/v1/me/effort-statistics`. Unrated activities are left out of `averageEffort` and\n`load` (effort times minutes); `healthRatingsLeftOut` are the ratings from Apple Health that wait for a yes.",
+        "properties": {
+          "activities": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "averageEffort": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          },
+          "groupBy": {
+            "type": "string"
+          },
+          "healthRatingsLeftOut": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "load": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "periods": {
+            "items": {
+              "$ref": "#/components/schemas/EffortPeriodResponse"
+            },
+            "type": "array"
+          },
+          "rated": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "windowDays": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "windowDays",
+          "groupBy",
+          "averageEffort",
+          "load",
+          "rated",
+          "activities",
+          "healthRatingsLeftOut",
+          "periods"
+        ],
+        "type": "object"
+      },
       "FeedActor": {
         "description": "Who made a change, as the viewer may see them: resolved at read time, never stored in the feed.",
         "properties": {
@@ -9466,6 +9921,175 @@
         ],
         "type": "object"
       },
+      "HealthOptInResponse": {
+        "description": "Whether the caller opted in to Apple Health data, and since when; `ratingsCountSince` is when they let its ratings\ncount in their effort statistics, or null.",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "ratingsCountSince": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "since": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "enabled",
+          "since"
+        ],
+        "type": "object"
+      },
+      "HealthSyncActivityResponse": {
+        "description": "One activity as a phone matches workouts against it. `startedAt` and `lastEventAt` span the logged items;\n`start` and `end` are the times that count, from `timeSource`. `sessionEnds` has one entry for each\nsession in the activity, by its start: `App`, `Web` (website or wall tablet) or `Unknown`.",
+        "properties": {
+          "attemptCount": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "boulderCount": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "durationIsManual": {
+            "type": "boolean"
+          },
+          "durationMinutes": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "effort": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "effortSource": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "end": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "gymImport": {
+            "type": "boolean"
+          },
+          "hangboardCount": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastEventAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "pullupCount": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "revision": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "sessionEnds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "start": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "timeSource": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "startedAt",
+          "lastEventAt",
+          "start",
+          "end",
+          "timeSource",
+          "durationMinutes",
+          "durationIsManual",
+          "gymImport",
+          "boulderCount",
+          "hangboardCount",
+          "pullupCount",
+          "effort",
+          "effortSource",
+          "attemptCount",
+          "sessionEnds"
+        ],
+        "type": "object"
+      },
+      "HealthSyncResponse": {
+        "description": "Answer of `GET /api/v1/me/activities/sync`; complete is false when older activities were left out.",
+        "properties": {
+          "activities": {
+            "items": {
+              "$ref": "#/components/schemas/HealthSyncActivityResponse"
+            },
+            "type": "array"
+          },
+          "complete": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "activities",
+          "complete"
+        ],
+        "type": "object"
+      },
       "HealthTimeRequest": {
         "description": "Body of `PUT /api/v1/me/activities/{id}/time`: a workout's times, matched on the phone.",
         "properties": {
@@ -10747,6 +11371,181 @@
         },
         "type": "object"
       },
+      "MeAccountResponse": {
+        "description": "Answer of `GET /api/v1/me/account`.",
+        "properties": {
+          "avatarUrl": {
+            "description": "The path of `GET /api/v1/me/avatar`, or null without an avatar.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "displayName": {
+            "description": "The name the app shows.",
+            "type": "string"
+          },
+          "email": {
+            "description": "The owner's e-mail, or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "description": "The owner's user id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "keyName": {
+            "description": "The name of the key the request came with (for a linked device, \"iPhone: …\").",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "termsAcceptedAt": {
+            "description": "When the owner agreed to the community rules, or null until they have (`POST /api/v1/me/terms`).",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "topLoggerImport": {
+            "description": "Always false: the TopLogger import is gone. Older apps read the field and hide their row for it.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "email",
+          "avatarUrl",
+          "keyName"
+        ],
+        "type": "object"
+      },
+      "MeProfileResponse": {
+        "description": "Answer of `GET` and `PATCH /api/v1/me/profile`: the identity card and the App preferences.",
+        "properties": {
+          "accountName": {
+            "description": "The name from the sign-in provider, which \"Reset\" goes back to.",
+            "type": "string"
+          },
+          "appleLinked": {
+            "description": "True when an Apple ID is linked, so the app can sign in with Apple on this instance.",
+            "type": "boolean"
+          },
+          "avatarUrl": {
+            "description": "The avatar's path (`/api/users/{id}/avatar`, no key needed), or null without one.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "customDisplayName": {
+            "description": "The name the owner chose, or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "gradeScale": {
+            "description": "`font` or `v`: the scale grade entry opens on.",
+            "type": "string"
+          },
+          "gymGrades": {
+            "description": "What the person reads in gyms with grades of their own: `gym` (the gym's, the default) or `usual` (their `gradeScale`).",
+            "type": "string"
+          },
+          "homeGymId": {
+            "description": "The gym the Home shortcut opens, or null; never set together with a wall.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "homeWallId": {
+            "description": "The wall the Home shortcut opens, or null.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "description": "The owner's user id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "memberSince": {
+            "description": "When the account was made.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name everyone sees: the custom display name, else the account name.",
+            "type": "string"
+          },
+          "notifications": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "description": "Each push notification type, true when the owner receives it.",
+            "type": "object"
+          },
+          "role": {
+            "description": "User, Admin or Guest.",
+            "type": "string"
+          },
+          "sharesInfoInGyms": {
+            "description": "The account's \"allow sharing my info in gyms\" switch; off unless the person turned it on.",
+            "type": "boolean"
+          },
+          "sharesInfoOnPublicWalls": {
+            "description": "The account's \"allow sharing my info on public walls\" switch; off unless the person turned it on.",
+            "type": "boolean"
+          },
+          "shownInGyms": {
+            "description": "The same for the sections of gyms.",
+            "type": "string"
+          },
+          "shownOnPublicWalls": {
+            "description": "What visitors of public walls see of the person: `nothing`, `madeUp` or `name`.",
+            "type": "string"
+          },
+          "timeZone": {
+            "description": "The zone the person's days are counted in, or null when no device reported one (UTC then).",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "accountName",
+          "customDisplayName",
+          "role",
+          "memberSince",
+          "avatarUrl",
+          "homeWallId",
+          "homeGymId",
+          "gradeScale",
+          "notifications",
+          "appleLinked",
+          "sharesInfoOnPublicWalls",
+          "sharesInfoInGyms",
+          "shownOnPublicWalls",
+          "shownInGyms",
+          "timeZone",
+          "gymGrades"
+        ],
+        "type": "object"
+      },
       "MeWallResponse": {
         "description": "One card of the caller's wall list (`GET /api/v1/me/walls`), as the web My Walls page shows it.",
         "properties": {
@@ -11582,6 +12381,31 @@
         },
         "type": "object"
       },
+      "PastSessionResponse": {
+        "description": "Answer of `POST /api/v1/me/sessions/past`.",
+        "properties": {
+          "activity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ActivityDetailResponse",
+                "description": "Its history entry."
+              }
+            ]
+          },
+          "session": {
+            "$ref": "#/components/schemas/PlacedSessionResponse",
+            "description": "The session, ended."
+          }
+        },
+        "required": [
+          "session",
+          "activity"
+        ],
+        "type": "object"
+      },
       "PastSessionTimeFrom": {
         "description": "The day and length of a past session before it changed: Undo sends them back.",
         "properties": {
@@ -11791,6 +12615,63 @@
         },
         "type": "object"
       },
+      "ProgressionBucketResponse": {
+        "properties": {
+          "boulderGrade": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "boulderScore": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          },
+          "end": {
+            "format": "date",
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "start": {
+            "format": "date",
+            "type": "string"
+          },
+          "trainingScore": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          },
+          "volumeMinutes": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "label",
+          "boulderScore",
+          "boulderGrade",
+          "trainingScore",
+          "volumeMinutes"
+        ],
+        "type": "object"
+      },
       "ProgressionGroupBy": {
         "description": "How progression charts bucket their X axis over the selected window.",
         "type": "integer"
@@ -11816,6 +12697,58 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "ProgressionResponse": {
+        "properties": {
+          "boulderGrade": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "boulderScore": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "buckets": {
+            "items": {
+              "$ref": "#/components/schemas/ProgressionBucketResponse"
+            },
+            "type": "array"
+          },
+          "groupBy": {
+            "type": "string"
+          },
+          "trainingScore": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "windowDays": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "boulderScore",
+          "boulderGrade",
+          "trainingScore",
+          "windowDays",
+          "groupBy",
+          "buckets"
+        ],
         "type": "object"
       },
       "PublicComment": {
@@ -12234,6 +13167,47 @@
         "required": [
           "walls",
           "nextPage"
+        ],
+        "type": "object"
+      },
+      "PublicWallNoticeResponse": {
+        "description": "The notice about visitors of a public wall, as the app shows it.",
+        "properties": {
+          "asOf": {
+            "description": "To be sent back when it is marked as seen.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "commentsSince": {
+            "description": "From when on visitors read their comments; null while that begins when they mark the notice as seen.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "leftOut": {
+            "description": "Whether they answered \"nothing\", or shared before and stopped: visitors see none of their comments and nothing they did.",
+            "type": "boolean"
+          },
+          "sharesInfo": {
+            "description": "Whether visitors see this person as themselves, with all of their comments.",
+            "type": "boolean"
+          },
+          "walls": {
+            "description": "The names of the public walls it is about.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "walls",
+          "sharesInfo",
+          "leftOut",
+          "commentsSince",
+          "asOf"
         ],
         "type": "object"
       },
@@ -13334,6 +14308,36 @@
         ],
         "type": "object"
       },
+      "SessionFinishResponse": {
+        "description": "Answer of `POST /api/v1/me/sessions/{id}/finish`.",
+        "properties": {
+          "activity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ActivityDetailResponse",
+                "description": "Its history entry; null when it has none (under 10 minutes, or forgotten)."
+              }
+            ]
+          },
+          "autoClosed": {
+            "description": "Whether it was closed as forgotten: its end is the last sign of climbing.",
+            "type": "boolean"
+          },
+          "session": {
+            "$ref": "#/components/schemas/SessionResponse",
+            "description": "The session, ended."
+          }
+        },
+        "required": [
+          "session",
+          "autoClosed",
+          "activity"
+        ],
+        "type": "object"
+      },
       "SessionProjectRequest": {
         "description": "Body of `PUT /api/v1/me/sessions/{id}/project`.",
         "properties": {
@@ -13391,6 +14395,83 @@
           "wallId",
           "name",
           "grade"
+        ],
+        "type": "object"
+      },
+      "SessionResponse": {
+        "description": "Wire shapes of the user API. Every one of these exists because the matching domain type is an\nEF entity carrying `User`/`Wall`/`Boulder` navigation properties: serializing\nthose directly would either cycle or hand the caller rows belonging to other users.",
+        "properties": {
+          "closesAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "endedAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "gymId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "gymName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "loggingOpenedAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "project": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SessionProjectResponse"
+              }
+            ]
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "wallId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "wallName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "wallId",
+          "startedAt",
+          "endedAt"
         ],
         "type": "object"
       },
@@ -13852,6 +14933,49 @@
           "SameHold",
           null
         ]
+      },
+      "UserProfileResponse": {
+        "description": "Answer of `GET /api/v1/users/{id}`: another member's profile as the web shows it to someone who shares a wall\nwith them, the identity card and the progression pane, and nothing from their settings.",
+        "properties": {
+          "avatarUrl": {
+            "description": "Their avatar's path, or null without one.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "description": "The member's user id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "memberSince": {
+            "description": "When their account was made.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "description": "Their display name.",
+            "type": "string"
+          },
+          "progression": {
+            "$ref": "#/components/schemas/ProgressionResponse",
+            "description": "Their progression over the requested window."
+          },
+          "role": {
+            "description": "User, Admin or Guest, as the role badge shows it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "memberSince",
+          "avatarUrl",
+          "progression"
+        ],
+        "type": "object"
       },
       "View3DSessionRequest": {
         "description": "Body of `POST /api/v1/walls/{w}/view3d/session`: the boulder to open on, or none for the wall.",
@@ -14626,7 +15750,7 @@
   "info": {
     "description": "A client names the contract version it was built against in the request header X-Blocwerk-Client: ios/0.3.0 (contract 1.1.0). Every answer carries X-Blocwerk-Contract and X-Blocwerk-Contract-Oldest. An /api request from a client older than the oldest served is answered 426 with the code client-update-required.",
     "title": "Blocwerk API",
-    "version": "1.13.0"
+    "version": "1.14.0"
   },
   "openapi": "3.1.1",
   "paths": {
@@ -20944,7 +22068,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeAccountResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -20966,7 +22094,14 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ActivitySummaryResponse"
+                  },
+                  "type": "array"
+                }
+              }
             },
             "description": "OK"
           }
@@ -20998,7 +22133,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthSyncResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -21102,7 +22241,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityDetailResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -21155,7 +22298,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityDetailResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -21208,7 +22355,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityDetailResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -21375,7 +22526,14 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DayActivityResponse"
+                  },
+                  "type": "array"
+                }
+              }
             },
             "description": "OK"
           }
@@ -21771,7 +22929,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeProfileResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -21815,7 +22977,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeProfileResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -21837,7 +23003,14 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BlockedPerson"
+                  },
+                  "type": "array"
+                }
+              }
             },
             "description": "OK"
           }
@@ -21901,7 +23074,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockedPerson"
+                }
+              }
             },
             "description": "OK"
           }
@@ -22056,7 +23233,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DaySummaryResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -22140,7 +23321,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EffortStatisticsResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -22273,7 +23458,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGymAscentPage"
+                }
+              }
             },
             "description": "OK"
           }
@@ -22333,7 +23522,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGymAscent"
+                }
+              }
             },
             "description": "OK"
           }
@@ -22567,7 +23760,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthOptInResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -22606,7 +23803,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthOptInResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -22648,7 +23849,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthOptInResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -22670,7 +23875,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeProfileResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -22710,7 +23919,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeProfileResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -22732,7 +23945,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressionResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -22771,7 +23988,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressionResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -22876,9 +24097,19 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicWallNoticeResponse"
+                }
+              }
             },
             "description": "OK"
+          },
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "No Content"
           }
         },
         "security": [
@@ -23023,7 +24254,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceSecurityState"
+                }
+              }
             },
             "description": "OK"
           }
@@ -23065,7 +24300,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -23087,7 +24326,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -23171,7 +24414,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacedSessionResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -23269,7 +24516,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PastSessionResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -23388,7 +24639,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionFinishResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -23468,7 +24723,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -23521,7 +24780,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -23739,7 +25002,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HangboardSessionResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -23822,7 +25089,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HangboardSessionResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -23896,7 +25167,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PullupSessionResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -23979,7 +25254,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PullupSessionResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -26402,7 +27681,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacedSessionResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -26456,7 +27739,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfileResponse"
+                }
+              }
             },
             "description": "OK"
           }
