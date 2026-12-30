@@ -43,6 +43,9 @@ public sealed class SectionStylePagesTests
         });
 
         Assert.Contains("The gym says", seen[0], StringComparison.Ordinal);
+        Assert.Contains("Style</h2>", seen[0], StringComparison.Ordinal);
+        Assert.Contains("Climbers voted</h3>", seen[0], StringComparison.Ordinal);
+        Assert.DoesNotContain("Climbers say</h", seen[0], StringComparison.Ordinal);
         Assert.Contains("Technical", seen[0], StringComparison.Ordinal);
         Assert.Contains("aria-pressed=\"false\" aria-label=\"Dynamic, 1 climber\"", seen[0], StringComparison.Ordinal);
         Assert.Contains("aria-pressed=\"true\" aria-label=\"Dynamic, 2 climbers\"", seen[1], StringComparison.Ordinal);

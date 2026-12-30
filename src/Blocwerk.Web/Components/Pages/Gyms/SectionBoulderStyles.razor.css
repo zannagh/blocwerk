@@ -1,6 +1,6 @@
 .boulder-styles-card { margin-bottom: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-surface); }
 h2, h3 { margin: 10px 0 6px; font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); }
-h2:first-child { margin-top: 0; }
+h2 { margin-top: 0; font-size: 0.9rem; color: var(--text); }
 .tags { display: flex; flex-wrap: wrap; gap: 8px; }
 .tag {
     display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border: 1px solid var(--border); border-radius: var(--r-pill);
