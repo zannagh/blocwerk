@@ -103,16 +103,26 @@ public sealed partial class SectionBoulderService(
     {
         var (db, user) = await OpenAsync(ct);
         await using var held = db;
+        if (!await GymClimberAccess.OpenAsync(db, sectionId, user.Id, SectionAccess.Read, ct))
+        {
+            return [];
+        }
+
+        var gymId = await db.Walls.Where(w => w.Id == sectionId).Select(w => w.GymId!.Value).SingleAsync(ct);
+        var levels = await SectionGrading.LoadAsync(db, gymId, ct);
+        if (string.IsNullOrEmpty(grade))
+        {
+            grade = levels?.FirstOrDefault(l => l.Id == levelId)?.CountsAs ?? string.Empty;
+        }
+
         var step = Span(grade).Easiest;
-        if (step < 0 || !await GymClimberAccess.OpenAsync(db, sectionId, user.Id, SectionAccess.Read, ct))
+        if (step < 0)
         {
             return [];
         }
 
         // "V2" is two Font grades, and the range goes around both.
         var hardest = InBetweenGrades.Is(grade) ? Span(grade).Hardest : Step(GradeScale.HardestFont(grade));
-        var gymId = await db.Walls.Where(w => w.Id == sectionId).Select(w => w.GymId!.Value).SingleAsync(ct);
-        var levels = await SectionGrading.LoadAsync(db, gymId, ct);
         return (await ReadAsync(db, sectionId, gymId, user.Id, archived: false, levels, ct))
             .Where(b => b.HoldColor == holdColor
                 && ((levelId is not null && b.Level?.Id == levelId)

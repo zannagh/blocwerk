@@ -61,18 +61,19 @@ public sealed class DeviceGymSectionsController(IGymService gyms, ISectionBoulde
                 : Ok((await sections.ListAsync(gymId, ct)).Where(s => s.IsArchived).Select(s => new DeviceSectionName(s.Id, s.Name)).ToList()),
             GymSectionService.NotAllowed);
 
-    /// <summary>Boulders there now that could be the one about to be added: the same colour, at most one grade away.</summary>
+    /// <summary>Boulders there now that could be the one about to be added: the same colour, at most one grade away or of the same level.</summary>
     [HttpGet("{sectionId:guid}/boulders/similar")]
     [DeviceKeySyncRateLimit]
     [ProducesResponseType<IReadOnlyList<DeviceSectionBoulder>>(StatusCodes.Status200OK)]
     public Task<IActionResult> Similar(
-        Guid gymId, Guid sectionId, [FromQuery] string? grade = null, [FromQuery] string? holdColor = null, CancellationToken ct = default) =>
+        Guid gymId, Guid sectionId, [FromQuery] string? grade = null, [FromQuery] string? holdColor = null,
+        [FromQuery] Guid? levelId = null, CancellationToken ct = default) =>
         DeviceGymSectionCall.RunAsync(
             boulders,
             gymId,
             sectionId,
             GymAnswers.AccountRefused,
-            async section => Ok((await boulders.SimilarAsync(sectionId, grade ?? string.Empty, holdColor ?? string.Empty, ct: ct))
+            async section => Ok((await boulders.SimilarAsync(sectionId, grade ?? string.Empty, holdColor ?? string.Empty, levelId, ct))
                 .Select(b => DeviceSectionBoulder.From(b, section.Mine.TryGetValue(b.Id, out var best) ? best : (AttemptType?)null))
                 .ToList()),
             ct);

@@ -54,7 +54,7 @@ public sealed class SectionLevelPagesTests
     }
 
     [Fact]
-    public async Task TheGymsMap_TodayAndOnAPastDay_HasTheLevels_AndNoRouteSendsThem()
+    public async Task TheGymsMap_TodayAndOnAPastDay_HasTheLevels_AndSendsThem()
     {
         using var h = new WallTestHarness();
         var w = await SectionBoulderPlaceTests.PublishedAsync(h);
@@ -68,7 +68,7 @@ public sealed class SectionLevelPagesTests
         var then = PastGymView.Of(day, await service.SectionsAsync(w.GymId), null).OnMap.Single(b => b.Id == added.Id);
 
         Assert.All([now, then], b => Assert.Equal(("5", false), (b.Level!.Name, b.Level.IsExact)));
-        Assert.All([JsonSerializer.Serialize(now), JsonSerializer.Serialize(day)], sent => Assert.DoesNotContain("Level", sent, StringComparison.OrdinalIgnoreCase));
+        Assert.All([JsonSerializer.Serialize(now), JsonSerializer.Serialize(day)], sent => Assert.Contains("\"exact\":false", sent, StringComparison.Ordinal));
     }
 
     [Fact]

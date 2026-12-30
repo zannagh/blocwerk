@@ -17,7 +17,8 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="LastReset">For whoever runs the gym: the reset they can undo; null when there is none, or the section is closed.</param>
 public sealed record DeviceSectionBoulders(
     Guid Id, string Name, bool IsClosed, bool HasArchive, IReadOnlyList<DeviceSectionBoulder> Boulders,
-    bool MayAdd, bool MayManage, SectionLastReset? LastReset)
+    bool MayAdd, bool MayManage, SectionLastReset? LastReset,
+    IReadOnlyList<DeviceGradeLevel>? Levels = null)
 {
     /// <summary>The app's shape of <paramref name="section"/>.</summary>
     public static DeviceSectionBoulders From(SectionBoulderList section) => new(
@@ -28,5 +29,6 @@ public sealed record DeviceSectionBoulders(
         section.Boulders.Select(b => DeviceSectionBoulder.From(b, section.Mine.TryGetValue(b.Id, out var best) ? best : (AttemptType?)null)).ToList(),
         section.MayAdd,
         section.MayManage,
-        section.LastReset);
+        section.LastReset,
+        DeviceGradeLevel.Of(section.Levels));
 }

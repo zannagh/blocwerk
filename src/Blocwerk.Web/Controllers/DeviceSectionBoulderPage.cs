@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Gyms.Levels;
 using Blocwerk.Core.Services;
 
 namespace Blocwerk.Web.Controllers;
@@ -43,7 +44,8 @@ public sealed record DeviceSectionBoulderPage(
     string? HoldColor, DateOnly? SetOn, string? Rule, bool IsArchived, bool IsTakenDown, string? AddedBy, bool AddedByMe,
     bool MayTakePart, bool MayModerate, string ShownAs, DeviceSectionRating Rating, IReadOnlyList<DeviceSectionLog> Logs,
     bool MayEdit, bool MayGrade, bool MayArchive, bool MayBringBack, int GoneBySamePerson,
-    DeviceSectionTags? Tags = null, DeviceStyleChoice? MyStyles = null, bool MaySayStyles = false)
+    DeviceSectionTags? Tags = null, DeviceStyleChoice? MyStyles = null, bool MaySayStyles = false,
+    BoulderLevel? Level = null, IReadOnlyList<DeviceGradeLevel>? Levels = null)
 {
     /// <summary>The app's shape of <paramref name="detail"/>.</summary>
     public static DeviceSectionBoulderPage From(
@@ -53,5 +55,6 @@ public sealed record DeviceSectionBoulderPage(
         detail.Boulder.IsTakenDown, detail.AddedBy, detail.AddedByReader, detail.MayTakePart, detail.MayModerate,
         detail.ReaderNaming.ToString(), new DeviceSectionRating(rating.Average, rating.Count, rating.MyRating), logs,
         detail.MayEdit, detail.MayGrade, detail.MayArchive, detail.MayBringBack, detail.GoneBySamePerson,
-        DeviceSectionTags.From(detail.Boulder.Tags), detail.MyStyles is { } mine ? DeviceStyleChoice.From(mine) : null, detail.MaySayStyles);
+        DeviceSectionTags.From(detail.Boulder.Tags), detail.MyStyles is { } mine ? DeviceStyleChoice.From(mine) : null, detail.MaySayStyles,
+        detail.Boulder.Level, DeviceGradeLevel.Of(detail.Levels));
 }

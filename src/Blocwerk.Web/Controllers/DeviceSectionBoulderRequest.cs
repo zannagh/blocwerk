@@ -16,10 +16,11 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="HoldTypes">The gym's word on its hold types, likewise.</param>
 public sealed record DeviceSectionBoulderRequest(
     Guid? ClientRequestId, string? Grade, string? HoldColor, string? Name, DateOnly? SetOn, string? Rule,
-    IReadOnlyList<string?>? Styles = null, IReadOnlyList<string?>? HoldTypes = null)
+    IReadOnlyList<string?>? Styles = null, IReadOnlyList<string?>? HoldTypes = null, Guid? LevelId = null)
 {
     /// <summary>The service's shape; a colour left out is one that is not offered.</summary>
     public SectionBoulderInput ToInput() => new(
         Grade, HoldColor ?? string.Empty, Name, SetOn, Rule,
-        Styles: DeviceStyleChoice.ReadStyles(Styles), HoldTypes: DeviceStyleChoice.ReadHoldTypes(HoldTypes));
+        Styles: DeviceStyleChoice.ReadStyles(Styles), HoldTypes: DeviceStyleChoice.ReadHoldTypes(HoldTypes),
+        LevelId: LevelId);
 }

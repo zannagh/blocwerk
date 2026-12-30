@@ -783,8 +783,8 @@ A gym is a public place that contains walls: its spray walls are ordinary walls 
 | `GET /api/v1/gyms/{g}/sections/{s}/boulders?archived=` | any signed-in account | none | `{ id, name, isClosed, hasArchive, boulders, mayAdd, mayManage, lastReset: { at, boulders }\|null }`: the boulders there now, the latest set first and those without a day last; with `archived=true` those that stood there before. `boulders`: `[{ id, name, grade, holdColor, setOn, rule, isTakenDown, myBest, tags }]`. `tags` is `{ styles, holdTypes, votedStyles: [{ name, count }], votedHoldTypes: [{ name, count }] }`: by name what the gym says, and what climbers voted beside it, the most named first, never who. |
 | `GET /api/v1/gyms/{g}/sections/{s}/grade-disputes` | any signed-in account | none | `{ disputes: [{ boulderId, lap, grade }] }`, as under *Marks on disputed grades*, for the boulders the route above lists for the same caller, standing and archived. This is the route for a section; `GET /api/v1/walls/{w}/grade-disputes` is for walls. 404 as above. |
 | `GET /api/v1/gyms/{g}/sections/closed` | the gym's admins and moderators | none | `[{ id, name }]`: the closed sections, by name. |
-| `GET /api/v1/gyms/{g}/sections/{s}/boulders/similar?grade=&holdColor=` | any signed-in account | none | `boulders` in the list's shape: those there now of that colour and at most one grade away (a grade in between counts from both its neighbours), to look at before adding the same one twice. Empty for a grade or colour that is not known. |
-| `POST /api/v1/gyms/{g}/sections/{s}/boulders` | who may add (`mayAdd`) | `{ clientRequestId?, grade, holdColor, name?, setOn?, rule?, styles?, holdTypes? }` | the boulder, in the list's shape |
+| `GET /api/v1/gyms/{g}/sections/{s}/boulders/similar?grade=&holdColor=&levelId=` | any signed-in account | none | `boulders` in the list's shape: those there now of that colour and at most one grade away (a grade in between counts from both its neighbours), to look at before adding the same one twice. Empty for a grade or colour that is not known. |
+| `POST /api/v1/gyms/{g}/sections/{s}/boulders` | who may add (`mayAdd`) | `{ clientRequestId?, grade?, levelId?, holdColor, name?, setOn?, rule?, styles?, holdTypes? }` | the boulder, in the list's shape |
 | `POST /api/v1/gyms/{g}/sections` | the gym's admins and moderators | `{ name }` | `{ id, name }` |
 | `PUT /api/v1/gyms/{g}/sections/{s}` | the gym's admins and moderators | `{ name }` | 204 |
 | `POST /api/v1/gyms/{g}/sections/{s}/close`, `.../open` | the gym's admins and moderators | none | 204 |
@@ -809,6 +809,14 @@ A gym is a public place that contains walls: its spray walls are ordinary walls 
 - **Refusals of the writes** are `{ message }`: 400 with the reason, 403 without the role (with `code` `terms-not-accepted` before the agreement to the community rules), 404 as for reading.
 - 404 for a gym that does not exist or is hidden (also for an app admin without a role there), and for a section that does not exist or is in another gym. A server older than these routes answers 404 too: for a gym that `GET /api/v1/gyms/{g}` knows, that means it has no such route.
 
+**A gym's own grades** (contract 1.4.0). A gym can grade by levels of its own, each a name over a range of Font grades.
+
+- While they are on, a boulder in every answer of its section (the list, its page, `similar`, the map, `day` and the `visitor` routes) has `level: { id, name, from, to, exact }`: show `name` instead of the grade. `to` is null for a top level that is open. With `exact` false nobody has said how hard it is within the level, and `grade` is only the grade the level counts as; show it nowhere as the boulder's own. While they are off, and for a boulder without a level, `level` is null.
+- The section's list and a boulder's page have `levels: [{ id, name, from, to, countsAs }]`, the easiest first: the ones to offer. A page's also holds a retired one the boulder still has. Null while the gym's grades are off.
+- Adding and editing take `levelId`; `grade` may then be left out. A `grade` beside it is the boulder's own and only for the people who run the gym. `similar` takes `levelId` too, with or without `grade`.
+- A `levelId` the gym no longer has, or one sent while its grades are off, is a 400 with `code` `grade_levels_changed`: read the section again and ask once more. Nothing is stored.
+- An app that knows none of this keeps working: it reads `grade`, which every boulder still has; what it adds by `grade` gets the level that fits; an edit that sends the same grade back, or none, leaves a rough boulder rough.
+
 ### A section's boulder
 
 The web's page of one boulder. **Device key only**, `no-store`; reads count in the key's sync bucket, writes in its write bucket. `{b}` is a boulder of one of the gym's sections. The answer is a 404 (`Boulder not found`) for one that is not there, is another gym's or a wall's, is in a hidden gym the caller has no role in, or was taken down and is neither the gym's to see nor the caller's own. A server older than these routes answers 404 too.
@@ -816,7 +824,7 @@ The web's page of one boulder. **Device key only**, `no-store`; reads count in t
 | Route | Body | Answer |
 |---|---|---|
 | `GET /api/v1/gyms/{g}/boulders/{b}` | none | `{ id, gymId, gymName, sectionId, sectionName, isSectionClosed, name, grade, holdColor, setOn, rule, isArchived, isTakenDown, addedBy, addedByMe, mayTakePart, mayModerate, shownAs, rating: { average, count, mine }, logs: [{ id, type, timestamp, timeIsWallClock, laps }], mayEdit, mayGrade, mayArchive, mayBringBack, goneBySamePerson, tags, myStyles: { styles, holdTypes }\|null, maySayStyles }`, `tags` as in the section's list |
-| `PUT /api/v1/gyms/{g}/boulders/{b}` | `{ grade?, holdColor, name?, setOn?, rule?, styles?, holdTypes? }` | the boulder, in the shape of a section's list. The body is the whole boulder: `name`, `setOn` or `rule` left out is cleared, `grade`, `styles` or `holdTypes` left out stays. The last two are for the people who run the gym. |
+| `PUT /api/v1/gyms/{g}/boulders/{b}` | `{ grade?, levelId?, holdColor, name?, setOn?, rule?, styles?, holdTypes? }` | the boulder, in the shape of a section's list. The body is the whole boulder: `name`, `setOn` or `rule` left out is cleared, `grade`, `styles` or `holdTypes` left out stays. The last two are for the people who run the gym. |
 | `POST /api/v1/gyms/{g}/boulders/{b}/archive` | none | 204; it stands there no more |
 | `POST /api/v1/gyms/{g}/boulders/{b}/bring-back` | none | 204 |
 | `POST /api/v1/gyms/{g}/boulders/{b}/bring-back-all` | none | `{ broughtBack, left }` |
