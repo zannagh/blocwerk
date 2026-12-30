@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services;
+using Blocwerk.Web.Components.Shared.HoldTools;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests.EditorCopies;
@@ -180,6 +181,38 @@ public sealed class SuggestedPullEditorTests
         await EditAsync(h, old, "KeepPull");
 
         Assert.Null((await StaleEditor.StoredAsync(h, old.Id)).PullDx);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task KeptAndMarkedChanged_TheGuessIsStored_ButNotOverWhatSomebodySet(bool setMeanwhile, bool markSavedLater)
+    {
+        using var h = new WallTestHarness();
+        var old = await SuggestedAsync(h);
+        var editor = StaleEditor.Open(h.WallService, [old]);
+        StaleEditor.Pick(editor, old);
+        StaleEditor.Call(editor, "KeepPull");
+        StaleEditor.Mark(editor, old);
+        if (markSavedLater)
+        {
+            await StaleEditor.Save(editor, marksToo: false);
+        }
+
+        if (setMeanwhile)
+        {
+            await h.WallService.MarkHoldModifiedAsync(old.Id);
+            await ChangeAsync(h, old.Id, x => x.SetPull(new ShapePoint { Dx = 0.03, Dy = 0 }));
+        }
+
+        await StaleEditor.Save(editor);
+
+        var stored = await StaleEditor.StoredAsync(h, old.Id);
+        Assert.True(HoldPullSuggestion.SameWay(stored.GetPull(), setMeanwhile ? new ShapePoint { Dx = 1, Dy = 0 } : Down));
+        Assert.True(HoldPullSuggestion.SameWay(stored.GetPull(), editor.Holds.Single().GetPull()));
+        Assert.Null(stored.ProposedPullDx);
     }
 
     private static async Task<Hold> SuggestedAsync(WallTestHarness h)

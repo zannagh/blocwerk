@@ -42,8 +42,13 @@ internal static class StaleEditor
         typeof(WallPhotoEditor).GetField("pullHoldId", Private)!.SetValue(editor, hold.Id);
     }
 
-    public static Task Save(WallPhotoEditor editor) =>
-        (Task<bool>)typeof(WallPhotoEditor).GetMethod("SaveBatchAsync", Private)!.Invoke(editor, [true])!;
+    /// <summary>"Mark as changed", to be saved with the batch.</summary>
+    public static void Mark(WallPhotoEditor editor, Hold hold) =>
+        ((HashSet<Guid>)typeof(WallPhotoEditor).GetField("_markChangedHoldIds", Private)!.GetValue(editor)!).Add(hold.Id);
+
+    /// <summary>Saves; without <paramref name="marksToo"/> as before a deploy, which leaves marks and deletions pending.</summary>
+    public static Task Save(WallPhotoEditor editor, bool marksToo = true) =>
+        (Task<bool>)typeof(WallPhotoEditor).GetMethod("SaveBatchAsync", Private)!.Invoke(editor, [marksToo])!;
 
     public static async Task<Hold> StoredAsync(WallTestHarness harness, Guid id)
     {
