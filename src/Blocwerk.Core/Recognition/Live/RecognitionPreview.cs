@@ -22,4 +22,18 @@ public sealed record RecognitionPreview(
     int TracedCount,
     IReadOnlyList<RecognitionPreviewHold> Holds,
     int DirectionCount = 0,
-    int DirectedCount = 0);
+    int DirectedCount = 0)
+{
+    /// <summary>
+    /// The same for somebody who may not edit the holds: no suggested direction, and no word that any is looked for. The holds are
+    /// stored by then, so for them it is over.
+    /// </summary>
+    /// <returns>The preview without directions.</returns>
+    public RecognitionPreview WithoutDirections() => this with
+    {
+        Stage = Stage == RecognitionPreviewStage.Directing ? RecognitionPreviewStage.Done : Stage,
+        Holds = [.. Holds.Select(h => h with { ProposedPull = null, ProposedPullCertainty = null })],
+        DirectionCount = 0,
+        DirectedCount = 0,
+    };
+}
