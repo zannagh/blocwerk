@@ -44,7 +44,12 @@ public sealed partial class TrainingBundleService(
             project.DraftJson = (TrainingLabels.Parse(project.DraftJson) with { WholeImageChecked = whole }).ToJson();
         }
 
-        return TrainingBundleBuilder.Build(project, image, Guid.Empty, 0, null, clock.GetUtcNow()).Check;
+        // The size of what would be stored now, so that nobody answers every question first and is refused then.
+        var (document, bundleImage, check) = TrainingBundleBuilder.Build(project, image, Guid.Empty, 0, null, clock.GetUtcNow());
+        var zip = BundleZip.Write(document, bundleImage, project.ProposalJson ?? EmptyProposal);
+        return await quota.SendRefusalAsync(db, user.Id, zip.LongLength, ct) is { } noRoom
+            ? check with { Blocks = [.. check.Blocks, noRoom], NoRoom = noRoom }
+            : check;
     }
 
     public async Task<int> ConfirmAsync(Guid projectId, int stamp, CancellationToken ct = default)
@@ -66,7 +71,11 @@ public sealed partial class TrainingBundleService(
         }
 
         var zip = BundleZip.Write(document, bundleImage, project.ProposalJson ?? EmptyProposal);
-        await quota.EnsureRoomToSendAsync(db, user.Id, zip.LongLength, ct);
+        if (await quota.SendRefusalAsync(db, user.Id, zip.LongLength, ct) is { } noRoom)
+        {
+            throw new TrainingRefusedException(noRoom);
+        }
+
         bundle.File = await store.Files.SaveAsync(zip, ".zip", ct);
         try
         {

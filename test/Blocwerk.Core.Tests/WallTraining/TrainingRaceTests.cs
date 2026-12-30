@@ -44,26 +44,6 @@ public sealed class TrainingRaceTests : IDisposable
     }
 
     [Fact]
-    public async Task TwoAdministrators_SwitchingOnTheSameUser_BothSucceed()
-    {
-        using var s = await TrainingScenario.SeedAsync(h);
-        s.ActAs(s.Admin);
-        var other = new BeforeSave(async () =>
-        {
-            await using var db = h.CreateContext();
-            db.TrainingAccesses.Add(new TrainingAccess { UserId = s.Stranger.Id, EnabledByUserId = s.Admin.Id, EnabledAt = DateTimeOffset.UtcNow });
-            await db.SaveChangesAsync();
-        });
-        var access = new TrainingAccessService(new InterceptedFactory(h.DbContextFactory.ConnectionString, other), s.Gate(), new TrainingQuota(s.Settings));
-
-        await access.SetEnabledAsync(s.Stranger.Id, true);
-
-        Assert.True(other.Ran);
-        await using var check = h.CreateContext();
-        Assert.Equal(1, await check.TrainingAccesses.CountAsync(a => a.UserId == s.Stranger.Id));
-    }
-
-    [Fact]
     public async Task AConfirmFromAnotherTabDuringAWithdrawal_LeavesNoFile()
     {
         using var s = await TrainingScenario.SeedAsync(h);

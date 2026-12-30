@@ -1,9 +1,11 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Configuration;
 using Blocwerk.Core.WallTraining;
 using Blocwerk.Core.WallTraining.Walls;
 using Blocwerk.Web.Components.Pages.Administration;
+using Microsoft.Extensions.Configuration;
 
 namespace Blocwerk.Core.Tests.WallTraining;
 
@@ -97,6 +99,29 @@ public sealed class TrainingTotalTests : IDisposable
         Assert.Equal((marked, full), (total.NearlyFull, total.Full));
     }
 
+    [Theory]
+    [InlineData(null, 0)]
+    [InlineData("", 0)]
+    [InlineData("0", 0)]
+    [InlineData(" 5368709120 ", 5368709120)]
+    public void TheSetting_IsANumberOfBytes_AndNoLimitWhenEmpty(string? value, long bytes) =>
+        Assert.Equal(bytes, Configured(value).Training.TotalQuotaBytes);
+
+    /// <summary>Never "no limit" without a word. The last one is what Helm makes of a large number without quotes.</summary>
+    [Theory]
+    [InlineData("5GB")]
+    [InlineData("-1")]
+    [InlineData("5.368.709.120")]
+    [InlineData("99999999999999999999")]
+    [InlineData("5.36870912e+09")]
+    public void ASettingThatIsNoNumber_StopsTheStart_AndSaysWhatToWrite(string value)
+    {
+        var stopped = Assert.Throws<InvalidOperationException>(() => Configured(value));
+
+        Assert.Contains($"TRAINING__TOTALQUOTABYTES: '{value}'", stopped.Message);
+        Assert.Contains("0 for no limit", stopped.Message);
+    }
+
     [Fact]
     public void TheAdministratorsLine_SaysHowFullItIs()
     {
@@ -105,4 +130,8 @@ public sealed class TrainingTotalTests : IDisposable
         Assert.Contains("Nearly full", WallTrainingUsersPanel.TotalText(new(310, 8 * Gb, 10 * Gb)));
         Assert.Contains("Full: no new photos", WallTrainingUsersPanel.TotalText(new(310, 10 * Gb, 10 * Gb)));
     }
+
+    private static BlocwerkSettings Configured(string? value) => new(new ConfigurationBuilder()
+        .AddInMemoryCollection(new Dictionary<string, string?> { ["Blocwerk:Training:TotalQuotaBytes"] = value })
+        .Build());
 }

@@ -179,15 +179,17 @@ What stays differs: withdrawing keeps the ids, hashes and dates of every photo t
 |---|---|---|
 | `TRAINING__OPENTOEVERYBODY` | `Training:OpenToEverybody` | off: only for users an administrator switched on. On: for everybody but those switched off |
 | `TRAINING__QUOTABYTES` | `Training:QuotaBytes` | 2 GB per user |
-| `TRAINING__TOTALQUOTABYTES` | `Training:TotalQuotaBytes` | 0: no limit. All users together, e.g. `5368709120` for 5 GB |
+| `TRAINING__TOTALQUOTABYTES` | `Training:TotalQuotaBytes` | 0: no limit. All users together, a number of bytes, e.g. `5368709120` for 5 GB. Anything else (`5GB`, a negative number) stops the start |
 | `TRAINING__MAXPROJECTSPERUSER` | `Training:MaxProjectsPerUser` | 100 |
 | `TRAINING__MAXUPLOADBYTES` | `Training:MaxUploadBytes` | 40 MB |
 | `TRAINING__PARALLELINTAKES` | `Training:ParallelIntakes` | 2 photos decoded at once, all users together |
 | `TRAINING__EXPORTMINSHARPNESS` | `Training:ExportMinSharpness` | 20; blurrier photos stay out of downloads |
 
-**A person's bytes** count for a new photo and for each version sent, because every version is a file of its own. A version that does not fit is refused and the labels stay saved; the person deletes a photo they no longer need and sends again.
+**A person's bytes** count for a new photo and for each version sent, because every version is a file of its own. A version that does not fit is refused, which the page says before the last questions, and the labels stay saved; the person deletes a photo they no longer need and sends again.
 
 **The total** stops new photos only, uploaded or made from a wall, for everybody. Photos already there can still be labelled and sent, so nobody loses work; their versions, and photos arriving at the same moment, can take it somewhat over the limit. Leave room on the volume for that. Administrators see how much is used above the list of people, marked from 80 percent on. Withdrawn photos take nothing.
+
+The Helm chart sets `TRAINING__OPENTOEVERYBODY` and `TRAINING__TOTALQUOTABYTES` in `web.env`, and that wins over the same keys in the app's Secret: set them in the chart's values, not in the Secret.
 
 One user has one upload in progress at a time. An upload is written to disk as it arrives and decoded only in its turn. A daily sweep removes files in `training/` that no project names and that are older than a day.
 

@@ -34,6 +34,24 @@ public sealed class TrainingSendQuotaTests : IDisposable
         Assert.Equal(TrainingProjectState.Draft, (await db.TrainingProjects.SingleAsync()).State);
     }
 
+    [Fact]
+    public async Task TheCheckBeforeSending_SaysThatItDoesNotFit_AndNothingWhenItDoes()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var id = await s.ReadyAsync();
+
+        var fits = await s.Bundles().CheckAsync(id);
+        s.Settings.Training.QuotaBytes = (await s.Projects().UsageAsync()).Bytes + 100;
+        var full = await s.Bundles().CheckAsync(id);
+        var refused = await Assert.ThrowsAsync<TrainingRefusedException>(async () => await s.Bundles().ConfirmAsync(id, await s.StampAsync(id)));
+
+        Assert.True(fits!.CanConfirm);
+        Assert.Null(fits.NoRoom);
+        Assert.False(full!.CanConfirm);
+        Assert.Equal(refused.Message, full.NoRoom);
+        Assert.Contains(refused.Message, full.Blocks);
+    }
+
     /// <summary>What the refusal tells them to do has to work.</summary>
     [Fact]
     public async Task AfterDeletingAnotherPhoto_TheSamePhotoIsSent()

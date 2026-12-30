@@ -42,18 +42,16 @@ public sealed class TrainingQuota(BlocwerkSettings settings)
     }
 
     /// <summary>
-    /// Throws when a version of <paramref name="incomingBytes"/> does not fit into the user's bytes. The number of projects
+    /// Why a version of <paramref name="incomingBytes"/> does not fit into the user's bytes, or null. The number of projects
     /// does not matter here: the photo is one of them already.
     /// </summary>
-    public async Task EnsureRoomToSendAsync(BlocwerkDbContext db, Guid userId, long incomingBytes, CancellationToken ct)
+    public async Task<string?> SendRefusalAsync(BlocwerkDbContext db, Guid userId, long incomingBytes, CancellationToken ct)
     {
         var usage = await UsageAsync(db, userId, ct);
-        if (usage.Bytes + incomingBytes > usage.MaxBytes)
-        {
-            throw new TrainingRefusedException(
-                $"With this photo sent, your training photos would take more than {TrainingUsage.Megabytes(usage.MaxBytes)} MB. "
-                + "Your labels are saved. Delete a photo you no longer need, then send this one again.");
-        }
+        return usage.Bytes + incomingBytes <= usage.MaxBytes
+            ? null
+            : $"With this photo sent, your training photos would take more than {TrainingUsage.Megabytes(usage.MaxBytes)} MB. "
+                + "Your labels are saved. Delete a photo you no longer need, then send this one.";
     }
 
     public async Task<TrainingTotal> TotalAsync(BlocwerkDbContext db, CancellationToken ct)

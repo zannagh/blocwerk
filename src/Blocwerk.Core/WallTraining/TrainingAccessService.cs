@@ -16,6 +16,9 @@ public sealed partial class TrainingAccessService(
     TrainingQuota quota,
     TimeProvider? time = null) : ITrainingAccessService
 {
+    public const string NoSuchAccount =
+        "That account does not exist any more. If it was joined with another one, search for that one and try again.";
+
     private const int SearchLimit = 25;
     private readonly TimeProvider clock = time ?? TimeProvider.System;
 
@@ -72,6 +75,12 @@ public sealed partial class TrainingAccessService(
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         var admin = await gate.AdminAsync(db, ct);
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        if (GhostUser.Is(userId) || !await LockUserAsync(db, userId, ct))
+        {
+            throw new TrainingRefusedException(NoSuchAccount);
+        }
+
         var row = await db.TrainingAccesses.FirstOrDefaultAsync(a => a.UserId == userId, ct);
         if (row is not null && (row.SwitchedOffAt is null) == enabled)
         {
@@ -81,11 +90,6 @@ public sealed partial class TrainingAccessService(
         var now = clock.GetUtcNow();
         if (row is null)
         {
-            if (GhostUser.Is(userId) || !await db.Users.AnyAsync(u => u.Id == userId && u.DeletedAt == null, ct))
-            {
-                throw new TrainingRefusedException("That account does not exist.");
-            }
-
             row = new TrainingAccess { UserId = userId, EnabledByUserId = admin.Id, EnabledAt = now };
             db.TrainingAccesses.Add(row);
         }
@@ -96,25 +100,18 @@ public sealed partial class TrainingAccessService(
 
         row.SwitchedOffAt = enabled ? null : now;
         row.SwitchedOffByUserId = enabled ? null : admin.Id;
-        await SaveAnswerAsync(db, userId, enabled, ct);
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
     }
 
-    private async Task SaveAnswerAsync(BlocwerkDbContext db, Guid userId, bool enabled, CancellationToken ct)
-    {
-        try
-        {
-            await db.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateException)
-        {
-            // Another administrator may have given the same answer a moment earlier: that is what was asked for.
-            await using var fresh = await dbContextFactory.CreateDbContextAsync(ct);
-            if (await TrainingGate.AnswerAsync(fresh, userId, ct) != enabled)
-            {
-                throw;
-            }
-        }
-    }
+    /// <summary>
+    /// A no-op write that holds the account's row until the commit; false when there is no such account. A merge holds both
+    /// accounts the same way (AccountMergeService): it sees this answer, or this waits and finds the account gone. So
+    /// switching somebody off is never lost without a word. Two administrators take turns too.
+    /// </summary>
+    private static async Task<bool> LockUserAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct) =>
+        await db.Users.Where(u => u.Id == userId && u.DeletedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.HealthSyncSince, u => u.HealthSyncSince), ct) == 1;
 
     private TrainingUserRow Row(BlocwerkDbContext db, User user, bool? answer, int projects)
     {
