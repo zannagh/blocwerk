@@ -109,8 +109,9 @@ public class Wall
     /// <summary>
     /// When true, the kiosk tablet bound to THIS wall gets the scan view (the zoomed-in scan tiles and the 3D
     /// magnifier) like a member does. <b>Default false, and opt-in per wall</b>: the imagery is made from the capture
-    /// video and can show people. Only a wall admin, from their own device, can change it. Share links and guests never
-    /// get the scan view, whatever this says. See <c>ScanViewAccess</c>.
+    /// video and can show people. Only a wall admin, from their own device, can change it. It is about the tablet only:
+    /// share links and read-only guests get no scan view, and a public wall's visitors get one either way.
+    /// See <c>ScanViewAccess</c> and <c>ScanViewService.GetPublicAsync</c>.
     /// </summary>
     public bool ShowScanViewOnKiosk { get; set; }
 
