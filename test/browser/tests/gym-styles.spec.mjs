@@ -66,7 +66,7 @@ test('a climber says a style, finds the boulder by it in the section and on the 
 
     await gymSays(page, world, theirs, true);
     await signIn(page, world.users.tilda, mine);
-    await expect(card(page).getByRole('heading', { name: 'Climbers say' })).toBeVisible();
+    await expect(card(page).getByRole('heading', { name: 'Climbers voted' })).toBeVisible();
     await climberSays(page, true);
     await expect(chip(page)).toHaveAccessibleName('Dynamic, 1 climber');
     await fits(page);

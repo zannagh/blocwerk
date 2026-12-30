@@ -1,11 +1,12 @@
-@* What the boulder is like: the gym's word, what climbers say beside it, the reader's vote, and for the people who run
+@* What the boulder is like: the gym's word, what climbers voted beside it, the reader's vote, and for the people who run
    the gym what of it is shown. *@
 @if (Shows)
 {
     <section class="boulder-styles-card" aria-label="Styles and hold types">
+        <h2>Style</h2>
         @if (GymSays.Count > 0)
         {
-            <h2>The gym says</h2>
+            <h3>The gym says</h3>
             <div class="tags">
                 @foreach (var tag in GymSays)
                 {
@@ -13,7 +14,7 @@
                 }
             </div>
         }
-        <h2>Climbers say</h2>
+        <h3>Climbers voted</h3>
         @if (Listed.Count == 0)
         {
             <p class="tag-note">Nothing yet.</p>
