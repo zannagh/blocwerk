@@ -23,7 +23,9 @@ internal static partial class ApiDocsData
 
     private const string TrainingWallAnswer =
         "{\n  \"on\": true,\n  \"since\": \"…\",\n  \"textChanged\": false,\n  \"canSwitchOn\": true,\n  \"photos\": 2,"
-        + "\n  \"text\": { \"version\": 1, \"paragraphs\": [ \"…\" ] },\n  \"notice\": null\n}";
+        + "\n  \"text\": { \"version\": 1, \"paragraphs\": [ \"…\" ] },\n  \"notice\": null,"
+        + "\n  \"facts\": { \"used\": { \"heading\": \"What is used\", \"items\": [ \"…\" ] }, "
+        + "\"notUsed\": { \"heading\": \"What is not\", \"items\": [ \"…\" ] }, \"note\": \"…\" }\n}";
 
     private static ApiEndpointDoc[] DeviceWallTrainingEndpoints =>
     [

@@ -38,6 +38,7 @@ public sealed class DeviceWallTrainingControllerTests : IDisposable
         Assert.Equal((false, true, 0, Text), (off.On, off.CanSwitchOn, off.Photos, off.Text.Version));
         Assert.Equal(TrainingWallStatement.Text, string.Join("\n\n", off.Text.Paragraphs));
         Assert.Null(off.Notice);
+        Assert.Equivalent(new { TrainingWallFacts.Used, TrainingWallFacts.NotUsed, TrainingWallFacts.Note }, off.Facts, strict: true);
         Assert.Null(Answer<DeviceTrainingWallOffer>(await Controller(s).Offer(h.WallId, default)).Generation);
 
         var on = Answer<DeviceTrainingWall>(await Controller(s).SwitchOn(h.WallId, new(off.Text.Version), default));
