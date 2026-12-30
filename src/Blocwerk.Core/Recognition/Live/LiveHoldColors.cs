@@ -4,16 +4,20 @@
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Holds.Colors;
+using Blocwerk.Core.Services;
 using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.Recognition.Live;
 
 /// <summary>
-/// The colour of each traced hold for the preview, read from the photo as the stored colours are. The photo stays decoded while
-/// the attempt runs. Only for show: when a colour cannot be read, the recognition goes on without colours.
+/// The colour of each traced hold for the preview, read from the photo as the stored colours are. A small copy of the photo stays
+/// decoded while the attempt runs: the whole one can take 400 MB. Only for show: when a colour cannot be read, the recognition goes on without colours.
 /// </summary>
 internal sealed class LiveHoldColors(byte[] photo, ILogger? logger) : IDisposable
 {
+    /// <summary>The copy's width in pixels: enough for the colour of a small hold.</summary>
+    private const int CopyWidth = 2048;
+
     private HoldPhotoPixels? pixels;
     private bool opened;
     private bool broken;
@@ -31,7 +35,7 @@ internal sealed class LiveHoldColors(byte[] photo, ILogger? logger) : IDisposabl
             if (!opened)
             {
                 opened = true;
-                pixels = HoldPhotoPixels.TryOpen(photo);
+                pixels = HoldPhotoPixels.TryOpen(ImageRendition.Render(photo, CopyWidth)?.Bytes ?? photo);
             }
 
             var hold = new Hold { X = outline.AnchorX, Y = outline.AnchorY, ShapePoints = shape, ShapeHoles = outline.ShapeHoles };
