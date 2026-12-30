@@ -61,6 +61,7 @@ public sealed class DeviceBetaVideosController : ControllerBase
     /// <summary>The boulder's clips, newest first, with their playback URLs.</summary>
     [HttpGet]
     [DeviceKeySyncRateLimit]
+    [ProducesResponseType<IReadOnlyList<DeviceBetaVideoResponse>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> List(Guid wallId, Guid boulderId)
     {
         try
@@ -84,6 +85,7 @@ public sealed class DeviceBetaVideosController : ControllerBase
     [HttpPost]
     [DeviceKeyWriteRateLimit]
     [DisableFormValueModelBinding]
+    [ProducesResponseType<OfflineActionAnswer<DeviceVideoId>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Upload(
         Guid wallId,
         Guid boulderId,
@@ -115,6 +117,7 @@ public sealed class DeviceBetaVideosController : ControllerBase
     /// <summary>Deletes one of the caller's own clips, as the web's delete button does.</summary>
     [HttpDelete("{videoId:guid}")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<OfflineActionAnswer<DeviceVideoId>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Delete(Guid wallId, Guid boulderId, Guid videoId, [FromQuery] Guid? clientRequestId)
     {
         try

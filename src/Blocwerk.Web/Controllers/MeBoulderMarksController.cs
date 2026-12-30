@@ -44,46 +44,53 @@ public sealed class MeBoulderMarksController : ControllerBase
 
     /// <summary>Sets the caller's star rating (1 to 5).</summary>
     [HttpPost("ratings")]
+    [ProducesResponseType<OfflineActionAnswer<DeviceRatingMark>>(StatusCodes.Status200OK)]
     public Task<IActionResult> SetRating([FromBody] SetRatingRequest request) =>
         RunAsync(request.BoulderId, request.ClientRequestId, async () =>
         {
             await feedback.SetRatingAsync(request.BoulderId, request.Stars);
-            return new { stars = request.Stars };
+            return new DeviceRatingMark(request.Stars);
         });
 
     /// <summary>Clears the caller's rating; clearing none is a no-op.</summary>
     [HttpDelete("ratings/{boulderId:guid}")]
+    [ProducesResponseType<OfflineActionAnswer<DeviceRatingMark>>(StatusCodes.Status200OK)]
     public Task<IActionResult> RemoveRating(Guid boulderId) =>
         RunAsync(boulderId, null, async () =>
         {
             await feedback.RemoveRatingAsync(boulderId);
-            return new { stars = (int?)null };
+            return new DeviceRatingMark(null);
         });
 
     /// <summary>Sets the favourite mark to <c>favorite</c> (absolute, never a toggle).</summary>
     [HttpPost("favorites")]
+    [ProducesResponseType<OfflineActionAnswer<DeviceFavoriteMark>>(StatusCodes.Status200OK)]
     public Task<IActionResult> SetFavorite([FromBody] SetFavoriteRequest request) =>
         RunAsync(request.BoulderId, request.ClientRequestId, async () =>
-            new { favorite = await feedback.SetFavoriteAsync(request.BoulderId, request.Favorite) });
+            new DeviceFavoriteMark(await feedback.SetFavoriteAsync(request.BoulderId, request.Favorite)));
 
     /// <summary>Removes the favourite mark.</summary>
     [HttpDelete("favorites/{boulderId:guid}")]
+    [ProducesResponseType<OfflineActionAnswer<DeviceFavoriteMark>>(StatusCodes.Status200OK)]
     public Task<IActionResult> RemoveFavorite(Guid boulderId) =>
-        RunAsync(boulderId, null, async () => new { favorite = await feedback.SetFavoriteAsync(boulderId, false) });
+        RunAsync(boulderId, null, async () => new DeviceFavoriteMark(await feedback.SetFavoriteAsync(boulderId, false)));
 
     /// <summary>Sets the project mark to <c>project</c> (absolute, never a toggle).</summary>
     [HttpPost("projects")]
+    [ProducesResponseType<OfflineActionAnswer<DeviceProjectMark>>(StatusCodes.Status200OK)]
     public Task<IActionResult> SetProject([FromBody] SetProjectRequest request) =>
         RunAsync(request.BoulderId, request.ClientRequestId, async () =>
-            new { project = await projects.SetProjectAsync(request.BoulderId, request.Project) });
+            new DeviceProjectMark(await projects.SetProjectAsync(request.BoulderId, request.Project)));
 
     /// <summary>Removes the project mark.</summary>
     [HttpDelete("projects/{boulderId:guid}")]
+    [ProducesResponseType<OfflineActionAnswer<DeviceProjectMark>>(StatusCodes.Status200OK)]
     public Task<IActionResult> RemoveProject(Guid boulderId) =>
-        RunAsync(boulderId, null, async () => new { project = await projects.SetProjectAsync(boulderId, false) });
+        RunAsync(boulderId, null, async () => new DeviceProjectMark(await projects.SetProjectAsync(boulderId, false)));
 
     /// <summary>Posts a comment. The same <c>clientRequestId</c> again returns the comment already stored.</summary>
     [HttpPost("comments")]
+    [ProducesResponseType<OfflineActionAnswer<DeviceCommentId>>(StatusCodes.Status200OK)]
     public Task<IActionResult> AddComment([FromBody] AddCommentRequest request)
     {
         if (OfflineActionRunner.CommentTextError(request.Text) is { } error)
@@ -94,19 +101,20 @@ public sealed class MeBoulderMarksController : ControllerBase
         return RunAsync(request.BoulderId, request.ClientRequestId, async () =>
         {
             var comment = await comments.AddCommentAsync(request.BoulderId, request.Text, request.ClientRequestId);
-            return new { commentId = comment.Id };
+            return new DeviceCommentId(comment.Id);
         });
     }
 
     /// <summary>Deletes one of the caller's own comments, as the web's delete button does.</summary>
     [HttpDelete("comments/{commentId:guid}")]
+    [ProducesResponseType<OfflineActionAnswer<DeviceCommentId>>(StatusCodes.Status200OK)]
     public Task<IActionResult> DeleteComment(Guid commentId) =>
         OfflineActionRunner.RunAsync(
             commentId,
             async () =>
             {
                 await comments.DeleteCommentAsync(commentId);
-                return OfflineActionRunner.Applied(null, new { commentId });
+                return OfflineActionRunner.Applied(null, new DeviceCommentId(commentId));
             },
             hideBoulders: true);
 

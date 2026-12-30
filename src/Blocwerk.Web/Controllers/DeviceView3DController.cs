@@ -49,6 +49,7 @@ public sealed class DeviceView3DController(
     /// <summary>Whether the wall's 3D view opens for the caller.</summary>
     [HttpGet]
     [EnableRateLimiting(FeedEndpoints.RateLimitPolicy)]
+    [ProducesResponseType<View3DStatusResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Status(Guid wallId, CancellationToken ct)
     {
         var status = await StatusOrNullAsync(wallId, ct);
@@ -59,6 +60,7 @@ public sealed class DeviceView3DController(
     [HttpPost("session")]
     [AllowGuest("Opens the 3D view: a read, although it makes a one-time link.")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<View3DSessionResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Session(Guid wallId, [FromBody] View3DSessionRequest? body, CancellationToken ct)
     {
         var status = await StatusOrNullAsync(wallId, ct);

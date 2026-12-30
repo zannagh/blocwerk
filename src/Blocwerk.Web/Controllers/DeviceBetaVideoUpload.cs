@@ -78,7 +78,7 @@ internal static class DeviceBetaVideoUpload
         var claim = await receipts.ClaimAsync(userId, clientRequestId, DeviceBetaVideosController.ReceiptKind, boulderId, ct);
         if (claim.State == DeviceWriteClaimState.Replay)
         {
-            return OfflineActionRunner.Applied(clientRequestId, new DeviceVideoId(claim.SubjectId));
+            return OfflineActionRunner.Applied(clientRequestId, new DeviceVideoId(claim.SubjectId!.Value));
         }
 
         if (DeviceWriteAnswers.Refusal(claim) is { } refused)

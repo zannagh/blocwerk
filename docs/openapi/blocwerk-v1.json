@@ -450,6 +450,64 @@
         ],
         "type": "object"
       },
+      "AttemptResponse": {
+        "properties": {
+          "activityId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "boulderId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "clientRequestId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "laps": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "timestamp": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "boulderId",
+          "type",
+          "timestamp",
+          "notes",
+          "clientRequestId",
+          "activityId"
+        ],
+        "type": "object"
+      },
       "AttemptType": {
         "enum": [
           "Attempt",
@@ -547,6 +605,30 @@
           "from",
           "to",
           "exact"
+        ],
+        "type": "object"
+      },
+      "BouldersDocumentHold": {
+        "description": "One hold of a boulder: a reference into the HoldsDocument and its role.",
+        "properties": {
+          "holdId": {
+            "description": "The hold.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "type": {
+            "description": "Its role, by name (`Start`, `Top`, ...).",
+            "type": "string"
+          },
+          "usage": {
+            "description": "Its usage, by name (`HandAndFoot`, ...).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "holdId",
+          "type",
+          "usage"
         ],
         "type": "object"
       },
@@ -962,6 +1044,70 @@
         },
         "type": "object"
       },
+      "DataDocumentEntry": {
+        "description": "One document in a DataDocumentIndex.",
+        "properties": {
+          "bytes": {
+            "description": "Its size on the wire (the Brotli copy).",
+            "format": "int64",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "cursor": {
+            "description": "The feed cursor read before it was built: every change at or below it is in the document.",
+            "type": "string"
+          },
+          "kind": {
+            "description": "The kind (DataDocumentKinds).",
+            "type": "string"
+          },
+          "sha": {
+            "description": "The SHA-256 of its bytes, lowercase hex: the `/d/{kind}/{sha}` to fetch.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "sha",
+          "bytes",
+          "cursor"
+        ],
+        "type": "object"
+      },
+      "DataDocumentIndex": {
+        "description": "`GET /api/walls/{w}/docs`: the caller's audience documents of the wall. A client fetches the docs whose sha\n        changed and replays the feed from string DataDocumentIndex.Cursor, the oldest of the docs' cursors, so a write that one document\n        already reflects and another does not is replayed (replay is idempotent by id).",
+        "properties": {
+          "cursor": {
+            "description": "The minimum of the docs' cursors.",
+            "type": "string"
+          },
+          "docs": {
+            "description": "One entry per kind the caller's audience is served, in IReadOnlyList&lt;string&gt; DataDocumentKinds.All order: every kind, or the wall, holds and boulders only for a reader of a public wall with no other grant.",
+            "items": {
+              "$ref": "#/components/schemas/DataDocumentEntry"
+            },
+            "type": "array"
+          },
+          "removedPhotos": {
+            "description": "The shas of wall photos that were removed for good: a client deletes every copy it keeps of them, in all sizes. Never\nnames a photo the wall still has. Left out while there are none.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "cursor",
+          "docs"
+        ],
+        "type": "object"
+      },
       "DayActivityResponse": {
         "properties": {
           "date": {
@@ -1369,6 +1515,195 @@
         },
         "type": "object"
       },
+      "DeviceBoulderArchived": {
+        "description": "A boulder after it was archived or restored.",
+        "properties": {
+          "boulderId": {
+            "description": "The boulder.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "isArchived": {
+            "description": "True when it is in the archive.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "boulderId",
+          "isArchived"
+        ],
+        "type": "object"
+      },
+      "DeviceBoulderLinks": {
+        "description": "A boulder's variant links as stored: its parent (null when it is no variant) and its own variants.",
+        "properties": {
+          "boulderId": {
+            "description": "The boulder.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "parentId": {
+            "description": "The boulder it is a variant of, or null.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "variantIds": {
+            "description": "The boulders that are its variants, ordered by id.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "boulderId",
+          "parentId",
+          "variantIds"
+        ],
+        "type": "object"
+      },
+      "DeviceBoulderMeta": {
+        "description": "What the web wall page knows about a boulder beyond the `boulders` document, for its filters, badges and the edit\npencil: who created and set it (by id), whether it has beta clips, whether it needs review, and whether the caller\nmay edit it.",
+        "properties": {
+          "boulderId": {
+            "description": "The boulder.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "canArchive": {
+            "description": "True when the caller can put it in the archive now: they may edit it, it is not there yet, and it is historic or a\npublished one that needs review (BoulderArchiving).",
+            "type": "boolean"
+          },
+          "canEdit": {
+            "description": "True for its creator, one of its setters or a wall admin (the web shows the pencil then).",
+            "type": "boolean"
+          },
+          "createdByUserId": {
+            "description": "Its creator (\"Created by me\" compares this with the caller).",
+            "format": "uuid",
+            "type": "string"
+          },
+          "hasBetaVideo": {
+            "description": "True when it has at least one beta clip (the \"Has beta video\" filter).",
+            "type": "boolean"
+          },
+          "movedHolds": {
+            "description": "How many of its holds moved or were not found again at the update it needs review for: the holds the web's boulder page\nlists. Above 0 the web offers no \"Confirm, it still works\". Null for somebody who may not edit it.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "needsReview": {
+            "description": "True while the last wall update left it for review (the badge and the filter).",
+            "type": "boolean"
+          },
+          "setterIds": {
+            "description": "Its setters, by user id.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "boulderId",
+          "createdByUserId",
+          "setterIds",
+          "hasBetaVideo",
+          "needsReview",
+          "canEdit",
+          "movedHolds",
+          "canArchive"
+        ],
+        "type": "object"
+      },
+      "DeviceBoulderReview": {
+        "description": "A boulder after its review mark was signed off.",
+        "properties": {
+          "boulderId": {
+            "description": "The boulder.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "needsReview": {
+            "description": "Whether it is still marked for review.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "boulderId",
+          "needsReview"
+        ],
+        "type": "object"
+      },
+      "DeviceBoulderThen": {
+        "description": "A boulder's holds as they were at an earlier generation of its wall: what the \"Then\" view draws.",
+        "properties": {
+          "boulderHolds": {
+            "description": "The role and usage of each of Holds, as the `boulders` document spells them.",
+            "items": {
+              "$ref": "#/components/schemas/BouldersDocumentHold"
+            },
+            "type": "array"
+          },
+          "generation": {
+            "description": "The generation the holds are of; null when the boulder has no older state to show, or none of its holds maps to a\nhold of the generation asked for.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "holds": {
+            "description": "The hold rows of that generation the boulder maps to, as the `holds` document spells a hold.",
+            "items": {
+              "$ref": "#/components/schemas/HoldsDocumentHold"
+            },
+            "type": "array"
+          },
+          "missingHolds": {
+            "description": "How many of the boulder's holds map to no hold of that generation.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "generation",
+          "holds",
+          "boulderHolds",
+          "missingHolds"
+        ],
+        "type": "object"
+      },
+      "DeviceCommentId": {
+        "description": "The comment a call added or deleted.",
+        "properties": {
+          "commentId": {
+            "description": "The comment.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "commentId"
+        ],
+        "type": "object"
+      },
       "DeviceCreateGymWallRequest": {
         "description": "The body of `POST /api/v1/gyms/{gymId}/walls`: a new wall, and what its owner confirms because a gym's wall is public.",
         "properties": {
@@ -1503,6 +1838,19 @@
         ],
         "type": "object"
       },
+      "DeviceFavoriteMark": {
+        "description": "The caller's favourite mark on a boulder.",
+        "properties": {
+          "favorite": {
+            "description": "True when it is a favourite.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "favorite"
+        ],
+        "type": "object"
+      },
       "DeviceGalleryItem": {
         "description": "One gallery tile as the web shows it.",
         "properties": {
@@ -1572,6 +1920,32 @@
         ],
         "type": "object"
       },
+      "DeviceGenerationPanels": {
+        "description": "A wall's panels as they were at one generation, as the `wall` document spells a panel.",
+        "properties": {
+          "generation": {
+            "description": "The generation asked for.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "panels": {
+            "description": "Per grid cell the newest promoted panel at or below it, by row then column.",
+            "items": {
+              "$ref": "#/components/schemas/WallDocumentPanel"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "generation",
+          "panels"
+        ],
+        "type": "object"
+      },
       "DeviceGradeDecisionRequest": {
         "description": "The body of `POST …/grade-vote/decide`.",
         "properties": {
@@ -1622,6 +1996,26 @@
           "grade",
           "setGradeSeen",
           "votesSeen"
+        ],
+        "type": "object"
+      },
+      "DeviceGradeDiscussion": {
+        "description": "The answer of every grade discussion route.",
+        "properties": {
+          "discussion": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GradeDisputeThread",
+                "description": "The open discussion of the grade, else the last closed one (its messages only when asked for); null where the grade was never disputed."
+              }
+            ]
+          }
+        },
+        "required": [
+          "discussion"
         ],
         "type": "object"
       },
@@ -1744,6 +2138,72 @@
         ],
         "type": "object"
       },
+      "DeviceGradeProposal": {
+        "description": "An open grade proposal on a boulder.",
+        "properties": {
+          "createdAt": {
+            "description": "When it was proposed (or last changed).",
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "description": "The proposal (accept or reject it by this id).",
+            "format": "uuid",
+            "type": "string"
+          },
+          "proposedByName": {
+            "description": "Their display name.",
+            "type": "string"
+          },
+          "proposedByUserId": {
+            "description": "Who proposed it.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "proposedGrade": {
+            "description": "The grade proposed.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "proposedGrade",
+          "proposedByUserId",
+          "proposedByName",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "DeviceGradeProposalState": {
+        "description": "A boulder's grade proposal as the web boulder page shows it, with what the caller may do about it.",
+        "properties": {
+          "canPropose": {
+            "description": "True for somebody who logged the boulder and did not set it, and for a setter who did not create it, whose grade applies at once.",
+            "type": "boolean"
+          },
+          "canResolve": {
+            "description": "True for a setter of the boulder, its creator included; for a wall admin only when no setter is left, and only for a grade somebody else voted for (Accept and Reject).",
+            "type": "boolean"
+          },
+          "proposal": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeviceGradeProposal",
+                "description": "The open proposal, or null."
+              }
+            ]
+          }
+        },
+        "required": [
+          "proposal",
+          "canPropose",
+          "canResolve"
+        ],
+        "type": "object"
+      },
       "DeviceGradeVoteRequest": {
         "description": "The body of `PUT …/grade-vote`.",
         "properties": {
@@ -1806,6 +2266,22 @@
         "required": [
           "grade",
           "count"
+        ],
+        "type": "object"
+      },
+      "DeviceGradeVotes": {
+        "description": "The answer of every grade vote route.",
+        "properties": {
+          "laps": {
+            "description": "One block per graded number of laps; a single one unless the boulder is a circuit.",
+            "items": {
+              "$ref": "#/components/schemas/GradeVoteBlock"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "laps"
         ],
         "type": "object"
       },
@@ -2923,6 +3399,71 @@
             "type": "boolean"
           }
         },
+        "type": "object"
+      },
+      "DeviceLeaderboardEntry": {
+        "description": "One row of the web wall page's leaderboard card.",
+        "properties": {
+          "avatarUrl": {
+            "description": "Their avatar, or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hardestSendGrade": {
+            "description": "Their hardest send on the wall, or null without a send.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hardestSendScore": {
+            "description": "That send's score (flash bonus included), for sorting.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "name": {
+            "description": "Their display name.",
+            "type": "string"
+          },
+          "score": {
+            "description": "The wall-scoped rolling boulder rating.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "userId": {
+            "description": "The member.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "volumeMinutes": {
+            "description": "All-time training minutes on the wall.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "userId",
+          "name",
+          "avatarUrl",
+          "hardestSendGrade",
+          "hardestSendScore",
+          "score",
+          "volumeMinutes"
+        ],
         "type": "object"
       },
       "DeviceLinkTokenError": {
@@ -4069,6 +4610,38 @@
         ],
         "type": "object"
       },
+      "DeviceProjectMark": {
+        "description": "The caller's project mark on a boulder.",
+        "properties": {
+          "project": {
+            "description": "True when it is a project.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "type": "object"
+      },
+      "DeviceRatingMark": {
+        "description": "The caller's star rating of a boulder.",
+        "properties": {
+          "stars": {
+            "description": "1 to 5, or null when cleared.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "stars"
+        ],
+        "type": "object"
+      },
       "DeviceRedetectApplyRequest": {
         "description": "The body of a re-detect apply.",
         "properties": {
@@ -4523,6 +5096,80 @@
         },
         "type": "object"
       },
+      "DeviceRevisePrefill": {
+        "description": "The holds the web revise page pre-selects for a boulder on the wall as it is now, through hold lineage\n(`IBoulderService.GetRevisePrefillAsync`).",
+        "properties": {
+          "holds": {
+            "description": "The pre-selected holds of today's wall.",
+            "items": {
+              "$ref": "#/components/schemas/DeviceRevisePrefillHold"
+            },
+            "type": "array"
+          },
+          "splitCount": {
+            "description": "Picks whose hold was later split in two: only one part is ticked, the setter checks both.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "startPanelId": {
+            "description": "The panel that carries most of the picks, to open on; null without panels.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unmappedCount": {
+            "description": "The boulder's own holds that map to no current hold (deleted, or nothing to match).",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "holds",
+          "unmappedCount",
+          "splitCount",
+          "startPanelId"
+        ],
+        "type": "object"
+      },
+      "DeviceRevisePrefillHold": {
+        "description": "One pre-selected hold of the revise page.",
+        "properties": {
+          "guessed": {
+            "description": "True when the pick is only a guess (position fallback) or its lineage says the hold changed: the\n    web marks these for the setter to confirm before saving.",
+            "type": "boolean"
+          },
+          "holdId": {
+            "description": "A hold of today's wall.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "type": {
+            "description": "Its role on the boulder: Normal, Start, Top, …",
+            "type": "string"
+          },
+          "usage": {
+            "description": "HandAndFoot, HandOnly or FootOnly.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "holdId",
+          "type",
+          "usage",
+          "guessed"
+        ],
+        "type": "object"
+      },
       "DeviceRunnerFlagRequest": {
         "description": "The body of the runner switches: approval for a wall, shared, serves a wall.",
         "properties": {
@@ -4567,6 +5214,67 @@
           "canChangeRunners",
           "runners",
           "jobs"
+        ],
+        "type": "object"
+      },
+      "DeviceSavedBoulder": {
+        "description": "The boulder as a create, a revise or a publish left it.",
+        "properties": {
+          "boulderId": {
+            "description": "The boulder.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "grade": {
+            "description": "Its grade, or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "holdCount": {
+            "description": "How many holds it has.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "isDraft": {
+            "description": "True while not published.",
+            "type": "boolean"
+          },
+          "isHistoric": {
+            "description": "True when its holds are of an earlier state of the wall.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "notice": {
+            "description": "What the setter should hear about the save; usually null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "wallId": {
+            "description": "Its wall.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "boulderId",
+          "wallId",
+          "name",
+          "grade",
+          "isDraft",
+          "isHistoric",
+          "holdCount",
+          "notice"
         ],
         "type": "object"
       },
@@ -5517,6 +6225,72 @@
         "required": [
           "tags",
           "mine"
+        ],
+        "type": "object"
+      },
+      "DeviceTemperatureResponse": {
+        "description": "The web wall page's temperature card: the latest reading and one window's bucket averages.",
+        "properties": {
+          "bucketSeconds": {
+            "description": "Each bucket's width.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "buckets": {
+            "description": "The buckets that have readings, oldest first; a missing bucket is a gap in the chart.",
+            "items": {
+              "$ref": "#/components/schemas/WallTemperatureBucket"
+            },
+            "type": "array"
+          },
+          "from": {
+            "description": "The window's start, or null when \"all\" finds no readings.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "latestAt": {
+            "description": "When it was taken.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "latestCelsius": {
+            "description": "The most recent reading, or null when the wall has none.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          },
+          "range": {
+            "description": "The window: 24h, 7d, 30d, 1y or all.",
+            "type": "string"
+          },
+          "to": {
+            "description": "The window's end (now).",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "latestCelsius",
+          "latestAt",
+          "range",
+          "from",
+          "to",
+          "bucketSeconds",
+          "buckets"
         ],
         "type": "object"
       },
@@ -6977,6 +7751,20 @@
         ],
         "type": "object"
       },
+      "DeviceVideoId": {
+        "description": "The clip a call added or deleted.",
+        "properties": {
+          "videoId": {
+            "description": "The clip.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "videoId"
+        ],
+        "type": "object"
+      },
       "DeviceVirtualHoldResult": {
         "description": "The hold that is left after making a virtual hold actual or joining two.",
         "properties": {
@@ -7606,6 +8394,420 @@
           "wallId",
           "name",
           "serves"
+        ],
+        "type": "object"
+      },
+      "GradeDisputeThread": {
+        "description": "The discussion about one grade of a boulder.",
+        "properties": {
+          "canPost": {
+            "description": "Whether the caller may write in it: only while open, and not for a read-only guest.",
+            "type": "boolean"
+          },
+          "isOpen": {
+            "description": "Whether the grade is still disputed. Otherwise this is the last closed round, without its messages unless asked for.",
+            "type": "boolean"
+          },
+          "lap": {
+            "description": "The graded number of laps.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "messageCount": {
+            "description": "How many messages the round has, with those of the earlier rounds of the same dispute (see bool GradeDisputeThreadMessage.IsEarlier).",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "messages": {
+            "description": "The messages, oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/GradeDisputeThreadMessage"
+            },
+            "type": "array"
+          },
+          "openedAt": {
+            "description": "When the round opened.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "resolvedAt": {
+            "description": "When it closed; null while open.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "resolvedGrade": {
+            "description": "The set grade after it closed.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "setGrade": {
+            "description": "The set grade when the round opened.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "lap",
+          "isOpen",
+          "setGrade",
+          "openedAt",
+          "resolvedAt",
+          "resolvedGrade",
+          "messageCount",
+          "canPost",
+          "messages"
+        ],
+        "type": "object"
+      },
+      "GradeDisputeThreadMessage": {
+        "description": "One message of a discussion.",
+        "properties": {
+          "authorId": {
+            "description": "The author; Guid Guid.Empty where the reader may not know the account (a gym's section).",
+            "format": "uuid",
+            "type": "string"
+          },
+          "authorName": {
+            "description": "The name shown.",
+            "type": "string"
+          },
+          "canDelete": {
+            "description": "Whether the caller may remove it.",
+            "type": "boolean"
+          },
+          "createdAt": {
+            "description": "When it was written.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "hasAvatar": {
+            "description": "Whether the author has a picture.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The message.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "isDecider": {
+            "description": "Whether the author is one of those who decide on the grade.",
+            "type": "boolean"
+          },
+          "isEarlier": {
+            "default": false,
+            "description": "Whether it belongs to an earlier round of the same grade that lapsed without a decision, shown above the open one.",
+            "type": "boolean"
+          },
+          "text": {
+            "description": "The text.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "authorId",
+          "authorName",
+          "hasAvatar",
+          "isDecider",
+          "text",
+          "createdAt",
+          "canDelete"
+        ],
+        "type": "object"
+      },
+      "GradeLabel": {
+        "description": "A grade and how the reader's scale writes it.",
+        "properties": {
+          "grade": {
+            "description": "The Font grade.",
+            "type": "string"
+          },
+          "label": {
+            "description": "The grade in the reader's scale.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "grade",
+          "label"
+        ],
+        "type": "object"
+      },
+      "GradeLevelName": {
+        "description": "One of a gym's own grades, by name.",
+        "properties": {
+          "id": {
+            "description": "The level.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "What the gym calls it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "GradeLevelVote": {
+        "description": "How many people gave a boulder one of the gym's own grades.",
+        "properties": {
+          "count": {
+            "description": "The votes. One by grade counts for the level that fits.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "id": {
+            "description": "The level.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "What the gym calls it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "count"
+        ],
+        "type": "object"
+      },
+      "GradeLevelVotes": {
+        "description": "The votes on a boulder's grade in the levels of a gym with grades of its own, for whoever sees and votes in those.",
+        "properties": {
+          "above": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GradeLevelName",
+                "description": "The next harder one, or null."
+              }
+            ]
+          },
+          "below": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GradeLevelName",
+                "description": "The next easier level, or null."
+              }
+            ]
+          },
+          "mine": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GradeLevelName",
+                "description": "The level the reader's vote was given in; null without a vote and for one given by grade."
+              }
+            ]
+          },
+          "set": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GradeLevelName",
+                "description": "The boulder's level, or null."
+              }
+            ]
+          },
+          "votes": {
+            "description": "The votes per level, easiest first, without the boulder's own.",
+            "items": {
+              "$ref": "#/components/schemas/GradeLevelVote"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "set",
+          "votes",
+          "mine",
+          "below",
+          "above"
+        ],
+        "type": "object"
+      },
+      "GradeVoteBlock": {
+        "description": "One grade of a boulder and what climbers say about it; a circuit has one per graded number of laps.",
+        "properties": {
+          "above": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GradeLabel",
+                "description": "The next harder one, or null."
+              }
+            ]
+          },
+          "below": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GradeLabel",
+                "description": "The next easier grade that reads differently to them, or null."
+              }
+            ]
+          },
+          "canDecide": {
+            "description": "Whether they decide on the grade.",
+            "type": "boolean"
+          },
+          "canVote": {
+            "description": "Whether they may vote: a member who logged it and did not set it, in a gym's section also who added it without running the gym.",
+            "type": "boolean"
+          },
+          "countsAs": {
+            "description": "What an ascent counts as while the grade is disputed, as a whole or in-between Font grade by the server's own rule,\nan open top included; null while that is the set grade, and for a read-only guest.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "disputed": {
+            "description": "Whether somebody disagrees and the setters have not decided yet.",
+            "type": "boolean"
+          },
+          "lap": {
+            "description": "The number of laps; 1 except on a circuit.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "leading": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GradeLabel",
+                "description": "The other grade most people gave, while the setters have not decided; also for a boulder without a grade. Null when nothing waits."
+              }
+            ]
+          },
+          "levels": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GradeLevelVotes",
+                "description": "The same votes in the gym's own levels, with the reader's; null where there are none and while they are off."
+              }
+            ]
+          },
+          "mine": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GradeLabel",
+                "description": "The reader's own vote, or null."
+              }
+            ]
+          },
+          "setGrade": {
+            "description": "The setters' grade as stored, or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "setLabel": {
+            "description": "The same as the reader's scale names it, or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "votes": {
+            "description": "The votes per grade, easiest first, without names and without the set grade.",
+            "items": {
+              "$ref": "#/components/schemas/GradeVoteCount"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "lap",
+          "setGrade",
+          "setLabel",
+          "disputed",
+          "votes",
+          "leading",
+          "mine",
+          "below",
+          "above",
+          "canVote",
+          "canDecide"
+        ],
+        "type": "object"
+      },
+      "GradeVoteCount": {
+        "description": "How many people gave a boulder a grade.",
+        "properties": {
+          "count": {
+            "description": "The votes, the setters' own not included.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "grade": {
+            "description": "The Font grade.",
+            "type": "string"
+          },
+          "label": {
+            "description": "The grade in the reader's scale.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "grade",
+          "label",
+          "count"
         ],
         "type": "object"
       },
@@ -8684,6 +9886,180 @@
           "FootOnly"
         ]
       },
+      "HoldsDocumentHold": {
+        "description": "One hold of a HoldsDocument: what the overlay draws it from.",
+        "properties": {
+          "category": {
+            "description": "Its category, by name.",
+            "type": "string"
+          },
+          "color": {
+            "description": "Its colour, if set.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "control": {
+            "description": "The outline's spline control points, if any.",
+            "items": {
+              "$ref": "#/components/schemas/DocumentPoint"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "generation": {
+            "description": "Its generation.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "handType": {
+            "description": "Its hand type, by name, if set.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "holes": {
+            "description": "The outline's hole rings, if any.",
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/DocumentPoint"
+              },
+              "type": "array"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "id": {
+            "description": "The hold.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "kept": {
+            "description": "True for a hold kept unconfirmed from an earlier generation (`KeptUnconfirmedGeneration` set, the Server's\n`PanelHold.Kept`): the wall view hides it, and a boulder that uses one draws it faded and dashed.",
+            "type": "boolean"
+          },
+          "onKickboard": {
+            "description": "True when it sits on the kickboard.",
+            "type": "boolean"
+          },
+          "panelId": {
+            "description": "Its panel; null for a legacy centre-photo or virtual hold.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "product": {
+            "description": "The shared hold product it is, if known: one of the document's `products`.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pull": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DocumentPoint",
+                "description": "The pull direction, if set: the offset from the centre to an arrow's tip, in the convention of Shape\n(fractions of the panel photo's width and height). It shows the direction a climber pulls on the hold (a jug's arrow\npoints down); only the direction means something, not the length."
+              }
+            ]
+          },
+          "radius": {
+            "description": "Its normalised radius.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "shape": {
+            "description": "The outer outline as offsets from the centre, if any.",
+            "items": {
+              "$ref": "#/components/schemas/DocumentPoint"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "squeeze": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DocumentPoint",
+                "description": "The squeeze axis of a pinch, if set: the line along which thumb and fingers press towards each other, in the convention\nof Pull. It has no direction (stored pointing right, or down when vertical); only the line means\nsomething, not the length."
+              }
+            ]
+          },
+          "stackedOn": {
+            "description": "The hold it is stacked on, if any.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "virtual": {
+            "description": "True for a virtual hold (no photo of its own).",
+            "type": "boolean"
+          },
+          "x": {
+            "description": "Its normalised centre X.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "y": {
+            "description": "Its normalised centre Y.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "panelId",
+          "generation",
+          "x",
+          "y",
+          "radius",
+          "color",
+          "category",
+          "handType",
+          "onKickboard",
+          "virtual",
+          "kept",
+          "stackedOn",
+          "shape",
+          "control",
+          "holes"
+        ],
+        "type": "object"
+      },
       "JobProgressItem": {
         "description": "One long-running job as the progress API reports it. The JSON names are a contract for scripts: add fields, never\nrename or remove one. Every value is read or derived from stored facts at request time; null means unknown.",
         "properties": {
@@ -9371,6 +10747,58 @@
         },
         "type": "object"
       },
+      "MeWallResponse": {
+        "description": "One card of the caller's wall list (`GET /api/v1/me/walls`), as the web My Walls page shows it.",
+        "properties": {
+          "hasPhoto": {
+            "description": "True when the wall has a photo, its own or its centre panel's (the card shows \"No Photo\" otherwise).",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The wall's id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "isOwner": {
+            "description": "True when the caller owns the wall.",
+            "type": "boolean"
+          },
+          "memberCount": {
+            "description": "How many members the wall has.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "name": {
+            "description": "The wall's name.",
+            "type": "string"
+          },
+          "photoSha": {
+            "description": "The card photo's hash, read as `/api/walls/{id}/a/{sha}/640`; null without a photo or while it is not hashed yet.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "role": {
+            "description": "The caller's role: Admin (the owner included), Moderator or Member.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "memberCount",
+          "hasPhoto",
+          "photoSha",
+          "role",
+          "isOwner"
+        ],
+        "type": "object"
+      },
       "MoveLogRequest": {
         "description": "Body of `PUT /api/v1/me/attempts/{id}/time` and `PUT /api/v1/me/gym-ascents/{ascentId}/time`. Undo sends the\nanswer's `from` and `fromIsWallClock` back the same way.",
         "properties": {
@@ -9469,6 +10897,210 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "OfflineActionAnswerOfDeviceCommentId": {
+        "description": "OfflineActionResponse as the API description names it: the same fields, with the type of the result, which the\nenvelope itself leaves open. For declaring an answer only; nothing sends it.",
+        "properties": {
+          "applied": {
+            "description": "True when the action is now stored, by this call or an earlier one with the same id.",
+            "type": "boolean"
+          },
+          "clientRequestId": {
+            "description": "The id the client sent.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "result": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeviceCommentId",
+                "description": "What the action answers, or null."
+              }
+            ]
+          }
+        },
+        "required": [
+          "applied",
+          "clientRequestId",
+          "result"
+        ],
+        "type": "object"
+      },
+      "OfflineActionAnswerOfDeviceFavoriteMark": {
+        "description": "OfflineActionResponse as the API description names it: the same fields, with the type of the result, which the\nenvelope itself leaves open. For declaring an answer only; nothing sends it.",
+        "properties": {
+          "applied": {
+            "description": "True when the action is now stored, by this call or an earlier one with the same id.",
+            "type": "boolean"
+          },
+          "clientRequestId": {
+            "description": "The id the client sent.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "result": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeviceFavoriteMark",
+                "description": "What the action answers, or null."
+              }
+            ]
+          }
+        },
+        "required": [
+          "applied",
+          "clientRequestId",
+          "result"
+        ],
+        "type": "object"
+      },
+      "OfflineActionAnswerOfDeviceProjectMark": {
+        "description": "OfflineActionResponse as the API description names it: the same fields, with the type of the result, which the\nenvelope itself leaves open. For declaring an answer only; nothing sends it.",
+        "properties": {
+          "applied": {
+            "description": "True when the action is now stored, by this call or an earlier one with the same id.",
+            "type": "boolean"
+          },
+          "clientRequestId": {
+            "description": "The id the client sent.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "result": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeviceProjectMark",
+                "description": "What the action answers, or null."
+              }
+            ]
+          }
+        },
+        "required": [
+          "applied",
+          "clientRequestId",
+          "result"
+        ],
+        "type": "object"
+      },
+      "OfflineActionAnswerOfDeviceRatingMark": {
+        "description": "OfflineActionResponse as the API description names it: the same fields, with the type of the result, which the\nenvelope itself leaves open. For declaring an answer only; nothing sends it.",
+        "properties": {
+          "applied": {
+            "description": "True when the action is now stored, by this call or an earlier one with the same id.",
+            "type": "boolean"
+          },
+          "clientRequestId": {
+            "description": "The id the client sent.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "result": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeviceRatingMark",
+                "description": "What the action answers, or null."
+              }
+            ]
+          }
+        },
+        "required": [
+          "applied",
+          "clientRequestId",
+          "result"
+        ],
+        "type": "object"
+      },
+      "OfflineActionAnswerOfDeviceSavedBoulder": {
+        "description": "OfflineActionResponse as the API description names it: the same fields, with the type of the result, which the\nenvelope itself leaves open. For declaring an answer only; nothing sends it.",
+        "properties": {
+          "applied": {
+            "description": "True when the action is now stored, by this call or an earlier one with the same id.",
+            "type": "boolean"
+          },
+          "clientRequestId": {
+            "description": "The id the client sent.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "result": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeviceSavedBoulder",
+                "description": "What the action answers, or null."
+              }
+            ]
+          }
+        },
+        "required": [
+          "applied",
+          "clientRequestId",
+          "result"
+        ],
+        "type": "object"
+      },
+      "OfflineActionAnswerOfDeviceVideoId": {
+        "description": "OfflineActionResponse as the API description names it: the same fields, with the type of the result, which the\nenvelope itself leaves open. For declaring an answer only; nothing sends it.",
+        "properties": {
+          "applied": {
+            "description": "True when the action is now stored, by this call or an earlier one with the same id.",
+            "type": "boolean"
+          },
+          "clientRequestId": {
+            "description": "The id the client sent.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "result": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeviceVideoId",
+                "description": "What the action answers, or null."
+              }
+            ]
+          }
+        },
+        "required": [
+          "applied",
+          "clientRequestId",
+          "result"
+        ],
         "type": "object"
       },
       "OutlineUpgradeRequest": {
@@ -12237,6 +13869,35 @@
         ],
         "type": "object"
       },
+      "View3DSessionResponse": {
+        "description": "Answer of `POST /api/v1/walls/{w}/view3d/session`: the absolute URL for the app's web view, carrying a one-time\ntoken, and when that token stops working (a minute).",
+        "properties": {
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expiresAt"
+        ],
+        "type": "object"
+      },
+      "View3DStatusResponse": {
+        "description": "Answer of `GET /api/v1/walls/{w}/view3d`: `Ok`, `NoGeometry`, `InvalidGeometry` or `UnderMaintenance`.",
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
       "VisitAntiforgery": {
         "description": "The antiforgery pair a visitor link's start needs: send Token in the header Header.",
         "properties": {
@@ -12575,6 +14236,63 @@
         "description": "Lifecycle of a WallCapture. Stored as its integer value; never renumber.",
         "type": "integer"
       },
+      "WallDocumentPanel": {
+        "description": "One live panel of a WallDocument; its photo is fetched by sha through `/a/{sha}`.",
+        "properties": {
+          "col": {
+            "description": "Its grid column.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "generation": {
+            "description": "The panel's own generation (live holds are per panel).",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "id": {
+            "description": "The panel.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "row": {
+            "description": "Its grid row.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "sha": {
+            "description": "The photo's sha, or null while it is not hashed yet (network only).",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "type": {
+            "description": "The photo's content type.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "col",
+          "row",
+          "generation",
+          "sha",
+          "type"
+        ],
+        "type": "object"
+      },
       "WallHoldLinksResponse": {
         "description": "Answer of `GET /api/v1/walls/{wallId}/hold-links`: the wall's linked twin holds, and for admins and moderators what\nthe web wall page's \"link holds across panels\" reminder says. The reminder shows while int? WallHoldLinksResponse.PanelCount is at\nleast 2 and bool? WallHoldLinksResponse.LinksFinalized is false.",
         "properties": {
@@ -12796,6 +14514,55 @@
         ],
         "type": "object"
       },
+      "WallTemperatureBucket": {
+        "description": "One aggregated slice of a wall's temperature series, computed by the database rather than by\nreading the raw samples. BucketStart is the inclusive start of the slice;\nslices without a single sample are absent from a result rather than being reported as empty.",
+        "properties": {
+          "averageCelsius": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "bucketStart": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "maxCelsius": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "minCelsius": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "sampleCount": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "bucketStart",
+          "averageCelsius",
+          "minCelsius",
+          "maxCelsius",
+          "sampleCount"
+        ],
+        "type": "object"
+      },
       "WallUncheckedModel": {
         "description": "What the wall's admins are told about a 3D model that a clear scan made the wall's own without asking anybody.",
         "properties": {
@@ -12859,7 +14626,7 @@
   "info": {
     "description": "A client names the contract version it was built against in the request header X-Blocwerk-Client: ios/0.3.0 (contract 1.1.0). Every answer carries X-Blocwerk-Contract and X-Blocwerk-Contract-Oldest. An /api request from a client older than the oldest served is answered 426 with the code client-update-required.",
     "title": "Blocwerk API",
-    "version": "1.12.0"
+    "version": "1.13.0"
   },
   "openapi": "3.1.1",
   "paths": {
@@ -19849,7 +21616,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -20212,7 +21983,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfflineActionAnswerOfDeviceCommentId"
+                }
+              }
             },
             "description": "OK"
           }
@@ -20245,7 +22020,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfflineActionAnswerOfDeviceCommentId"
+                }
+              }
             },
             "description": "OK"
           }
@@ -20403,7 +22182,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfflineActionAnswerOfDeviceFavoriteMark"
+                }
+              }
             },
             "description": "OK"
           }
@@ -20436,7 +22219,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfflineActionAnswerOfDeviceFavoriteMark"
+                }
+              }
             },
             "description": "OK"
           }
@@ -21026,7 +22813,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfflineActionAnswerOfDeviceProjectMark"
+                }
+              }
             },
             "description": "OK"
           }
@@ -21059,7 +22850,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfflineActionAnswerOfDeviceProjectMark"
+                }
+              }
             },
             "description": "OK"
           }
@@ -21165,7 +22960,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfflineActionAnswerOfDeviceRatingMark"
+                }
+              }
             },
             "description": "OK"
           }
@@ -21198,7 +22997,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfflineActionAnswerOfDeviceRatingMark"
+                }
+              }
             },
             "description": "OK"
           }
@@ -24094,7 +25897,14 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MeWallResponse"
+                  },
+                  "type": "array"
+                }
+              }
             },
             "description": "OK"
           }
@@ -25229,7 +27039,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceActivityPage"
+                }
+              }
             },
             "description": "OK"
           }
@@ -25414,7 +27228,14 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceBoulderMeta"
+                  },
+                  "type": "array"
+                }
+              }
             },
             "description": "OK"
           }
@@ -25626,7 +27447,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfflineActionAnswerOfDeviceSavedBoulder"
+                }
+              }
             },
             "description": "OK"
           }
@@ -25688,7 +27513,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfflineActionAnswerOfDeviceSavedBoulder"
+                }
+              }
             },
             "description": "OK"
           }
@@ -25802,7 +27631,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceBoulderArchived"
+                }
+              }
             },
             "description": "OK"
           }
@@ -25886,7 +27719,14 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceBetaVideoResponse"
+                  },
+                  "type": "array"
+                }
+              }
             },
             "description": "OK"
           }
@@ -25934,7 +27774,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfflineActionAnswerOfDeviceVideoId"
+                }
+              }
             },
             "description": "OK"
           }
@@ -25993,7 +27837,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfflineActionAnswerOfDeviceVideoId"
+                }
+              }
             },
             "description": "OK"
           }
@@ -26035,7 +27883,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceBoulderReview"
+                }
+              }
             },
             "description": "OK"
           }
@@ -26098,7 +27950,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGradeDiscussion"
+                }
+              }
             },
             "description": "OK"
           }
@@ -26158,7 +28014,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGradeDiscussion"
+                }
+              }
             },
             "description": "OK"
           }
@@ -26222,7 +28082,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGradeDiscussion"
+                }
+              }
             },
             "description": "OK"
           }
@@ -26264,7 +28128,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGradeProposalState"
+                }
+              }
             },
             "description": "OK"
           }
@@ -26324,7 +28192,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGradeProposalState"
+                }
+              }
             },
             "description": "OK"
           }
@@ -26395,7 +28267,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGradeProposalState"
+                }
+              }
             },
             "description": "OK"
           }
@@ -26446,7 +28322,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGradeProposalState"
+                }
+              }
             },
             "description": "OK"
           }
@@ -26501,7 +28381,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGradeVotes"
+                }
+              }
             },
             "description": "OK"
           }
@@ -26541,7 +28425,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGradeVotes"
+                }
+              }
             },
             "description": "OK"
           }
@@ -26601,7 +28489,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGradeVotes"
+                }
+              }
             },
             "description": "OK"
           }
@@ -26663,7 +28555,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGradeVotes"
+                }
+              }
             },
             "description": "OK"
           }
@@ -26725,7 +28621,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceBoulderLinks"
+                }
+              }
             },
             "description": "OK"
           }
@@ -26767,7 +28667,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceSavedBoulder"
+                }
+              }
             },
             "description": "OK"
           }
@@ -26809,7 +28713,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceRevisePrefill"
+                }
+              }
             },
             "description": "OK"
           }
@@ -26863,7 +28771,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceBoulderThen"
+                }
+              }
             },
             "description": "OK"
           }
@@ -26905,7 +28817,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceBoulderArchived"
+                }
+              }
             },
             "description": "OK"
           }
@@ -26967,7 +28883,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceBoulderLinks"
+                }
+              }
             },
             "description": "OK"
           }
@@ -27300,7 +29220,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGenerationPanels"
+                }
+              }
             },
             "description": "OK"
           }
@@ -27747,7 +29671,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WallHoldLinksResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -29459,7 +31387,14 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceLeaderboardEntry"
+                  },
+                  "type": "array"
+                }
+              }
             },
             "description": "OK"
           }
@@ -32093,7 +34028,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceTemperatureResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -32591,7 +34530,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/View3DStatusResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -32664,7 +34607,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/View3DSessionResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -33678,6 +35625,13 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataDocumentIndex"
+                }
+              }
+            },
             "description": "OK"
           }
         },

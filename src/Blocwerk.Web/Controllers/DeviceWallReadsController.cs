@@ -54,6 +54,7 @@ public sealed class DeviceWallReadsController : ControllerBase
 
     /// <summary>The wall's activity, newest first, a page at a time (the web shows 20).</summary>
     [HttpGet("activity")]
+    [ProducesResponseType<DeviceActivityPage>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetActivity(
         Guid wallId,
         [FromServices] IActivityLogService activity,
@@ -102,6 +103,7 @@ public sealed class DeviceWallReadsController : ControllerBase
 
     /// <summary>The members' leaderboard: hardest send, score and volume on this wall.</summary>
     [HttpGet("leaderboard")]
+    [ProducesResponseType<IReadOnlyList<DeviceLeaderboardEntry>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetLeaderboard(Guid wallId, [FromServices] IProgressionService progression, CancellationToken ct)
     {
         if (await CallerAsync(wallId, ct) is not { IsMember: true })
@@ -124,6 +126,7 @@ public sealed class DeviceWallReadsController : ControllerBase
 
     /// <summary>The latest temperature and one window's bucket averages: range 24h (default), 7d, 30d, 1y or all.</summary>
     [HttpGet("temperature")]
+    [ProducesResponseType<DeviceTemperatureResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetTemperature(
         Guid wallId,
         [FromServices] IWallTemperatureService temperatures,

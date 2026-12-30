@@ -85,6 +85,7 @@ public sealed class WallMembersController : ControllerBase
     /// </summary>
     [HttpGet("hold-links")]
     [EnableRateLimiting(FeedEndpoints.RateLimitPolicy)]
+    [ProducesResponseType<WallHoldLinksResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetHoldLinks(Guid wallId, CancellationToken ct)
     {
         var caller = await CallerAsync(wallId, ct);

@@ -34,12 +34,14 @@ public sealed class DeviceGradeDiscussionController(
     /// <summary>The discussion of one grade. <paramref name="includeClosed"/> also reads the messages of a closed round.</summary>
     [HttpGet]
     [DeviceKeySyncRateLimit]
+    [ProducesResponseType<DeviceGradeDiscussion>(StatusCodes.Status200OK)]
     public Task<IActionResult> Get(Guid wallId, Guid boulderId, [FromQuery] int lap = 1, [FromQuery] bool includeClosed = false, CancellationToken ct = default) =>
         RunAsync(wallId, boulderId, lap, includeClosed, null, ct);
 
     /// <summary>Writes a message in the open discussion.</summary>
     [HttpPost]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<DeviceGradeDiscussion>(StatusCodes.Status200OK)]
     public Task<IActionResult> Post(Guid wallId, Guid boulderId, [FromBody] DeviceGradeDiscussionRequest request, CancellationToken ct = default) =>
         string.IsNullOrWhiteSpace(request.Text)
             ? Task.FromResult(DeviceGradeDiscussionCall.TextMissing())
@@ -48,6 +50,7 @@ public sealed class DeviceGradeDiscussionController(
     /// <summary>Removes a message: one's own, or any as an admin of the wall.</summary>
     [HttpDelete("messages/{messageId:guid}")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<DeviceGradeDiscussion>(StatusCodes.Status200OK)]
     public Task<IActionResult> Delete(Guid wallId, Guid boulderId, Guid messageId, [FromQuery] int lap = 1, CancellationToken ct = default) =>
         RunAsync(wallId, boulderId, lap, false, () => threads.DeleteAsync(messageId, ct), ct);
 

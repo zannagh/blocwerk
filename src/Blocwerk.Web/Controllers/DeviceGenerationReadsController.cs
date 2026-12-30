@@ -39,6 +39,7 @@ public sealed class DeviceGenerationReadsController(
 
     /// <summary>The boulder's holds at an earlier generation: the one named, else the one its "Then" view shows.</summary>
     [HttpGet("api/v1/walls/{wallId:guid}/boulders/{boulderId:guid}/then")]
+    [ProducesResponseType<DeviceBoulderThen>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetBoulderThen(
         Guid wallId,
         Guid boulderId,
@@ -81,6 +82,7 @@ public sealed class DeviceGenerationReadsController(
 
     /// <summary>The wall's panels at a generation: per grid cell the newest promoted panel at or below it.</summary>
     [HttpGet("api/v1/walls/{wallId:guid}/generations/{generation:int}/panels")]
+    [ProducesResponseType<DeviceGenerationPanels>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetPanels(Guid wallId, int generation, CancellationToken ct)
     {
         try

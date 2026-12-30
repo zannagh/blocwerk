@@ -47,6 +47,7 @@ public sealed class MeAttemptsController : ControllerBase
     /// attempt rather than creating a second one, so a retry after a timeout is safe.
     /// </summary>
     [HttpPost]
+    [ProducesResponseType<AttemptResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Log([FromBody] LogAttemptApiRequest request)
     {
         if (request.BoulderId == Guid.Empty)
