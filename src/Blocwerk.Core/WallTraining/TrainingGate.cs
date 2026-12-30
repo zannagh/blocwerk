@@ -12,7 +12,7 @@ namespace Blocwerk.Core.WallTraining;
 
 /// <summary>
 /// Who may use Wall Training, decided on every call: a person in their own browser session, or with their own linked
-/// iPhone's device key (the app's <c>/api/v1/me/wall-training</c> routes; every other key is refused at the route). A
+/// iPhone's device key (the app's Wall Training routes; every other key is refused at the route). A
 /// tablet, a visitor link or a browser signed in with an API key never. New work also needs the account switched on
 /// (or the instance open to everybody and nobody having switched it off) and the current <see cref="TrainingNotice"/> read;
 /// seeing, withdrawing and deleting one's own projects does not, so a switched-off user can still take their photos back.

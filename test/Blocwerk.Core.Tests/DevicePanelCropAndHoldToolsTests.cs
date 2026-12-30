@@ -6,6 +6,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Services.PanelCrop;
+using Blocwerk.Core.WallTraining.Walls;
 using Blocwerk.Web.Controllers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -195,7 +196,7 @@ public sealed class DevicePanelCropAndHoldToolsTests
     }
 
     private static DevicePanelCropController Crop(PanelCropFixture f) =>
-        new(f.Service, f.Harness.DbContextFactory, f.Harness.CurrentUser) { ControllerContext = DeviceContext() };
+        new(f.Service, f.Harness.DbContextFactory, f.Harness.CurrentUser, new TrainingPanelNotice(f.Harness.DbContextFactory, f.Harness.CurrentUser)) { ControllerContext = DeviceContext() };
 
     private static DeviceHoldToolsController Tools(WallTestHarness h, IHoldMergeSplitService service) =>
         new(service, h.DbContextFactory, h.CurrentUser) { ControllerContext = DeviceContext() };

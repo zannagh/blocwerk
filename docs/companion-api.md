@@ -455,6 +455,22 @@ From contract 1.7.0: `PUT …/holds/{holdId}/right`, `saidRight`, `stage`, `note
 - `saidRight` is true when a person vouches for the hold: somebody said it is right, or, on a photo made from a wall, placed or edited it. `right: false` takes that back whichever it was, and the hold may be in `unchecked` again. So ask "Is this right?" only about the holds in `unchecked`.
 - The app words them. A value it does not know may come later: then show the stage from `state`, and no note or reason.
 
+### A wall's own photos
+
+From contract 1.8.0, on the services of the website's card and offer (`ITrainingWallConsentService`, `ITrainingWallPhotoService`): what they do is in [wall-training.md](wall-training.md#photos-of-a-wall). The **wall's owner only**. Everybody else gets a bare 404, admins of the wall included; so does the owner of a gym section or the demo wall.
+
+| Route | Body | Answer |
+| --- | --- | --- |
+| `GET /api/v1/walls/{w}/training` | none | `{ on, since, textChanged, canSwitchOn, photos, text: { version, paragraphs }, notice }`. `photos` is how many training photos switching off takes back. `textChanged`: on, but photos are made again only once the owner agreed to this text. `notice` as in the overview: to be read (`POST /api/v1/me/wall-training/notice`) before the text. Also 404 while the switch is off and Wall Training is off for the account |
+| `PUT /api/v1/walls/{w}/training` | `{ textVersion }`, of the text the owner was shown | the switch, on. Makes no photo; sending it again changes nothing. 409 `{ message }` for another version: read the switch again and show the new text. 403 `{ message }` while Wall Training is off for the account or its notice unread |
+| `DELETE /api/v1/walls/{w}/training` | none | `{ photosTakenBack }`. Also while Wall Training is off for the account |
+| `GET /api/v1/walls/{w}/training/offer` | none | `{ generation, panels: [{ panelId, col, row, holds, toCheck, projectId }] }`. `generation` is null when nothing is offered: switched off, a text to be read first, a look-over still waiting, or no panel photos. A panel with a `projectId` has its training photo already: offer nothing when all have one |
+| `POST /api/v1/walls/{w}/training/photos` | `{ generation }`, the offer's | `{ made: [projectId], alreadyThere: [projectId], refused: [{ panelId, message }] }`. After a lost answer send it again: nothing is made twice. 409 `{ message }` when the wall was updated since (read the offer again), its look-over waits, the switch is off, or another upload of the person still runs |
+
+The text and the notice always come from the server: the agreement is stored with their version.
+
+`GET /api/v1/walls/{w}/panels/{p}/crop` also has `takesTrainingPhotoBack` from 1.8.0: say before a crop is saved that it takes back the training photo made from this picture. Undoing a crop takes nothing back.
+
 A browser signed in with an API key and every key that is not a device key still get nothing.
 
 ## Wall settings, photo and roles

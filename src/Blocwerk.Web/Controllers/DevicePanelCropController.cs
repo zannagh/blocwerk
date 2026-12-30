@@ -6,6 +6,7 @@ using Blocwerk.Authentication.Handlers;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Services.PanelCrop;
+using Blocwerk.Core.WallTraining.Walls;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -33,7 +34,8 @@ namespace Blocwerk.Web.Controllers;
 public sealed class DevicePanelCropController(
     IPanelCropService crops,
     IDbContextFactory<BlocwerkDbContext> contexts,
-    ICurrentUserService currentUser) : ControllerBase
+    ICurrentUserService currentUser,
+    ITrainingPanelNotice training) : ControllerBase
 {
     /// <summary>The refusal for a panel the service does not find.</summary>
     public const string PanelNotFound = "Panel not found.";
@@ -65,7 +67,7 @@ public sealed class DevicePanelCropController(
             ["This panel photo is not cropped."] = (StatusCodes.Status409Conflict, "This panel photo is not cropped."),
         };
 
-    /// <summary>Whether the panel photo is cropped, to what, and its photo revision.</summary>
+    /// <summary>Whether the panel photo is cropped, to what, its photo revision, and whether saving a crop takes a training photo back.</summary>
     [HttpGet]
     [DeviceKeySyncRateLimit]
     [ProducesResponseType<PanelCropState>(StatusCodes.Status200OK)]
@@ -73,7 +75,9 @@ public sealed class DevicePanelCropController(
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public Task<ActionResult<PanelCropState>> Get(Guid wallId, Guid panelId, CancellationToken ct) =>
         ForAdminAsync<PanelCropState>(wallId, ct, async () =>
-            await crops.GetStateAsync(wallId, panelId, ct) is { } state ? state : throw new InvalidOperationException(PanelNotFound));
+            await crops.GetStateAsync(wallId, panelId, ct) is { } state
+                ? state with { TakesTrainingPhotoBack = await training.HasTrainingPhotoAsync(wallId, panelId, ct) }
+                : throw new InvalidOperationException(PanelNotFound));
 
     /// <summary>What cropping to the rectangle would remove (holds and the boulders on them). Changes nothing.</summary>
     [HttpPost("preview")]

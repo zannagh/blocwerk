@@ -18,6 +18,13 @@ internal static partial class ApiDocsData
 
     private static ApiParamDoc TrainingProjectParam => new("projectId", "path", "One of your training projects.");
 
+    private const string TrainingWallNotes =
+        "Device key only. The wall's owner only: everybody else, admins of the wall included, 404.";
+
+    private const string TrainingWallAnswer =
+        "{\n  \"on\": true,\n  \"since\": \"…\",\n  \"textChanged\": false,\n  \"canSwitchOn\": true,\n  \"photos\": 2,"
+        + "\n  \"text\": { \"version\": 1, \"paragraphs\": [ \"…\" ] },\n  \"notice\": null\n}";
+
     private static ApiEndpointDoc[] DeviceWallTrainingEndpoints =>
     [
         new("GET", "/api/v1/me/wall-training", "Whether you see Wall Training, may add work, your quota and your projects.",
@@ -119,5 +126,32 @@ internal static partial class ApiDocsData
             "{\n  \"stamp\": 5\n}",
             "{\n  \"version\": 1\n}",
             TrainingNotes + " Write limit. 400 { message } with the first reason it is refused (no source, nothing checked, saved meanwhile, the quota)."),
+        new("GET", "/api/v1/walls/{wallId}/training", "The wall's switch \"Offer this wall's photos for training\", with the text the owner agrees to.",
+            [WallParam],
+            null,
+            TrainingWallAnswer,
+            TrainingWallNotes + " Sync limit. Also 404 while it is off and Wall Training is off for the account. notice: to be read before switching on; null once read."),
+        new("PUT", "/api/v1/walls/{wallId}/training", "Agree to the text: switch on, or accept a changed text. Makes no photo.",
+            [WallParam],
+            "{\n  \"textVersion\": 1\n}",
+            TrainingWallAnswer,
+            TrainingWallNotes + " Write limit. 409 { message } for another version than the current one: show the new text. 403 { message } while "
+                + "Wall Training is off for the account or its notice unread."),
+        new("DELETE", "/api/v1/walls/{wallId}/training", "Switch off and take back every training photo made from the wall.",
+            [WallParam],
+            null,
+            "{\n  \"photosTakenBack\": 2\n}",
+            TrainingWallNotes + " Write limit. Also while Wall Training is off for the account."),
+        new("GET", "/api/v1/walls/{wallId}/training/offer", "The panel photos training photos can be made from now.",
+            [WallParam],
+            null,
+            "{\n  \"generation\": 4,\n  \"panels\": [ { \"panelId\": \"<guid>\", \"col\": 0, \"row\": 0, \"holds\": 41, \"toCheck\": 12, \"projectId\": null } ]\n}",
+            TrainingWallNotes + " Sync limit. generation null and no panels when nothing is offered. projectId: the training photo it has already."),
+        new("POST", "/api/v1/walls/{wallId}/training/photos", "Make a training photo from each panel photo that has none yet.",
+            [WallParam],
+            "{\n  \"generation\": 4\n}",
+            "{\n  \"made\": [ \"<project id>\" ],\n  \"alreadyThere\": [],\n  \"refused\": [ { \"panelId\": \"<guid>\", \"message\": \"…\" } ]\n}",
+            TrainingWallNotes + " Write limit. generation: the offer's. Safe to send again after a lost answer. 409 { message } when the wall was updated "
+                + "since, its look-over waits, the switch is off or another upload of yours still runs."),
     ];
 }
