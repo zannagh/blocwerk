@@ -48,7 +48,10 @@ public partial class PublicGymPages
     [Parameter]
     public string? View { get; set; }
 
-    private bool HasMap => Detail.Map is not null;
+    // As for members: a map with nothing drawn on it is none.
+    private GymMapDocument? Map => Detail.Map is { } map && map.Floors.Any(GymMapPart.IsDrawn) ? map : null;
+
+    private bool HasMap => Map is not null;
 
     private int First => View == "info" ? 0 : View == "list" && HasMap ? 2 : 1;
 
@@ -59,8 +62,8 @@ public partial class PublicGymPages
     private GymMapShown Shown => new()
     {
         GymId = Gym.Id,
-        Map = Detail.Map ?? GymMapPart.NoMap,
-        Floor = (Detail.Map ?? GymMapPart.NoMap).Floors[0],
+        Map = Map ?? GymMapPart.NoMap,
+        Floor = (Map ?? GymMapPart.NoMap).Floors[0],
         Sections = Detail.Sections,
         Today = DateOnly.FromDateTime(DateTime.UtcNow),
         Filter = GymMapFilter.None,

@@ -18,7 +18,7 @@
         </nav>
         <div class="wall-carousel carousel-pending" data-initial-page="@First" data-views="@(HasMap ? "info||list" : "info|")">
             <div class="wall-page gym-info-page" id="gym-page-0"><div class="gym-info">@Info</div></div>
-            @if (Detail.Map is { } map)
+            @if (Map is { } map)
             {
                 <div class="wall-page gym-map-page" id="gym-page-1">
                     <PublicGymMap GymId="Gym.Id" Map="map" Sections="Detail.Sections" Page="@($"/public/gyms/{Gym.Id}")" Floor="@Floor" Dots="Dots" Everywhere="true" />
