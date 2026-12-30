@@ -37,6 +37,8 @@
     <EmbeddedResource Include="Public/pseudonyms.txt" LogicalName="Blocwerk.Core.Public.pseudonyms.txt" />
     <!-- The community rules on /terms: one Markdown file, replaced as a whole (Legal/CommunityRules.cs). -->
     <EmbeddedResource Include="Legal\CommunityRules.md" LogicalName="Blocwerk.Core.Legal.CommunityRules.md" />
+    <!-- The licence of the hold detector's start weights: it goes with every copy of the file (Recognition/DetectorSource.cs). -->
+    <EmbeddedResource Include="Recognition\Apache-2.0.txt" LogicalName="Blocwerk.Core.Recognition.Apache-2.0.txt" />
   </ItemGroup>
 
 </Project>

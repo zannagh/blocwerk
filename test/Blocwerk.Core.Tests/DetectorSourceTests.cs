@@ -11,7 +11,7 @@ using static Blocwerk.Core.Tests.RecognitionApiSupport;
 
 namespace Blocwerk.Core.Tests;
 
-/// <summary>The hold detector's source goes with the model file wherever a runner gets it, and only with that file.</summary>
+/// <summary>The hold detector's source goes with the model file wherever a runner gets it, and only with a file the app knows.</summary>
 public sealed class DetectorSourceTests : IDisposable
 {
     private readonly string dir = Directory.CreateTempSubdirectory("blocwerk-detector-").FullName;
@@ -21,7 +21,10 @@ public sealed class DetectorSourceTests : IDisposable
 
     [Theory]
     [InlineData("climbingcrux.onnx", true)]
+    [InlineData("blocwerk-holds-2026-12-29-l.onnx", true)]
+    [InlineData("blocwerk-holds-2026-12-29-m.onnx", true)]
     [InlineData("my-own.onnx", false)]
+    [InlineData("blocwerk-holds-mine.onnx", false)]
     public async Task AHoldsBundle_NamesTheSourceInItsJob_AndHasNoFurtherFile(string name, bool named)
     {
         using var h = new WallTestHarness();
@@ -36,7 +39,7 @@ public sealed class DetectorSourceTests : IDisposable
         using var job = JsonDocument.Parse(zip.GetEntry(RunnerHoldsBundle.JobFile)!.Open());
         Assert.Equal(1, job.RootElement.GetProperty("version").GetInt32());
         Assert.Equal(named, job.RootElement.TryGetProperty("modelSource", out var source));
-        if (named)
+        if (name == "climbingcrux.onnx")
         {
             Assert.Contains("https://github.com/mkurc1/climbingcrux_model", source.GetString(), StringComparison.Ordinal);
             Assert.Contains(MitTextInTheNotices(), source.GetString()!.ReplaceLineEndings("\n"), StringComparison.Ordinal);
@@ -44,11 +47,24 @@ public sealed class DetectorSourceTests : IDisposable
             Assert.Contains("AGPL-3.0", source.GetString(), StringComparison.Ordinal);
             Assert.Contains(DetectorSource.NoticesUrl, source.GetString(), StringComparison.Ordinal);
         }
+        else if (named)
+        {
+            var text = source.GetString()!.ReplaceLineEndings("\n");
+            Assert.StartsWith($"Hold detector {name},", text, StringComparison.Ordinal);
+            Assert.Contains($"LibreYOLO26{name[^6]}-obj365", text, StringComparison.Ordinal);
+            Assert.Contains("no licence is stated", text, StringComparison.Ordinal);
+            Assert.Contains("Apache License", text, StringComparison.Ordinal);
+            Assert.Contains("END OF TERMS AND CONDITIONS", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("AGPL", text, StringComparison.Ordinal);
+        }
     }
 
     [Theory]
     [InlineData("climbingcrux.onnx", true)]
+    [InlineData("blocwerk-holds-2026-12-29-l.onnx", true)]
+    [InlineData("blocwerk-holds-2026-12-29-m.onnx", true)]
     [InlineData("my-own.onnx", false)]
+    [InlineData("blocwerk-holds-mine.onnx", false)]
     public async Task ADownloadedModel_LinksToItsLicence(string name, bool named)
     {
         var sha = Convert.ToHexStringLower(SHA256.HashData(await File.ReadAllBytesAsync(Model(name))));
@@ -61,12 +77,12 @@ public sealed class DetectorSourceTests : IDisposable
 
         Assert.True(answer.IsSuccessStatusCode);
         Assert.Equal(named, answer.Headers.TryGetValues("Link", out var links));
-        Assert.Equal(named ? DetectorSource.LicenceLink : null, links?.Single());
+        Assert.Equal(DetectorSource.LicenceLinkOf(name), links?.Single());
         if (named)
         {
+            var title = name == "climbingcrux.onnx" ? "Ultralytics, AGPL-3.0" : $"LibreYOLO26{name[^6]}-obj365: Apache-2.0";
             Assert.StartsWith($"<{DetectorSource.NoticesUrl}>; rel=\"license\"", links!.Single(), StringComparison.Ordinal);
-            Assert.Contains("mkurc1/climbingcrux_model: MIT", links!.Single(), StringComparison.Ordinal);
-            Assert.Contains("Ultralytics, AGPL-3.0", links!.Single(), StringComparison.Ordinal);
+            Assert.Contains(title, links!.Single(), StringComparison.Ordinal);
         }
     }
 
