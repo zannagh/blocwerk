@@ -181,6 +181,24 @@ test('the end says what the arrows on the photo are worth, and nothing when none
     assert.equal(more(2, 2), '2 arrows are a guess (dashed), 2 are missing (?).');
 });
 
+test('directions that did not come in time do not read as finished', () => {
+    const show = createShow({ still: true }), end = canEdit => wordsFor(show, 0, false, canEdit, { unsure: 1, none: 0 });
+    show.receive(update('Done', 4, [pulled(0, .1, .1, 'unsure'), ...many(4, traced).slice(1)], 4), 0);
+    show.advance(0);
+    assert.deepEqual(end(true).bars, [1, 1, .25]);
+    assert.equal(end(true).more, 'Pull directions are still missing for 3 holds. 1 arrow is a guess (dashed).');
+    assert.equal(spokenFor(show, false), '4 holds to look over. Pull directions are still missing for 3 holds.');
+});
+
+test('no direction at all in time is said too, with what the viewer can do', () => {
+    const show = createShow({ still: true }), end = canEdit => wordsFor(show, 0, false, canEdit);
+    show.receive(update('Done', 2, many(2, traced), 1), 0);
+    show.advance(0);
+    assert.deepEqual(end(false).bars, [1, 1, 0]);
+    assert.equal(end(false).more, 'Pull directions are still missing for 1 hold.');
+    assert.equal(end(true).more, 'Pull directions are still missing for 1 hold. You can add pull directions yourself.');
+});
+
 test('only marks that are drawn are counted, not those left out for want of room', () => {
     const { shapes } = update('Done', 4, [
         pulled(0, .2, .2, 'unsure'), pulled(1, .5, .2, 'none'), pulled(2, .8, .2),
