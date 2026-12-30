@@ -73,9 +73,15 @@ function pointsOf(flat, x, y, width, height) {
     return out;
 }
 
+function pullOf(sent, width, height) {
+    const [x, y] = sent.p ? [sent.p[0] * width, sent.p[1] * height] : [0, 0], length = Math.hypot(x, y);
+    return length > 0 ? { x: x / length, y: y / length, mark: sent.m } : null;
+}
+
 /**
  * One hold of an update, in pixels of a photo of this size. A hold without an outline has the circle it is stored as.
- * `rings` is what is drawn at the end, inner rings too; `from` and `to` are the two ends of the change.
+ * `rings` is what is drawn at the end, inner rings too; `from` and `to` are the two ends of the change. `pull` is the
+ * suggested direction on the photo and how it is shown (pull-arrow-fit.js), null while there is none.
  */
 export function holdOf(sent, width, height) {
     const x = sent.x * width, y = sent.y * height, w = sent.w * width, h = sent.h * height, r = Math.max(w, h) / 2;
@@ -83,5 +89,8 @@ export function holdOf(sent, width, height) {
     const outline = sent.s && sent.s.length >= 6 ? pointsOf(sent.s, x, y, width, height) : circle(x, y, r);
     const inner = sent.s ? (sent.i || []).map(ring => pointsOf(ring, x, y, width, height)) : [];
     const from = evenly([[box[0], box[1]], [box[2], box[1]], [box[2], box[3]], [box[0], box[3]]]);
-    return { id: sent.id, volume: !!sent.v, traced: !!sent.t, colour: sent.c || null, x, y, r, box, rings: [outline, ...inner], from, to: matchRing(from, outline) };
+    return {
+        id: sent.id, volume: !!sent.v, traced: !!sent.t, colour: sent.c || null, x, y, r, box, rings: [outline, ...inner],
+        from, to: matchRing(from, outline), pull: pullOf(sent, width, height),
+    };
 }

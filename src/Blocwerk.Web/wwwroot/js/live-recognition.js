@@ -21,7 +21,7 @@ export function attach(root) {
 
 function createView(root) {
     const part = name => root.querySelector(`[data-live="${name}"]`);
-    const photo = part('photo'), img = part('img'), bars = [part('bar-search'), part('bar-outline')];
+    const photo = part('photo'), img = part('img'), bars = [part('bar-search'), part('bar-outline'), part('bar-pull')];
     const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
     let drawing = null, show = createShow({ still: lessMotion.matches }), attempt = null, waiting = [], broken = false, disposed = false;
     let frame = 0, last = 0, now = 0, heard = performance.now(), redraw = true, plain = -1, shownWidth = 0;
@@ -40,7 +40,7 @@ function createView(root) {
         plain = -1;
         redraw = true;
         if (!show.still) {
-            drawing.keep(show.outlined());
+            drawing.keep({ outlined: show.outlined(), directed: show.directed() }, show.shapes());
         }
     }
 
@@ -58,7 +58,8 @@ function createView(root) {
         // Somebody who comes back finds what is there already, without the show of it.
         const back = sent.back, knew = show.shapes().length > 0;
         attempt = sent.attempt;
-        show.receive({ stage: sent.stage, total: sent.total, shapes: sent.holds.map(h => holdOf(h, img.naturalWidth, img.naturalHeight)) }, now, back);
+        const shapes = sent.holds.map(h => holdOf(h, img.naturalWidth, img.naturalHeight));
+        show.receive({ stage: sent.stage, total: sent.total, directions: sent.directions, shapes }, now, back);
         redraw = true;
         if (back || (!knew && show.shapes().length)) {
             fit();
@@ -75,6 +76,7 @@ function createView(root) {
         put(part('of'), words.count ? words.count.of : '');
         put(part('spoken'), spokenFor(show, lost));
         bars.forEach((bar, i) => {
+            bar.hidden = i >= words.bars.length;
             bar.classList.toggle('busy', words.bars[i] === null);
             bar.style.setProperty('--p', (words.bars[i] ?? 0).toFixed(3));
         });
@@ -91,8 +93,8 @@ function createView(root) {
             return;
         }
 
-        drawing.keep(finished);
-        const moves = show.foundAt === null || now - show.foundAt < 400 || show.busy() || finished.length > 0
+        drawing.keep(finished, show.shapes());
+        const moves = show.foundAt === null || now - show.foundAt < 400 || show.busy() || finished.outlined.length + finished.directed.length > 0
             || (show.endedAt !== null && now - show.endedAt < CLOSING);
         // One frame more after the last one that moved, so that nothing is left half drawn.
         if (moves || redraw) {

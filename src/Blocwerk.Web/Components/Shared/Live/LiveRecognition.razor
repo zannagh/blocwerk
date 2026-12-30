@@ -1,6 +1,6 @@
 @* The photo while its holds are searched, with what is found so far drawn over it: boxes first, then each hold's outline in
-   its colour (js/live-recognition.js draws, and fills in every word below the photo). Without anything to watch it shows its
-   content, the plain line of before. *@
+   its colour, then the pull directions that are suggested (js/live-recognition.js draws, and fills in every word below the
+   photo). Without anything to watch it shows its content, the plain line of before. *@
 
 @if (!visible)
 {
@@ -15,10 +15,11 @@ else
             <canvas data-live="live"></canvas>
         </div>
         <div class="live-status">
-            <div class="live-bars" aria-hidden="true"><i data-live="bar-search"></i><i data-live="bar-outline"></i></div>
+            <div class="live-bars" aria-hidden="true"><i data-live="bar-search"></i><i data-live="bar-outline"></i><i data-live="bar-pull" hidden></i></div>
             <div class="live-glyph" aria-hidden="true">
                 <svg viewBox="0 0 24 24" class="find"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5" /><circle cx="12" cy="12" r="1.5" /></svg>
                 <svg viewBox="0 0 24 24" class="outline"><path d="M5 9c1-5 8-6 12-4s4 8 2 11-9 5-13 2-2-5-1-9z" /></svg>
+                <svg viewBox="0 0 24 24" class="pull"><path d="M12 3v17M6 14l6 6 6-6" /></svg>
                 <svg viewBox="0 0 24 24" class="done"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg>
                 <svg viewBox="0 0 24 24" class="warn"><path d="M12 4v10M12 19.5v.1" /></svg>
             </div>
