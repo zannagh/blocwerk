@@ -6,7 +6,7 @@ using Blocwerk.Core.Helpers;
 
 namespace Blocwerk.Web.Components.Shared;
 
-/// <summary>The votes on a grade as columns, easiest first: every grade somebody gave, and the set one as one vote.</summary>
+/// <summary>The votes on a grade as columns, easiest first: every grade somebody gave, and the set one as one vote, unless the gym says only "at least" that.</summary>
 public static class GradeVoteColumns
 {
     /// <summary>The columns of <paramref name="block"/>. Grades that read the same to the reader (5+ and 6A are both V2) share one.</summary>
@@ -15,7 +15,7 @@ public static class GradeVoteColumns
     public static IReadOnlyList<GradeVoteColumn> Of(GradeVoteBlock block)
     {
         var votes = block.Votes.Select(v => (v.Grade, v.Label, v.Count));
-        if (block is { SetGrade: { } set, SetLabel: { } label })
+        if (block is { OpenTop: false, SetGrade: { } set, SetLabel: { } label })
         {
             votes = votes.Append((set, label, 1));
         }
@@ -26,10 +26,21 @@ public static class GradeVoteColumns
             .Select(g => new GradeVoteColumn(
                 g.Key,
                 g.Sum(v => v.Count),
-                g.Key == block.SetLabel,
+                !block.OpenTop && g.Key == block.SetLabel,
                 g.Min(v => GradeScoring.GetScore(v.Grade, isFlash: false))))
             .ToList();
     }
+
+    /// <summary>The columns in the gym's own levels, for whoever sees those: every level somebody gave, and the boulder's as one vote.</summary>
+    /// <param name="levels">The votes in levels.</param>
+    /// <returns>The columns, easiest first.</returns>
+    public static IReadOnlyList<GradeVoteColumn> Of(GradeLevelVotes levels) => levels.All
+        .Select(l => new GradeVoteColumn(
+            l.Name,
+            levels.Votes.Where(v => v.Id == l.Id).Sum(v => v.Count) + (l.Id == levels.Set?.Id ? 1 : 0),
+            l.Id == levels.Set?.Id))
+        .Where(c => c.Count > 0)
+        .ToList();
 
     /// <summary>Where a score stands among the columns: after which one, and how far towards the next (0 to 1).</summary>
     /// <param name="columns">The columns, easiest first.</param>

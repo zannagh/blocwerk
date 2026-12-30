@@ -617,15 +617,16 @@ What a boulder felt like to the people who climbed it, and the setters' decision
 | Route | Body | Who |
 | --- | --- | --- |
 | `GET /api/v1/walls/{w}/boulders/{b}/grade-vote` | none | members |
-| `PUT …/grade-vote` | `{ grade, setGradeSeen, lap? }` | who has a log of that number of laps and did not set the boulder (403 otherwise) |
+| `PUT …/grade-vote` | `{ grade?, levelId?, setGradeSeen, lap? }` | who has a log of that number of laps and did not set the boulder (403 otherwise); in a gym's section also who added the boulder and does not run the gym |
 | `DELETE …/grade-vote?lap=1` | none | everybody, for their own vote |
 | `POST …/grade-vote/decide` | `{ action: "keep" \| "move", grade?, setGradeSeen, votesSeen: [{ grade, count }], lap? }` | the setters; a wall admin only when none is left, and only when somebody else disagrees |
 
-All answer `{ laps: [{ lap, setGrade, setLabel, disputed, votes: [{ grade, label, count }], leading, mine, below, above, canVote, canDecide }] }`: one block, or one per graded number of laps on a circuit. `leading`, `mine`, `below` and `above` are `{ grade, label }` or null; `grade` is Font, `label` is in the person's scale. `setGrade` is as stored, `setLabel` the same in the person's scale. `leading` is the other grade most people gave, until the setters decide; also on a boulder without a grade.
+All answer `{ laps: [{ lap, setGrade, setLabel, disputed, votes: [{ grade, label, count }], leading, mine, below, above, canVote, canDecide, levels }] }`: one block, or one per graded number of laps on a circuit. `leading`, `mine`, `below` and `above` are `{ grade, label }` or null; `grade` is Font, `label` is in the person's scale. `setGrade` is as stored, `setLabel` the same in the person's scale. `leading` is the other grade most people gave, until the setters decide; also on a boulder without a grade.
 
 - **What was seen.** `setGradeSeen` is the block's `setGrade` as shown (null for none), `votesSeen` its `votes`. If either changed, the answer is a 409 and nothing is stored: read again.
 - **"V2" is both 5+ and 6A.** A grade sent as a V label that reads like the set grade is a vote for the set grade. `below` and `above` skip grades that read the same.
 - **Disputed** means that somebody disagrees and nobody has decided since. Until then the climb counts the average of all votes and the set grade, each vote at most two grades away from the set one. The set grade stays what lists, filters and colours show.
+- **`levels`** is null except in a gym's section while the gym grades by levels of its own (*A gym's own grades*): vote with `levelId` there.
 - A vote stays stored when its log is deleted, and does not count until there is one again.
 - A change arrives in the feed as the boulder's statistics event.
 
@@ -816,7 +817,10 @@ A gym is a public place that contains walls: its spray walls are ordinary walls 
 - The section's list and a boulder's page have `levels: [{ id, name, from, to, countsAs }]`, the easiest first: the ones to offer. A page's also holds a retired one the boulder still has. Null while the gym's grades are off.
 - Adding and editing take `levelId`; `grade` may then be left out. A `grade` beside it is the boulder's own and only for the people who run the gym; without it the boulder has only the level's rough grade, also where it had an exact one. So send `levelId` in a change only when the person picked a level. `similar` takes `levelId` too, with or without `grade`.
 - Adding or changing with a `levelId` the gym no longer has, or one sent while its grades are off, is a 400 with `code` `grade-levels-changed`: read the section again and ask once more. Nothing is stored. `similar` ignores such a level.
-- An app that knows none of this keeps working: it reads `grade`, which every boulder still has; what it adds by `grade` gets the level that fits; an edit that sends the same grade back, or none, leaves a rough boulder rough.
+- **Votes in levels.** `PUT .../grade-vote` takes `levelId`; `grade` beside it is not read. Each block of the answer has `levels: { set, votes: [{ id, name, count }], mine, below, above }`, where `set`, `mine`, `below` and `above` are `{ id, name }` or null: the block's votes once more, by level. `mine` is null for a vote given by `grade`, which stands in the block's own `mine`. The boulder's level, and one whose range holds its grade, says "felt right"; any other counts as its `countsAs`, at most two grades from the set grade or as far as the next level, whichever is further. When the gym changes its table, the open votes and `setGrade` follow.
+- **An open top** (`to` null, `exact` false) says only "at least": there `setGrade` is no vote, and the climb counts the average of the climbers' votes alone. Only people with a send or a flash vote (403 otherwise) and count. No vote counts below `setGrade`; from three votes on each counts at most two grades from the middle one. So offer grades above `setGrade` there too, sent as `grade`: no level says them. `keep`, or an exact grade from the gym, ends it.
+- **Hard and soft** are for the app to say: an `exact` boulder whose `grade` lies above its level's `to` is hard, below `from` soft. The same for the `grade` of `grade-disputes` is what climbers find; say that it is theirs. Never at an open top (`to` null).
+- An app that knows none of this keeps working: it reads `grade`, which every boulder still has; what it adds by `grade` gets the level that fits; it votes by `grade`; an edit that sends the same grade back, or none, leaves a rough boulder rough.
 
 ### A section's boulder
 

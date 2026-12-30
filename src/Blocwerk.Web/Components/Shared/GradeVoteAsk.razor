@@ -4,7 +4,7 @@
 @if (Block.Mine is { } mine && !_changing)
 {
     <p class="vote-said">
-        <span>@(mine.Label == Block.SetLabel ? $"Your vote: {mine.Label}, felt right" : $"Your vote: {mine.Label}")@Laps</span>
+        <span>@(FeltRight(mine) ? $"Your vote: {MineLabel(mine)}, felt right" : $"Your vote: {MineLabel(mine)}")@Laps</span>
         @if (OnlyTakesBack)
         {
             <button type="button" class="vote-link" disabled="@Busy" @onclick="TakeBackAsync">Take my vote back</button>
@@ -20,32 +20,32 @@ else
     <div class="vote-ask" role="group" aria-label="@(RendererInfo.IsInteractive ? "Vote on the grade" : "Connecting…")">
         <div class="vote-head">
             <span class="vote-title">@(Block.SetLabel is null ? "Which grade?" : "Felt like…")@Laps</span>
-            @if (Block.SetGrade is { } set)
+            @if (Right is { } set)
             {
                 <button type="button" class="vote-right" disabled="@Busy" @onclick="() => PickAsync(set)">Felt right!</button>
             }
         </div>
         <div class="vote-choices">
-            @if (Block.Below is { } below)
+            @if (Below is { } below)
             {
-                <button type="button" class="vote-choice" disabled="@Busy" @onclick="() => PickAsync(below.Grade)">@below.Label</button>
+                <button type="button" class="vote-choice" disabled="@Busy" @onclick="() => PickAsync(below.Value)">@below.Label</button>
             }
-            <select class="vote-choice" aria-label="Another grade" disabled="@Busy" @bind="_other">
+            <select class="vote-choice" aria-label="@(Levels is null ? "Another grade" : "Another level")" disabled="@Busy" @bind="_other">
                 <option value="">Other</option>
-                @foreach (var grade in GradeScale.Offered(UseFont, InBetween))
+                @foreach (var (value, label) in Offered)
                 {
-                    <option value="@grade">@grade</option>
+                    <option value="@value">@label</option>
                 }
             </select>
-            @if (Block.Above is { } above)
+            @if (Above is { } above)
             {
-                <button type="button" class="vote-choice" disabled="@Busy" @onclick="() => PickAsync(above.Grade)">@above.Label</button>
+                <button type="button" class="vote-choice" disabled="@Busy" @onclick="() => PickAsync(above.Value)">@above.Label</button>
             }
         </div>
         @* The list only chooses: the arrow keys pass every grade on the way, and a refused vote can be sent again. *@
-        @if (!string.IsNullOrEmpty(_other))
+        @if (Offered.FirstOrDefault(o => o.Value == _other) is { Value: not null } other)
         {
-            <button type="button" class="vote-choice vote-send" disabled="@Busy" @onclick="() => PickAsync(_other!)">Vote @_other</button>
+            <button type="button" class="vote-choice vote-send" disabled="@Busy" @onclick="() => PickAsync(other.Value)">Vote @other.Label</button>
         }
         @if (Block.Mine is not null)
         {
@@ -67,6 +67,9 @@ else
     /// <summary>Whether the wall allows grades like "6B+/6C".</summary>
     [Parameter] public bool InBetween { get; set; }
 
+    /// <summary>Whether the reader sees a gym's own levels, and so votes in them where there are some.</summary>
+    [Parameter] public bool SeesLevels { get; set; }
+
     /// <summary>Whether the reader can't vote any more, and only take back what they said.</summary>
     [Parameter] public bool OnlyTakesBack { get; set; }
 
@@ -76,17 +79,46 @@ else
     /// <summary>Raised with the grade picked, or null to take the vote back.</summary>
     [Parameter] public EventCallback<string?> OnPick { get; set; }
 
+    /// <summary>Raised with the gym's level picked instead of a grade.</summary>
+    [Parameter] public EventCallback<Guid> OnPickLevel { get; set; }
+
     private bool _changing;
     private string? _other;
 
     private string Laps => Block.Lap == 1 ? string.Empty : $" ({Block.Lap} laps)";
 
+    private GradeLevelVotes? Levels => SeesLevels ? Block.Levels : null;
+
+    // What a button sends and says: a level by its id, or a grade.
+    private (string Value, string Label)? Below => Levels is { } levels ? Choice(levels.Below) : Choice(Block.Below);
+
+    private (string Value, string Label)? Above => Levels is { } levels && !Block.OpenTop ? Choice(levels.Above) : Choice(Block.Above);
+
+    private string? Right => Levels is { } levels ? levels.Set?.Id.ToString() : Block.SetGrade;
+
+    // At an open top no level says how hard it is: beside the easier ones it offers the grades above.
+    private IEnumerable<(string Value, string Label)> Offered => Levels is { } levels
+        ? levels.All.Where(l => !l.IsRetired || l.Id == levels.Set?.Id).Select(l => (l.Id.ToString(), l.Name))
+            .Concat(Block.OpenTop ? GradeScale.Offered(UseFont, InBetween).Where(IsAbove).Select(g => (g, g)) : [])
+        : GradeScale.Offered(UseFont, InBetween).Select(g => (g, g));
+
+    private bool IsAbove(string grade) => GradeScoring.GetScore(grade, isFlash: false) > GradeScoring.GetScore(Block.SetGrade, isFlash: false);
+
+    private static (string Value, string Label)? Choice(GradeLevelName? level) => level is null ? null : (level.Id.ToString(), level.Name);
+
+    private static (string Value, string Label)? Choice(GradeLabel? grade) => grade is null ? null : (grade.Grade, grade.Label);
+
+    // A vote given by grade, as in an older app, is said as that grade.
+    private string MineLabel(GradeLabel mine) => Levels?.Mine?.Name ?? mine.Label;
+
+    private bool FeltRight(GradeLabel mine) => Levels is null ? mine.Label == Block.SetLabel : mine.Grade == Block.SetGrade;
+
     private void StartChange() => (_changing, _other) = (true, null);
 
-    private async Task PickAsync(string grade)
+    private async Task PickAsync(string value)
     {
         _changing = false;
-        await OnPick.InvokeAsync(grade);
+        await (Guid.TryParse(value, out var level) ? OnPickLevel.InvokeAsync(level) : OnPick.InvokeAsync(value));
     }
 
     private async Task TakeBackAsync()

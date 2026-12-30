@@ -109,6 +109,32 @@ public static class GradeLevelRules
         return (holding.Count > 0 ? holding : offered).OrderBy(l => Math.Abs(Place(l.CountsAs) - at)).ThenBy(l => l.Position).FirstOrDefault();
     }
 
+    /// <summary>
+    /// What a vote for a level says about a boulder: its own grade ("felt right") when it has that level or the level's range
+    /// holds its grade, else what the level counts as.
+    /// </summary>
+    /// <param name="voted">The level voted for.</param>
+    /// <param name="has">The boulder's level, or null.</param>
+    /// <param name="grade">The boulder's grade, or null.</param>
+    public static string Felt(GymGradeLevel voted, Guid? has, string? grade) =>
+        Middle(grade) is { } at && (voted.Id == has || Holds(voted, at)) ? grade! : voted.CountsAs;
+
+    /// <summary>The offered level of the same gym next to a boulder's, by what they count as.</summary>
+    /// <param name="levels">The levels, of any gyms.</param>
+    /// <param name="has">The boulder's level, or null.</param>
+    /// <param name="side">1 for the harder one, -1 for the easier.</param>
+    /// <returns>The level, or null at the end of the table and without a level.</returns>
+    public static GymGradeLevel? Neighbour(IReadOnlyList<GymGradeLevel> levels, Guid? has, int side)
+    {
+        if (side == 0 || levels.FirstOrDefault(l => l.Id == has) is not { } own)
+        {
+            return null;
+        }
+
+        return levels.Where(l => !l.IsRetired && l.GymId == own.GymId && Math.Sign(Place(l.CountsAs) - Place(own.CountsAs)) == side)
+            .MinBy(l => Math.Abs(Place(l.CountsAs) - Place(own.CountsAs)));
+    }
+
     /// <summary>Where a grade lies beside a closed range: 1 above it, -1 below, 0 inside or when it is in no scale.</summary>
     public static int Side(string from, string to, string? grade) =>
         Middle(grade) is not { } at ? 0 : at > Place(to) ? 1 : at < Place(from) ? -1 : 0;

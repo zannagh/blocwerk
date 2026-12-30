@@ -5,6 +5,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Grades;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Gyms.Levels;
+using Blocwerk.Core.Migrations;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests.Gyms;
@@ -94,6 +95,67 @@ public sealed class PostgresGradeLevelTests
         await transaction.CommitAsync();
 
         Assert.NotNull((await GradeLevelKit.BoulderAsync(h, (await add).Id)).GradeLevelId);
+    }
+
+    [PostgresFact]
+    public async Task AVoteForALevel_WaitsForAChangeOfTheTable_AndIsWorthTheNewOne()
+    {
+        var database = PostgresTestDatabase.Create();
+        using var h = new WallTestHarness(database);
+        var (w, _, rows, _) = await OnAsync(h);
+        var climber = await LevelVoteKit.ClimberAsync(h, w.BoulderId, "climber");
+        var seven = rows[6].Id!.Value;
+        await using var saving = h.CreateContext();
+        await using var transaction = await saving.Database.BeginTransactionAsync();
+        await GradeVoteQuery.LockBoulderAsync(saving, w.BoulderId);
+        await saving.GymGradeLevels.Where(l => l.Id == seven).ExecuteUpdateAsync(s => s.SetProperty(l => l.CountsAs, "7A+"));
+
+        var vote = GymSectionGradeTests.As(h, climber).CastLevelAsync(w.BoulderId, 1, seven, seen: null);
+        await PostgresLockWait.UntilAsync(database.ConnectionString, vote);
+        Assert.False(vote.IsCompleted);
+        await transaction.CommitAsync();
+
+        Assert.Equal(("7A+", "6B"), ((await vote).Grade, (await vote).Against));
+    }
+
+    [PostgresFact]
+    public async Task ATableChange_MovesVotesAndDisputesAlong_AndAVotedLevelGoesOnlyWithItsGym()
+    {
+        using var h = new WallTestHarness(PostgresTestDatabase.Create());
+        var (w, table, rows, _) = await OnAsync(h);
+        var climber = await LevelVoteKit.ClimberAsync(h, w.BoulderId, "climber");
+        await GymSectionGradeTests.As(h, climber).CastLevelAsync(w.BoulderId, 1, rows[6].Id!.Value, seen: null);
+
+        await table.SaveNowAsync(w.GymId, rows.Where(r => r.Name != "7").ToList());
+
+        var vote = Assert.Single(await LevelVoteKit.VotesAsync(h, w.BoulderId));
+        Assert.Equal((rows[6].Id, "7A", "6B+"), (vote.LevelId, vote.Grade, vote.Against));
+        Assert.Contains((await table.GetAsync(w.GymId)).Levels, l => l.Id == vote.LevelId && l.IsRetired);
+        await using var db = h.CreateContext();
+        Assert.Null((await db.GradeDiscussions.IgnoreQueryFilters().SingleAsync()).ResolvedAt);
+
+        // The database lets a level go when its gym does, and keeps the vote.
+        await db.GymGradeLevels.Where(l => l.GymId == w.GymId).ExecuteDeleteAsync();
+        Assert.Null(Assert.Single(await LevelVoteKit.VotesAsync(h, w.BoulderId)).LevelId);
+    }
+
+    [PostgresFact]
+    public async Task VotesFromBeforeTheLevels_StayVotesByGrade()
+    {
+        using var database = PostgresTestDatabase.CreateEmpty();
+        await PostgresMigrationTests.MigrateBeforeAsync(database, nameof(AddGradeVoteLevels));
+        var user = await PostgresRows.InsertAsync(database.ConnectionString, "Users", ("Identifier", "u@test"), ("DisplayName", "U"));
+        var wall = await PostgresRows.InsertAsync(database.ConnectionString, "Walls", ("Name", "W"), ("OwnerId", user));
+        var boulder = await PostgresRows.InsertAsync(
+            database.ConnectionString, "Boulders", ("Name", "B"), ("WallId", wall), ("CreatedByUserId", user), ("Grade", "6A"));
+        await PostgresRows.InsertAsync(
+            database.ConnectionString, "GradeVotes", ("BoulderId", boulder), ("UserId", user), ("Grade", "6B"), ("Against", "6A"), ("Lap", 1));
+
+        await PostgresMigrationTests.MigrateToAsync(database, nameof(AddGradeVoteLevels));
+
+        var votes = await PostgresRows.QueryAsync(
+            database.ConnectionString, "SELECT \"Grade\", \"LevelId\" IS NULL FROM \"GradeVotes\"", r => (r.GetString(0), r.GetBoolean(1)));
+        Assert.Equal([("6B", true)], votes);
     }
 
     // The world's boulder rough at 6B, and a table that would move it to 6B+.

@@ -39,7 +39,8 @@
         </header>
         @if (reads.About(boulder.Level) is { } level)
         {
-            <p class="boulder-level">@level @if (reads.Mark(boulder.Grade, boulder.Level) is { } side) { @(" ")<span class="grade-side">@side</span> }</p>
+            var voted = readVotes?.BoulderId == BoulderId ? readVotes.Blocks.FirstOrDefault(b => b.Lap == 1) : null;
+            <p class="boulder-level">@level@(reads.ClimbersSay(boulder.Level, voted) is { } say ? $", {say}" : null) @if (reads.Mark(boulder.Grade, boulder.Level) is { } side) { @(" ")<span class="grade-side">@side</span> } @if (reads.ClimbersMark(boulder.Grade, boulder.Level, voted) is { } felt) { @(" ")<span class="grade-side">@felt</span> }</p>
         }
         <p class="boulder-facts">@Facts</p>
         @if (Note is { } note)
@@ -54,7 +55,7 @@
             @* The buttons and the stars are written by offline-actions.js, which calls OnOfflineQueueFlushed afterwards. *@
             <BoulderAttemptBar BoulderId="BoulderId" Grade="@boulder.Grade" GymId="GymId" />
         }
-        <GradeVotes @ref="votes" BoulderId="BoulderId" InBetween="true" OffersTakeBack="true" OnDecided="ReloadAsync" OnRead="read => readVotes = read" />
+        <GradeVotes @ref="votes" BoulderId="BoulderId" InBetween="true" SeesLevels="reads.SeesLevels" OffersTakeBack="true" OnDecided="ReloadAsync" OnRead="read => readVotes = read" />
         <GradeDiscussion BoulderId="BoulderId" Blocks="readVotes?.Blocks" InSection="true" BarGymId="BarGymId" />
         <SectionBoulderStyles @key="@($"style-{BoulderId}")" Detail="detail" OnChanged="ReloadAsync" />
         <div class="rating-section">
