@@ -61,7 +61,9 @@ test('a climber says a style, finds the boulder by it in the section and on the 
     const cookies = page.getByRole('button', { name: 'OK', exact: true });
     await expect(cookies).toBeVisible();
     await clickUntil(cookies, () => expect(cookies).toHaveCount(0, { timeout: 1000 }));
-    await expect(rows).toHaveCount(6);
+    // Other specs may have set boulders here: what counts is that the same ones are there at the end.
+    await expect(rows.first()).toBeVisible();
+    const hanging = await rows.count();
     const mine = await rows.filter({ hasText: 'Salmon' }).getAttribute('href');
     const theirs = await rows.filter({ hasNotText: 'Salmon' }).last().getAttribute('href');
 
@@ -107,6 +109,6 @@ test('a climber says a style, finds the boulder by it in the section and on the 
     await climberSays(page, false);
     await gymSays(page, world, theirs, false);
     await page.goto(section);
-    await expect(rows).toHaveCount(6);
+    await expect(rows).toHaveCount(hanging);
     await expect(like).toHaveCount(0);
 });
