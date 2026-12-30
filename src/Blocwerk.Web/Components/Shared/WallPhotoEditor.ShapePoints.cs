@@ -60,8 +60,10 @@ public partial class WallPhotoEditor
     private void AddShapePoint()
     {
         var h = Holds.FirstOrDefault(x => x.Id == ShapeEditHoldId);
-        if (h is null || ShapeEditPoints(h) is not { Count: >= 3 } pts) return;
+        if (h is null || ShapeEditPoints(h) is not { Count: >= 3 }) return;
         TakeSnapshot();
+        h.ShapePoints = DrawnOutline(h);      // a round hold gets the offered outline with this edit
+        var pts = ShapeEditPoints(h)!;
         // Split the longest edge so the polygon gains detail where it's coarsest.
         var edgeIdx = 0;
         var longest = -1.0;
@@ -84,8 +86,10 @@ public partial class WallPhotoEditor
     private void RemoveShapePoint()
     {
         var h = Holds.FirstOrDefault(x => x.Id == ShapeEditHoldId);
-        if (h is null || ShapeEditPoints(h) is not { Count: > 3 } pts) return;
+        if (h is null || ShapeEditPoints(h) is not { Count: > 3 }) return;
         TakeSnapshot();
+        h.ShapePoints = DrawnOutline(h);      // a round hold gets the offered outline with this edit
+        var pts = ShapeEditPoints(h)!;
         pts.RemoveAt(pts.Count - 1);
         AfterShapeEdit(h, pts);
         DropPocketHoles(h);

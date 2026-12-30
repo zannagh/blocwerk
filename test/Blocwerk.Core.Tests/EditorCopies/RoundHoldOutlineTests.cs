@@ -73,5 +73,39 @@ public class RoundHoldOutlineTests
         Assert.NotNull(Assert.Single(editor.Holds).ShapePoints);
     }
 
+    [Theory]
+    [InlineData("AddShapePoint", 9)]
+    [InlineData("RemoveShapePoint", 7)]
+    public async Task PlusAndMinus_GiveARoundHoldItsOutline(string button, int points)
+    {
+        await using var editor = await PickedAsync();
+
+        await editor.InvokeAsync(button);
+
+        Assert.Equal(points, Circle(editor).ShapePoints?.Count);
+        Assert.True(await editor.UndoAsync());
+        Assert.Null(Circle(editor).ShapePoints);
+    }
+
+    [Fact]
+    public async Task SmoothOutline_GivesARoundHoldACurve()
+    {
+        await using var editor = await PickedAsync();
+
+        await editor.InvokeAsync("ToggleSmoothOutline", Circle(editor));
+
+        Assert.NotNull(Circle(editor).ShapeControlPoints);
+        Assert.True(await editor.UndoAsync());
+        Assert.Null(Circle(editor).ShapePoints);
+    }
+
+    private static async Task<HistoryEditor> PickedAsync()
+    {
+        var editor = await HistoryEditor.PanelAsync();
+        await editor.Copy.PressAsync("Edit hold shape");
+        await editor.Copy.TapAsync(EditorWall.Circle);
+        return editor;
+    }
+
     private static Hold Circle(HistoryEditor editor) => editor.Editor.Holds.Single(h => h.Id == EditorWall.Circle);
 }

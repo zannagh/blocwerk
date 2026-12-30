@@ -32,6 +32,7 @@ public partial class WallPhotoEditor
     private void ToggleSmoothOutline(Hold hold)
     {
         TakeSnapshot();
+        hold.ShapePoints = DrawnOutline(hold);      // as for the plus and minus of the points
         if (!HoldOutlineSpline.SetSmooth(hold, !HoldOutlineSpline.IsSmooth(hold)))
         {
             return;
