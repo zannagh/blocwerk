@@ -8,7 +8,7 @@
 }
 else
 {
-    <div class="live-recognition" @ref="root">
+    <div class="live-recognition" data-can-edit="@(CanEdit ? "yes" : null)" @ref="root">
         <div class="live-photo" role="img" aria-label="Your photo of the climbing wall" data-live="photo">
             <img src="@shownPhoto" alt="" data-live="img" />
             <canvas data-live="kept"></canvas>

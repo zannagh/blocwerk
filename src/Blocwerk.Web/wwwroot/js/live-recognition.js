@@ -66,7 +66,7 @@ function createView(root) {
     }
 
     function tell() {
-        const lost = performance.now() - heard > SILENCE, words = wordsFor(show, now, lost);
+        const lost = performance.now() - heard > SILENCE, words = wordsFor(show, now, lost, !!root.dataset.canEdit);
         root.dataset.state = words.state;
         root.dataset.icon = words.icon;
         put(part('say'), words.say);
@@ -103,6 +103,16 @@ function createView(root) {
     }
 
     function tick(real) {
+        if (!root.isConnected) {
+            view.dispose();
+            return;
+        }
+
+        // No frames while the tab was hidden: that silence says nothing about the connection.
+        if (real - last > 1000) {
+            heard = performance.now();
+        }
+
         now += Math.min(100, Math.max(0, real - last));
         last = real;
         if (drawing) {
@@ -150,9 +160,8 @@ function createView(root) {
         if (img.naturalWidth) { ready(); } else { failed(); }
     }
 
-    run();
-    return {
-        /** What is new, or null for a mere sign of life. Answers 'playing', 'ended' or, without a photo, 'broken'. */
+    const view = {
+        /** What is new, or null for a mere sign of life. Answers 'playing', 'hidden', 'ended' or, without a photo, 'broken'. */
         update(sent) {
             heard = performance.now();
             if (sent && drawing) {
@@ -162,7 +171,7 @@ function createView(root) {
                 waiting.push(sent);
             }
 
-            return broken ? 'broken' : show.endedAt !== null ? 'ended' : 'playing';
+            return broken ? 'broken' : show.endedAt !== null ? 'ended' : document.hidden ? 'hidden' : 'playing';
         },
         dispose() {
             disposed = true;
@@ -172,4 +181,6 @@ function createView(root) {
             img.removeEventListener('error', failed);
         },
     };
+    run();
+    return view;
 }

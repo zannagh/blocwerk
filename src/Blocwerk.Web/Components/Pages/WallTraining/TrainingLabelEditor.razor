@@ -14,7 +14,7 @@
     }
     else if (Watching)
     {
-        <LiveRecognition Subject="ProjectId" PhotoUrl="@PhotoUrl" OnShown="on => watched = on">
+        <LiveRecognition Subject="ProjectId" PhotoUrl="@PhotoUrl" CanEdit="draft.Editable" OnShown="on => watched = on">
             <ChildContent>
                 <p class="detecting" role="status">Detecting holds. This can take a minute; you may leave the page meanwhile.</p>
             </ChildContent>

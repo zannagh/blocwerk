@@ -1,7 +1,7 @@
 @* The live view of the search on a new wall's first photo, with the buttons of its end. The wall page renders it only for
    somebody who may see that search (InitialPhotoStatus.Access). *@
 
-<LiveRecognition Subject="WallId" PhotoUrl="@PhotoUrl" OnShown="OnShown">
+<LiveRecognition Subject="WallId" PhotoUrl="@PhotoUrl" CanEdit="CanEdit" OnShown="OnShown">
     <Found>
         <button type="button" class="btn btn-primary" @onclick="() => OnLeave.InvokeAsync(CanEdit)">@(CanEdit ? "Look it over" : "Show the wall")</button>
     </Found>
