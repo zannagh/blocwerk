@@ -10,12 +10,14 @@ namespace Blocwerk.Core.Recognition.Live;
 /// </summary>
 internal static class OutlineWindows
 {
+    /// <summary>A large hold's box is at least this many times the median box.</summary>
+    public const double MinBaseFactor = 4;
+
     private const double Span = 6;
     private const int MinSide = 256;
     private const double MinRelativeSize = 0.4;
     private const double MaxRelativeSize = 1.6;
     private const double Margin = 0.5;
-    private const double MinBaseFactor = 4;
     private const double MaxAreaShare = 1.0 / 3;
     private const double MinInside = 0.3;
     private const int MinHoldsOnBase = 2;

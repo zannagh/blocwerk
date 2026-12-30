@@ -63,6 +63,42 @@ public sealed class OutlinePartsTests
     }
 
     [Fact]
+    public void ACrowdedMiddle_WithAHoldThatIsOnlyJustLarge_DoesNotTakeTheRestOfThePhotoWithIt()
+    {
+        // Among these medium holds alone it does not count as large. The small ones that change that are the many at the edge
+        // that share a window, not those around the middle with a window each.
+        var middle = Enumerable.Range(0, 200).Select(i => Box(1500 + (55 * (i % 20)), 1250 + (45 * (i / 20)), 44));
+        List<HoldSeed> large = [Box(2000, 1800, 66), Box(1985, 1800, 24), Box(2015, 1800, 24)];
+        var single = Enumerable.Range(0, 120).Select(i => Box(150 + (330 * (i % 12)), i / 12 < 5 ? 80 + (220 * (i / 12)) : 1950 + (200 * ((i / 12) - 5)), 30));
+        var edge = Enumerable.Range(0, 240).Select(i => Box(100 + (34 * (i % 60)), 2920 + (28 * (i / 60)), 26));
+        List<HoldSeed> seeds = [.. middle, .. large, .. single, .. edge];
+        var boxes = Boxes(seeds);
+
+        var parts = OutlineParts.Plan(seeds, Width, Height);
+
+        Assert.Equal([200], OutlineWindows.Bases(boxes, Enumerable.Range(0, seeds.Count).ToList()).Keys);
+        Assert.Equal([200], parts.SelectMany(p => OutlineWindows.Bases(boxes, p).Keys));
+        Assert.All(parts, p => Assert.InRange(OutlineWindows.Plan(boxes, p, Width, Height).Count, 1, 2 * OutlineParts.Windows));
+    }
+
+    [Fact]
+    public void AFirstPartThatLacksSmallHolds_TakesAFewFromAround_NotAVolumeFullOfThem()
+    {
+        // A large hold with two small ones on it, medium ones far apart, a volume with 300 small ones, and some small ones alone.
+        List<HoldSeed> large = [Box(2016, 1512, 130), Box(1990, 1512, 40), Box(2045, 1512, 40)];
+        var medium = Enumerable.Range(0, 6).Select(i => Box(1300 + (260 * i), 1100, 75));
+        List<HoldSeed> volume = [Box(3000, 2250, 1400), .. Enumerable.Range(0, 300).Select(i => Box(2350 + (65 * (i % 20)), 1800 + (60 * (i / 20)), 40))];
+        var alone = Enumerable.Range(0, 40).Select(i => Box(100 + (390 * (i % 10)), 100 + (200 * (i / 10)), 40));
+        List<HoldSeed> seeds = [.. large, .. medium, .. volume, .. alone];
+
+        var parts = OutlineParts.Plan(seeds, Width, Height);
+
+        Assert.Contains(0, OutlineWindows.Bases(Boxes(seeds), Enumerable.Range(0, seeds.Count).ToList()).Keys);
+        Assert.Contains(parts, p => p.Length > 300);
+        Assert.InRange(parts[0].Length, 1, 60);
+    }
+
+    [Fact]
     public void FewHolds_AndAPhotoOfUnknownSize_StayOnePart()
     {
         Assert.Single(OutlineParts.Plan(Wall(1, 0), Width, Height));
