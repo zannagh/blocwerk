@@ -17,7 +17,6 @@
 .lp h2 { font-size: clamp(28px, 4vw, 44px); margin-bottom: 14px; }
 .lp h3 { font-size: 21px; margin-bottom: 6px; }
 .lp p { margin: 0 0 14px; }
-.lp a { color: var(--accent); }
 .lp .sub { color: var(--text-secondary); }
 .lp em { font-style: normal; color: var(--accent); }
 .lp-wrap { max-width: var(--lp-wrap); margin: 0 auto; padding: 0 28px; }

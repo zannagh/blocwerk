@@ -5,6 +5,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Services.PanelCrop;
+using Blocwerk.Core.WallTraining;
 using Blocwerk.Core.WallTraining.Bundles;
 using Blocwerk.Core.WallTraining.Walls;
 using Microsoft.EntityFrameworkCore;
@@ -177,7 +178,7 @@ public sealed class TrainingWallRaceTests : IDisposable
         var factory = duringSave
             ? new InterceptedFactory(harness.DbContextFactory.ConnectionString, new BeforeSave(Off))
             : new InterceptedFactory(harness.DbContextFactory.ConnectionString, new BeforeTransaction(Off));
-        var confirming = new TrainingBundleService(factory, s.Gate(), s.Store, NullLogger<TrainingBundleService>.Instance);
+        var confirming = new TrainingBundleService(factory, s.Gate(), new TrainingQuota(s.Settings), s.Store, NullLogger<TrainingBundleService>.Instance);
 
         await Assert.ThrowsAnyAsync<Exception>(() => confirming.ConfirmAsync(made, stamp));
 

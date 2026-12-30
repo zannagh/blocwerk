@@ -23,6 +23,7 @@ h1 { font-size: 1.9rem; font-weight: 700; letter-spacing: -0.03em; }
 h2 { font-size: 1.15rem; }
 .page-title { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.03em; color: var(--text-heading); margin: 0; }
 .stat-value { font-variant-numeric: tabular-nums; }
+:where(a:any-link) { color: var(--accent); }
 :where(button, a, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-sm); }
 h1[tabindex="-1"]:focus { outline: none; }
 :root { --bw-safe-bottom: env(safe-area-inset-bottom, 0px); }

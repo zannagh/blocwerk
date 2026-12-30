@@ -428,7 +428,7 @@ The web's Wall Training pages (`/wall-training`, [wall-training.md](wall-trainin
 | --- | --- | --- |
 | `GET /api/v1/me/wall-training` | none | `{ visible, enabled, usage: { projects, maxProjects, bytes, maxBytes } \| null, projects: [{ id, title, state, detection, createdAt, storedBytes }], notice }`; not visible: `usage` null, no projects. `notice` is `{ version, title, sections: [{ heading, text }] }` until the user read it, then null: show it before the first upload |
 | `POST …/notice` | `{ version }`, the notice's | 204. Until then uploads and changes are 403 `{ message }`. 400 `{ message }` for another version than the current one: read the overview again and show the new text |
-| `POST …/projects` | `multipart/form-data`, the file in `photo` (as the web's form) | `{ id }`. 400 `{ message }`: type, size, pixels, a duplicate, the quota. 403 `{ message }` while switched off. Detection starts in the background |
+| `POST …/projects` | `multipart/form-data`, the file in `photo` (as the web's form) | `{ id }`. 400 `{ message }`: type, size, pixels, a duplicate, the quota, or no room for new photos on the server. 403 `{ message }` while switched off. Detection starts in the background |
 | `GET …/projects/{id}` | none | `{ id, title, state, detection, imageWidth, imageHeight, createdAt, blurry, similar: [{ id, title }], rights, rightsMissing, statement, openLicences }` |
 | `PATCH …/projects/{id}` | `{ title }` | the project; 409 `{ message }` once it can no longer be changed |
 | `PUT …/projects/{id}/rights` | `{ source, detail, licenceName, licenceText, authorCredit, accepted }` | the project, with `rightsMissing` (null when the statement is complete) |
@@ -442,7 +442,7 @@ The web's Wall Training pages (`/wall-training`, [wall-training.md](wall-trainin
 | `PUT …/projects/{id}/areas` | `{ stamp, areas, wholeImageChecked }` | `{ stamp }`; replaces the areas; 409 when saved meanwhile |
 | `POST …/projects/{id}/detect-again` | none | 204; 409 `{ message }` when it cannot start again (three tries in all) |
 | `GET …/projects/{id}/confirm-check` | none | `{ blocks, warnings, holds, checkedHolds, rejected, canConfirm }` |
-| `POST …/projects/{id}/confirm` | `{ stamp }` | `{ version }`; 400 `{ message }` with the first block |
+| `POST …/projects/{id}/confirm` | `{ stamp }` | `{ version }`; 400 `{ message }` with the first block, or when the version does not fit into the person's quota |
 
 `state` is `Draft`, `Confirmed` or `Withdrawn`; `detection` `Pending`, `Running`, `Done` or `Failed`; `source` `NotStated`, `OwnPhoto`, `Permission`, `OpenLicence` or `Other`. A browser signed in with an API key and every key that is not a device key still get nothing.
 

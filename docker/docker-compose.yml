@@ -121,6 +121,10 @@ services:
       # (empty = 10), 3D runner uploads in MiB (empty = 5120).
       SCAN__MINFREEDISKGB: ${SCAN__MINFREEDISKGB:-}
       RUNNERS__MINFREEDISKMB: ${RUNNERS__MINFREEDISKMB:-}
+      # Wall Training (docs/wall-training.md). true = on for every account but those an administrator switched off.
+      TRAINING__OPENTOEVERYBODY: ${TRAINING__OPENTOEVERYBODY:-false}
+      # Bytes all training photos together may take before no new one is accepted, e.g. 5368709120 for 5 GB. 0 = no limit.
+      TRAINING__TOTALQUOTABYTES: ${TRAINING__TOTALQUOTABYTES:-0}
       # Texture options sent to wall-geometry (docker/wall-geometry/README.md); empty = not sent, the
       # service's defaults apply (2 mm/px, 4096 px, JPEG 90). MMPERPX 0.25-50, MAXSIDEPX 256-8192,
       # JPEGQUALITY 30-100. A finer texture needs TEXTURES_BLEND_MAX_BYTES / TEXTURES_MAX_MEGAPIXELS raised.

@@ -153,7 +153,7 @@ internal static class FeedBulkSites
         Resync(Merge, typeof(Wall), 2, "owner and staging stamp; " + MergedWalls),
         Resync(Merge, typeof(WallPanel), 1, "staging stamp; " + MergedWalls),
         Resync(Merge, typeof(WallReset), 1, MergedWalls),
-        Excluded(Merge, typeof(WallTrainingConsent), 1, TrainingConsent),
+        Excluded(Core + "Services/AccountMergeService.Training.cs", typeof(WallTrainingConsent), 1, TrainingConsent),
         Excluded(Merge, typeof(WallRemovedPhoto), 1, "who removed a photo; only the admins' list names them, read on demand (FeedCoverage: excluded)"),
         Resync(Core + "Services/AccountMergeService.Imports.cs", typeof(ExternalAscent), 1, "imported climbs moved; the target's devices get user.resync (FeedAccountRows.MergeAsync)"),
         Resync(Core + "Services/AccountMergeService.Hidden.cs", typeof(User), 2, "what others see of the joined account; the target's devices get user.resync (FeedAccountRows.MergeAsync)"),
@@ -190,6 +190,7 @@ internal static class FeedBulkSites
     [
         Excluded("Services/Health/HealthDataRemoval.cs", typeof(Activity), 2, "Health times, the Health rating and Revision of a user-private activity (FeedCoverage: excluded)"),
         Excluded("Services/Health/HealthTimeService.Write.cs", typeof(Activity), 2, "Health times, the Health rating and Revision of a user-private activity (FeedCoverage: excluded)"),
+        Excluded("WallTraining/TrainingAccessService.cs", typeof(User), 1, "a no-op row lock on User.HealthSyncSince, as the account merge takes it: nothing changes"),
         Excluded("Services/Health/HealthTimeService.cs", typeof(User), 4, "User.HealthSyncSince and HealthRatingsCountSince only (opt-in, opt-out, the yes to its ratings and a no-op row lock): the owner's own setting, not among UserProfileFeedMapper's columns"),
     ];
 

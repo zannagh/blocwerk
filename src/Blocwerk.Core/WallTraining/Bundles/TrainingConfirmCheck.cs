@@ -9,7 +9,9 @@ namespace Blocwerk.Core.WallTraining.Bundles;
 /// <param name="Holds">Labelled holds.</param>
 /// <param name="CheckedHolds">Holds a person vouched for.</param>
 /// <param name="Rejected">Proposed holds the person deleted.</param>
-public sealed record TrainingConfirmCheck(IReadOnlyList<string> Blocks, IReadOnlyList<string> Warnings, int Holds, int CheckedHolds, int Rejected)
+/// <param name="NoRoom">The one of <paramref name="Blocks"/> no answer settles: the version does not fit into the person's bytes.</param>
+public sealed record TrainingConfirmCheck(
+    IReadOnlyList<string> Blocks, IReadOnlyList<string> Warnings, int Holds, int CheckedHolds, int Rejected, string? NoRoom = null)
 {
     public bool CanConfirm => Blocks.Count == 0;
 }

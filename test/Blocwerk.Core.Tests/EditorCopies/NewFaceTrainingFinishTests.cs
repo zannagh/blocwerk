@@ -96,6 +96,20 @@ public sealed class NewFaceTrainingFinishTests
     }
 
     [Fact]
+    public async Task APhotoThatDoesNotFit_IsSaidWhenTheSheetOpens_AndCanBeSentOnceThereIsRoom()
+    {
+        bundles.CheckAsync(default, false, default).ReturnsForAnyArgs(new TrainingConfirmCheck(["No room."], [], 1, 1, 0, "No room."));
+        await using var copy = await OpenAsync();
+        await copy.PressAsync("Finish this photo");
+        Assert.Equal("No room.", Assert.Single(NewFaceWindow.OfClass(copy, "error")).Text);
+
+        await AnswerAllAsync(copy);
+        await copy.PressAsync("Send for training");
+
+        Assert.Empty(NewFaceWindow.OfClass(copy, "bw-modal"));
+    }
+
+    [Fact]
     public async Task LabelsSavedOnAnotherPage_AreLoadedFromTheSheet_AndLookedAtFirst()
     {
         await using var copy = await OpenAsync();

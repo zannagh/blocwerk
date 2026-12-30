@@ -36,7 +36,7 @@ internal static partial class ApiDocsData
             [],
             "multipart/form-data: photo",
             "{\n  \"id\": \"<guid>\"\n}",
-            TrainingNotes + " Write limit. 400 { message } for the type, size, pixels, a duplicate or the quota. Detection starts in the background."),
+            TrainingNotes + " Write limit. 400 { message } for the type, size, pixels, a duplicate, the quota or no room for new photos on the server. Detection starts in the background."),
         new("GET", "/api/v1/me/wall-training/projects/{projectId}", "A project's facts, its source statement and what that still lacks.",
             [TrainingProjectParam],
             null,
@@ -111,6 +111,6 @@ internal static partial class ApiDocsData
             [TrainingProjectParam],
             "{\n  \"stamp\": 5\n}",
             "{\n  \"version\": 1\n}",
-            TrainingNotes + " Write limit. 400 { message } with the first reason it is refused (no source, nothing checked, saved meanwhile)."),
+            TrainingNotes + " Write limit. 400 { message } with the first reason it is refused (no source, nothing checked, saved meanwhile, the quota)."),
     ];
 }

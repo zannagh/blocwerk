@@ -16,6 +16,7 @@ public sealed partial class TrainingProjectService
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         var user = await gate.EnabledOwnerAsync(db, ct);
         await quota.EnsureRoomAsync(db, user.Id, declaredBytes, ct);
+        await quota.EnsureTotalRoomAsync(db, declaredBytes, ct);
     }
 
     public Task<Guid> CreateAsync(byte[] upload, CancellationToken ct = default) =>
@@ -28,6 +29,7 @@ public sealed partial class TrainingProjectService
         {
             userId = (await gate.EnabledOwnerAsync(db, ct)).Id;
             await quota.EnsureRoomAsync(db, userId, 0, ct);
+            await quota.EnsureTotalRoomAsync(db, 0, ct);
         }
 
         using var mine = slots.EnterUser(userId);
@@ -69,6 +71,8 @@ public sealed partial class TrainingProjectService
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         var user = await gate.OwnerAsync(db);
+        var bytes = image.Image.LongLength + image.Preview.LongLength;
+        await quota.EnsureTotalRoomAsync(db, bytes, ct);
 
         // The checks and the insert in one serializable transaction: an account erased or switched off meanwhile
         // either is seen here or makes one of the two transactions fail, never leaves a project behind.
@@ -79,7 +83,6 @@ public sealed partial class TrainingProjectService
             throw new UnauthorizedAccessException("This account no longer exists.");
         }
 
-        var bytes = image.Image.LongLength + image.Preview.LongLength;
         await quota.EnsureRoomAsync(db, user.Id, bytes, ct);
         await EnsureNewPhotoAsync(db, user.Id, image.Hash, ct);
 

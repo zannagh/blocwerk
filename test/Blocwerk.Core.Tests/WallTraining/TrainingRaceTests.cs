@@ -44,26 +44,6 @@ public sealed class TrainingRaceTests : IDisposable
     }
 
     [Fact]
-    public async Task TwoAdministrators_SwitchingOnTheSameUser_BothSucceed()
-    {
-        using var s = await TrainingScenario.SeedAsync(h);
-        s.ActAs(s.Admin);
-        var other = new BeforeSave(async () =>
-        {
-            await using var db = h.CreateContext();
-            db.TrainingAccesses.Add(new TrainingAccess { UserId = s.Stranger.Id, EnabledByUserId = s.Admin.Id, EnabledAt = DateTimeOffset.UtcNow });
-            await db.SaveChangesAsync();
-        });
-        var access = new TrainingAccessService(new InterceptedFactory(h.DbContextFactory.ConnectionString, other), s.Gate());
-
-        await access.SetEnabledAsync(s.Stranger.Id, true);
-
-        Assert.True(other.Ran);
-        await using var check = h.CreateContext();
-        Assert.Equal(1, await check.TrainingAccesses.CountAsync(a => a.UserId == s.Stranger.Id));
-    }
-
-    [Fact]
     public async Task AConfirmFromAnotherTabDuringAWithdrawal_LeavesNoFile()
     {
         using var s = await TrainingScenario.SeedAsync(h);
@@ -83,7 +63,7 @@ public sealed class TrainingRaceTests : IDisposable
             }
         });
         var withdrawing = new TrainingBundleService(
-            new InterceptedFactory(h.DbContextFactory.ConnectionString, other), s.Gate(), s.Store, NullLogger<TrainingBundleService>.Instance);
+            new InterceptedFactory(h.DbContextFactory.ConnectionString, other), s.Gate(), new TrainingQuota(s.Settings), s.Store, NullLogger<TrainingBundleService>.Instance);
 
         Assert.True(await withdrawing.WithdrawAsync(id));
 
@@ -134,7 +114,7 @@ public sealed class TrainingRaceTests : IDisposable
         // The withdrawal has read the project and its versions; the other tab's confirm commits before it saves.
         var paused = new BeforeSave(async () => version = await s.Bundles().ConfirmAsync(id, stamp));
         var withdrawing = new TrainingBundleService(
-            new InterceptedFactory(pg.DbContextFactory.ConnectionString, paused), s.Gate(), s.Store, NullLogger<TrainingBundleService>.Instance);
+            new InterceptedFactory(pg.DbContextFactory.ConnectionString, paused), s.Gate(), new TrainingQuota(s.Settings), s.Store, NullLogger<TrainingBundleService>.Instance);
 
         Assert.True(await withdrawing.WithdrawAsync(id));
 
@@ -157,7 +137,7 @@ public sealed class TrainingRaceTests : IDisposable
         // The confirm has built and stored its zip; the withdrawal commits before the confirm saves its rows.
         var paused = new BeforeSave(async () => await s.Bundles().WithdrawAsync(id));
         var confirming = new TrainingBundleService(
-            new InterceptedFactory(pg.DbContextFactory.ConnectionString, paused), s.Gate(), s.Store, NullLogger<TrainingBundleService>.Instance);
+            new InterceptedFactory(pg.DbContextFactory.ConnectionString, paused), s.Gate(), new TrainingQuota(s.Settings), s.Store, NullLogger<TrainingBundleService>.Instance);
 
         var lost = await Assert.ThrowsAnyAsync<Exception>(() => confirming.ConfirmAsync(id, stamp));
 

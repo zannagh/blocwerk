@@ -14,7 +14,7 @@ namespace Blocwerk.Core.WallTraining;
 /// Who may use Wall Training, decided on every call: a person in their own browser session, or with their own linked
 /// iPhone's device key (the app's <c>/api/v1/me/wall-training</c> routes; every other key is refused at the route). A
 /// tablet, a visitor link or a browser signed in with an API key never. New work also needs the account switched on
-/// (or the instance open to everybody) and the current <see cref="TrainingNotice"/> read;
+/// (or the instance open to everybody and nobody having switched it off) and the current <see cref="TrainingNotice"/> read;
 /// seeing, withdrawing and deleting one's own projects does not, so a switched-off user can still take their photos back.
 /// </summary>
 public sealed class TrainingGate(
@@ -27,7 +27,7 @@ public sealed class TrainingGate(
 
     public const string NoticeUnreadMessage = "First read what your photos are used for: on the Blocwerk website, open Tools, then \"Improve the hold detector\".";
 
-    /// <summary>Whether this instance has Wall Training on for every account.</summary>
+    /// <summary>Whether this instance has Wall Training on for every account nobody switched off.</summary>
     public bool OpenToEverybody => settings?.Training.OpenToEverybody == true;
 
     /// <summary>The signed-in person, for looking at and removing their own projects.</summary>
@@ -69,9 +69,13 @@ public sealed class TrainingGate(
         }
     }
 
-    /// <summary>Whether Wall Training is on for the account, the notice aside.</summary>
+    /// <summary>Whether Wall Training is on for the account, the notice aside: the administrator's answer, else the instance's.</summary>
     public async Task<bool> IsEnabledAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct) =>
-        OpenToEverybody || await db.TrainingAccesses.AnyAsync(a => a.UserId == userId, ct);
+        await AnswerAsync(db, userId, ct) ?? OpenToEverybody;
+
+    /// <summary>On or off as an administrator said it for this account; null when none has.</summary>
+    public static Task<bool?> AnswerAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct) =>
+        db.TrainingAccesses.Where(a => a.UserId == userId).Select(a => (bool?)(a.SwitchedOffAt == null)).FirstOrDefaultAsync(ct);
 
     public static Task<bool> HasReadNoticeAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct) =>
         db.TrainingNoticeReads.AnyAsync(n => n.UserId == userId && n.TextVersion == TrainingNotice.Version, ct);

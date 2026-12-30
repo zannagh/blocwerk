@@ -82,7 +82,7 @@ internal sealed partial class TrainingScenario : IDisposable
     public TrainingGate Gate(IKioskContext? kiosk = null, IApiKeySessionContext? apiKey = null) =>
         new(Harness.CurrentUser, kiosk, apiKey, Settings);
 
-    public TrainingAccessService Access(TrainingGate? gate = null) => new(Harness.DbContextFactory, gate ?? Gate());
+    public TrainingAccessService Access(TrainingGate? gate = null) => new(Harness.DbContextFactory, gate ?? Gate(), new TrainingQuota(Settings));
 
     public TrainingProjectService Projects(
         TrainingGate? gate = null, ITrainingDetectionQueue? detections = null) =>

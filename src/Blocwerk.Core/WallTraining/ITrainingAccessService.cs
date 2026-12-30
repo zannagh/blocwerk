@@ -11,7 +11,7 @@ public interface ITrainingAccessService
     /// </summary>
     Task<TrainingEntry> MineAsync(CancellationToken ct = default);
 
-    /// <summary>Whether this instance has Wall Training on for every account.</summary>
+    /// <summary>Whether this instance has Wall Training on for every account nobody switched off.</summary>
     bool OpenToEverybody { get; }
 
     /// <summary>
@@ -20,9 +20,14 @@ public interface ITrainingAccessService
     /// </summary>
     Task ReadNoticeAsync(int version, CancellationToken ct = default);
 
-    /// <summary>Administrators only: the switched-on users, plus those whose name matches <paramref name="search"/>.</summary>
+    /// <summary>Administrators only: the users switched on or off, plus those whose name matches <paramref name="search"/>.</summary>
     Task<IReadOnlyList<TrainingUserRow>> ListUsersAsync(string? search, CancellationToken ct = default);
 
-    /// <summary>Administrators only.</summary>
+    /// <summary>
+    /// Administrators only. Off is kept as an answer of its own: it stays off when the instance is opened to everybody.
+    /// </summary>
     Task SetEnabledAsync(Guid userId, bool enabled, CancellationToken ct = default);
+
+    /// <summary>Administrators only: what all training photos take together, and the limit.</summary>
+    Task<TrainingTotal> TotalAsync(CancellationToken ct = default);
 }

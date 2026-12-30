@@ -46,7 +46,9 @@ public partial class TrainingLabelEditor
         try
         {
             // What to know when not every hold has an outline; the sheet leaves out what the answer "yes" settles.
-            warnings = (await Bundles.CheckAsync(ProjectId, wholeImageChecked: false))?.Warnings ?? [];
+            // That the photo does not fit is said now, not after the questions; they can still send once there is room.
+            var check = await Bundles.CheckAsync(ProjectId, wholeImageChecked: false);
+            (warnings, sendError) = (check?.Warnings ?? [], check?.NoRoom);
         }
         catch (Exception ex) when (ex is TrainingRefusedException or UnauthorizedAccessException)
         {

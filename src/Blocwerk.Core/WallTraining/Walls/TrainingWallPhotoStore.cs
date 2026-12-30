@@ -58,6 +58,14 @@ public sealed class TrainingWallPhotoStore(
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         var user = await gate.OwnerAsync(db);
+        var bytes = image.Image.LongLength + image.Preview.LongLength;
+
+        // A picture they uploaded before only gets tied to the panel: that stores nothing, so a full instance allows it.
+        if (await SamePictureAsync(db, user.Id, image.Hash, ct) is null)
+        {
+            await quota.EnsureTotalRoomAsync(db, bytes, ct);
+        }
+
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
 
         // First of all, and held until the commit: whoever ends the agreement waits for this photo, then takes it back.
@@ -84,7 +92,7 @@ public sealed class TrainingWallPhotoStore(
             return (same, false);
         }
 
-        await quota.EnsureRoomAsync(db, user.Id, image.Image.LongLength + image.Preview.LongLength, ct);
+        await quota.EnsureRoomAsync(db, user.Id, bytes, ct);
         var livePanels = wall.Panels.ConvertAll(p => p.Id);
         var draft = await TrainingWallHolds.DraftAsync(db, wall.WallId, wall.Generation, livePanels, panel.Id, ct);
         var saved = new List<string>();
