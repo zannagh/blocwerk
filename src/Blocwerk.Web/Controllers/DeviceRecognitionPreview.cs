@@ -17,7 +17,12 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="VolumeCount">The volumes found.</param>
 /// <param name="TracedCount">The holds and volumes whose outline was looked for.</param>
 /// <param name="DirectionCount">The holds a pull direction is wanted for; 0 while (or because) none is suggested, and always for who may not edit the holds.</param>
-/// <param name="DirectedCount">Those of them the model has answered for. Fewer than <c>directionCount</c> at <c>Done</c>: the rest are missing.</param>
+/// <param name="DirectedCount">Those of them the model has answered for. Fewer than <c>directionCount</c> at <c>Done</c>: <c>directionsPending</c> says whether more may come.</param>
+/// <param name="DirectionsPending">
+/// Whether the server is still working on the directions that are missing: always at <c>Directing</c>;
+/// at <c>Done</c> more may still come onto the stored holds when it is true, and they stay missing when it is false.
+/// Not updated after <c>Done</c>, and no promise: the server can give up.
+/// </param>
 /// <param name="Holds">Those that changed after <c>since</c>, each complete: replace the one with the same number.</param>
 public sealed record DeviceRecognitionPreview(
     Guid Attempt,
@@ -28,6 +33,7 @@ public sealed record DeviceRecognitionPreview(
     int TracedCount,
     int DirectionCount,
     int DirectedCount,
+    bool DirectionsPending,
     IReadOnlyList<DeviceRecognitionPreviewHold> Holds)
 {
     /// <summary>
@@ -49,5 +55,6 @@ public sealed record DeviceRecognitionPreview(
             preview.TracedCount,
             preview.DirectionCount,
             preview.DirectedCount,
+            preview.DirectionsGoOn || preview.Stage == RecognitionPreviewStage.Directing,
             [.. preview.Holds.Select(DeviceRecognitionPreviewHold.From)]);
 }
