@@ -5,6 +5,7 @@
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Handlers;
 using Blocwerk.Core.LookOver;
+using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -35,6 +36,7 @@ public sealed class WallLookOverApiController(
 
     /// <summary>The findings: everything open, and what was answered since the last finished look-over.</summary>
     [HttpGet("findings")]
+    [ProducesResponseType<LookOverFindingsResponse>(StatusCodes.Status200OK)]
     public Task<IActionResult> Findings(Guid wallId) =>
         ReadAsync(wallId, async () => Ok(new LookOverFindingsResponse(await StateAsync(wallId), await lookOver.ListAsync(wallId))));
 
@@ -44,6 +46,7 @@ public sealed class WallLookOverApiController(
     /// </summary>
     /// <remarks>A query parameter, not a <c>/panels/</c> path: those are the wall's media byte routes, with their own policy.</remarks>
     [HttpGet("holds")]
+    [ProducesResponseType<IReadOnlyList<PanelHold>>(StatusCodes.Status200OK)]
     public Task<IActionResult> PanelHolds(Guid wallId, [FromQuery] Guid panelId) =>
         ReadAsync(wallId, async () =>
         {

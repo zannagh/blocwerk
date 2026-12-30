@@ -37,6 +37,7 @@ public sealed class DeviceUpdateUndoController(
     /// <summary>What an undo would do, why it is not possible, or that there is nothing to undo; admins only.</summary>
     [HttpGet]
     [DeviceKeySyncRateLimit]
+    [ProducesResponseType<UpdateUndoResponse>(StatusCodes.Status200OK)]
     public Task<IActionResult> Get(Guid wallId, CancellationToken ct) =>
         AsAdminAsync(wallId, async () => Ok(await ReadAsync(wallId, ct)), ct);
 

@@ -47,6 +47,7 @@ public static class OpenApiDescription
             {
                 MarkRequired(schema, context.JsonTypeInfo);
                 NameEnumDefault(schema, context.JsonTypeInfo.Type);
+                OpenApiEnumNumbers.Separate(schema, context.JsonTypeInfo.Type);
                 return Task.CompletedTask;
             });
             options.AddOperationTransformer(OpenApiOperations.DescribeAsync);

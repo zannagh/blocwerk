@@ -827,6 +827,25 @@
         ],
         "type": "object"
       },
+      "BoulderRef": {
+        "description": "A boulder named in an update's summary.",
+        "properties": {
+          "id": {
+            "description": "The boulder.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
       "BouldersDocumentHold": {
         "description": "One hold of a boulder: a reference into the HoldsDocument and its role.",
         "properties": {
@@ -875,6 +894,82 @@
         "required": [
           "wallsWith3d",
           "walls"
+        ],
+        "type": "object"
+      },
+      "CapturePhotoResult": {
+        "description": "What an upload produced, for the upload list and the declarations table.",
+        "properties": {
+          "fileName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "focal35mm": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          },
+          "height": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "index": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "markerIds": {
+            "items": {
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "type": "array"
+          },
+          "photoId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "width": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "photoId",
+          "index",
+          "fileName",
+          "width",
+          "height",
+          "focal35mm",
+          "markerIds",
+          "warnings"
         ],
         "type": "object"
       },
@@ -1090,6 +1185,10 @@
           "error"
         ],
         "type": "object"
+      },
+      "CheckCropView": {
+        "description": "Which picture of a confirm-screen card: the old photo, the new photo, or this visit's 3D texture.",
+        "type": "integer"
       },
       "ClampedSurface": {
         "description": "A surface of a scan's model whose measured angle a wall cannot have.",
@@ -5935,6 +6034,37 @@
         ],
         "type": "object"
       },
+      "DeviceScanModeResponse": {
+        "description": "The former \"3D scan updates\" setting and the wall's scans, for the released companion app (0.2).",
+        "properties": {
+          "canSwitchToPanels": {
+            "description": "Always true: nothing ties a wall to scans.",
+            "type": "boolean"
+          },
+          "mayDeleteScans": {
+            "description": "True when the caller may remove a received scan (an administrator of the installation).",
+            "type": "boolean"
+          },
+          "mode": {
+            "description": "Always Scan: every wall takes scans.",
+            "type": "string"
+          },
+          "scans": {
+            "description": "The wall's ten most recent scans, newest first.",
+            "items": {
+              "$ref": "#/components/schemas/WallScanSummary"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "mode",
+          "canSwitchToPanels",
+          "scans",
+          "mayDeleteScans"
+        ],
+        "type": "object"
+      },
       "DeviceScanStanding": {
         "description": "The wall page's line about a 3D scan.",
         "properties": {
@@ -8639,6 +8769,22 @@
         ],
         "type": "object"
       },
+      "DeviceWallPhotoResponse": {
+        "description": "The answer of `PUT /api/v1/walls/{w}/photo`.",
+        "properties": {
+          "photoSha": {
+            "description": "The stored photo's sha (read it as `/api/walls/{w}/a/{sha}`); null while it is being hashed.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "photoSha"
+        ],
+        "type": "object"
+      },
       "DeviceWallSettingsResponse": {
         "description": "A wall's settings as the web wall settings card shows them, for the companion app.",
         "properties": {
@@ -8794,6 +8940,101 @@
         "required": [
           "dx",
           "dy"
+        ],
+        "type": "object"
+      },
+      "EarlierPhotoRemoval": {
+        "description": "What a removal could not reach.",
+        "properties": {
+          "scanOriginalStays": {
+            "description": "The photo came with an iPhone scan, and the scan's records do not say for sure which of its uploads it is: that upload is\nstill in the scan's folder, until the scan's files are deleted. Null when the photo was removed before: only that removal knew.",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        },
+        "required": [
+          "scanOriginalStays"
+        ],
+        "type": "object"
+      },
+      "EarlierPhotoResponse": {
+        "description": "A wall photo that is not today's, for the companion app.",
+        "properties": {
+          "endsUndoOf": {
+            "description": "Until when the last update can be undone, when removing this photo ends that; else null.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "description": "The id within its kind.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "isTodays": {
+            "description": "Whether the same picture is on the wall today, so that it cannot be removed.",
+            "type": "boolean"
+          },
+          "kind": {
+            "description": "`panel` or `reset`: together with Id it names the photo.",
+            "type": "string"
+          },
+          "position": {
+            "description": "Where on the wall it is, in words.",
+            "type": "string"
+          },
+          "removedAt": {
+            "description": "When it was removed; null while it is still there.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "removedBy": {
+            "description": "The name of who removed it.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "replacedBy": {
+            "description": "The version that replaced it; the list groups by this.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "sha": {
+            "description": "The hash its picture is read by; of the grey picture once it is removed.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "until": {
+            "description": "When the wall stopped showing it.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "position",
+          "replacedBy",
+          "until",
+          "sha",
+          "removedAt",
+          "removedBy",
+          "isTodays",
+          "endsUndoOf"
         ],
         "type": "object"
       },
@@ -10648,6 +10889,93 @@
           null
         ]
       },
+      "HoldCategoryNumber": {
+        "type": "integer"
+      },
+      "HoldColorSuggestionResponse": {
+        "description": "What `POST …/holds/suggest-colors` answers.",
+        "properties": {
+          "changedMeanwhile": {
+            "description": "Holds left alone because they got a colour or went away while the photos were read.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "considered": {
+            "description": "Live holds that had no colour.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "fromLinked": {
+            "description": "Holds that took the colour of the same hold on another panel.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "leftUnset": {
+            "description": "Holds left without a colour because the estimate was not sure.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "leftUnsetByReason": {
+            "additionalProperties": {
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "description": "The holds left unset, per reason.",
+            "type": "object"
+          },
+          "proposed": {
+            "description": "Holds that got a colour proposed from their photo.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "proposedByColor": {
+            "additionalProperties": {
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "description": "The proposals per colour.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "considered",
+          "proposed",
+          "fromLinked",
+          "leftUnset",
+          "changedMeanwhile",
+          "proposedByColor",
+          "leftUnsetByReason"
+        ],
+        "type": "object"
+      },
       "HoldHandType": {
         "enum": [
           "Jug",
@@ -10804,6 +11132,14 @@
           "bouldersOnBoth"
         ],
         "type": "object"
+      },
+      "HoldMoveOutcome": {
+        "description": "What a measured hold move does to the boulders that use the hold.",
+        "type": "integer"
+      },
+      "HoldMoveSource": {
+        "description": "Where a measured hold move comes from.",
+        "type": "integer"
       },
       "HoldProposalAcceptRequest": {
         "description": "Body of an accept: the new hold's colour key and category (both optional).",
@@ -11643,6 +11979,9 @@
           null
         ]
       },
+      "LookOverAnswerNumber": {
+        "type": "integer"
+      },
       "LookOverAnswerRequest": {
         "description": "Body of `POST …/look-over/findings/{findingId}/answer`.",
         "properties": {
@@ -11701,6 +12040,30 @@
         },
         "required": [
           "answer"
+        ],
+        "type": "object"
+      },
+      "LookOverBoulder": {
+        "description": "A boulder that uses a finding's hold.",
+        "properties": {
+          "id": {
+            "description": "The boulder.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "needsReview": {
+            "description": "It is marked for review.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "needsReview"
         ],
         "type": "object"
       },
@@ -11789,6 +12152,9 @@
         ],
         "type": "object"
       },
+      "LookOverCloseReason": {
+        "type": "integer"
+      },
       "LookOverFindingKind": {
         "enum": [
           "PossiblyRemoved",
@@ -11806,6 +12172,337 @@
           null
         ]
       },
+      "LookOverFindingKindNumber": {
+        "description": "Why an applied panel update left a hold for the wall look-over (WallLookOverFinding). The\nfirst six are the confirm screen's cards nobody answered (UpdateExceptionKind, same numbers); the\nrest only exist after the update went live.",
+        "type": "integer"
+      },
+      "LookOverFindingStatus": {
+        "description": "Where a WallLookOverFinding stands.",
+        "type": "integer"
+      },
+      "LookOverFindingView": {
+        "description": "One finding, as the look-over page and the API show it.",
+        "properties": {
+          "answer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LookOverAnswerNumber",
+                "description": "The answer that settled it."
+              }
+            ]
+          },
+          "answerBoulders": {
+            "description": "How many boulders used the hold when it was answered.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "answeredBy": {
+            "description": "Who answered it.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "answers": {
+            "description": "The answers it takes now from this user (empty once it is not open).",
+            "items": {
+              "$ref": "#/components/schemas/LookOverAnswerNumber"
+            },
+            "type": "array"
+          },
+          "boulders": {
+            "description": "The current boulders that use the hold.",
+            "items": {
+              "$ref": "#/components/schemas/LookOverBoulder"
+            },
+            "type": "array"
+          },
+          "canReassign": {
+            "default": false,
+            "description": "The user may say which hold of the new photo it is (a merge: wall admins only).",
+            "type": "boolean"
+          },
+          "canUndo": {
+            "default": false,
+            "description": "The answer changed nothing on the wall and can be taken back.",
+            "type": "boolean"
+          },
+          "clearedBoulders": {
+            "default": 0,
+            "description": "How many boulders the answer took the review mark off.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "closedReason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LookOverCloseReason",
+                "description": "Why it was closed without an answer here (status 3): what was done in the hold editor."
+              }
+            ]
+          },
+          "confidence": {
+            "description": "The matcher's confidence (unsure match).",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          },
+          "converted": {
+            "description": "An unsure match a person called a different hold.",
+            "type": "boolean"
+          },
+          "countsAsOpen": {
+            "description": "Gets a value indicating whether it counts as an open finding: everything but a discarded detection that is not likely a missed hold.",
+            "type": "boolean"
+          },
+          "covered": {
+            "default": false,
+            "description": "The old hold lies under the new hold on its spot (and can be removed in bulk while no boulder uses it).",
+            "type": "boolean"
+          },
+          "discardReason": {
+            "description": "Why the update discarded the detection (a NewHoldDiscardReason name), when that was recorded. On a\nLookOverFindingKind.ScanUnsure card: the scan rule that asked (a ScanReason name).",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "discarded": {
+            "description": "Gets a value indicating whether this is a detection the update discarded.",
+            "type": "boolean"
+          },
+          "discardedOrder": {
+            "description": "Gets where a discarded detection stands among its kind: what overlaps no hold first, what is on a marker behind it, each the surest first; 0 for every other finding.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "generation": {
+            "description": "The wall generation of the update it came from.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "hasModel": {
+            "description": "There may be a 3D texture picture: a spot on the model is known, and the picture was not found to be missing or\nempty when it was last asked for (the page then does not ask again).",
+            "type": "boolean"
+          },
+          "hasOld": {
+            "description": "There is an old photo of the hold.",
+            "type": "boolean"
+          },
+          "holdId": {
+            "description": "The live hold it is about. Null for a detection that was left out, and once the hold is no longer a live hold of the\nwall (deleted, or its panel was photographed again): such a finding can only be acknowledged.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "holdKept": {
+            "default": false,
+            "description": "The hold is kept, not confirmed: the update did not find it again and nobody has said it is there.",
+            "type": "boolean"
+          },
+          "holdName": {
+            "description": "The hold's name, else its colour.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "description": "The finding.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "keptAtUpdate": {
+            "default": false,
+            "description": "The update could not find the hold and kept a copy of it: the finding belongs to the look-over's \"holds the update\ncould not find\", whatever was answered since.",
+            "type": "boolean"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/LookOverFindingKindNumber",
+            "description": "Why it needs a look."
+          },
+          "lookPending": {
+            "default": false,
+            "description": "Whether it looks unchanged is not worked out yet (it is, in the background).",
+            "type": "boolean"
+          },
+          "looksUnchanged": {
+            "default": false,
+            "description": "A hold the update could not find, on no boulder, that looks the same on the new photo: asked about in one group.",
+            "type": "boolean"
+          },
+          "mergeNeedsAdmin": {
+            "default": false,
+            "description": "A new hold sits on the spot, but merging holds is for wall admins and the user is not one.",
+            "type": "boolean"
+          },
+          "missing": {
+            "description": "Gets a value indicating whether this is a hold the update could not find and nobody has confirmed: it is asked\nabout in the look-over's own section (\"is it still on the wall, and where?\"), not as a card.",
+            "type": "boolean"
+          },
+          "newHoldBoulders": {
+            "description": "How many boulders a \"use the new hold\" answered per boulder moved onto the new hold, when some were answered no\nand became historic; null when every boulder moved.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "oldHoldId": {
+            "description": "The hold before the update.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "otherHoldId": {
+            "description": "The new hold on the same spot, while it is a live hold.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "overlap": {
+            "default": 0,
+            "description": "How much of a discarded detection the live holds of its photo cover, 0..1.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "panelId": {
+            "description": "The panel photo the finding's spot is on.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "photoScore": {
+            "description": "How well the new photo matches the old one at the spot (-1..1).",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          },
+          "pictures": {
+            "description": "The pictures to show, each with the holds to outline on it.",
+            "items": {
+              "$ref": "#/components/schemas/LookOverPicture"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "probablyDuplicate": {
+            "description": "Gets a value indicating whether a live hold covers most of the discarded detection: probably a second detection of that hold.",
+            "type": "boolean"
+          },
+          "spotX": {
+            "default": 0,
+            "description": "The spot across that photo, 0..1.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "spotY": {
+            "default": 0,
+            "description": "The spot down that photo, 0..1.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/LookOverFindingStatus",
+            "description": "Open, settled or superseded."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "answer",
+          "generation",
+          "oldHoldId",
+          "holdId",
+          "otherHoldId",
+          "holdName",
+          "hasOld",
+          "hasModel",
+          "photoScore",
+          "confidence",
+          "converted",
+          "boulders",
+          "answers"
+        ],
+        "type": "object"
+      },
+      "LookOverFindingsResponse": {
+        "description": "What `GET …/look-over/findings` answers.",
+        "properties": {
+          "findings": {
+            "description": "The findings, the ones that touch boulders first.",
+            "items": {
+              "$ref": "#/components/schemas/LookOverFindingView"
+            },
+            "type": "array"
+          },
+          "state": {
+            "$ref": "#/components/schemas/WallLookOverState",
+            "description": "The wall's look-over flag and counts."
+          }
+        },
+        "required": [
+          "state",
+          "findings"
+        ],
+        "type": "object"
+      },
       "LookOverFinishRequest": {
         "description": "Body of `POST …/look-over/finish`.",
         "properties": {
@@ -11815,6 +12512,87 @@
             "type": "boolean"
           }
         },
+        "type": "object"
+      },
+      "LookOverOutline": {
+        "description": "A hold as it lies on one look-over picture, in the picture's own 0..1 square: the page draws it over the picture\nwith the same renderer and stroke as the wall's hold overlay, instead of a ring burnt into the image.",
+        "properties": {
+          "color": {
+            "description": "The hold's colour (a palette key or hex), when it has one.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "foot": {
+            "description": "A foothold (drawn as a rounded square without an outline).",
+            "type": "boolean"
+          },
+          "holes": {
+            "description": "The holes of a pocket hold.",
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/ShapePoint"
+              },
+              "type": "array"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "kept": {
+            "description": "The hold is kept, not confirmed: drawn faded and dashed, as on the wall.",
+            "type": "boolean"
+          },
+          "radius": {
+            "description": "Radius (of a hold without an outline).",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "shape": {
+            "description": "The outline as offsets from the centre, or null for a plain circle.",
+            "items": {
+              "$ref": "#/components/schemas/ShapePoint"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "x": {
+            "description": "Centre x.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "y": {
+            "description": "Centre y.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "radius",
+          "shape",
+          "holes",
+          "color",
+          "kept",
+          "foot"
+        ],
         "type": "object"
       },
       "LookOverPanelSize": {
@@ -11840,6 +12618,27 @@
         "required": [
           "width",
           "height"
+        ],
+        "type": "object"
+      },
+      "LookOverPicture": {
+        "description": "One picture of a finding and the holds to outline on it.",
+        "properties": {
+          "outlines": {
+            "description": "The holds on it: the old hold on \"before\"; the live hold (faded when it is kept, not confirmed) and the new hold on\nits spot on \"now\". Empty when there is nothing to outline (the 3D texture, a hold that is gone): a photo then comes\nwith its ring, the 3D texture bare.",
+            "items": {
+              "$ref": "#/components/schemas/LookOverOutline"
+            },
+            "type": "array"
+          },
+          "view": {
+            "$ref": "#/components/schemas/CheckCropView",
+            "description": "Which picture: before the update, now, or the 3D texture."
+          }
+        },
+        "required": [
+          "view",
+          "outlines"
         ],
         "type": "object"
       },
@@ -11914,6 +12713,126 @@
           }
         },
         "type": "object"
+      },
+      "MarkerPlacementCheck": {
+        "description": "\"Did I place the markers right?\" — the plan compared with what a solve measured. Stored on the\ncapture as JSON and shown with its result.",
+        "properties": {
+          "checkedMarkers": {
+            "description": "Markers whose position could be compared (≥ 2 solved on the same surface).",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "findings": {
+            "description": "Everything that does not match, most serious first.",
+            "items": {
+              "$ref": "#/components/schemas/MarkerPlacementFinding"
+            },
+            "type": "array"
+          },
+          "plannedMarkers": {
+            "description": "Markers in the plan.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "solvedMarkers": {
+            "description": "Planned markers the solve placed.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "plannedMarkers",
+          "solvedMarkers",
+          "checkedMarkers",
+          "findings"
+        ],
+        "type": "object"
+      },
+      "MarkerPlacementFinding": {
+        "description": "One mismatch between plan and solve.",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/MarkerPlacementIssue",
+            "description": "What is wrong."
+          },
+          "markerId": {
+            "description": "The marker concerned, if any.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "message": {
+            "description": "Plain-language description for the admin.",
+            "type": "string"
+          },
+          "observedSegment": {
+            "description": "The segment the solve found it on.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "plannedSegment": {
+            "description": "The segment the plan puts it (or the angle) on.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "value": {
+            "description": "Offset in mm (MarkerPlacementIssue.Offset), angle difference in degrees, or measured minus planned\nsize in mm (MarkerPlacementIssue.SizeMismatch).",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "markerId",
+          "plannedSegment",
+          "observedSegment",
+          "value",
+          "message"
+        ],
+        "type": "object"
+      },
+      "MarkerPlacementIssue": {
+        "description": "Kinds of placement findings.",
+        "enum": [
+          "WrongSegment",
+          "Offset",
+          "NeverSeen",
+          "NotSolved",
+          "AngleMismatch",
+          "SizeMismatch",
+          "IgnoredDetection"
+        ]
       },
       "MarkerPlanEffectiveRequest": {
         "description": "Body of `PUT …/marker-plan/revisions/{revision}/effective`.",
@@ -12179,6 +13098,77 @@
         },
         "type": "object"
       },
+      "MovedHoldLine": {
+        "description": "A hold that physically moved, as the confirm screen lists it.",
+        "properties": {
+          "boulders": {
+            "description": "The boulders that use it.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "distanceMm": {
+            "description": "How far it moved.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "holdName": {
+            "description": "Its name, when it has one.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "newHoldId": {
+            "description": "The hold after.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "oldHoldId": {
+            "description": "The hold before.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/HoldMoveOutcome",
+            "description": "Kept on its boulders or removed from them."
+          },
+          "rotationDeg": {
+            "description": "How far it turned, when measured.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/HoldMoveSource",
+            "description": "3D or photo estimate."
+          },
+          "text": {
+            "description": "Plain language, for example \"moved 6 cm, kept\".",
+            "type": "string"
+          }
+        },
+        "required": [
+          "oldHoldId",
+          "newHoldId",
+          "holdName",
+          "distanceMm",
+          "source",
+          "outcome",
+          "text",
+          "boulders"
+        ],
+        "type": "object"
+      },
       "MovedLogResponse": {
         "description": "The answer to moving a climb to another time.",
         "properties": {
@@ -12259,6 +13249,46 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "NotFoundHoldLine": {
+        "description": "A hold on a boulder that was not found again, as the confirm screen lists it.",
+        "properties": {
+          "boulders": {
+            "description": "The boulders that use it; each is marked for review.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "holdName": {
+            "description": "Its name, else its colour, when it has one.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "oldHoldId": {
+            "description": "The hold before the update (it is kept; its copy on the new photo gets a new id).",
+            "format": "uuid",
+            "type": "string"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/HoldMoveOutcome",
+            "description": "Not found again, or replaced by another hold."
+          },
+          "text": {
+            "description": "Plain language: \"not found again on the new photo\" or \"another hold is here now\".",
+            "type": "string"
+          }
+        },
+        "required": [
+          "oldHoldId",
+          "holdName",
+          "outcome",
+          "text",
+          "boulders"
+        ],
         "type": "object"
       },
       "OfflineActionAnswerOfDeviceCommentId": {
@@ -12807,6 +13837,244 @@
           "photoRevision"
         ],
         "type": "object"
+      },
+      "PanelHold": {
+        "description": "A single hold belonging to a big-wall panel, in the panel image's normalized coordinate\nspace, for drawing the overlap confirmation overlay. Positions and radius are 0..1 fractions\nof the panel image.",
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/HoldCategoryNumber",
+            "description": "Whether the hold is a hand or a foot hold. Mirrors HoldCategory Hold.Category; the overlays use it\nto draw a foot as a smaller rounded square, the way the wall editor and the hold picker already do."
+          },
+          "color": {
+            "description": "The detected colour name, or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "description": "The hold's id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "isVirtual": {
+            "default": false,
+            "description": "True when the hold is a user-placed placeholder that isn't visible in the wall photo (e.g. a\nvirtual TOP). Drawn with a dashed outline so it doesn't read as a real hold on the image.",
+            "type": "boolean"
+          },
+          "kept": {
+            "default": false,
+            "description": "The last update did not find the hold again and nobody has confirmed it (int? Hold.KeptUnconfirmedGeneration):\nit is not drawn on the wall's overlays, except faded on a boulder that uses it.",
+            "type": "boolean"
+          },
+          "pullDx": {
+            "description": "The pull direction across the photo (double? Hold.PullDx), or null for none.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          },
+          "pullDy": {
+            "description": "The pull direction down the photo (double? Hold.PullDy), or null for none.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          },
+          "radius": {
+            "description": "Normalized radius (0..1).",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "shapeHoles": {
+            "description": "The outline's interior holes (pocket/donut), same convention as\n            ShapePoints; null for a solid hold. Visual only — the hold is hit on its full outline.",
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/ShapePoint"
+              },
+              "type": "array"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "shapePoints": {
+            "description": "The hold's custom shape outline (offsets from the centre), or null for a circle.",
+            "items": {
+              "$ref": "#/components/schemas/ShapePoint"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "squeezeDx": {
+            "description": "The squeeze axis across the photo (double? Hold.SqueezeDx), or null for none.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          },
+          "squeezeDy": {
+            "description": "The squeeze axis down the photo (double? Hold.SqueezeDy), or null for none.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          },
+          "stackedOn": {
+            "description": "The hold of the same photo this one sits on (Guid? Hold.StackedOnHoldId), or null for a hold on the\nwall. A list of a panel's holds comes larger ones first and with every base before what sits on it\n(HoldStackOrder), so an overlay draws the upper hold last and a tap meets it first.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "x": {
+            "description": "Normalized centre X (0..1).",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "y": {
+            "description": "Normalized centre Y (0..1).",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "x",
+          "y",
+          "radius",
+          "color",
+          "category"
+        ],
+        "type": "object"
+      },
+      "PanelPhotoCandidate": {
+        "description": "One uploaded photo's fit for one panel.",
+        "properties": {
+          "coverage": {
+            "description": "Share of the current panel photo the photo shows (0..1).",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "frontal": {
+            "description": "1 when it is taken from the same angle as the current photo, towards 0 when skewed.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "photoId": {
+            "description": "The capture photo.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "score": {
+            "description": "0..1, higher is better.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "photoId",
+          "score",
+          "coverage",
+          "frontal"
+        ],
+        "type": "object"
+      },
+      "PanelPick": {
+        "description": "The photo chosen for one panel, with the runners-up.",
+        "properties": {
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/PanelPhotoCandidate"
+            },
+            "type": "array"
+          },
+          "col": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/PanelPickConfidence"
+          },
+          "panelId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "photoId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "row": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "col",
+          "row",
+          "photoId",
+          "confidence",
+          "candidates"
+        ],
+        "type": "object"
+      },
+      "PanelPickConfidence": {
+        "description": "How sure the sorter is that a photo is the new photo of a panel.",
+        "type": "integer"
       },
       "PanelRedetectSummary": {
         "description": "What a re-detect would do, or did.",
@@ -14077,6 +15345,23 @@
         ],
         "type": "object"
       },
+      "RefreshApplyAccepted": {
+        "description": "202 of Apply: queued with this version; poll `GET …/refresh/{refreshId}` until Done (or back at ReadyToApply).",
+        "properties": {
+          "decisionsVersion": {
+            "type": "string"
+          },
+          "refreshId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "refreshId",
+          "decisionsVersion"
+        ],
+        "type": "object"
+      },
       "RefreshApplyRequest": {
         "description": "Body of `POST …/refresh/{refreshId}/apply`.",
         "properties": {
@@ -14158,6 +15443,153 @@
         ],
         "type": "object"
       },
+      "RefreshFile": {
+        "description": "An uploaded file, as the drop zone lists it.",
+        "properties": {
+          "fileName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isVideo": {
+            "type": "boolean"
+          },
+          "photoId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "problem": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "photoId",
+          "fileName",
+          "isVideo",
+          "problem"
+        ],
+        "type": "object"
+      },
+      "RefreshFullRevision": {
+        "description": "What a full revision (the wall was fully reset) does when it is applied; the carry counts are all zero then.",
+        "properties": {
+          "bouldersArchived": {
+            "description": "The names of the boulders that are archived (every boulder not archived yet).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "holdsCreated": {
+            "description": "The new holds the update creates (detections minus the ones left out).",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "oldHoldsRetired": {
+            "description": "The wall's current holds: none is carried over, all stay as history only.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "panels": {
+            "description": "The holds detected on each new panel photo.",
+            "items": {
+              "$ref": "#/components/schemas/RevisionPanelLine"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "panels",
+          "holdsCreated",
+          "oldHoldsRetired",
+          "bouldersArchived"
+        ],
+        "type": "object"
+      },
+      "RefreshLookOver": {
+        "description": "What an applied update left for the wall look-over, on a finished run while the wall is flagged.",
+        "properties": {
+          "openFindings": {
+            "description": "Findings nobody answered yet.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "pendingSince": {
+            "description": "Since when the wall waits for a look-over.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pendingSince",
+          "openFindings"
+        ],
+        "type": "object"
+      },
+      "RefreshRecheckResponse": {
+        "description": "202 of Recheck: whether the check against this visit's 3D model is queued or running (Apply waits for it).",
+        "properties": {
+          "pending": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "pending"
+        ],
+        "type": "object"
+      },
+      "RefreshRevisionPreview": {
+        "description": "What starting over would replace, for the question before a full revision is started.",
+        "properties": {
+          "boulders": {
+            "description": "The boulders that would be archived.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "holds": {
+            "description": "The wall's current holds.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "wallName": {
+            "description": "The wall's name (typed to confirm).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "wallName",
+          "holds",
+          "boulders"
+        ],
+        "type": "object"
+      },
       "RefreshStartRequest": {
         "description": "Body of `POST …/refresh/{refreshId}/start`.",
         "properties": {
@@ -14186,6 +15618,434 @@
             "description": "The photo-real view's quality for the 3D capture (draft, high, max, ultra); omitted is High."
           }
         },
+        "type": "object"
+      },
+      "RefreshStep": {
+        "description": "One line of the progress timeline.",
+        "properties": {
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "key": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/RefreshStepState"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "state"
+        ],
+        "type": "object"
+      },
+      "RefreshStepState": {
+        "description": "What happened to one timeline step.",
+        "type": "integer"
+      },
+      "RefreshSummary": {
+        "description": "What the confirm screen shows before the panel update is applied.",
+        "properties": {
+          "answeredAt": {
+            "description": "The update session's stamp when this summary was made again after answers on the confirm screen; session writes up\nto it are those answers, not changes made in the full review.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "appliedByItself": {
+            "default": false,
+            "description": "A new wall's first scan: the run went on to Applying without a person. Taken off again when it could not be applied, so a\nperson's Apply afterwards is a person's, and nothing is tried by itself twice.",
+            "type": "boolean"
+          },
+          "attempted3DModelId": {
+            "description": "This visit's 3D model once a check with it was tried (worked, failed, or kept the user's choices).",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bouldersChanging": {
+            "default": 0,
+            "description": "Boulders whose holds really change: one of their holds is removed, replaced by another hold, moved, or not found\nagain and marked for review. Shown as \"boulders affected\".",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "bouldersMarkedNotFound": {
+            "default": 0,
+            "description": "The boulders those holds mark for review.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "bouldersOnKeptHolds": {
+            "description": "Boulders using a hold that was not found again. Most of them stay exactly as they are (the hold is kept in place), so\nthis is not the number of boulders the update changes: that is BouldersChanging.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "bouldersToArchive": {
+            "description": "The published boulders Apply puts in the archive because a hold of theirs is removed (\"gone\"), kept on the old holds\nas history; each distinct, by name. After Apply each can be revised back onto the wall.",
+            "items": {
+              "$ref": "#/components/schemas/BoulderRef"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "checkedWithModelId": {
+            "description": "This visit's 3D model, when the check used it successfully (null: checked without it).",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "checksOpen": {
+            "default": 0,
+            "description": "Confirm-screen cards nobody answered yet.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "decisionsRecordedAt": {
+            "description": "The update session's stamp as committed with the quick review's decisions; a later write is the user's own.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "decisionsVersion": {
+            "description": "The fingerprint of what this summary describes (RefreshDecisions); Apply promotes only that.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "draftsToArchive": {
+            "default": 0,
+            "description": "Drafts that go to the archive the same way; counted, never named (they are not public).",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "droppedByThe3DModel": {
+            "default": 0,
+            "description": "Of the left-out detections: those the 3D model shows as an existing hold or off the wall.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "droppedDetections": {
+            "description": "Detections left out (on a marker, outside the old photo, unchanged).",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "editedInFullReview": {
+            "default": false,
+            "description": "The summary includes choices made in the full review.",
+            "type": "boolean"
+          },
+          "fullRevision": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RefreshFullRevision",
+                "description": "Set when the wall is started over (it was fully reset): what that does instead of carrying holds."
+              }
+            ]
+          },
+          "keptInPlace": {
+            "description": "Old holds not found again, kept where they were.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "movedHolds": {
+            "description": "The carried holds that physically moved, with their boulders.",
+            "items": {
+              "$ref": "#/components/schemas/MovedHoldLine"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "newHolds": {
+            "description": "New holds that will be added.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "newSeenIn3D": {
+            "default": 0,
+            "description": "Of the new holds: those the 3D model of this visit also sees.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "notFoundHolds": {
+            "description": "Those holds, each with why and with its boulders: the list to work through after the update.",
+            "items": {
+              "$ref": "#/components/schemas/NotFoundHoldLine"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "notFoundOnBoulders": {
+            "default": 0,
+            "description": "Old holds used by a boulder that were not found again and do not show at their spot any more (the replaced ones\nincluded): they stay on their boulders, which are marked for review. The length of NotFoundHolds.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "overlapLinks": {
+            "description": "Holds linked across neighbouring panels (matches of 90 % or more).",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "overlapsLeftOut": {
+            "description": "Overlap suggestions below 90 %, left unlinked.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "panels": {
+            "description": "The panels that get a new photo, named for people (\"Centre panel\", \"Right panel\").",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "possiblyMoved": {
+            "description": "\"This hold may have moved\" suggestions, not applied in the quick review.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "possiblyRemovedHolds": {
+            "default": 0,
+            "description": "Of the old holds not found again: those where the new photo and this visit's 3D texture show bare wall (kept unless\na person removes them).",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "refound": {
+            "description": "Old holds found again on the new photos.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "removed": {
+            "description": "Old holds that will be removed.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "replacedHolds": {
+            "default": 0,
+            "description": "Old holds whose spot shows another hold now: not carried onto it (it is a new hold) but kept where they were.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "seenAtSpot": {
+            "description": "The old holds the same-spot rule keeps without a question, as the match found them: the review leaves them out of\n\"not found\". Kept with the summary so the review reads the same set whether or not the match is still in memory.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "refound",
+          "keptInPlace",
+          "possiblyMoved",
+          "newHolds",
+          "droppedDetections",
+          "removed",
+          "overlapLinks",
+          "overlapsLeftOut",
+          "bouldersOnKeptHolds",
+          "panels"
+        ],
+        "type": "object"
+      },
+      "RefreshSummaryResponse": {
+        "description": "What `GET …/refresh/{refreshId}/summary` answers: the confirm screen, without applying anything.",
+        "properties": {
+          "canApply": {
+            "description": "True when Apply would be taken now: the summary is ready and no 3D check is pending.",
+            "type": "boolean"
+          },
+          "check3DPending": {
+            "description": "True while the update is checked against this visit's new 3D model.",
+            "type": "boolean"
+          },
+          "decisionsVersion": {
+            "description": "The version to send to Apply; null until the summary exists.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "error": {
+            "description": "Why the run stopped, or why the summary was made again.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "picks": {
+            "description": "The photo proposed (or chosen) per panel.",
+            "items": {
+              "$ref": "#/components/schemas/PanelPick"
+            },
+            "type": "array"
+          },
+          "refreshId": {
+            "description": "The run.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/WallRefreshStatus",
+            "description": "Where the run is."
+          },
+          "steps": {
+            "description": "The progress timeline.",
+            "items": {
+              "$ref": "#/components/schemas/RefreshStep"
+            },
+            "type": "array"
+          },
+          "summary": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RefreshSummary",
+                "description": "The confirm screen's counts, null until the panel update is prepared."
+              }
+            ]
+          }
+        },
+        "required": [
+          "refreshId",
+          "status",
+          "canApply",
+          "decisionsVersion",
+          "summary",
+          "picks",
+          "steps",
+          "error",
+          "check3DPending"
+        ],
+        "type": "object"
+      },
+      "RefreshVideo": {
+        "description": "An uploaded video, kept until it is handed to the capture.",
+        "properties": {
+          "fileName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sizeBytes": {
+            "format": "int64",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "storedName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "storedName",
+          "fileName",
+          "sizeBytes"
+        ],
         "type": "object"
       },
       "ResetSuggestion": {
@@ -14337,6 +16197,29 @@
           null
         ]
       },
+      "RevisionPanelLine": {
+        "description": "One new panel photo of a full revision.",
+        "properties": {
+          "detected": {
+            "description": "The holds detected on its new photo.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "panel": {
+            "description": "The panel, named for people.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "panel",
+          "detected"
+        ],
+        "type": "object"
+      },
       "SaveHangboardRequest": {
         "description": "Body of `POST /api/v1/me/training/hangboard`.",
         "properties": {
@@ -14435,6 +16318,50 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "ScanFileProgress": {
+        "description": "How much of one file the server holds: all of it (string ScanFileProgress.Received), the first ReceivedBytes\nof a chunked upload (string ScanFileProgress.Partial, resume from there; all of the bytes but not checked yet when it equals\nBytes: send the last chunk again), or nothing (string ScanFileProgress.Missing).",
+        "properties": {
+          "bytes": {
+            "description": "The file's size in the manifest.",
+            "format": "int64",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "name": {
+            "description": "The file's name in the manifest.",
+            "type": "string"
+          },
+          "receivedBytes": {
+            "description": "The bytes held, from the start of the file.",
+            "format": "int64",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "scanId": {
+            "description": "The scan.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "description": "One of the constants below.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scanId",
+          "name",
+          "bytes",
+          "receivedBytes",
+          "status"
+        ],
         "type": "object"
       },
       "ScanImportOutcome": {
@@ -14643,6 +16570,191 @@
         ],
         "type": "object"
       },
+      "ScanPackResult": {
+        "description": "The answer to a pack: every file of it the server now holds (also those it held before). A pack with a file that\ndid not match is 422 with that file named, after the others were kept.",
+        "properties": {
+          "received": {
+            "description": "The pack's files the server holds.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "scanId": {
+            "description": "The scan.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scanId",
+          "received"
+        ],
+        "type": "object"
+      },
+      "ScanPanelPhoto": {
+        "description": "A photo taken with the scan and the panel it shows. (0, 0) is the wall's centre panel, columns grow to the right and\nrows downwards. int? ScanPanelPhoto.Col and int? ScanPanelPhoto.Row are both sent or both left out (not known yet; set on the web).",
+        "properties": {
+          "col": {
+            "description": "The panel's column, or null.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "file": {
+            "description": "The photo, a `photos/` file listed in IReadOnlyList&lt;ScanFileEntry&gt;? ScanManifest.Files.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "row": {
+            "description": "The panel's row, or null.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "file",
+          "col",
+          "row"
+        ],
+        "type": "object"
+      },
+      "ScanPlacementReport": {
+        "description": "How a scan was placed and how good the placement is: `result.json`'s `placement` block\n(`docs/scan-processing.md`, \"The placement report\"). Older runners leave it out; then a scan has no report.",
+        "properties": {
+          "accuracyMm": {
+            "description": "The one accuracy figure in millimetres; null when not given (a reference scan has none).",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          },
+          "grade": {
+            "description": "string ScanPlacementReport.Good, string ScanPlacementReport.Fair, string ScanPlacementReport.Poor or string ScanPlacementReport.Reference.",
+            "type": "string"
+          },
+          "method": {
+            "description": "string ScanPlacementReport.Holds, string ScanPlacementReport.Markers or, for a create job, string ScanPlacementReport.Scan.",
+            "type": "string"
+          },
+          "sizeVsModel": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ScanSizeVsModel",
+                "description": "The scan's size against the stored model; null when not measured."
+              }
+            ]
+          },
+          "tips": {
+            "description": "Short codes of advice for a better scan next time; unknown codes are kept.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "warnings": {
+            "description": "Short codes of what lowered the grade; unknown codes are kept.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "method",
+          "accuracyMm",
+          "grade",
+          "warnings",
+          "tips",
+          "sizeVsModel"
+        ],
+        "type": "object"
+      },
+      "ScanProcessInfo": {
+        "description": "What the \"Process this scan\" dialog shows for one scan.",
+        "properties": {
+          "blocked": {
+            "description": "Why processing cannot start now, or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "confirmBlocked": {
+            "description": "Why the reader cannot bring this scan's result onto the wall (confirm its first 3D model, or have an update prepared), a sentence to show before they start; null when they can.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hasActiveModel": {
+            "description": "The wall has an active 3D model; without one, processing makes its first model from the scan.",
+            "type": "boolean"
+          },
+          "jobId": {
+            "description": "The scan's current processing job, or null.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "openUpdate": {
+            "description": "Another update of the wall is open.",
+            "type": "boolean"
+          },
+          "photos": {
+            "description": "The package's photos with the panel the manifest gives them (null: not known yet).",
+            "items": {
+              "$ref": "#/components/schemas/ScanPanelPhoto"
+            },
+            "type": "array"
+          },
+          "runner": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ScanRunnerAvailability",
+                "description": "Whether a scan computer can take the scan now; a notice only, starting is never blocked. Null while the scan's own job is claimed or running."
+              }
+            ]
+          },
+          "scanId": {
+            "description": "The scan.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scanId",
+          "photos",
+          "hasActiveModel",
+          "openUpdate",
+          "blocked",
+          "jobId",
+          "runner"
+        ],
+        "type": "object"
+      },
       "ScanProposalEdge": {
         "description": "A stretch of a surface's outline and what ends the surface there.",
         "properties": {
@@ -14792,6 +16904,661 @@
           "frontMm",
           "reason",
           "areaM2"
+        ],
+        "type": "object"
+      },
+      "ScanRunnerAvailability": {
+        "description": "Whether a runner can process a wall's scan now, in the words the \"Process this scan\" dialog, the API and the job's\nwaiting line share. Never blocks starting: the job waits in the queue until a runner comes online.",
+        "properties": {
+          "lastSeenAt": {
+            "description": "When a runner that could take the scan last called, or null.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "message": {
+            "description": "One plain sentence; null when a runner is online (nothing to tell).",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ScanRunnerNoneReason",
+                "description": "Why ScanRunnerState.None; null for the other states."
+              }
+            ]
+          },
+          "state": {
+            "$ref": "#/components/schemas/ScanRunnerState",
+            "description": "The state."
+          }
+        },
+        "required": [
+          "state",
+          "reason",
+          "message",
+          "lastSeenAt"
+        ],
+        "type": "object"
+      },
+      "ScanRunnerNoneReason": {
+        "enum": [
+          "NoRunner",
+          "Paused",
+          "NoCreateRunner",
+          null
+        ]
+      },
+      "ScanRunnerState": {
+        "description": "Whether a runner can take a wall's scan now (ScanRunnerAvailability).",
+        "enum": [
+          "Online",
+          "Busy",
+          "WillWake",
+          "None"
+        ]
+      },
+      "ScanSizeVsModel": {
+        "description": "The scan's measured size against the wall's stored model, as the runner reports it (`placement.sizeVsModel`). Shown as\ninformation only: nothing on the server applies it.",
+        "properties": {
+          "heightMm": {
+            "description": "The main wall's height in millimetres as [stored, scan], or null when not measured.",
+            "items": {
+              "format": "double",
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ]
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "scale": {
+            "description": "The size the placement fitted the stored model to (0.99516: the scan is 0.484 % smaller).",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "widthMm": {
+            "description": "The main wall's width in millimetres as [stored, scan], or null when not measured.",
+            "items": {
+              "format": "double",
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ]
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "scale",
+          "widthMm",
+          "heightMm"
+        ],
+        "type": "object"
+      },
+      "ScanStartAgain": {
+        "description": "What \"Empty this wall and start again\" would take back from a wall.",
+        "properties": {
+          "angle": {
+            "description": "The wall's angle from before the scan, which comes back; null when it is not known or was changed since.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "holds": {
+            "description": "The holds.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "panels": {
+            "description": "The panels with a photo.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "scanId": {
+            "description": "The scan that made the wall.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "stopped": {
+            "description": "Why it is not possible now, a sentence of StartAgainStops; null when it is.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "scanId",
+          "panels",
+          "holds",
+          "angle"
+        ],
+        "type": "object"
+      },
+      "ScanStartOutcome": {
+        "description": "What starting a scan's processing answers.",
+        "properties": {
+          "jobId": {
+            "description": "The job queued, or the job whose kept result is imported again.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "runner": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ScanRunnerAvailability",
+                "description": "Whether a scan computer can take the queued job now; null when nothing was queued (a kept result is imported again) or\nthe lookup failed. A notice only."
+              }
+            ]
+          }
+        },
+        "required": [
+          "jobId",
+          "runner"
+        ],
+        "type": "object"
+      },
+      "ScanUploadState": {
+        "description": "Where a scan upload stands: `uploading` (begun, files outstanding or not yet committed) or `received`\n(complete and verified, waiting for processing), with the files still to send.",
+        "properties": {
+          "maxPackBytes": {
+            "default": 67108864,
+            "description": "The most one pack of small files may carry (`PUT …/packs`); a client that does not know packs ignores it.",
+            "format": "int64",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "missing": {
+            "description": "Package files not received yet; send exactly these.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "receivedBytes": {
+            "description": "Bytes received and verified so far.",
+            "format": "int64",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "scanId": {
+            "description": "The scan (and capture) id: the manifest's `scanId`.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "stage": {
+            "description": "What the wall's capture page shows.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "description": "`uploading` or `received`.",
+            "type": "string"
+          },
+          "totalBytes": {
+            "description": "Bytes in the package.",
+            "format": "int64",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "totalFiles": {
+            "description": "Files in the package.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "wallId": {
+            "description": "The wall.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scanId",
+          "wallId",
+          "status",
+          "stage",
+          "missing",
+          "totalFiles",
+          "totalBytes",
+          "receivedBytes"
+        ],
+        "type": "object"
+      },
+      "ScanViewCamera": {
+        "description": "A panel photo's camera: `x_cam = r·X + t` in wall-model mm (x right, y down, z forward).",
+        "properties": {
+          "cx": {
+            "description": "Principal point x, photo pixels.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "cy": {
+            "description": "Principal point y, photo pixels.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "f": {
+            "description": "Focal length, photo pixels.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "faces": {
+            "description": "The wall faces in the photo. The magnifier turns into 3D only on those that allow it.",
+            "items": {
+              "$ref": "#/components/schemas/ScanViewFace"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "k1": {
+            "description": "Radial distortion, r² term.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "k2": {
+            "description": "Radial distortion, r⁴ term.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "r": {
+            "description": "Rotation, row by row (9 numbers).",
+            "items": {
+              "format": "double",
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ]
+            },
+            "type": "array"
+          },
+          "t": {
+            "description": "Translation, mm (3 numbers).",
+            "items": {
+              "format": "double",
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ]
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "f",
+          "cx",
+          "cy",
+          "k1",
+          "k2",
+          "r",
+          "t"
+        ],
+        "type": "object"
+      },
+      "ScanViewChunk": {
+        "description": "One mesh piece: its file and its box in wall-model mm.",
+        "properties": {
+          "bytes": {
+            "description": "Its size.",
+            "format": "int64",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "max": {
+            "description": "The box's upper corner.",
+            "items": {
+              "format": "double",
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ]
+            },
+            "type": "array"
+          },
+          "min": {
+            "description": "The box's lower corner.",
+            "items": {
+              "format": "double",
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ]
+            },
+            "type": "array"
+          },
+          "sha": {
+            "description": "The file, read through `/a/{sha}`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sha",
+          "bytes",
+          "min",
+          "max"
+        ],
+        "type": "object"
+      },
+      "ScanViewDocument": {
+        "description": "What the photo viewer needs of a wall's scan (`GET /api/walls/{w}/scan-view`).",
+        "properties": {
+          "mesh": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ScanViewMesh",
+                "description": "The active model's mesh; null without one."
+              }
+            ]
+          },
+          "panels": {
+            "description": "The live panels that have scan imagery.",
+            "items": {
+              "$ref": "#/components/schemas/ScanViewPanel"
+            },
+            "type": "array"
+          },
+          "schema": {
+            "description": "The schema version, 1.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "wallId": {
+            "description": "The wall.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema",
+          "wallId",
+          "panels",
+          "mesh"
+        ],
+        "type": "object"
+      },
+      "ScanViewFace": {
+        "description": "One wall face as a panel photo shows it, and how well the mesh fits the photo there.",
+        "properties": {
+          "errorPx": {
+            "description": "Median distance between mesh and photo, photo pixels; null when it was not measured.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          },
+          "id": {
+            "description": "The face's id in the geometry model.",
+            "type": "string"
+          },
+          "lens": {
+            "description": "Whether the magnifier may turn into 3D on this face; otherwise it stays a photo.",
+            "type": "boolean"
+          },
+          "normal": {
+            "description": "The direction the face's wall faces, in wall-model coordinates (3 numbers of length 1); null when the geometry\nmodel has none. The magnifier limits how far it turns by it.",
+            "items": {
+              "format": "double",
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ]
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "outline": {
+            "description": "The face's corners in the photo, pixels (at least 3 points of 2 numbers).",
+            "items": {
+              "items": {
+                "format": "double",
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+                "type": [
+                  "number",
+                  "string"
+                ]
+              },
+              "type": "array"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "errorPx",
+          "outline"
+        ],
+        "type": "object"
+      },
+      "ScanViewMesh": {
+        "description": "The wall's scan mesh in pieces with one texture.",
+        "properties": {
+          "chunks": {
+            "description": "The pieces.",
+            "items": {
+              "$ref": "#/components/schemas/ScanViewChunk"
+            },
+            "type": "array"
+          },
+          "texture": {
+            "description": "The texture's file, read through `/a/{sha}`.",
+            "type": "string"
+          },
+          "textureHeight": {
+            "description": "Texture height, px.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "textureWidth": {
+            "description": "Texture width, px.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "texture",
+          "textureWidth",
+          "textureHeight",
+          "chunks"
+        ],
+        "type": "object"
+      },
+      "ScanViewPanel": {
+        "description": "The scan imagery of one live panel photo.",
+        "properties": {
+          "camera": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ScanViewCamera",
+                "description": "The photo's camera; null when the mesh it belongs to is not the one shown."
+              }
+            ]
+          },
+          "crop": {
+            "description": "Where the panel's photo lies in the photo the tiles belong to, as shares `[left, top, width, height]`, when the\npanel shows a crop of it; null when it shows that photo itself.",
+            "items": {
+              "format": "double",
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ]
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "fade": {
+            "description": "Zoom at which the tiles start to show and at which they show fully.",
+            "items": {
+              "format": "double",
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ]
+            },
+            "type": "array"
+          },
+          "height": {
+            "description": "Photo height, px.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "levels": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "description": "Per level, each tile (`col_row`) and its file, read through `/a/{sha}`.",
+            "type": "object"
+          },
+          "panelId": {
+            "description": "The panel.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "photoSha": {
+            "description": "The photo the tiles belong to.",
+            "type": "string"
+          },
+          "tile": {
+            "description": "A full tile's side, px.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "width": {
+            "description": "Photo width, px.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "panelId",
+          "photoSha",
+          "width",
+          "height",
+          "tile",
+          "fade",
+          "levels",
+          "camera"
         ],
         "type": "object"
       },
@@ -15485,6 +18252,9 @@
           "Ultra"
         ]
       },
+      "SplatQualityNumber": {
+        "type": "integer"
+      },
       "StartAgainRequest": {
         "description": "The body of `POST /api/v1/walls/{wallId}/start-again`.",
         "properties": {
@@ -15499,6 +18269,26 @@
         },
         "required": [
           "scanId"
+        ],
+        "type": "object"
+      },
+      "StartAgainResponse": {
+        "description": "Whether the wall can be emptied and started again.",
+        "properties": {
+          "offer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ScanStartAgain",
+                "description": "What it would take back, or why it is not possible now; null when it is not offered at all."
+              }
+            ]
+          }
+        },
+        "required": [
+          "offer"
         ],
         "type": "object"
       },
@@ -15611,6 +18401,122 @@
           "SameHold",
           null
         ]
+      },
+      "UpdateUndoOffer": {
+        "description": "What undoing the last update would do, for the question before it.",
+        "properties": {
+          "appliedAt": {
+            "description": "When the update was confirmed.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "bouldersEdited": {
+            "description": "Boulders changed or set since that come along and need a check, by name.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "bouldersKept": {
+            "description": "Boulders that cannot come along and become historic, by name.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "holdsBack": {
+            "description": "Holds deleted since that come back, by name.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "holdsLeft": {
+            "description": "Holds edited or added since, whose work does not come along, by name.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "linksLost": {
+            "description": "Hold links made since that cannot come along.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "model": {
+            "description": "What happens to the 3D model: `unchanged`, `earlier` or `hidden`.",
+            "type": "string"
+          },
+          "panels": {
+            "description": "How many panels go back.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "recordId": {
+            "description": "The update.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "until": {
+            "description": "The last moment it can be undone.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "description": "Sent back with the undo: a wall that changed since is refused.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recordId",
+          "version",
+          "appliedAt",
+          "until",
+          "panels",
+          "bouldersKept",
+          "bouldersEdited",
+          "holdsLeft",
+          "holdsBack",
+          "linksLost",
+          "model"
+        ],
+        "type": "object"
+      },
+      "UpdateUndoResponse": {
+        "description": "Whether the wall's last update can be undone. Both null: there is nothing to undo.",
+        "properties": {
+          "blocked": {
+            "description": "Why it is not possible, in a sentence.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "offer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UpdateUndoOffer",
+                "description": "What the undo would do."
+              }
+            ]
+          }
+        },
+        "required": [
+          "offer",
+          "blocked"
+        ],
+        "type": "object"
       },
       "UserProfileResponse": {
         "description": "Answer of `GET /api/v1/users/{id}`: another member's profile as the web shows it to someone who shares a wall\nwith them, the identity card and the progression pane, and nothing from their settings.",
@@ -16038,6 +18944,163 @@
         "description": "Lifecycle of a WallCapture. Stored as its integer value; never renumber.",
         "type": "integer"
       },
+      "WallCaptureSummary": {
+        "description": "A capture row for the status panel and history (no photo bytes, no JSON payloads). `FollowUp` is what the\npost-capture chain did in plain words (\"856 holds placed on the 3D model, …\"); `FollowUpNote` what it could\nnot do, or a quiet note such as a skipped photo-real view. Both null until the chain ran. `WallId` is the\ncapture's wall (from its row). `ModelChecks` is what the solver said about the model this capture made\n(measured segment angles, warnings, ignored detections), empty without a model. `PhotoRealPending`: the\ncapture is done, but its photo-real view waits for (or trains on) a 3D runner; a quiet one-liner, else null.\n`CanRefinish`: a 3D runner's trained view is kept on the server and can be finished again without training.\n`BlurryPhotoCount`: photos the pipeline left out as too blurry (CaptureBlurFilter), part of `PhotoCount`.\n`TexturesRerendering`: its wall textures are being rendered again; `CanRerenderTextures`: they may be (its model is active).",
+        "properties": {
+          "blurryPhotoCount": {
+            "default": 0,
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "canRefinish": {
+            "default": false,
+            "type": "boolean"
+          },
+          "canRerenderTextures": {
+            "default": false,
+            "type": "boolean"
+          },
+          "completedAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "followUp": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "followUpNote": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "geometryModelId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isRunning": {
+            "type": "boolean"
+          },
+          "modelChecks": {
+            "items": {
+              "$ref": "#/components/schemas/WallGeometryModelCheck"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "photoCount": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "photoRealPending": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "placementCheck": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MarkerPlacementCheck"
+              }
+            ]
+          },
+          "progress": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "splatQuality": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SplatQualityNumber"
+              }
+            ]
+          },
+          "stage": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/WallCaptureStatus"
+          },
+          "texturesRerendering": {
+            "default": false,
+            "type": "boolean"
+          },
+          "wallId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "status",
+          "progress",
+          "stage",
+          "error",
+          "notes",
+          "photoCount",
+          "geometryModelId",
+          "completedAt",
+          "placementCheck",
+          "splatQuality",
+          "followUp",
+          "followUpNote",
+          "wallId"
+        ],
+        "type": "object"
+      },
       "WallDocumentPanel": {
         "description": "One live panel of a WallDocument; its photo is fetched by sha through `/a/{sha}`.",
         "properties": {
@@ -16092,6 +19155,29 @@
           "generation",
           "sha",
           "type"
+        ],
+        "type": "object"
+      },
+      "WallGeometryModelCheck": {
+        "description": "One plain-language line about a solved model, for the wall admin.",
+        "properties": {
+          "kind": {
+            "description": "What it is about: one of the `Kind…` constants.",
+            "type": "string"
+          },
+          "level": {
+            "description": "string WallGeometryModelCheck.Info or string WallGeometryModelCheck.Warning; the solver never reports a failure here.",
+            "type": "string"
+          },
+          "message": {
+            "description": "The sentence to show.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "level",
+          "message"
         ],
         "type": "object"
       },
@@ -16391,6 +19477,266 @@
         ],
         "type": "object"
       },
+      "WallRefreshStatus": {
+        "description": "Lifecycle of a WallRefresh (\"Update panels + 3D\"). Stored as its integer value; never renumber.",
+        "type": "integer"
+      },
+      "WallRefreshView": {
+        "description": "Everything the \"Update wall\" page shows. `VideosAccepted`: a video would be used (3D and its photo-real view are set up here), so the page sends them. `UncheckedModel`: this update waits on a new wall whose 3D model nobody confirmed.",
+        "properties": {
+          "capture": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WallCaptureSummary"
+              }
+            ]
+          },
+          "captureAvailable": {
+            "type": "boolean"
+          },
+          "captureId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "check3DPending": {
+            "default": false,
+            "type": "boolean"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fullRevision": {
+            "default": false,
+            "type": "boolean"
+          },
+          "hasActiveModel": {
+            "default": false,
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isWorking": {
+            "type": "boolean"
+          },
+          "lookOver": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RefreshLookOver"
+              }
+            ]
+          },
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/CapturePhotoResult"
+            },
+            "type": "array"
+          },
+          "picks": {
+            "items": {
+              "$ref": "#/components/schemas/PanelPick"
+            },
+            "type": "array"
+          },
+          "revision": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RefreshRevisionPreview"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/WallRefreshStatus"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/RefreshStep"
+            },
+            "type": "array"
+          },
+          "summary": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RefreshSummary"
+              }
+            ]
+          },
+          "summaryUpdating": {
+            "default": false,
+            "type": "boolean"
+          },
+          "uncheckedModel": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WallUncheckedModel"
+              }
+            ]
+          },
+          "updateSessionId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "videos": {
+            "items": {
+              "$ref": "#/components/schemas/RefreshVideo"
+            },
+            "type": "array"
+          },
+          "videosAccepted": {
+            "default": false,
+            "type": "boolean"
+          },
+          "wallId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "wallId",
+          "status",
+          "photos",
+          "videos",
+          "picks",
+          "steps",
+          "summary",
+          "capture",
+          "captureAvailable",
+          "error",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "WallScanSummary": {
+        "description": "One scan of a wall, as the wall's settings list it.",
+        "properties": {
+          "createdAt": {
+            "description": "When the upload began.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "deletesAt": {
+            "description": "When retention deletes something of it; null when nothing is scheduled (or in a dry run).",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "deletesScan": {
+            "default": false,
+            "description": "True when the whole scan goes then, false when only its raw files.",
+            "type": "boolean"
+          },
+          "deviceModel": {
+            "description": "The phone.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "placement": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ScanPlacementReport",
+                "description": "How its last imported result was placed and how good that is (grade, accuracy, warnings, tips, size against the stored\nmodel); null before an import, or when the runner gave none."
+              }
+            ]
+          },
+          "rawRemovedAt": {
+            "description": "When retention removed its raw files.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rawRemoving": {
+            "default": false,
+            "description": "Retention began removing them and has not finished.",
+            "type": "boolean"
+          },
+          "receivedAt": {
+            "description": "When it was complete; null while uploading.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "scanId": {
+            "description": "The scan.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "stage": {
+            "description": "What is happening with it (\"Received, waiting for processing\").",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/WallCaptureStatus",
+            "description": "Where the scan is (uploading, received, processing, imported, failed: ScanStates)."
+          },
+          "synthetic": {
+            "default": false,
+            "description": "A generated test package, not a real recording.",
+            "type": "boolean"
+          },
+          "totalBytes": {
+            "description": "The package size.",
+            "format": "int64",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "scanId",
+          "createdAt",
+          "receivedAt",
+          "stage",
+          "deviceModel",
+          "totalBytes"
+        ],
+        "type": "object"
+      },
       "WallTemperatureBucket": {
         "description": "One aggregated slice of a wall's temperature series, computed by the database rather than by\nreading the raw samples. BucketStart is the inclusive start of the slice;\nslices without a single sample are absent from a result rather than being reported as empty.",
         "properties": {
@@ -16503,7 +19849,7 @@
   "info": {
     "description": "A client names the contract version it was built against in the request header X-Blocwerk-Client: ios/0.3.0 (contract 1.1.0). Every answer carries X-Blocwerk-Contract and X-Blocwerk-Contract-Oldest. An /api request from a client older than the oldest served is answered 426 with the code client-update-required.",
     "title": "Blocwerk API",
-    "version": "1.16.0"
+    "version": "1.17.0"
   },
   "openapi": "3.1.1",
   "paths": {
@@ -17278,6 +20624,13 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefreshFile"
+                }
+              }
+            },
             "description": "OK"
           }
         },
@@ -31141,7 +34494,14 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EarlierPhotoResponse"
+                  },
+                  "type": "array"
+                }
+              }
             },
             "description": "OK"
           }
@@ -31191,7 +34551,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarlierPhotoRemoval"
+                }
+              }
             },
             "description": "OK"
           }
@@ -33829,7 +37193,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WallLookOverState"
+                }
+              }
             },
             "description": "OK"
           }
@@ -35040,7 +38408,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceWallPhotoResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -35597,7 +38969,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceScanModeResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -35732,7 +39108,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanProcessInfo"
+                }
+              }
             },
             "description": "OK"
           }
@@ -36181,7 +39561,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartAgainResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -36691,7 +40075,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateUndoResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -39601,7 +42989,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoldColorSuggestionResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -39994,7 +43386,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookOverFindingsResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -40076,7 +43472,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WallLookOverState"
+                }
+              }
             },
             "description": "OK"
           }
@@ -40118,7 +43518,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WallLookOverState"
+                }
+              }
             },
             "description": "OK"
           }
@@ -40255,7 +43659,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WallLookOverState"
+                }
+              }
             },
             "description": "OK"
           }
@@ -40297,7 +43705,14 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PanelHold"
+                  },
+                  "type": "array"
+                }
+              }
             },
             "description": "OK"
           }
@@ -41050,7 +44465,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WallRefreshView"
+                }
+              }
             },
             "description": "OK"
           }
@@ -41081,7 +44500,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WallRefreshView"
+                }
+              }
             },
             "description": "OK"
           }
@@ -41163,7 +44586,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WallRefreshView"
+                }
+              }
             },
             "description": "OK"
           }
@@ -41243,11 +44670,15 @@
           }
         },
         "responses": {
-          "200": {
+          "202": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefreshApplyAccepted"
+                }
+              }
             },
-            "description": "OK"
+            "description": "Accepted"
           }
         },
         "security": [
@@ -41546,9 +44977,23 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefreshRecheckResponse"
+                }
+              }
             },
             "description": "OK"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefreshRecheckResponse"
+                }
+              }
+            },
+            "description": "Accepted"
           }
         },
         "security": [
@@ -41918,7 +45363,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefreshSummaryResponse"
+                }
+              }
             },
             "description": "OK"
           }
@@ -41950,6 +45399,13 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanViewDocument"
+                }
+              }
+            },
             "description": "OK"
           }
         },
@@ -41978,6 +45434,13 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanViewDocument"
+                }
+              }
+            },
             "description": "OK"
           }
         },
@@ -42008,6 +45471,13 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanUploadState"
+                }
+              }
+            },
             "description": "OK"
           }
         },
@@ -42082,6 +45552,13 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanUploadState"
+                }
+              }
+            },
             "description": "OK"
           }
         },
@@ -42120,6 +45597,13 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanUploadState"
+                }
+              }
+            },
             "description": "OK"
           }
         },
@@ -42166,6 +45650,13 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanFileProgress"
+                }
+              }
+            },
             "description": "OK"
           }
         },
@@ -42289,6 +45780,13 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanPackResult"
+                }
+              }
+            },
             "description": "OK"
           }
         },
@@ -42328,6 +45826,13 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanStartOutcome"
+                }
+              }
+            },
             "description": "OK"
           }
         },

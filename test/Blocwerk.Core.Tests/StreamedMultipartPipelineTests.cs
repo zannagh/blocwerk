@@ -37,7 +37,7 @@ public class StreamedMultipartPipelineTests
         var received = new List<(string? Name, int Length)>();
         var captures = Substitute.For<IWallCaptureService>();
         captures.GetCaptureAsync(captureId).Returns(new WallCaptureSummary(
-            captureId, DateTimeOffset.UtcNow, default, 0, null, null, null, 0, null, null, WallId: wallId));
+            captureId, DateTimeOffset.UtcNow, default, 0, null, null, null, 0, null, null, null, null, null, null, wallId));
         captures.AddPhotoAsync(captureId, Arg.Any<string?>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>())
             .Returns(call =>
             {

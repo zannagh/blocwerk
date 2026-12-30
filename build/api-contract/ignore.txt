@@ -40,3 +40,4 @@ PUT /api/v1/me/devices/apns removed the success response with the status `200`
 # The description said 200 for these; the server has always answered 201, or 202 for an update that is applied.
 POST /api/v1/gyms/{gymId}/claims removed the success response with the status `200`
 POST /api/v1/reports removed the success response with the status `200`
+POST /api/walls/{wallId}/refresh/{refreshId}/apply removed the success response with the status `200`

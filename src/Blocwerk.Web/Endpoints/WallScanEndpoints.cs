@@ -39,13 +39,16 @@ public static class WallScanEndpoints
             .RequireAuthorization(BlocwerkPolicies.HumanOrUserApiKey)
             .DisableAntiforgery()
             .RequireWallScanRateLimit();
-        group.MapPost(string.Empty, BeginAsync).RequireOneBeginPerUser();
+        group.MapPost(string.Empty, BeginAsync)
+            .Produces<ScanUploadState>(StatusCodes.Status200OK)
+            .RequireOneBeginPerUser();
         group.MapPut("{scanId:guid}/files/{**name}", PutFileAsync);
-        group.MapPut("{scanId:guid}/packs", PutPackAsync);
-        group.MapGet("{scanId:guid}/files/{**name}", GetFileProgressAsync);
-        group.MapPost("{scanId:guid}/commit", CommitAsync);
+        group.MapPut("{scanId:guid}/packs", PutPackAsync).Produces<ScanPackResult>(StatusCodes.Status200OK);
+        group.MapGet("{scanId:guid}/files/{**name}", GetFileProgressAsync).Produces<ScanFileProgress>(StatusCodes.Status200OK);
+        group.MapPost("{scanId:guid}/commit", CommitAsync).Produces<ScanUploadState>(StatusCodes.Status200OK);
         group.MapGet("{scanId:guid}", (Guid wallId, Guid scanId, IWallScanService scans, CancellationToken ct) =>
-            RunAsync(() => scans.GetAsync(wallId, scanId, ct)));
+            RunAsync(() => scans.GetAsync(wallId, scanId, ct)))
+            .Produces<ScanUploadState>(StatusCodes.Status200OK);
         group.MapDelete("{scanId:guid}", (Guid wallId, Guid scanId, IWallScanService scans, CancellationToken ct) =>
             RunAsync(() => scans.DeleteAsync(wallId, scanId, ct)));
     }

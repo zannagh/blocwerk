@@ -24,6 +24,7 @@ public static class ScanViewEndpoint
     public static void MapScanView(this WebApplication app)
     {
         app.MapMethods(Route, [HttpMethods.Get, HttpMethods.Head], HandleAsync)
+            .Produces<ScanViewDocument>(StatusCodes.Status200OK)
             .RequireAuthorization(BlocwerkPolicies.PublicRead)
             .DenyApiKeyPrincipalsExceptDevices()
             .RequireDeviceKeySyncRateLimit()

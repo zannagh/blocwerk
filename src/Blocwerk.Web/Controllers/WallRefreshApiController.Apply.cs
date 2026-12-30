@@ -17,6 +17,7 @@ public sealed partial class WallRefreshApiController
     /// this call and the background apply, nothing is promoted and the run is back at ReadyToApply with a new version.
     /// </summary>
     [HttpPost("{refreshId:guid}/apply")]
+    [ProducesResponseType<RefreshApplyAccepted>(StatusCodes.Status202Accepted)]
     public Task<IActionResult> Apply(Guid wallId, Guid refreshId, [FromBody] RefreshApplyRequest? body) =>
         WriteAsync(wallId, "refresh.apply", () => ForRunAsync(wallId, refreshId, async _ =>
         {
