@@ -25,7 +25,13 @@ zoomed out. The web has it in `gym-map-density.js` (dots), `gym-map-pill-space.j
 
 The numbers: `MIN_RADIUS` 1.5, `SHARE` 0.32, `LARGE_RADIUS` 13, percentile 0.1, `LARGE_FROM` 21, `ZOOMED_IN` 2, `RELEASE_MOST` 70, `ROOM` 9, `READABLE` 7.
 
+6. **The whole floor** has the names and numbers alone: the small marks show from 1.15 times the whole floor's scale
+   (`MARKS_FROM`). Dots that can be tapped (large ones, those of an open section or of a filter) always show.
+
 ## Pills
+
+No pill leaves the floor's outline. The signed-in map also keeps them clear of the legend and the buttons over it, and writes no numbers
+on a canvas lower than 260 px (a phone on its side).
 
 A section's number always stands in its own section or right beside it, never in another section's box.
 

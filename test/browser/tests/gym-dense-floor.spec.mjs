@@ -27,29 +27,25 @@ const shown = page => page.locator('.gym-plan-stage > svg').evaluate(svg => {
 const meet = (a, b) => a[0] - 2 < b[2] && a[2] + 2 > b[0] && a[1] - 2 < b[3] && a[3] + 2 > b[1];
 
 for (const width of [390, 1280]) {
-    test(`on a floor of 121 boulders the visitor's dots stay apart and no pill covers another at ${width}`, async ({ page, world }) => {
+    test(`on a floor of 121 boulders the visitor sees names alone, and no pill covers another at ${width}`, async ({ page, world }) => {
         await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
         await page.goto(`/public/gyms/${world.mapGyms.dense.id}`);
         await live(page);
         await expect.poll(async () => (await shown(page)).pills.length).toBeGreaterThan(5);
         await page.waitForTimeout(300);
-        const { pills, dots, large } = await shown(page);
+        const { pills, large } = await shown(page);
 
         // Zoomed out the dots are marks without grades, as large as their room allows.
         expect(large).toBe(false);
-        // 121 boulders; one in seven has no place on the floor, and a thin section has room for fewer than it has.
-        expect(dots.length).toBeGreaterThan(90);
-        // The thin strip on top has its dots, none of them under the next section.
-        const strip = pills.find(p => p.name === 'Traversenwand').section;
-        expect(dots.filter(([x, y]) => y > strip[1] && y < strip[3] && x > strip[0] && x < strip[2]).length, 'dots on the Traversenwand strip').toBeGreaterThan(15);
-        let touching = 0;
-        dots.forEach(([x, y, r], i) => {
-            // (The seed puts boulders of a section too small for them on the same spot: those are one dot.)
-            const near = dots.some(([u, v, q], j) => j !== i && Math.hypot(u - x, v - y) > 0.5 && Math.hypot(u - x, v - y) < r + q - 0.5);
-            touching += near ? 1 : 0;
-        });
-        expect(touching, 'dots lying on another dot').toBeLessThanOrEqual(Math.ceil(dots.length * 0.2));
-        expect(Math.min(...dots.map(d => d[2]))).toBeGreaterThanOrEqual(1.4);
+        // The whole floor has the names and numbers alone; the dots come with zooming in.
+        await expect(page.locator('.gym-plan-dot:visible')).toHaveCount(0);
+        const outline = await page.locator('.gym-plan-outline').boundingBox();
+        for (const { name, boxes } of pills) {
+            for (const [left, , right] of boxes) {
+                expect(left, `${name} on the floor`).toBeGreaterThan(outline.x - 3);
+                expect(right, `${name} on the floor`).toBeLessThan(outline.x + outline.width + 3);
+            }
+        }
 
         // A section's number stands in or right beside its own section: its middle is within the section's box, a pill's height more.
         for (const { name, count, section } of pills.filter(p => p.count)) {

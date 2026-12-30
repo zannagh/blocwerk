@@ -48,7 +48,7 @@ function layouts(name, count) {
 }
 
 /* What to write for one pill, from what was read of it: where it goes (dy), and how its number stands. */
-export function decide({ name, count, section }, placed) {
+export function decide({ name, count, section }, placed, floor = null) {
     const height = name.bottom - name.top;
     const middle = (name.top + name.bottom) / 2;
     const across = (name.left + name.right) / 2;
@@ -64,10 +64,15 @@ export function decide({ name, count, section }, placed) {
         options.unshift(options.splice(1, 1)[0]);
     }
     const nameOnly = ({ layout }) => (layout.count === null && count ? 1 : 0);
-    const choice = options.flatMap(layout => STEPS.map(k => ({ layout, dy: k * height * 0.8 })))
+    // Sideways a pill only gives way to the floor's edge.
+    const inward = layout => {
+        const [left, right] = [Math.min(...layout.boxes.map(b => b.left)), Math.max(...layout.boxes.map(b => b.right))];
+        return !floor || right - left > floor.right - floor.left ? 0 : Math.max(floor.left - left, Math.min(0, floor.right - right));
+    };
+    const choice = options.flatMap(layout => STEPS.map(k => ({ layout, dx: inward(layout), dy: k * height * 0.8 })))
         .sort((a, b) => nameOnly(a) - nameOnly(b) || Math.abs(a.dy) - Math.abs(b.dy) || options.indexOf(a.layout) - options.indexOf(b.layout))
-        .find(({ layout, dy }) => near(dy) && layout.boxes.every(b => !placed.some(p => meets(shifted(b, 0, dy), p))));
-    return choice ?? { layout: options.at(-1), dy: 0 };
+        .find(({ layout, dx, dy }) => near(dy) && layout.boxes.every(b => !placed.some(p => meets(shifted(b, dx, dy), p))));
+    return choice ?? { layout: options.at(-1), dx: inward(options.at(-1)), dy: 0 };
 }
 
 /*
@@ -95,14 +100,16 @@ export function spreadPills(svg, pills, s) {
             unit: node.getScreenCTM()?.a || s,
         };
     });
+    const outline = svg.querySelector('.gym-plan-outline');
+    const floor = outline ? rectOf(outline) : null;
     const placed = [];
     const writes = reads.filter(read => read.visible).map(read => {
-        const { layout, dy } = decide(read, placed);
-        placed.push(...layout.boxes.map(b => shifted(b, 0, dy)));
-        return { read, layout, dy };
+        const { layout, dx, dy } = decide(read, placed, floor);
+        placed.push(...layout.boxes.map(b => shifted(b, dx, dy)));
+        return { read, layout, dx, dy };
     });
-    for (const { read: { node, unit }, layout, dy } of writes) {
-        node.style.translate = dy ? `0 ${dy / s}px` : '';
+    for (const { read: { node, unit }, layout, dx, dy } of writes) {
+        node.style.translate = dx || dy ? `${dx / s}px ${dy / s}px` : '';
         node.toggleAttribute('data-no-count', !layout.count);
         if (layout.count?.some(Boolean)) {
             // The number moves in the pill's own units: its pixels per unit is the pill's (the zoom and its size).

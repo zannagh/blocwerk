@@ -53,6 +53,9 @@
 .gym-list-open .gym-map-sheet-head { min-height: 0; padding: 0 0 8px; margin-left: -8px; touch-action: auto; }
 .gym-list-open .gym-map-body { padding: 0; overflow: visible; }
 
+/* The page scrolls inside itself, clear of the tab bar: the bar that logs a grade stands at its edge, and the last grades scroll free of it. */
+.gym-pages .gym-list .grade-pad-how { bottom: 0; }
+
 /* The map: while the whole floor shows, one finger turns the page; zoomed in it moves the map. */
 .gym-map-stage:not([data-away]) .gym-map-box canvas { touch-action: pan-x; }
 .gym-map-none { position: absolute; inset: 104px 16px auto; margin: 0 auto; max-width: 320px; padding: 10px 14px; border-radius: var(--r-lg); background: var(--bg-surface); text-align: center; color: var(--text); }
@@ -85,6 +88,8 @@
     .gym-pages :is(.gym-info-page, .gym-list-page) { grid-area: 2 / 2; width: auto; min-width: 0; border-left: 1px solid var(--border); }
     .gym-map:not(.no-map) .gym-pages[data-page="0"] .gym-list-page, .gym-map:not(.no-map) .gym-pages:not([data-page="0"]) .gym-info-page { display: none; }
     .gym-map .gym-map-whole { bottom: 10px !important; }
+    /* The floors stand in a column: a number beside its letter, not over the button above. */
+    .gym-map-float .gym-map-floors b { position: static; margin-left: 5px; }
 
     /* The card stands in the column, over what else is there. */
     .gym-map .gym-map-sheet { position: static; z-index: 1; grid-area: 2 / 2; height: auto !important; min-height: 0; border-left: 1px solid var(--border); border-radius: 0; background: var(--bg); box-shadow: none; }
@@ -110,6 +115,12 @@
     .gym-map { --map-column: 300px; --info-column: 300px; }
     .gym-map-float .gym-map-floors { flex-direction: column; }
     .gym-map[data-card] .gym-map-float { display: grid; }
+    /* No line of its own for the session, and no legend: the floor has the room. */
+    .gym-map { position: relative; }
+    .gym-page .gym-map > .gym-session { position: absolute; z-index: 2; top: 0; right: 0; min-height: 0; height: 48px; border: 0; background: none; }
+    .gym-map .gym-map-legend { display: none; }
+    .gym-map-float { inset-block-start: 8px; }
+    .gym-map-sheet .gym-map-body > .gym-map-two:last-child { position: sticky; bottom: 0; padding-block: 6px; background: var(--bg); }
 }
 /* From 1200 px: info, map and sections side by side. */
 @media (min-width: 1200px) {
@@ -134,7 +145,8 @@
 .guest-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; font-size: 0.85rem; }
 .guest-foot a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text-secondary); }
 .guest-gym .gym-plan { display: flex; flex: 1; flex-direction: column; min-height: 0; margin: 0; background: var(--map-ground); }
-.guest-gym .gym-plan-floors { flex: none; margin: 0; padding: 8px 12px; }
+.guest-gym .gym-plan > .gym-map-legend { position: static; flex: none; }
+.guest-gym .gym-plan-floors { flex: none; margin: 4px 10px 0; }
 .guest-gym .gym-plan-stage { flex: 1; min-height: 0; padding: 8px 0; }
 .guest-gym .gym-plan-stage > svg { height: 100%; max-height: none; border-radius: 0; }
 .public-main:has(.gym-map) { max-width: none; padding: 0; }

@@ -2,7 +2,7 @@
 import { box, inside } from './gym-map-shapes.js';
 import { View } from './gym-map-view.js';
 import { drawFloor } from './gym-map-draw.js';
-import { drawPills } from './gym-map-pills.js';
+import { LOW, drawPills } from './gym-map-pills.js';
 import { LAYER_COLOURS } from './gym-map-layers.js';
 import { nearest, shownDots } from './gym-map-dots.js';
 import { Sheet } from './gym-map-sheet.js';
@@ -105,7 +105,7 @@ class GymMap {
        and else at its sides (the floors left, the filter right), so that nothing of the floor fitted lies under them. */
     insets() {
         const box = this.view.canvas.getBoundingClientRect();
-        let [top, right, bottom, left] = [38, 10, this.sheet.cover() + 10, 10];
+        let [top, right, bottom, left] = [box.height && box.height < LOW ? 10 : 38, 10, (this.floor?.filtering ? 0 : this.sheet.cover()) + 10, 10];
         const above = !this.beside();
         for (const el of this.root.querySelectorAll('.gym-map-float .gym-map-floors, .gym-map-float .gym-map-filter')) {
             const r = el.getBoundingClientRect();
@@ -232,7 +232,8 @@ class GymMap {
         this.passing = selected !== (open ?? null);
         const moved = this.floor?.id !== next.id;
         const boulder = this.sheet.element.dataset.boulder || null;
-        const reframe = moved || selected !== this.chosen || next.filtering !== this.floor.filtering;
+        // The filter's card lies over the floor, which stays as it is.
+        const reframe = moved || selected !== this.chosen;
         const changed = reframe || boulder !== this.boulder;
         const shows = !!this.sheet.element.dataset.shows;
         this.focus.follow(shows, selected ?? this.chosen);
