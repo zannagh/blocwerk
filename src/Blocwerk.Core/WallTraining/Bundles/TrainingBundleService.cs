@@ -22,7 +22,12 @@ public sealed partial class TrainingBundleService(
     private const string EmptyProposal = "{\"holds\":[]}";
     private readonly TimeProvider clock = time ?? TimeProvider.System;
 
-    public async Task<TrainingConfirmCheck?> CheckAsync(Guid projectId, CancellationToken ct = default)
+    public Task<TrainingConfirmCheck?> CheckAsync(Guid projectId, CancellationToken ct = default) => CheckDraftAsync(projectId, null, ct);
+
+    public Task<TrainingConfirmCheck?> CheckAsync(Guid projectId, bool wholeImageChecked, CancellationToken ct = default) =>
+        CheckDraftAsync(projectId, wholeImageChecked, ct);
+
+    private async Task<TrainingConfirmCheck?> CheckDraftAsync(Guid projectId, bool? wholeImageChecked, CancellationToken ct)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         var user = await gate.EnabledOwnerAsync(db, ct);
@@ -30,6 +35,12 @@ public sealed partial class TrainingBundleService(
         if (project is null || project.State != TrainingProjectState.Draft || await store.Files.ReadAsync(project.ImageFile, ct) is not { } image)
         {
             return null;
+        }
+
+        if (wholeImageChecked is { } whole)
+        {
+            // The row was read without tracking: this never reaches the database.
+            project.DraftJson = (TrainingLabels.Parse(project.DraftJson) with { WholeImageChecked = whole }).ToJson();
         }
 
         return TrainingBundleBuilder.Build(project, image, Guid.Empty, 0, null, clock.GetUtcNow()).Check;

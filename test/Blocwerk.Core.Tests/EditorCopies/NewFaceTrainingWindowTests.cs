@@ -60,11 +60,7 @@ public sealed class NewFaceTrainingWindowTests
         Assert.Contains("This hold was said to be right.", Assert.Single(NewFaceWindow.OfClass(copy, "wall-hold-suggested")).Text, StringComparison.Ordinal);
         Assert.Empty(NewFaceWindow.OfClass(copy, "batch-bar"));
 
-        // The rest of a double tap: the button that is there now is not pressed.
-        await copy.PressAsync("Not sure after all");
-        Assert.Contains("Every hold was checked", Offered(copy).Text, StringComparison.Ordinal);
-
-        clock.Advance(TimeSpan.FromSeconds(1));
+        // Also at once: it stands at the other end of the card, where the rest of a double tap does not land.
         await copy.PressAsync("Not sure after all");
         Assert.EndsWith(" 1", Offered(copy).Text, StringComparison.Ordinal);
     }
@@ -90,9 +86,11 @@ public sealed class NewFaceTrainingWindowTests
         await copy.PressAsync("Right");         // the next hold stands there now, unseen
 
         Assert.Single(said);
+        Assert.Contains("was not counted", Assert.Single(NewFaceWindow.OfClass(copy, "save-message")).Text, StringComparison.Ordinal);
         clock.Advance(TimeSpan.FromSeconds(1));
         await copy.PressAsync("Right");
         Assert.Equal([EditorWall.Outline, EditorWall.Foot], said);
+        Assert.Empty(NewFaceWindow.OfClass(copy, "save-message"));
     }
 
     [Fact]

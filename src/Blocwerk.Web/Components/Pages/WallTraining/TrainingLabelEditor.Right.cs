@@ -22,8 +22,11 @@ public partial class TrainingLabelEditor
     /// </summary>
     private static readonly TimeSpan Settling = TimeSpan.FromMilliseconds(500);
 
+    private const string TooSoonMessage = "That came right after your last answer and was not counted. Look at this hold, then answer.";
+
     private bool answering;
     private long? answeredAt;
+    private Guid? saidRightLast;
 
     /// <summary>The clock; the tests have their own.</summary>
     [Parameter]
@@ -62,13 +65,37 @@ public partial class TrainingLabelEditor
         }
     }
 
-    /// <summary>Saves the answer about the hold that was shown when the button was pressed; whether it was taken.</summary>
+    /// <summary>Whether a "Right" is the rest of the press before. One about another hold is not left out without a word.</summary>
+    private bool IsTooSoon(Guid holdId)
+    {
+        if (!answering && !(answeredAt is { } last && Clock.GetElapsedTime(last) < Settling))
+        {
+            return false;
+        }
+
+        answeredAt = Clock.GetTimestamp();      // a key held down goes on being one press
+        if (holdId != saidRightLast)
+        {
+            (message, refused) = (TooSoonMessage, true);
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Saves the answer about the hold the button was shown for; whether it was taken. Taking back is about the hold the walk
+    /// stands at: after a step back the card is for a moment still the last hold's.
+    /// </summary>
     private async Task<bool> SayRightAsync(Guid holdId, bool right)
     {
-        if (answering || (answeredAt is { } last && Clock.GetElapsedTime(last) < Settling))
+        if (right && IsTooSoon(holdId))
         {
-            answeredAt = Clock.GetTimestamp();      // a key held down goes on being one press
             return false;
+        }
+
+        if (!right && editor?.PickedHoldId is { } picked && SaidRight(picked))
+        {
+            holdId = picked;
         }
 
         // An edit that is not saved is on the photo, but not in the labels: "Right" would be about the outline before it.
@@ -78,7 +105,11 @@ public partial class TrainingLabelEditor
             return false;
         }
 
-        answering = true;
+        if (right)
+        {
+            (answering, saidRightLast) = (true, holdId);
+        }
+
         await writes.WaitAsync();
         try
         {
@@ -88,7 +119,10 @@ public partial class TrainingLabelEditor
         finally
         {
             writes.Release();
-            (answering, answeredAt) = (false, Clock.GetTimestamp());
+            if (right)
+            {
+                (answering, answeredAt) = (false, Clock.GetTimestamp());
+            }
         }
     }
 

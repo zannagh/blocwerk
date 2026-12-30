@@ -110,6 +110,10 @@ public sealed class TrainingBundleTests : IDisposable
         await s.Drafts().SayRightAsync(id, saved.Stamp, hold.Id, right: false);
 
         Assert.Contains((await s.Bundles().CheckAsync(id))!.Warnings, w => w.StartsWith("2 detected hold(s) were not checked", StringComparison.Ordinal));
+
+        // As if the whole image were checked, and nothing of that is saved.
+        Assert.DoesNotContain((await s.Bundles().CheckAsync(id, wholeImageChecked: true))!.Warnings, w => w.Contains("not checked", StringComparison.Ordinal));
+        Assert.False((await s.Drafts().GetAsync(id))!.Labels.WholeImageChecked);
     }
 
     [Fact]

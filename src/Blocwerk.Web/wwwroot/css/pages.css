@@ -4584,13 +4584,13 @@ a.wall-update-link, a.wall-inventory-link {
 /* The guest footer sits in the shell, the tab bar after it: the footer clears the bar. */
 .public-shell:has(+ .bw-tabbar) > .public-footer { padding-bottom: calc(32px + var(--bw-tabbar-h)); }
 
-/* Create wall: the photo field is a drop target with its own look, not the browser's bare "Choose File". */
-.create-wall .photo-drop {
+/* Create wall, Wall Training: the photo field is a drop target with its own look, not the browser's bare "Choose File". */
+.form-input.photo-drop {
     padding: 22px 14px; border: 2px dashed var(--border); border-radius: 10px; background: var(--bg-surface-alt);
     color: var(--text-secondary); cursor: pointer;
 }
-.create-wall .photo-drop:hover { border-color: var(--accent); }
-.create-wall .photo-drop::file-selector-button {
+.form-input.photo-drop:hover { border-color: var(--accent); }
+.form-input.photo-drop::file-selector-button {
     margin-right: 12px; padding: 8px 14px; border: none; border-radius: 8px;
     background: var(--accent-fill, var(--accent)); color: var(--on-accent); font: inherit; font-weight: 600; cursor: pointer;
 }
