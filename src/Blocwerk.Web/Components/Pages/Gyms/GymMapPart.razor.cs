@@ -48,6 +48,10 @@ public partial class GymMapPart : IAsyncDisposable
     [Parameter]
     public bool PreferFont { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether the reader sees the gym's levels, else grades on their scale.</summary>
+    [Parameter]
+    public bool SeesLevels { get; set; } = true;
+
     /// <summary>Gets or sets a value indicating whether climbs can be logged here by grade.</summary>
     [Parameter]
     public bool Loggable { get; set; }
@@ -148,6 +152,22 @@ public partial class GymMapPart : IAsyncDisposable
 
     internal void Close() => (open, tapped, stale) = (null, null, true);
 
+    internal async Task WriteAddressAsync()
+    {
+        await using var address = await JS.InvokeAsync<IJSObjectReference>("import", "/js/page-address.js");
+        if (address is not null)
+        {
+            var path = Navigation.ToAbsoluteUri(Navigation.Uri).AbsolutePath;
+            await address.InvokeVoidAsync("setQuery", path, "floor", floor.Id == Map.Floors[0].Id ? null : floor.Id.ToString());
+            await address.InvokeVoidAsync("setQuery", path, "section", open?.Id.ToString());
+            await address.InvokeVoidAsync("setQuery", path, "view", list ? "list" : null);
+            await address.InvokeVoidAsync("setQuery", path, "color", filter.Colors.Count > 0 ? string.Join(',', filter.Colors) : null);
+            await address.InvokeVoidAsync("setQuery", path, "from", filter.From);
+            await address.InvokeVoidAsync("setQuery", path, "to", filter.To);
+            await address.InvokeVoidAsync("setQuery", path, "like", filter.Like?.Slug);
+        }
+    }
+
     // Read once: the address is changed behind the router's back afterwards.
     protected override async Task OnInitializedAsync()
     {
@@ -158,10 +178,12 @@ public partial class GymMapPart : IAsyncDisposable
         floor = Map.Floors.FirstOrDefault(f => f.Id == Named("floor")) ?? Map.Floors.First(IsDrawn);
         list = query.TryGetValue("view", out var view) && view == "list";
 
-        // An address that names a filter wins; else what this person last used in this gym.
+        // An address that names a filter wins; else what this person last used in this gym. What of it does not hang today
+        // stays kept for the day it does.
         var asked = new[] { "color", "from", "to", "like" }.Any(name => Asked(name) is not null);
         var kept = asked ? null : await RememberedAsync();
         ReadFilter(kept is null ? Asked : Remembered(kept));
+
         if (Sections.FirstOrDefault(c => c.Id == Named("section")) is { } card)
         {
             Open(card);
@@ -213,22 +235,6 @@ public partial class GymMapPart : IAsyncDisposable
         }
 
         await WriteAddressAsync();
-    }
-
-    private async Task WriteAddressAsync()
-    {
-        await using var address = await JS.InvokeAsync<IJSObjectReference>("import", "/js/page-address.js");
-        if (address is not null)
-        {
-            var path = Navigation.ToAbsoluteUri(Navigation.Uri).AbsolutePath;
-            await address.InvokeVoidAsync("setQuery", path, "floor", floor.Id == Map.Floors[0].Id ? null : floor.Id.ToString());
-            await address.InvokeVoidAsync("setQuery", path, "section", open?.Id.ToString());
-            await address.InvokeVoidAsync("setQuery", path, "view", list ? "list" : null);
-            await address.InvokeVoidAsync("setQuery", path, "color", filter.Colors.Count > 0 ? string.Join(',', filter.Colors) : null);
-            await address.InvokeVoidAsync("setQuery", path, "from", filter.From);
-            await address.InvokeVoidAsync("setQuery", path, "to", filter.To);
-            await address.InvokeVoidAsync("setQuery", path, "like", filter.Like?.Slug);
-        }
     }
 
     // The floor as the script draws it: what is drawn, with the words that may stand on each section.

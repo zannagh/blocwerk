@@ -49,6 +49,12 @@ public interface ICurrentUserService
     Task SetPreferFontGradesAsync(bool preferFont);
 
     /// <summary>
+    /// Sets what the current user is shown in gyms with grades of their own: true their usual scale, false the gym's grades
+    /// (<see cref="Entities.User.PrefersUsualScaleInGyms"/>). Invalidates the cached user.
+    /// </summary>
+    Task SetPrefersUsualScaleInGymsAsync(bool prefers);
+
+    /// <summary>
     /// Turns the current user's "allow sharing my info on public walls" on or off
     /// (<see cref="Entities.User.SharesInfoOnPublicWalls"/>). On ends "nothing"
     /// (<see cref="Entities.User.HiddenOnPublicWalls"/>), off leaves it as it is. Invalidates the cached user.

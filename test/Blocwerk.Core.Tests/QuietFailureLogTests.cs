@@ -47,12 +47,14 @@ public class QuietFailureLogTests
     [Theory]
     [InlineData("OnHomeWallChange", "main wall")]
     [InlineData("OnPreferFontChange", "grading system")]
+    [InlineData("OnGymGradesChange", "gym grades")]
     [InlineData("OnNotificationToggle", "notification settings")]
     [InlineData("OnDeviceSubscribed", "push subscription")]
     public async Task Preferences(string method, string said)
     {
         users.SetHomeWallAsync(default).ThrowsAsyncForAnyArgs(Broken);
         users.SetPreferFontGradesAsync(default).ThrowsAsyncForAnyArgs(Broken);
+        users.SetPrefersUsualScaleInGymsAsync(default).ThrowsAsyncForAnyArgs(Broken);
         users.SetNotificationDisabledAsync(default, default).ThrowsAsyncForAnyArgs(Broken);
         var change = new ChangeEventArgs { Value = string.Empty };
         object[] with = method switch

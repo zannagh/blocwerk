@@ -7,6 +7,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Grades;
 using Blocwerk.Core.Gyms.Levels;
+using Blocwerk.Core.Gyms.Plan;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Moderation;
 using Blocwerk.Core.Services;
@@ -104,11 +105,13 @@ public sealed partial class SectionBoulderService
         // Its grade as it is now: a change of the gym's levels, or a decision, comes first or waits.
         await GradeVoteQuery.LockBoulderAsync(db, boulderId, ct);
         await db.Entry(boulder).ReloadAsync(ct);
+        var (levelBefore, gradeBefore) = (boulder.GradeLevelId, boulder.Grade);
         Fill(boulder, input);
         Name(boulder, input, runs);
         await PutAsync(db, boulder, gymId, input.Place, ct);
         await RegradeAsync(db, boulder, gymId, input, runs, ct);
         await db.SaveChangesAsync(ct);
+        await RevoteAsync(db, boulder, gymId, levelBefore, gradeBefore, ct);
         await transaction.CommitAsync(ct);
         return await TaggedAsync(db, boulder, await SectionGrading.LoadAsync(db, gymId, ct), ct);
     }
@@ -169,26 +172,13 @@ public sealed partial class SectionBoulderService
         // After the gym's lock: a map being published may move these boulders away first.
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await GymRoleLock.TakeAsync(db, [section.GymId!.Value], ct);
-        var standing = await db.Boulders.Where(b => b.WallId == sectionId && !b.IsArchived).ToListAsync(ct);
-        if (standing.Count == 0)
-        {
-            return 0;
-        }
-
-        // One time for all and for the entry: by it they are found again when the reset is undone.
-        var now = DateTimeOffset.UtcNow;
-        foreach (var boulder in standing)
-        {
-            boulder.IsArchived = true;
-            boulder.ArchivedAt = now;
-        }
-
-        var details = $"{standing.Count} boulders in {section.Name}";
-        db.GymLog.Add(new GymLogEntry { GymId = section.GymId!.Value, ActorId = user.Id, Type = GymLogType.SectionReset, Details = details, Timestamp = now });
+        var count = await SectionArchiving.ArchiveAsync(db, (section.GymId!.Value, sectionId, section.Name), user.Id, createdBefore: null, ct);
+        // Done by hand, also of an empty section: the plan's date would take the new boulders.
+        await SectionArchiving.DropDateAsync(db, sectionId, ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
-        logger.LogInformation("Section {SectionId} reset by {UserId}: {Count} boulders archived", sectionId, user.Id, standing.Count);
-        return standing.Count;
+        logger.LogInformation("Section {SectionId} reset by {UserId}: {Count} boulders archived", sectionId, user.Id, count);
+        return count;
     }
 
     // Everything but the grade. A boulder without a name is called by its colour, also when that changes; its grade stands

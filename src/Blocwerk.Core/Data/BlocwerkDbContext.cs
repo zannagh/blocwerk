@@ -212,6 +212,7 @@ public partial class BlocwerkDbContext : DbContext
         ConfigureGyms(modelBuilder);
         ConfigureGymMaps(modelBuilder);
         ConfigureGymPreferences(modelBuilder);
+        ConfigureResetPlans(modelBuilder);
         ConfigureActivity(modelBuilder);
         ConfigureApiKey(modelBuilder);
         ConfigureWallTemperatureReading(modelBuilder);
@@ -233,6 +234,7 @@ public partial class BlocwerkDbContext : DbContext
         ConfigureWallGeometrySplat(modelBuilder);
         ConfigureGpuRunners(modelBuilder);
         ConfigureWallTraining(modelBuilder);
+        ConfigureTrainingConsents(modelBuilder);
         ConfigureWallStyles(modelBuilder);
         ConfigureWallHoldTypes(modelBuilder);
         ConfigureHoldProducts(modelBuilder);

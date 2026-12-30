@@ -43,7 +43,9 @@ public sealed partial class GymGradeLevelService(
         var clean = GradeLevelRules.Checked(rows);
         await using var db = await OpenAsync(gymId, ct);
         var gym = await db.Gyms.AsNoTracking().SingleAsync(g => g.Id == gymId, ct);
-        return gym.UsesGradeLevels ? GradeLevelMoves.Summed(await FollowersAsync(db, gymId, clean, ct)) : [];
+        return gym.UsesGradeLevels
+            ? [.. GradeLevelMoves.Summed(await FollowersAsync(db, gymId, clean, ct)), .. await OpenTopChangesAsync(db, gymId, clean, ct)]
+            : [];
     }
 
     /// <inheritdoc />
@@ -59,10 +61,11 @@ public sealed partial class GymGradeLevelService(
         var changes = GradeLevelMoves.Summed(moves);
         await StoreAsync(db, gymId, clean, ct);
         Log(db, gym, GymLogType.GradeLevelsChanged, $"{changes.Sum(c => c.Boulders)} boulders changed their grade");
-        await GradeLevelMoves.ApplyAsync(db, moves, ct);
+        var voted = gym.UsesGradeLevels ? await GradeLevelMoves.VotedInLevelsAsync(db, gymId, ct) : [];
+        var touched = await GradeLevelMoves.ApplyAsync(db, gymId, moves, voted, ct);
         await GymMapBoulderWrites.SaveAcrossSectionsAsync(db, ct);
         await transaction.CommitAsync(ct);
-        await GradeDisputeThreads.LapseAsync(contexts, moves.Select(m => m.Boulder.Id).ToList(), CancellationToken.None);
+        await GradeDisputeThreads.LapseAsync(contexts, touched, CancellationToken.None);
         logger.LogInformation("Levels of gym {GymId} saved: {Count} boulders changed their grade", gymId, changes.Sum(c => c.Boulders));
         return changes;
     }
@@ -136,7 +139,7 @@ public sealed partial class GymGradeLevelService(
             (level.Position, level.IsRetired) = (i, false);
         }
 
-        // What is left out: retired when a boulder has it, else gone.
+        // What is left out: retired when a boulder has it or somebody voted for it, else gone.
         var used = await UsedAsync(db, gymId, ct);
         foreach (var level in stored.Values)
         {
@@ -152,7 +155,9 @@ public sealed partial class GymGradeLevelService(
     }
 
     private static Task<List<Guid>> UsedAsync(BlocwerkDbContext db, Guid gymId, CancellationToken ct) =>
-        GradeLevelMoves.SectionBoulders(db, gymId).Where(b => b.GradeLevelId != null).Select(b => b.GradeLevelId!.Value).Distinct().ToListAsync(ct);
+        GradeLevelMoves.SectionBoulders(db, gymId).Where(b => b.GradeLevelId != null).Select(b => b.GradeLevelId!.Value)
+            .Union(db.GradeVotes.IgnoreQueryFilters().Where(v => db.GymGradeLevels.Any(l => l.Id == v.LevelId && l.GymId == gymId)).Select(v => v.LevelId!.Value))
+            .ToListAsync(ct);
 
     // A context for somebody who runs the gym.
     private async Task<BlocwerkDbContext> OpenAsync(Guid gymId, CancellationToken ct)

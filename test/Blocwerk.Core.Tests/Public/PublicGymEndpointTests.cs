@@ -1,23 +1,24 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
-using System.Net;
-using System.Text.Json;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Public;
+using Blocwerk.Core.Tests.Gyms;
 using Blocwerk.Web.Access;
 using Blocwerk.Web.Endpoints;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
+using System.Net;
+using System.Text.Json;
 
 namespace Blocwerk.Core.Tests.Public;
 
 /// <summary>The four routes of the gyms for an app without an account, through authentication and the app's authorization.</summary>
 public sealed class PublicGymEndpointTests
 {
-    private const string BoulderNames = "grade,holdColor,holdTypes,id,name,place,rule,setOn,styles";
+    private const string BoulderNames = "grade,holdColor,holdTypes,id,level,name,place,rule,setOn,styles";
 
     [Fact]
     public async Task EveryAnswer_HasExactlyTheAgreedNames_AndNothingOfAnybody()
@@ -37,9 +38,9 @@ public sealed class PublicGymEndpointTests
         Assert.Equal("address,id,map,mapBoulders,name,sections", Names(gym));
         var dots = gym.GetProperty("mapBoulders").EnumerateArray().ToList();
         Assert.Equal(new[] { w.Red, w.Outside }.Order(), dots.Select(b => b.GetProperty("id").GetGuid()).Order());
-        Assert.All(dots, b => Assert.Equal("grade,holdColor,id,name,place,sectionId,setOn", Names(b)));
+        Assert.All(dots, b => Assert.Equal("grade,holdColor,id,level,name,place,sectionId,setOn", Names(b)));
         var card = Assert.Single(gym.GetProperty("sections").EnumerateArray());
-        Assert.Equal("boulderCount,holdColors,id,lastSet,name", Names(card));
+        Assert.Equal("boulderCount,holdColors,id,lastSet,name,nextReset", Names(card));
         Assert.Equal(2, card.GetProperty("boulderCount").GetInt32());
         Assert.Equal("2026-12-20", card.GetProperty("lastSet").GetString());
         Assert.Equal(["blue", "red"], card.GetProperty("holdColors").EnumerateArray().Select(c => c.GetString()).Order());
@@ -48,17 +49,40 @@ public sealed class PublicGymEndpointTests
         var floor = Assert.Single(map.GetProperty("floors").EnumerateArray());
         Assert.Equal("height,id,labels,name,outline,sections,walls,width", Names(floor));
         Assert.Equal("id,name,points", Names(Assert.Single(floor.GetProperty("sections").EnumerateArray())));
-        Assert.Equal("boulders,gymId,id,name", Names(section));
+        Assert.Equal("boulders,gymId,id,name,nextReset", Names(section));
         var standing = section.GetProperty("boulders").EnumerateArray().ToList();
         Assert.Equal([w.Red, w.Outside], standing.Select(b => b.GetProperty("id").GetGuid()));
         Assert.All(standing, b => Assert.Equal(BoulderNames, Names(b)));
         Assert.Equal(19, standing[1].GetProperty("place").GetProperty("x").GetDouble());
-        Assert.Equal("boulder,gymId,sectionId,sectionName", Names(boulder));
+        Assert.Equal("boulder,gymId,nextReset,sectionId,sectionName", Names(boulder));
         Assert.Equal(BoulderNames, Names(boulder.GetProperty("boulder")));
         foreach (var answer in new[] { list, gym, section, boulder })
         {
             w.AssertNothingUnseen(answer.GetRawText());
         }
+    }
+
+    [Fact]
+    public async Task TheBouldersLevels_AreSent_WhileTheGymsGradesAreOn()
+    {
+        using var h = new WallTestHarness();
+        var w = await PublicGymWorld.CreateAsync(h);
+        await GradeLevelKit.GradeAsync(h, w.Red, "6A");
+        await GradeLevelKit.EightOnAsync(h, w.GymId, w.Climber);
+        await using var server = await ServerAsync(h);
+
+        var gym = await ReadAsync(server, Gym(w.GymId));
+        var section = await ReadAsync(server, Section(w.GymId, w.SectionId));
+        var boulder = await ReadAsync(server, Boulder(w.GymId, w.Red));
+
+        JsonElement[] red =
+        [
+            gym.GetProperty("mapBoulders").EnumerateArray().Single(b => b.GetProperty("id").GetGuid() == w.Red),
+            section.GetProperty("boulders").EnumerateArray().Single(b => b.GetProperty("id").GetGuid() == w.Red),
+            boulder.GetProperty("boulder"),
+        ];
+        Assert.All(red, b => Assert.Equal("exact,from,id,name,to", Names(b.GetProperty("level"))));
+        Assert.All(red, b => Assert.Equal("6A", b.GetProperty("grade").GetString()));
     }
 
     [Fact]

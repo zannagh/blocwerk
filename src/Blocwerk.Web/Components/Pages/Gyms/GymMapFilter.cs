@@ -2,11 +2,12 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Gyms.Levels;
 
 namespace Blocwerk.Web.Components.Pages.Gyms;
 
 /// <summary>
-/// What a gym's map is narrowed to: any of some hold colours, an easiest and a hardest grade as shown, and one style or hold type.
+/// What a gym's map is narrowed to: any of some hold colours, an easiest and a hardest of <see cref="ShownGrades.All"/>, and one style or hold type.
 /// </summary>
 public sealed record GymMapFilter(IReadOnlyList<string> Colors, string? From = null, string? To = null, SectionTag? Like = null)
 {
@@ -21,8 +22,8 @@ public sealed record GymMapFilter(IReadOnlyList<string> Colors, string? From = n
         string? colors, string? from, string? to, IReadOnlyList<string> offered, ShownGrades grades, string? like = null, IReadOnlyList<SectionTag>? tags = null)
     {
         var asked = colors?.Split(',') ?? [];
-        var read = new GymMapFilter([.. offered.Where(asked.Contains)], grades.All.FirstOrDefault(g => g == from), Like: SectionTag.FromSlug(like, tags ?? []));
-        return read.Hardest(grades.All.FirstOrDefault(g => g == to), grades);
+        var read = new GymMapFilter([.. offered.Where(asked.Contains)], grades.Find(from), Like: SectionTag.FromSlug(like, tags ?? []));
+        return read.Hardest(grades.Find(to), grades);
     }
 
     /// <summary>Picks a colour, or takes it back.</summary>
@@ -42,19 +43,21 @@ public sealed record GymMapFilter(IReadOnlyList<string> Colors, string? From = n
         return this with { To = to, From = Past(From, to, grades) ? to : From };
     }
 
-    /// <summary>Whether a boulder of this colour, stored grade and these styles and hold types stays.</summary>
-    public bool Matches(string? color, string? grade, SectionBoulderTags? tags, ShownGrades grades) =>
-        (Colors.Count == 0 || (color is not null && Colors.Contains(color))) && grades.Within(grade, From, To) && Like?.Has(tags) != false;
+    /// <summary>Whether a boulder of this colour, stored grade, level and these styles and hold types stays.</summary>
+    public bool Matches(string? color, string? grade, BoulderLevel? level, SectionBoulderTags? tags, ShownGrades grades) =>
+        (Colors.Count == 0 || (color is not null && Colors.Contains(color))) && grades.Within(grade, level, From, To) && Like?.Has(tags) != false;
 
-    /// <summary>The filter in words: "Red, Blue · 6A and up · Dynamic".</summary>
-    public string Words()
+    /// <summary>The filter in words: "Red, Blue · 6A and up · Dynamic", or "Level 5 and up".</summary>
+    /// <param name="grades">What the range was picked from.</param>
+    public string Words(ShownGrades grades)
     {
+        var level = grades.ByLevel ? "Level " : null;
         var range = (From, To) switch
         {
             (null, null) => null,
-            (null, _) => $"up to {To}",
-            (_, null) => $"{From} and up",
-            _ => From == To ? From : $"{From} to {To}",
+            (null, _) => $"up to {level?.ToLowerInvariant()}{grades.Name(To!)}",
+            (_, null) => $"{level}{grades.Name(From!)} and up",
+            _ => From == To ? level + grades.Name(From!) : $"{level}{grades.Name(From!)} to {grades.Name(To!)}",
         };
         return string.Join(" · ", new[] { string.Join(", ", Colors.Select(SectionColors.Name)), range, Like?.Label }.Where(t => !string.IsNullOrEmpty(t)));
     }

@@ -11,12 +11,19 @@ public static class DisputedGradeLabel
     /// between two grades the one nearer to the set grade wins.
     /// </summary>
     /// <param name="setGrade">The setter's grade, in either scale.</param>
-    /// <param name="votes">The other votes, as <see cref="DisputedGrade.GetScore"/> takes them.</param>
+    /// <param name="votes">The other votes, as <see cref="DisputedGrade.GetScore(string?, IEnumerable{string}, bool)"/> takes them.</param>
     /// <param name="inBetween">Whether the wall allows grades like "6B+/6C", which then count as candidates.</param>
     /// <returns>The Font grade, or null while that is still the set grade, and without a set grade.</returns>
-    public static string? CountsAs(string? setGrade, IEnumerable<string> votes, bool inBetween)
+    public static string? CountsAs(string? setGrade, IEnumerable<string> votes, bool inBetween) =>
+        Nearest(setGrade, DisputedGrade.GetScore(setGrade, votes, isFlash: false), inBetween);
+
+    /// <summary>The grade nearest to an average, on a tie the one nearer to the set grade.</summary>
+    /// <param name="setGrade">The setter's grade, in either scale.</param>
+    /// <param name="score">The average in points, without a flash bonus.</param>
+    /// <param name="inBetween">Whether grades like "6B+/6C" count as candidates.</param>
+    /// <returns>The Font grade, or null while that is still the set grade, and without points.</returns>
+    public static string? Nearest(string? setGrade, int score, bool inBetween)
     {
-        var score = DisputedGrade.GetScore(setGrade, votes, isFlash: false);
         if (score == 0)
         {
             return null;

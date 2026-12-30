@@ -21,7 +21,7 @@ namespace Blocwerk.Core.Gyms;
 public sealed record GymMapBoulder(
     Guid Id, Guid SectionId, string Name, string? Grade, string? HoldColor, DateOnly? SetOn, SectionBoulderPlace? Place,
     [property: JsonIgnore] AttemptType? Best = null, SectionBoulderTags? Tags = null,
-    [property: JsonIgnore] BoulderLevel? Level = null)
+    BoulderLevel? Level = null)
 {
     /// <summary>The caller's own best result on it, Attempt, Send or Flash; null when they have not logged it.</summary>
     public string? MyBest => Best?.ToString();

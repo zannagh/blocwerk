@@ -1,0 +1,47 @@
+@* The versions already decided, newest first: either decision can still be changed. *@
+@using Blocwerk.Core.WallTraining.Bundles
+
+@if (Items.Count == 0)
+{
+    <p class="none">Nothing is decided yet.</p>
+}
+
+<ul class="decided">
+    @foreach (var item in Items)
+    {
+        <li @key="item.BundleId">
+            <img src="/api/wall-training/admin/bundles/@item.BundleId/thumbnail" alt="Training photo, version @item.Version" loading="lazy" />
+            <div>
+                <strong>@(item.Approved ? "Approved" : "Not used")</strong>
+                @if (!item.Approved && item.Reason is not null)
+                {
+                    <span>: @TrainingReviewText.Label(item.Reason).ToLowerInvariant()</span>
+                }
+                <p>@TrainingReviewText.Source(item)</p>
+                <p class="when">Confirmed @item.ConfirmedAt.ToString("yyyy-MM-dd HH:mm"), version @item.Version</p>
+                @if (item.Approved)
+                {
+                    <button type="button" class="btn-secondary" disabled="@Busy" @onclick="() => OnReject.InvokeAsync(item.BundleId)">Do not use</button>
+                }
+                else
+                {
+                    <button type="button" class="btn-secondary" disabled="@Busy" @onclick="() => OnApprove.InvokeAsync(item.BundleId)">Approve</button>
+                }
+            </div>
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<TrainingReviewItem> Items { get; set; } = [];
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public EventCallback<Guid> OnApprove { get; set; }
+
+    [Parameter]
+    public EventCallback<Guid> OnReject { get; set; }
+}

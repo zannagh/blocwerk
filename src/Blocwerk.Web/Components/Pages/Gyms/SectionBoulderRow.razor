@@ -38,6 +38,10 @@
     [Parameter]
     public bool PreferFont { get; set; } = true;
 
+    /// <summary>Gets or sets a value indicating whether the reader sees the gym's levels, else grades on their scale.</summary>
+    [Parameter]
+    public bool SeesLevels { get; set; } = true;
+
     /// <summary>Gets or sets the disputed grades of the section.</summary>
     [Parameter]
     public Blocwerk.Core.Grades.GradeMarks Marks { get; set; } = Blocwerk.Core.Grades.GradeMarks.None;
@@ -50,7 +54,7 @@
     [Parameter]
     public int Climbers { get; set; }
 
-    private GradeReader Reader => new(PreferFont);
+    private GradeReader Reader => new(PreferFont, SeesLevels);
 
     /// <summary>The colour in words, unless the boulder is called by it, and what else has to be known before climbing.</summary>
     internal static string Meta(SectionBoulderView boulder)

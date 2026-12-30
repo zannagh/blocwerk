@@ -16,7 +16,7 @@
 
 <SectionContent SectionName="TopBarTitle">Look over the wall</SectionContent>
 
-<div class="lookover-page @(listView ? "is-list" : null)">
+<div class="lookover-page @(listView ? "is-list" : null) @(finished ? "is-done" : null)">
     @if (blocked is not null)
     {
         <a href="/walls/@WallId" class="back-link">&larr; Back to the wall</a>
@@ -77,6 +77,7 @@
         @if (finished)
         {
             <p class="glyph-ok" role="status">The look-over is finished. <a href="/walls/@WallId">Back to the wall</a></p>
+            <TrainingWallOfferCard WallId="WallId" />
             @if (LookOverCopy.ScanQuestionsLeft(listing.OpenScanQuestions) is { } stillOpen)
             {
                 <p class="hint" role="status">@stillOpen</p>

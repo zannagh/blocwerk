@@ -4,6 +4,7 @@
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Gyms.Plan;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Gyms;
@@ -34,6 +35,7 @@ public sealed partial class SectionBoulderService
             .Select(w => new { w.Id, w.Name })
             .ToListAsync(ct);
         var ids = sections.Select(s => s.Id).ToArray();
+        var next = await PublicSettingPlan.DaysAsync(db, gymId, ct);
 
         // Counts and days only, nobody's name.
         var boulders = (await Listed(db.Boulders.IgnoreQueryFilters().AsNoTracking(), runs, reader)
@@ -45,7 +47,8 @@ public sealed partial class SectionBoulderService
             s.Name,
             boulders[s.Id].Count(),
             boulders[s.Id].Max(b => b.SetOn),
-            SectionColors.Keys.Where(key => boulders[s.Id].Any(b => b.HoldColor == key)).ToList()));
+            SectionColors.Keys.Where(key => boulders[s.Id].Any(b => b.HoldColor == key)).ToList(),
+            next.TryGetValue(s.Id, out var day) ? day : null));
     }
 
     // What a gym's cards count and a section's list shows. No drafts: a section's boulders are added live, and one that got there

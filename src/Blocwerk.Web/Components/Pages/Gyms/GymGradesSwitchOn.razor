@@ -12,6 +12,7 @@
             <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => ChooseAsync(false)">Rough: each gets its level's grade</button>
             <button type="button" class="btn-link" disabled="@busy" @onclick="() => OnDone.InvokeAsync()">Cancel</button>
         </div>
+        <p>Rough overwrites the grade of every standing boulder, also an exact one. Points for past sends change with it, some go down, and this cannot be undone: switching off keeps the new grades.</p>
     }
     else
     {
@@ -20,6 +21,8 @@
                 ? "No boulder hangs right now. New ones will carry your levels."
                 : $"What {(Boulders.Count == 1 ? "the boulder gets" : $"the {Boulders.Count} boulders get")}. Change the level of single ones if it does not fit.")
         </p>
+        <p>Climbers then read your levels. Whoever chose their usual scale in the profile goes on reading Font or V.</p>
+        <p>You can switch off at any time: boulders show Font or V again, grades and points stay, and the levels are kept for next time.</p>
         <div class="grade-switch-scroll">
             <GymGradesSwitchList Rows="Changing" Busy="busy" OnPick="p => Correct(p.Item1, p.Item2)" />
             @if (Keeping.Count > 0)

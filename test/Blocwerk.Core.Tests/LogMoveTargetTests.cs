@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Services.Activities;
 using Microsoft.EntityFrameworkCore;
 using static Blocwerk.Core.Tests.LogMoveKit;
 
@@ -50,19 +51,40 @@ public sealed class LogMoveTargetTests
     public async Task IntoTheTimeOfARunningLiveSession_ItLandsInItsEntry_AndTheSessionRunsOn()
     {
         using var h = new WallTestHarness();
+        var (live, moved, to) = await MovedIntoARunningSessionAsync(h, Day.AddDays(-3));
+
+        // Only an ended session takes a moved climb as its own; the running one's entry takes it as any tap.
+        Assert.Equal((live.ActivityId!.Value, (Guid?)null), (moved.ActivityId, moved.SessionId));
+        Assert.Equal(to, (await ActivityAsync(h, live.ActivityId.Value))!.LastEventAt);
+        Assert.Null((await SessionOfAsync(h, live.Id)).EndedAt);
+    }
+
+    [Fact]
+    public async Task IntoARunningLiveSession_PastTheClimbersMidnight_ItGetsTheNewDaysEntry_AsATapDoes()
+    {
+        using var h = new WallTestHarness();
+        var lateEvening = new DateTimeOffset(Day.UtcDateTime.Date.AddDays(-3).AddHours(23.75), TimeSpan.Zero);
+        var (live, moved, to) = await MovedIntoARunningSessionAsync(h, lateEvening);
+
+        Assert.NotEqual(live.ActivityId!.Value, moved.ActivityId);
+        Assert.Null(moved.SessionId);
+        Assert.Equal(to, (await ActivityAsync(h, moved.ActivityId))!.StartedAt);
+        Assert.Equal(lateEvening, (await ActivityAsync(h, live.ActivityId.Value))!.LastEventAt);
+    }
+
+    // A session that started then and still runs; a climb from another day is moved to half an hour after its start.
+    private static async Task<(ClimbingSession Live, LogMoved Moved, DateTimeOffset To)> MovedIntoARunningSessionAsync(
+        WallTestHarness h, DateTimeOffset started)
+    {
         var boulder = await BoulderAsync(h);
-        var started = DateTimeOffset.UtcNow.AddMinutes(-40);
         var live = await SessionAsync(h, started, TimeSpan.Zero, addedAfterwards: false);
         await ChangeSessionAsync(h, live.Id, s => s.EndedAt = null);
         var tick = await TickAsync(h, boulder, Day);
-        var to = DateTimeOffset.UtcNow.AddMinutes(-10);
+        var to = started.AddMinutes(30);
 
         var moved = await Service(h, h.Owner).MoveAttemptAsync(tick.Id, At(to));
 
-        // Only an ended session takes a moved climb as its own; the running one's entry takes it as any tap.
-        Assert.Equal((live.ActivityId!.Value, (Guid?)null), (moved!.ActivityId, moved.SessionId));
-        Assert.Equal(to, (await ActivityAsync(h, live.ActivityId.Value))!.LastEventAt);
-        Assert.Null((await SessionOfAsync(h, live.Id)).EndedAt);
+        return (live, moved!, to);
     }
 
     private static async Task<Guid> EntryAsync(WallTestHarness h, DateTimeOffset start, DateTimeOffset last)

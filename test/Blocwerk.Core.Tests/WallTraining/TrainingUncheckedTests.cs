@@ -27,6 +27,19 @@ public sealed class TrainingUncheckedTests
     }
 
     [Fact]
+    public void WhatTheDetectorWasUnsureOf_ComesFirst_AndAHoldSaidToBeRightIsGone()
+    {
+        var (unsure, right) = (Guid.NewGuid(), Guid.NewGuid());
+        var proposal = new TrainingLabels
+        {
+            Holds = [Hold(Top, 0.5, 0.2), Hold(Bottom, 0.5, 0.8), Hold(unsure, 0.5, 0.9) with { Confidence = 0.3 }, Hold(right, 0.2, 0.1) with { Confidence = 0.3 }],
+        };
+        var draft = proposal with { Holds = [.. proposal.Holds.Select(h => h.Id == right ? h with { Vouched = true } : h)] };
+
+        Assert.Equal([unsure, Top, Bottom], TrainingUnchecked.Of(draft, proposal, 1000, 1000));
+    }
+
+    [Fact]
     public void WholeImageChecked_LeavesNothingToCheck()
     {
         Assert.Empty(TrainingUnchecked.Of(Proposal with { WholeImageChecked = true }, Proposal, 1000, 1000));

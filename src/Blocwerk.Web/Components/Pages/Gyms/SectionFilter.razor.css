@@ -6,6 +6,6 @@
 .section-filter-color.active { border-color: var(--accent); }
 .section-filter-color:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .section-filter-grades { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 0.9rem; }
-.section-filter-grades select { min-height: 40px; }
+.section-filter-grades select { min-height: 44px; }
 .section-filter-like { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--text-secondary); font-size: 0.9rem; }
 .section-filter-like ::deep select { min-width: 0; min-height: 44px; }

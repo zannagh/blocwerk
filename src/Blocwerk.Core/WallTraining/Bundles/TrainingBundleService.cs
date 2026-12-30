@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.WallTraining.Walls;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -39,10 +40,10 @@ public sealed partial class TrainingBundleService(
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         var user = await gate.OwnerAsync(db);
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        await TrainingGate.EnsureEnabledAsync(db, user, ct);
+        await gate.EnsureEnabledAsync(db, user, ct);
         var project = await db.TrainingProjects.FirstOrDefaultAsync(p => p.Id == projectId && p.OwnerUserId == user.Id, ct)
             ?? throw new TrainingRefusedException("There is no such training photo.");
-        EnsureConfirmable(project, stamp);
+        await EnsureConfirmableAsync(db, project, stamp, ct);
         var image = await store.Files.ReadAsync(project.ImageFile, ct) ?? throw new TrainingRefusedException("The photo is missing.");
         var previous = await db.TrainingBundles.Where(b => b.ProjectId == projectId).MaxAsync(b => (int?)b.Version, ct);
         var bundle = new TrainingBundle { ProjectId = projectId, Version = (previous ?? 0) + 1, ConfirmedAt = clock.GetUtcNow() };
@@ -101,12 +102,12 @@ public sealed partial class TrainingBundleService(
         var user = await gate.OwnerAsync(db);
         var rows = await db.TrainingBundles.AsNoTracking()
             .Where(b => b.ProjectId == projectId && b.Project.OwnerUserId == user.Id)
-            .Select(b => new TrainingBundleItem(b.Id, b.Version, b.ConfirmedAt, b.ApprovedAt != null, b.RejectedAt != null, b.WithdrawnAt != null))
+            .Select(b => new TrainingBundleItem(b.Id, b.Version, b.ConfirmedAt, b.ApprovedAt != null, b.RejectedAt != null, b.WithdrawnAt != null, b.RejectionReason))
             .ToListAsync(ct);
         return [.. rows.OrderBy(b => b.Version)];
     }
 
-    private static void EnsureConfirmable(TrainingProject project, int stamp)
+    private static async Task EnsureConfirmableAsync(BlocwerkDbContext db, TrainingProject project, int stamp, CancellationToken ct)
     {
         if (project.State != TrainingProjectState.Draft)
         {
@@ -121,6 +122,11 @@ public sealed partial class TrainingBundleService(
         if (project.EditStamp != stamp)
         {
             throw new TrainingRefusedException("The labels were saved meanwhile from another page. Load the newest labels first.");
+        }
+
+        if (!await TrainingWallConsents.AllowsAsync(db, project, ct))
+        {
+            throw new TrainingRefusedException(TrainingWallPhotoService.SwitchedOff);
         }
     }
 }

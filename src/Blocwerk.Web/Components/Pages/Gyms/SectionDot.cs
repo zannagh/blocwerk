@@ -20,13 +20,13 @@ public sealed record SectionDot(Guid Id, double[] At, string[] Fill, string? Gra
 {
     // Only those with a place inside the section as it is drawn now.
     internal static IReadOnlyList<SectionDot> Of(
-        IEnumerable<SectionBoulderView> boulders, SectionSpot spot, bool preferFont, IReadOnlyDictionary<Guid, AttemptType>? mine = null, SectionTag? like = null) =>
+        IEnumerable<SectionBoulderView> boulders, SectionSpot spot, GradeReader reads, IReadOnlyDictionary<Guid, AttemptType>? mine = null, SectionTag? like = null) =>
     [
         .. boulders.Where(b => Inside(b, spot)).Select(b => new SectionDot(
             b.Id,
             [b.Place!.X, b.Place.Y],
             Fills(b.HoldColor),
-            new GradeReader(preferFont).OnDot(b.Grade, b.Level),
+            reads.OnDot(b.Grade, b.Level),
             ChecksOf(mine is not null && mine.TryGetValue(b.Id, out var best) ? best : null),
             like is not null && !like.NamedByGym(b.Tags))),
     ];

@@ -30,7 +30,7 @@ public sealed class TrainingDraftService(
             return null;
         }
 
-        var enabled = await db.TrainingAccesses.AnyAsync(a => a.UserId == user.Id, ct);
+        var enabled = await gate.IsEnabledAsync(db, user.Id, ct) && await TrainingGate.HasReadNoticeAsync(db, user.Id, ct);
         var editable = enabled && project.State == TrainingProjectState.Draft && project.DetectionState is TrainingDetectionState.Done or TrainingDetectionState.Failed;
         var canRetry = editable && project.DetectionState == TrainingDetectionState.Failed && project.DetectionAttempts < TrainingDetectionRunner.MaxAttempts;
         var labels = TrainingLabels.Parse(project.DraftJson);
@@ -50,6 +50,9 @@ public sealed class TrainingDraftService(
         var valid = TrainingAreaRules.Validated(areas);
         return Writer().ChangeAsync(projectId, stamp, draft => draft with { Areas = valid, WholeImageChecked = wholeImageChecked }, ct);
     }
+
+    public Task<TrainingSaveResult> SayRightAsync(Guid projectId, int stamp, Guid holdId, bool right, CancellationToken ct = default) =>
+        Writer().ChangeAsync(projectId, stamp, draft => TrainingDraftEdit.SayRight(draft, holdId, right), ct);
 
     public async Task<bool> RetryDetectionAsync(Guid projectId, CancellationToken ct = default)
     {

@@ -1,0 +1,77 @@
+@* One waiting photo, large, with what there is to know and the decision under the thumb. *@
+@using Blocwerk.Core.WallTraining.Bundles
+
+<div class="one" data-bundle="@Item.BundleId">
+    <div class="shot">
+        <TrainingReviewPhoto Item="Item" Outlines="Outlines" />
+    </div>
+    <div class="side">
+        <h2>Photo @Number of @Total</h2>
+        @if (TrainingReviewText.Remark(Item) is { } remark)
+        {
+            <p class="remark">@remark</p>
+        }
+
+        <dl>
+            <dt>Source</dt><dd>@TrainingReviewText.Source(Item)</dd>
+            @if (Item.Shapes is { } shapes)
+            {
+                <dt>Holds</dt><dd>@shapes.Holds.Count</dd>
+                <dt>Checked</dt><dd>@TrainingReviewText.Checked(shapes)</dd>
+            }
+
+            <dt>Confirmed</dt><dd>@Item.ConfirmedAt.ToString("yyyy-MM-dd HH:mm"), version @Item.Version</dd>
+        </dl>
+        @if (Item.LicenceText is not null)
+        {
+            <details>
+                <summary>Licence text</summary>
+                <p class="licence">@Item.LicenceText</p>
+            </details>
+        }
+
+        <div class="tools">
+            <button type="button" class="btn-secondary" @onclick="OnToggleOutlines">@(Outlines ? "Hide the outlines" : "Show the outlines")</button>
+            @if (Total > 1)
+            {
+                <button type="button" class="btn-secondary" @onclick="OnLater">Later</button>
+            }
+        </div>
+        <div class="decide">
+            @* A phone shows this much above the fold: what to look at twice, else where the photo is from. *@
+            <p class="@(TrainingReviewText.Remark(Item) is null ? "about" : "about warn")">@(TrainingReviewText.Remark(Item) ?? TrainingReviewText.Source(Item))</p>
+            <button type="button" class="btn-secondary" disabled="@Busy" @onclick="OnReject">Do not use</button>
+            <button type="button" class="apikey-btn primary" disabled="@Busy" @onclick="OnApprove">Approve</button>
+        </div>
+        <p class="keys">Keys: <kbd>A</kbd> approve, <kbd>N</kbd> do not use, <kbd>L</kbd> later, <kbd>U</kbd> undo</p>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public TrainingReviewItem Item { get; set; } = null!;
+
+    [Parameter]
+    public int Number { get; set; }
+
+    [Parameter]
+    public int Total { get; set; }
+
+    [Parameter]
+    public bool Outlines { get; set; }
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public EventCallback OnApprove { get; set; }
+
+    [Parameter]
+    public EventCallback OnReject { get; set; }
+
+    [Parameter]
+    public EventCallback OnLater { get; set; }
+
+    [Parameter]
+    public EventCallback OnToggleOutlines { get; set; }
+}

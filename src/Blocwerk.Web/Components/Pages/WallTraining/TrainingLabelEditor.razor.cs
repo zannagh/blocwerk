@@ -40,7 +40,7 @@ public partial class TrainingLabelEditor
     [Parameter]
     public EventCallback OnConfirmed { get; set; }
 
-    private string? ConfirmBlocked =>
+    private string? FinishBlocked =>
         editor?.HasUnsavedChanges == true || areaEditor?.HasUnsavedChanges == true ? "Save your changes first."
         : stale ? "Load the newest labels first."
         : null;
@@ -114,32 +114,17 @@ public partial class TrainingLabelEditor
 
     private async Task SaveAsync(WallPhotoEditor.BatchChanges changes)
     {
-        if (draft is null)
-        {
-            changes.Rejected = true;
-            return;
-        }
-
-        TrainingSaveFeedback feedback;
+        await writes.WaitAsync();
         try
         {
-            var result = await Drafts.SaveAsync(ProjectId, draft.Stamp, new TrainingDraftChanges(changes.Added, changes.Updated, changes.Deleted));
-            feedback = TrainingSaveFeedback.From(result, draft.Stamp);
+            // A save that did not happen stays pending in the editor, and the pre-deploy flush reports it as not saved.
+            changes.Rejected = draft is null || !(await TrySaveAsync(stamp =>
+                Drafts.SaveAsync(ProjectId, stamp, new TrainingDraftChanges(changes.Added, changes.Updated, changes.Deleted)))).Accepted;
+            answers.EveryHold = null;       // said about the outlines before this change
         }
-        catch (Exception ex) when (ex is TrainingRefusedException or UnauthorizedAccessException)
+        finally
         {
-            feedback = TrainingSaveFeedback.Refused(ex.Message, draft.Stamp);
-        }
-
-        // A save that did not happen stays pending in the editor, and the pre-deploy flush reports it as not saved.
-        changes.Rejected = !feedback.Accepted;
-        (stale, refused) = (feedback.Stale, !feedback.Accepted);
-        message = feedback.Message;
-        draft = draft with { Stamp = feedback.Stamp };
-        MergeSplit.PageStamp = feedback.Stamp;
-        if (feedback.Accepted)
-        {
-            await RefreshUncheckedAsync(feedback.Stamp);
+            writes.Release();
         }
     }
 
@@ -164,6 +149,7 @@ public partial class TrainingLabelEditor
     {
         message = null;
         stale = false;
+        answers.EveryHold = null;
         return LoadAsync();
     }
 
@@ -210,6 +196,11 @@ public partial class TrainingLabelEditor
         message = feedback.Accepted ? "Areas saved." : feedback.Message;
         if (feedback.Accepted)
         {
+            if (draft.Labels.WholeImageChecked != wholeImageChecked)
+            {
+                answers.EveryHold = wholeImageChecked ? true : null;
+            }
+
             await LoadAsync();
         }
 
@@ -218,17 +209,11 @@ public partial class TrainingLabelEditor
         return feedback.Accepted;
     }
 
-    private async Task ConfirmedAsync(int version)
-    {
-        message = $"Version {version} confirmed.";
-        await OnConfirmed.InvokeAsync();
-        await LoadAsync();
-    }
-
     private async Task ReloadAsync()
     {
         message = null;
         stale = false;
+        answers.EveryHold = null;       // said about other labels
         await LoadAsync();
     }
 

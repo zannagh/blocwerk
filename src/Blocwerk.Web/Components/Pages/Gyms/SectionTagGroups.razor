@@ -15,7 +15,7 @@
     <div class="@(InSheet ? "section-tag-sheet" : "section-boulders")">
         @foreach (var boulder in group)
         {
-            <SectionBoulderRow @key="boulder.Id" GymId="GymId" Boulder="boulder" PreferFont="PreferFont" Marks="Marks"
+            <SectionBoulderRow @key="boulder.Id" GymId="GymId" Boulder="boulder" PreferFont="PreferFont" SeesLevels="SeesLevels" Marks="Marks"
                                Climbers="@(byGym ? 0 : Tag.Climbers(boulder.Tags))" Mine="@(Mine.TryGetValue(boulder.Id, out var best) ? best : null)" />
         }
     </div>
@@ -45,6 +45,10 @@
     /// <summary>Gets or sets a value indicating whether grades are shown on the Font scale, else on the V scale.</summary>
     [Parameter]
     public bool PreferFont { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether the reader sees the gym's levels, else grades on their scale.</summary>
+    [Parameter]
+    public bool SeesLevels { get; set; } = true;
 
     /// <summary>Gets or sets the disputed grades of the section.</summary>
     [Parameter]

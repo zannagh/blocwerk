@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Components;
 
 namespace Blocwerk.Web.Components.Pages.Gyms;
 
-/// <summary>The filter of a section's boulders: one hold colour, the easiest and hardest grade in the reader's scale, and one style or hold type.</summary>
+/// <summary>The filter of a section's boulders: one hold colour, the easiest and hardest grade in the reader's scale or the gym's level, and one style or hold type.</summary>
 public partial class SectionFilter
 {
     private string? color;
@@ -23,15 +23,17 @@ public partial class SectionFilter
     [Parameter]
     public bool PreferFont { get; set; } = true;
 
+    /// <summary>Gets or sets a value indicating whether the reader sees the gym's levels, else grades on their scale.</summary>
+    [Parameter]
+    public bool SeesLevels { get; set; } = true;
+
     /// <summary>Gets or sets what is told the boulders that are left, in the order of the list, and the picked style or hold type.</summary>
     [Parameter]
     public EventCallback<(IReadOnlyList<SectionBoulderView> Boulders, SectionTag? Like)> OnChanged { get; set; }
 
     private IReadOnlyList<string> Colors => SectionColors.Keys.Where(key => Boulders.Any(b => b.HoldColor == key)).ToList();
 
-    private ShownGrades Shown => new(Boulders.Select(b => b.Grade), PreferFont);
-
-    private IReadOnlyList<string> Grades => Shown.All;
+    private ShownGrades Shown => new(Boulders.Select(b => (b.Grade, b.Level)), new GradeReader(PreferFont, SeesLevels));
 
     private IReadOnlyList<SectionTag> Offered => SectionTag.Offered(Boulders.Select(b => b.Tags));
 
@@ -66,7 +68,7 @@ public partial class SectionFilter
     private Task ChangedAsync()
     {
         var shown = Shown;
-        var left = Boulders.Where(b => (color is null || b.HoldColor == color) && shown.Within(b.Grade, from, to) && like?.Has(b.Tags) != false);
+        var left = Boulders.Where(b => (color is null || b.HoldColor == color) && shown.Within(b.Grade, b.Level, from, to) && like?.Has(b.Tags) != false);
         return OnChanged.InvokeAsync((left.ToList(), like));
     }
 }

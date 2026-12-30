@@ -11,6 +11,18 @@ internal static class DeviceGradeVoteCheck
     /// <summary>The message of a 400 for a vote without a grade.</summary>
     public const string GradeMissing = "grade is required.";
 
+    /// <summary>Whether <paramref name="request"/> says neither a grade nor a level.</summary>
+    public static bool SaysNothing(DeviceGradeVoteRequest request) => request.LevelId is null && string.IsNullOrWhiteSpace(request.Grade);
+
+    /// <summary>Sets the vote <paramref name="request"/> asks for: its level, else its grade.</summary>
+    public static Task CastAsync(IGradeVoteService votes, Guid boulderId, DeviceGradeVoteRequest request, CancellationToken ct)
+    {
+        var seen = new GradeSeen(request.SetGradeSeen);
+        return request.LevelId is { } level
+            ? votes.CastLevelAsync(boulderId, request.Lap, level, seen, ct)
+            : votes.CastAsync(boulderId, request.Lap, request.Grade!, seen, ct);
+    }
+
     /// <summary>The decision <paramref name="request"/> asks for, or the message of a 400.</summary>
     public static (GradeDecision? Decision, string? Error) Read(DeviceGradeDecisionRequest request)
     {

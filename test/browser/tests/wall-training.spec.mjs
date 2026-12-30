@@ -1,18 +1,21 @@
 // Wall Training from switching a user on to their project, on desktop and phone, light and dark.
 import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
 import { addHoldAndSave, checkLayout, editHolds, switchOnTess, tapPhoto, uploadPhoto } from '../harness/wall-training.mjs';
-import { save } from '../harness/wall-wide.mjs';
+import { done, railTool, save, top } from '../harness/wall-wide.mjs';
+
+/** Longer than a press after an answer is ignored (TrainingLabelEditor.Settling). */
+const settle = page => page.waitForTimeout(900);
 
 for (const [size, phone, seed] of [['desktop', null, 1], ['phone', 'iPhone 13', 2]]) {
     test.describe(size, () => {
         test.use({ phone });
 
-        test(`${size}: switch on, upload a photo, state its source, delete it`, async ({ page, world }, testInfo) => {
+        test(`${size}: switch on, upload a photo, delete it`, async ({ page, world }, testInfo) => {
             await switchOnTess(page, world);
             await checkLayout(page, testInfo, `${size}-admin`);
 
             await signIn(page, world.users.tess, '/tools');
-            await page.getByRole('link', { name: 'Label photos to train the hold detector' }).click();
+            await page.getByRole('link', { name: 'Improve the hold detector' }).click();
             await expect(page.getByRole('heading', { name: 'Wall Training' })).toBeVisible();
             // A picture of its own per browser and attempt: the same one twice is refused as a duplicate.
             const picture = seed * 100 + testInfo.retry + (testInfo.project.name === 'webkit' ? 50 : 0);
@@ -22,16 +25,8 @@ for (const [size, phone, seed] of [['desktop', null, 1], ['phone', 'iPhone 13', 
             await expect(page.getByText(/Detecting holds|holds\. Fix their outlines/)).toBeVisible();
             await checkLayout(page, testInfo, `${size}-project`);
 
-            const source = page.getByRole('combobox', { name: 'Source' });
-            await expect(async () => {
-                await source.selectOption({ label: 'I took this photo' });
-                await page.getByRole('checkbox').first().check();
-                await page.getByRole('button', { name: 'Save source' }).click();
-                await expect(page.getByRole('status').filter({ hasText: 'Source saved.' })).toBeVisible({ timeout: 2000 });
-            }).toPass();
-
             await page.goto('/wall-training');
-            await expect(page.locator(`.projects a[href="${project}"]`)).toHaveCount(1);
+            await expect(page.locator(`.projects a[href="${project}"] small`)).toHaveText('Not finished');
             await checkLayout(page, testInfo, `${size}-list`);
 
             await page.locator(`.projects a[href="${project}"]`).click();
@@ -45,6 +40,27 @@ for (const [size, phone, seed] of [['desktop', null, 1], ['phone', 'iPhone 13', 
         });
     });
 }
+
+test('what the photos are used for is shown once, before the first upload', async ({ page, world }, testInfo) => {
+    const reader = world.users[`reader-${testInfo.project.name === 'webkit' ? 'webkit' : 'chromium'}-${testInfo.retry}`];
+    await signIn(page, reader, '/wall-training');
+    const notice = page.getByRole('dialog', { name: 'What your photos are used for' });
+    const upload = page.locator('form[data-training-upload]');
+    await expect(notice).toBeVisible();
+    await expect(notice).toContainText('A model that was already trained keeps what it learned');
+    await checkLayout(page, testInfo, 'notice');
+
+    // Not now: the page stays, without the upload; the text can be opened again.
+    await clickUntil(notice.getByRole('button', { name: 'Not now' }), () => expect(notice).toHaveCount(0, { timeout: 1000 }));
+    await expect(upload).toHaveCount(0);
+    await page.getByRole('button', { name: 'Read it' }).click();
+    await notice.getByRole('button', { name: 'I have read this' }).click();
+    await expect(upload).toBeVisible();
+
+    await page.reload();
+    await expect(upload).toBeVisible();
+    await expect(notice).toHaveCount(0);
+});
 
 test('a save from a page left behind is refused and its change stays unsaved', async ({ page, world }, testInfo) => {
     // Every browser and attempt taps spots of its own: the seeded photo keeps the holds earlier ones added.
@@ -111,17 +127,21 @@ test('an area drawn with one drag is saved and shown', async ({ page, world }, t
 test('confirm freezes a version that waits for an administrator, and withdrawing takes it back', async ({ page, world }, testInfo) => {
     await switchOnTess(page, world);
     await signIn(page, world.users.tess, '/wall-training');
-    // The first of this browser's ready photos still in Draft: an earlier attempt withdrew (or confirmed) its own.
+    // The first of this browser's ready photos still not finished: an earlier attempt withdrew (or confirmed) its own.
     await page.locator('.projects a', { hasText: `Ready photo ${testInfo.project.name} ` })
-        .filter({ has: page.locator('small', { hasText: /^Draft$/ }) }).first().click();
+        .filter({ has: page.locator('small', { hasText: /^Not finished$/ }) }).first().click();
     await page.waitForURL(/\/wall-training\/[0-9a-f-]{36}$/);
 
-    const check = page.getByRole('button', { name: 'Check before confirming' });
-    await clickUntil(check, async () => {
-        await expect(page.locator('.confirm-panel .summary')).toBeVisible({ timeout: 1000 });
-    });
-    await expect(page.locator('.confirm-panel .summary')).toContainText('2 holds, 2 checked');
-    await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+    // Source and "every hold" are seeded: the sheet knows them, and asks only about people.
+    const sheet = page.getByRole('dialog', { name: 'Finish' });
+    await clickUntil(page.getByRole('button', { name: 'Finish this photo' }), () => expect(sheet).toBeVisible({ timeout: 1000 }));
+    await expect(sheet).toContainText('Say whether a person is in the photo.');
+    const send = sheet.getByRole('button', { name: 'Send for training' });
+    await expect(send).toBeDisabled();
+    await sheet.getByRole('group', { name: 'Is a person in the photo?' }).getByRole('radio', { name: 'No' }).check();
+    await checkLayout(page, testInfo, 'finish');
+    await send.click();
+    await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible();
 
     const versions = page.locator('.versions li');
     await expect(versions).toHaveCount(1);
@@ -129,19 +149,21 @@ test('confirm freezes a version that waits for an administrator, and withdrawing
     await expect(page.locator('.facts')).toContainText('Confirmed');
     const projectPage = new URL(page.url()).pathname;
 
-    // The administrator sees the version with its source and lets it into training. Every waiting version is approved:
-    // an earlier attempt that stopped after its confirm left one waiting too, and the list does not name the photo.
+    // The administrator sees the version with its source and lets it into training. It is the newest one waiting, so
+    // the last of the list; older ones are training-review.spec's and stay as they are.
     await signIn(page, world.users.tara, '/administration/wall-training');
-    const waiting = page.locator('.reviews li').filter({ has: page.getByRole('button', { name: 'Approve for training' }) });
-    await expect(waiting.first()).toContainText('Taken by the uploader');
-    await clickUntil(waiting.first().getByRole('button', { name: 'Approve for training' }), async () => {
-        await expect(page.getByRole('status').filter({ hasText: 'approved' })).toBeVisible({ timeout: 1000 });
-    });
-    // Interactive now, with the list loaded: the rest go one click each.
-    for (let left = await waiting.count(); left > 0; left--) {
-        await waiting.first().getByRole('button', { name: 'Approve for training' }).click();
-        await expect(waiting).toHaveCount(left - 1);
+    const oneByOne = page.getByRole('button', { name: 'One by one' });
+    await clickUntil(oneByOne, () => expect(oneByOne).toHaveAttribute('aria-pressed', 'true', { timeout: 1000 }));
+    const count = page.getByText(/^\d+ waiting$/);
+    const total = Number((await count.textContent()).split(' ')[0]);
+    for (let number = 2; number <= total; number++) {
+        await page.getByRole('button', { name: 'Later' }).click();
+        await expect(page.getByRole('heading', { name: `Photo ${number} of ${total}` })).toBeVisible();
     }
+    await expect(page.locator('.review-panel dl')).toContainText('Taken by the sender');
+    await page.getByRole('button', { name: 'Approve', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Photo approved.' })).toBeVisible();
+    await expect(count).toHaveText(`${total - 1} waiting`);
 
     await signIn(page, world.users.tess, projectPage);
     await expect(versions.first()).toContainText('approved for training');
@@ -196,4 +218,71 @@ test('the holds nobody checked yet can be stepped through', async ({ page, world
     } else {
         await expect(list).toHaveCount(0);
     }
+});
+
+test('the holds are gone through one by one: the unsure one first, "Right" goes on, the way back takes it back', async ({ page, world }, testInfo) => {
+    await switchOnTess(page, world);
+    await signIn(page, world.users.tess, '/wall-training');
+    await page.locator('.projects a', { hasText: `Look over ${testInfo.project.name === 'webkit' ? 'webkit' : 'chromium'} ${testInfo.retry}` }).click();
+    await page.waitForURL(/\/wall-training\/[0-9a-f-]{36}$/);
+    const list = page.getByRole('group', { name: 'Holds not checked yet' });
+    await expect(list).toContainText('3 not checked yet');
+    await clickUntil(page.getByRole('button', { name: 'Edit the holds' }), () => expect(top(page)).toBeVisible({ timeout: 1500 }));
+    await page.getByRole('button', { name: 'OK', exact: true }).click({ timeout: 2000 }).catch(() => {});
+    await expect(railTool(page, 'Select')).toHaveAttribute('aria-pressed', 'true');
+
+    const place = page.locator('.wall-walk b');
+    const right = page.locator('.wall-hold-card').getByRole('button', { name: 'Right', exact: true });
+    await page.locator('.wall-layers input[value="unchecked"]').check();
+    await expect(place).toHaveText('1 hold not checked yet');
+    await page.getByTitle('Next hold').click();
+    await expect(place).toHaveText('1 of 1');
+    await expect(page.locator('.wall-walk')).toContainText('The detector was unsure here');
+    await page.screenshot({ path: testInfo.outputPath('look-over.png') });
+
+    // The unsure one is answered: the other two light up, and the walk is at one of them. Two taps are one answer: the hold
+    // that stands there after the first tap was not looked at.
+    await right.dblclick();
+    await expect(place).toHaveText(/^[12] of 2$/);
+    await settle(page);
+    await expect(place).toHaveText(/^[12] of 2$/);
+    await right.click();
+    await expect(place).toHaveText('1 of 1');
+    await settle(page);
+    // The last one: the button that takes it back is there after the first tap, and is not pressed by the second.
+    await right.dblclick();
+    await expect(page.locator('.wall-walk')).toContainText('Nothing is left to look at');
+    await settle(page);
+    await expect(page.locator('.wall-walk')).toContainText('Nothing is left to look at');
+
+    // The way back leads to the hold before. The walk says so at once, its card comes with the server's answer: until then
+    // "Not sure after all" is still the last hold's.
+    const picked = page.locator('svg.hold-overlay > [data-hold][stroke="#ffffff"]').first();
+    const last = await picked.getAttribute('data-hold');
+    await page.getByTitle('Previous hold').click();
+    await expect(place).toHaveText('Answered');
+    await expect(picked).not.toHaveAttribute('data-hold', last);
+    await page.getByRole('button', { name: 'Not sure after all' }).click();
+    await expect(place).toHaveText('1 of 1');
+
+    // Every answer was saved by itself.
+    await expect(save(page)).not.toHaveText(/Save \d/);
+    await done(page).click();
+    await page.reload();
+    await expect(list).toContainText('1 not checked yet');
+});
+
+test('a double tap on "Right" on the page answers for one hold', async ({ page, world }, testInfo) => {
+    await switchOnTess(page, world);
+    await signIn(page, world.users.tess, '/wall-training');
+    await page.locator('.projects a', { hasText: `Two taps ${testInfo.project.name === 'webkit' ? 'webkit' : 'chromium'} ${testInfo.retry}` }).click();
+    await page.waitForURL(/\/wall-training\/[0-9a-f-]{36}$/);
+    const list = page.getByRole('group', { name: 'Holds not checked yet' });
+    const right = list.getByRole('button', { name: 'Right', exact: true });
+    await clickUntil(list.getByRole('button', { name: 'Next not checked' }), () => expect(right).toBeVisible({ timeout: 1000 }));
+    await right.dblclick();
+    await expect(list).toContainText('2 not checked yet');
+    await settle(page);
+    await page.reload();
+    await expect(list).toContainText('2 not checked yet');
 });

@@ -47,6 +47,13 @@
             {
                 <p class="gym-map-note">@floor.Name has no map yet. Its sections are here as a list.</p>
             }
+            @if (levelGone)
+            {
+                <div class="gym-map-note" role="status">
+                    <p>@LevelGoneNote</p>
+                    <button type="button" class="gym-map-clear" @onclick="ForgetLevelAsync">OK</button>
+                </div>
+            }
             <div class="gym-map-sheet-head">
                 <button type="button" class="gym-map-grip" aria-label="Show more or less"></button>
                 @if (open is not null && Listed && !filtering)
@@ -72,7 +79,7 @@
                     else if (filter.IsSet)
                     {
                         <h2>@(MatchingOn(floor) == 1 ? "1 boulder here matches" : $"{MatchingOn(floor)} boulders here match")</h2>
-                        <p>@filter.Words()@(!Listed && Dots(floor).Any(d => d.Pale) ? ". Pale dots are what climbers say." : null)</p>
+                        <p>@filter.Words(grades)@(!Listed && Dots(floor).Any(d => d.Pale) ? ". Pale dots are what climbers say." : null)</p>
                     }
                     else
                     {
@@ -134,7 +141,7 @@
             }
             else if (open is not null && !filtering)
             {
-                <GymMapSectionPart @key="open.Id" GymId="GymId" Section="open" Hung="Past?.Hung" PreferFont="PreferFont" Match="Match(filter.IsSet)" Like="filter.Like" OnClear="() => Narrow(GymMapFilter.None)">
+                <GymMapSectionPart @key="open.Id" GymId="GymId" Section="open" Hung="Past?.Hung" PreferFont="PreferFont" SeesLevels="SeesLevels" Match="Match(filter.IsSet)" Like="filter.Like" OnClear="() => Narrow(GymMapFilter.None)">
                     @if (list && !broken && FloorOf(open.Id) is { } its && its.Sections.Any(s => s.Id == open.Id && s.Points is not null))
                     {
                         <button type="button" class="gym-map-link" @onclick="() => ShowAs(false)">Show on the map</button>

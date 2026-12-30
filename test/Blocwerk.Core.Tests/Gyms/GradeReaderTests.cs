@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Grades;
 using Blocwerk.Core.Gyms.Levels;
 using Blocwerk.Web.Components.Pages.Gyms;
@@ -22,6 +23,16 @@ public sealed class GradeReaderTests
         var five = Five(exact);
 
         Assert.Equal((byLevel, plain), (ByLevel.Of(grade, five), Plain.Of(grade, five)));
+    }
+
+    [Fact]
+    public void TheProfileDecides_AndEverybodyStartsWithTheGymsGrades()
+    {
+        var person = new User { Identifier = "reader" };
+        Assert.Equal(ByLevel, GradeReader.For(person));
+
+        (person.PrefersUsualScaleInGyms, person.PreferFontGrades) = (true, false);
+        Assert.Equal(Plain with { Font = false }, GradeReader.For(person));
     }
 
     [Fact]
@@ -90,6 +101,24 @@ public sealed class GradeReaderTests
         Assert.Null(ByLevel.Dispute(marks, "6B", Five(false), id));
         Assert.NotNull(ByLevel.Dispute(marks, "6B", null, id));
         Assert.NotNull(Plain.Dispute(marks, "6B", Five(false), id));
+    }
+
+    [Theory]
+    [InlineData("6B", false, "6C", "climbers find it hard")]
+    [InlineData("6B", false, "6A", "climbers find it soft")]
+    [InlineData("6B", false, "6B+", null)]
+    [InlineData("6B", false, null, null)]
+    [InlineData("6C", true, "6C+", null)] // the gym says so itself
+    [InlineData("6C", true, "6A", "climbers find it soft")]
+    public void WhatClimbersVoted_IsHardOrSoft_AndSaidToBeTheirs(string grade, bool exact, string? counts, string? mark)
+    {
+        var votes = new GradeVoteBlock(1, grade, grade, true, [], null, null, null, null, false, false, new GradeAverage(string.Empty, 0, counts));
+
+        Assert.Equal(mark, ByLevel.ClimbersMark(grade, Five(exact), votes));
+        Assert.Null(ByLevel.ClimbersMark(grade, Five(exact), null));
+        Assert.Null(ByLevel.ClimbersMark(grade, Eight(exact), votes));
+        Assert.Null(ByLevel.ClimbersMark(grade, null, votes));
+        Assert.Null(Plain.ClimbersMark(grade, Five(exact), votes));
     }
 
     private static BoulderLevel Five(bool exact) => new(Guid.NewGuid(), "5", "6A+", "6B+", exact);

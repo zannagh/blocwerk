@@ -72,7 +72,7 @@ public partial class GymMapPart
 
     private string BoulderMeta(GymMapBoulder boulder) => string.Join(
         " \u00b7 ",
-        new[] { new GradeReader(PreferFont).Of(boulder.Grade, boulder.Level), Sections.FirstOrDefault(c => c.Id == boulder.SectionId)?.Name, boulder.SetOn is { } day ? $"Set {SectionPage.Day(day)}" : null }.Where(part => !string.IsNullOrEmpty(part)));
+        new[] { Reads.Of(boulder.Grade, boulder.Level), Sections.FirstOrDefault(c => c.Id == boulder.SectionId)?.Name, boulder.SetOn is { } day ? $"Set {SectionPage.Day(day)}" : null }.Where(part => !string.IsNullOrEmpty(part)));
 
     // The leave did not happen: the script keeps the view again.
     private async Task StayedAsync()

@@ -4617,3 +4617,29 @@ a.wall-update-link, a.wall-inventory-link {
 .password-remember input[type="checkbox"] { width: 24px; height: 24px; flex: none; }
 .guest-attempt-hint { margin: 8px 0 0; }
 .guest-attempt-hint a { color: var(--secondary); font-weight: 600; text-decoration: underline; }
+
+/* A gym's setting plan. */
+.plan-list { list-style: none; margin: 0 0 8px; padding: 0; }
+.plan-list li { display: flex; gap: 12px; padding: 9px 0; border-top: 1px solid var(--border); }
+.plan-day { flex: none; width: 5.6em; font-weight: 700; color: var(--text-heading); }
+.plan-what { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.plan-meta { font-size: 0.85rem; color: var(--text-secondary); margin: 0; }
+.plan-when { font-weight: 700; color: var(--text-heading); }
+.plan-banner { margin: 0 0 10px; background: var(--warning-bg); color: var(--warning-text); border-radius: 10px; padding: 10px 12px; font-weight: 600; }
+.plan-box {
+    display: flex; flex-direction: column; gap: 8px; min-width: 0; margin: 0 0 10px; padding: 14px;
+    background: var(--bg-surface); border: 1px solid var(--border); border-radius: 14px;
+}
+.plan-tick { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.plan-tick input { flex: none; width: 22px; height: 22px; accent-color: var(--accent); }
+.plan-name { font-weight: 700; color: var(--text-heading); overflow-wrap: anywhere; }
+.plan-line, .plan-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.plan-field { display: flex; flex: 1 1 140px; flex-direction: column; gap: 3px; min-width: 0; font-size: 0.82rem; color: var(--text-secondary); }
+.plan-field .form-input { width: 100%; min-width: 0; min-height: 44px; }
+.plan-bulk { position: sticky; bottom: 8px; z-index: 2; border: 2px solid var(--accent); }
+.plan-change { display: block; width: fit-content; min-height: 44px; margin-bottom: 8px; align-content: center; }
+.plan-what a, .plan-change { color: var(--accent); }
+/* Straight in a box, which is a column, the field's basis would be a height. */
+.plan-box > .plan-field { flex: none; }
+.plan-meta + .plan-box, .plan-meta + .until-live > .plan-box:first-child { margin-top: 10px; }
+.plan-public { margin-bottom: 10px; }

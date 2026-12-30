@@ -156,7 +156,8 @@ jobs:
           POSTGRES_PASSWORD: blocwerk
           POSTGRES_DB: bw_browser_ci
           # The app's pool alone may take 100, Postgres's default for the whole server: the health check needs room beside it.
-          POSTGRES_INITDB_ARGS: -c max_connections=200
+          # And a throwaway database does not wait for the disk (tests only, never a server whose data matters).
+          POSTGRES_INITDB_ARGS: -c max_connections=200 -c fsync=off -c synchronous_commit=off -c full_page_writes=off
         options: >-
           --health-cmd "pg_isready -U postgres"
           --health-interval 5s
@@ -198,6 +199,8 @@ jobs:
           BW_BROWSER_PG: postgres://postgres:blocwerk@postgres:5432/bw_browser_ci
           BW_BROWSER_PG_SERVICE: postgres
           LISTED: ${{ matrix.listed }}
+          # Where the specs that take pictures of their pages put them.
+          BW_PICTURES: ${{ github.workspace }}/test/browser/.out/pictures
         run: npm test -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }} ${LISTED:+$WEBKIT_ON_PRS}
 
       # Retries hide a flaky test from the result (playwright.config.mjs: one retry in CI); name each one here instead.
@@ -207,6 +210,15 @@ jobs:
         if: always()
         working-directory: test/browser
         run: node harness/flaky-report.mjs playwright-report/results.json
+
+      - name: Upload the pictures
+        if: always() && matrix.project == 'chromium'
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-pictures-${{ matrix.shard }}-of-${{ matrix.shards }}
+          path: test/browser/.out/pictures
+          if-no-files-found: ignore
+          retention-days: 7
 
       # Also when a test passed on its retry only: the report holds the trace of the try that failed.
       - name: Upload the report

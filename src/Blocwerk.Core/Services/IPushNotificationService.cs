@@ -37,7 +37,7 @@ public interface IPushNotificationService
     Task NotifyAscentAsync(Guid boulderId, Guid actorId, bool isFlash, int? laps = null);
 
     /// <summary>Notifies whoever decides on the boulder's grade that somebody proposes another one.</summary>
-    Task NotifyGradeProposalAsync(Guid boulderId, Guid actorId, string grade, int lap = 1);
+    Task NotifyGradeProposalAsync(Guid boulderId, Guid actorId, string? grade, int lap = 1);
 
     /// <summary>Notifies those in a grade discussion (the ones who decide, and the ones who voted) except the author of a new message.</summary>
     Task NotifyGradeDiscussionAsync(Guid boulderId, Guid actorId, int lap = 1) => Task.CompletedTask;
@@ -176,6 +176,9 @@ public interface IPushNotificationService
     /// <see cref="NotifyContentReportedAsync"/>.
     /// </summary>
     Task NotifyManyArchivedAsync(Guid gymId, Guid boulderId, int boulders, IReadOnlyCollection<Guid> teamIds) => Task.CompletedTask;
+
+    /// <summary>Tells a gym's admins that its plan resets a section tomorrow. Opt-out <see cref="NotificationType.SettingPlan"/>.</summary>
+    Task NotifyResetTomorrowAsync(Guid gymId, Guid sectionId, string section, int boulders, IReadOnlyCollection<Guid> adminIds) => Task.CompletedTask;
 
     /// <summary>
     /// Broadcasts an "app back online" notice to every subscribed user who has not opted out of

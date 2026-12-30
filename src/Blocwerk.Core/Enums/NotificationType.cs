@@ -53,4 +53,7 @@ public enum NotificationType
 
     /// <summary>Somebody wrote in the discussion of a grade you voted on or decide on.</summary>
     GradeDiscussion = 16384,
+
+    /// <summary>The setting plan of a gym you are an admin of resets a section tomorrow.</summary>
+    SettingPlan = 32768,
 }

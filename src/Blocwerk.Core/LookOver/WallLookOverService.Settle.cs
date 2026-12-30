@@ -44,6 +44,9 @@ public sealed partial class WallLookOverService
             using var batch = BeginBatch(wallId);
             using var feedScope = FeedScope.Begin(wallId, BatchLabel);
             await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+            // One tap, one time: Wall Training tells by it that nobody answered for each spot (TrainingWallHolds).
+            var now = DateTimeOffset.UtcNow;
             var settled = 0;
             foreach (var finding in open.Where(f => !onlyWithoutBoulders || views[f.Id].Boulders.Count == 0))
             {
@@ -54,7 +57,7 @@ public sealed partial class WallLookOverService
                     continue;
                 }
 
-                await SettleAsync(db, finding, views[finding.Id], access.UserId, ct);
+                await SettleAsync(db, finding, views[finding.Id], access.UserId, ct, now);
                 settled++;
             }
 
@@ -132,7 +135,8 @@ public sealed partial class WallLookOverService
             .ExecuteUpdateAsync(s => s.SetProperty(f => f.Status, status), ct) == 1;
 
     /// <summary>Settles one claimed finding (the caller's transaction): the hold's own mark first, since a marked hold keeps its boulders marked.</summary>
-    private async Task SettleAsync(BlocwerkDbContext db, WallLookOverFinding finding, LookOverFindingView view, Guid userId, CancellationToken ct)
+    private async Task SettleAsync(
+        BlocwerkDbContext db, WallLookOverFinding finding, LookOverFindingView view, Guid userId, CancellationToken ct, DateTimeOffset? at = null)
     {
         var hold = view.HoldId is { } live ? await db.Holds.FirstOrDefaultAsync(h => h.Id == live, ct) : null;
         if (finding.FlaggedHold && hold is { NeedsReview: true })
@@ -149,7 +153,7 @@ public sealed partial class WallLookOverService
             finding.ClearedKept = true;
         }
 
-        MarkSettled(finding, LookOverAnswer.Settle, userId, view.Boulders.Count);
+        MarkSettled(finding, LookOverAnswer.Settle, userId, view.Boulders.Count, at);
         await db.SaveChangesAsync(ct);
         if (view.HoldId is { } holdId && LookOverRules.SettlingWithdrawsTheReason(finding.Kind))
         {

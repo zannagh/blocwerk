@@ -40,7 +40,7 @@ public partial class GymPage
     // The card photos' hashes as the asset reader gives them to this reader; a wall without one keeps the plain photo url.
     private IReadOnlyDictionary<Guid, string> photos = new Dictionary<Guid, string>();
     private int openReports;
-    private bool preferFont = true;
+    private GradeReader reads = new(Font: true);
     private bool loading = true;
     private bool favourite;
 
@@ -97,7 +97,7 @@ public partial class GymPage
                 walls = await Gyms.WallsAsync(GymId);
                 photos = await AssetHashes.WallPhotosAsync(walls.Select(w => w.Id).ToList()) ?? photos;
                 var reader = await CurrentUser.GetCurrentUserAsync();
-                (preferFont, canClaim) = (reader.PreferFontGrades, reader.SuspendedAt is null && !Kiosk.IsKiosk);
+                (reads, canClaim) = (GradeReader.For(reader), reader.SuspendedAt is null && !Kiosk.IsKiosk);
                 favourite = (await Preferences.FavouriteIdsAsync()).Contains(GymId);
                 await ReadPastAsync();
             }
@@ -160,5 +160,5 @@ public partial class GymPage
 
     private void ClimbsChanged() => climbsVersion++;
 
-    private void SetScale(bool font) => preferFont = font;
+    private void SetScale(bool font) => reads = reads with { Font = font };
 }

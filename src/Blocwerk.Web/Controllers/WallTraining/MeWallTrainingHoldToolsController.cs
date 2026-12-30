@@ -132,10 +132,12 @@ public sealed class MeWallTrainingHoldToolsController(
                 return NotFound();
             }
 
-            // As on a save of the labels: switched off is told so, not that the photo is gone.
-            if (!(await access.MineAsync(ct)).Enabled)
+            // As on a save of the labels: switched off, or the notice not read, is told so, not that the photo is gone.
+            var entry = await access.MineAsync(ct);
+            if (!entry.CanWork)
             {
-                return StatusCode(StatusCodes.Status403Forbidden, new ApiErrorResponse(TrainingGate.NotEnabledMessage));
+                var message = entry.Enabled ? TrainingGate.NoticeUnreadMessage : TrainingGate.NotEnabledMessage;
+                return StatusCode(StatusCodes.Status403Forbidden, new ApiErrorResponse(message));
             }
 
             if (!draft.Editable)

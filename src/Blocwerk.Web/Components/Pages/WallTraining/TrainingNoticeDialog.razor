@@ -1,0 +1,67 @@
+@* What the photos are used for, shown before Wall Training is used the first time and again when the text changed.
+   "Not now" leaves the page usable for looking at and deleting photos; a button opens the text again. The server refuses
+   new work until it is read (TrainingGate), so this is not the only guard. *@
+@using Blocwerk.Core.WallTraining
+@inject ITrainingAccessService Access
+@inject ILogger<TrainingNoticeDialog> Logger
+
+@if (open)
+{
+    <Modal Title="@TrainingNotice.Title" OnClose="Close">
+        <dl class="training-notice">
+            @foreach (var section in TrainingNotice.Sections)
+            {
+                <dt>@section.Heading</dt>
+                <dd>@section.Text</dd>
+            }
+        </dl>
+        @if (error is not null)
+        {
+            <p class="error-msg" role="alert">@error</p>
+        }
+        <div class="bw-modal-actions">
+            <button type="button" class="btn-secondary" @onclick="Close">Not now</button>
+            <button type="button" class="btn-primary" disabled="@busy" @onclick="ReadAsync">I have read this</button>
+        </div>
+    </Modal>
+}
+
+<div class="settings-panel">
+    <h2>Before you start</h2>
+    <p>Read what your photos are used for. Then you can upload one.</p>
+    <button type="button" class="apikey-btn" @onclick="() => open = true">Read it</button>
+</div>
+
+@code {
+    private bool open = true;
+    private bool busy;
+    private string? error;
+
+    /// <summary>The person read the text: they can start.</summary>
+    [Parameter]
+    public EventCallback OnRead { get; set; }
+
+    private void Close() => open = false;
+
+    private async Task ReadAsync()
+    {
+        busy = true;
+        error = null;
+        try
+        {
+            await Access.ReadNoticeAsync(TrainingNotice.Version);
+        }
+        catch (Exception ex)
+        {
+            error = ActionErrorText.Sentence(ex, Logger, "That was not saved. Try again.");
+            return;
+        }
+        finally
+        {
+            busy = false;
+        }
+
+        open = false;
+        await OnRead.InvokeAsync();
+    }
+}

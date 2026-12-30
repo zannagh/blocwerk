@@ -51,7 +51,8 @@ internal sealed class GymPageKit : IComponentActivator
         WallTestHarness h, User? who, string path, Dictionary<string, object?>? parameters = null, PublicWallsSwitch? publicWalls = null,
         IGymAscentService? ascents = null, IGymService? gyms = null, IWallService? walls = null, IGymRequestService? requests = null, Func<GymPageKit, Task>? whileOpen = null, ISectionBoulderService? boulders = null,
         IKioskContext? kiosk = null, IGymClaimService? claims = null, IGymMapService? maps = null, IJSRuntime? js = null, HttpContext? http = null, ISectionStyleService? styles = null,
-        Blocwerk.Core.Gyms.Levels.IGymGradeLevelService? levels = null)
+        Blocwerk.Core.Gyms.Levels.IGymGradeLevelService? levels = null, IGymPreferenceService? preferences = null,
+        Blocwerk.Core.Gyms.Plan.ISettingPlanService? plans = null)
         where TPage : IComponent
     {
         var current = who is null ? VisitorContentWorld.Nobody() : Substitute.For<ICurrentUserService>();
@@ -69,6 +70,16 @@ internal sealed class GymPageKit : IComponentActivator
         if (js is not null)
         {
             services.AddSingleton(js);
+        }
+
+        if (plans is not null)
+        {
+            services.AddSingleton(plans);
+        }
+
+        if (preferences is not null)
+        {
+            services.AddSingleton(preferences);
         }
 
         var given = services.AddLogging().AddHttpContextAccessor().AddSingleton(TimeProvider.System)

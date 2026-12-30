@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
@@ -41,7 +42,26 @@ public partial class WallPhotoEditor
     [Parameter]
     public IReadOnlyList<WallHighlight> MoreHighlights { get; set; } = [];
 
+    /// <summary>What the host asks about the picked hold, on its card (Wall Training's "Right"). Null, the default, asks nothing.</summary>
+    [Parameter]
+    public Func<Hold, RenderFragment?>? HoldQuestion { get; set; }
+
     private (Guid Id, int Request)? focused;
+
+    /// <summary>The host's highlights without the holds that were deleted here and not saved yet: the walk goes on after them.</summary>
+    private IEnumerable<WallHighlight> HostHighlights
+    {
+        get
+        {
+            if (MoreHighlights.Count == 0)
+            {
+                return [];
+            }
+
+            var there = Holds.Select(h => h.Id).ToHashSet();
+            return MoreHighlights.Select(m => m with { Chips = [.. m.Chips.Select(c => c with { Holds = [.. c.Holds.Where(there.Contains)] })] });
+        }
+    }
 
     private bool WallHoldToolsAvailable => HoldToolsAvailable && !HoldsOnly;
 

@@ -12,7 +12,7 @@
         <section class="grade-talk" aria-label="Grade discussion">
             <div class="grade-talk-head">
                 <h2>@(thread.Lap == 1 ? "Grade discussion" : $"Grade discussion, {thread.Lap} laps")</h2>
-                <span class="grade-talk-pill">Open@(thread.SetGrade is null ? "" : $" · {thread.SetGrade}")</span>
+                <span class="grade-talk-pill">Open@(OpenGrade(thread) is { } open ? $" · {open}" : "")</span>
             </div>
             <p class="grade-talk-note">Only about this grade. It closes when the setters decide.</p>
             @if (thread.Messages.Any(m => m.IsEarlier))
@@ -51,7 +51,7 @@
         <section class="grade-talk-closed">
             <span class="grade-talk-tick" aria-hidden="true">&#10003;</span>
             <div>
-                <b>Grade settled@(thread.ResolvedGrade is null ? "" : $": {thread.ResolvedGrade}")</b>
+                <b>Grade settled@(SettledGrade(thread) is { } settled ? $": {settled}" : "")</b>
                 <div class="grade-talk-note">
                     Discussion closed <LocalTime Value="@closed" Format="LocalTimeFormat.Relative" />
                     @if (thread.MessageCount > 0)
@@ -83,6 +83,9 @@
     /// <summary>The votes as the page read them: a new read means the dispute may have opened or closed.</summary>
     [Parameter] public IReadOnlyList<GradeVoteBlock>? Blocks { get; set; }
 
+    /// <summary>Whether the reader sees a gym's own levels, and so is told the boulder's where it has one.</summary>
+    [Parameter] public bool SeesLevels { get; set; }
+
     /// <summary>The boulder's wall (or the section), for a report.</summary>
     [Parameter] public Guid WallId { get; set; }
 
@@ -100,6 +103,18 @@
     private bool _busy;
 
     private bool Off => _busy || !RendererInfo.IsInteractive;
+
+    private string? OpenGrade(GradeDisputeThread thread) => LevelOf(BlockOf(thread)) ?? thread.SetGrade;
+
+    // The level is the one the boulder has now: it says nothing about a round that settled on another grade.
+    private string? SettledGrade(GradeDisputeThread thread) =>
+        LevelOf(BlockOf(thread)) is not { } level ? thread.ResolvedGrade
+        : BlockOf(thread)?.SetGrade == thread.ResolvedGrade ? level
+        : null;
+
+    private GradeVoteBlock? BlockOf(GradeDisputeThread thread) => Blocks?.FirstOrDefault(b => b.Lap == thread.Lap);
+
+    private string? LevelOf(GradeVoteBlock? block) => SeesLevels && block?.Levels?.Set is { } set ? $"level {set.Name}" : null;
 
     private RenderFragment Row(GradeDisputeThreadMessage message) => @<div class="comment-row" @key="message.Id">
         <div class="comment-header">

@@ -21,7 +21,7 @@
     else if (map is not null)
     {
         <GymMapPart @key="@($"{gym.Id}-{past?.Day}")" GymId="gym.Id" Map="map" Sections="@(past?.Sections ?? sections)" OnMap="@(past?.OnMap ?? onMap)" Past="past"
-                    Notice="@PastNotice()" PreferFont="preferFont" Loggable="!gym.IsHidden" OnLogged="ReadDotsAsync">
+                    Notice="@PastNotice()" PreferFont="reads.Font" SeesLevels="reads.SeesLevels" Loggable="!gym.IsHidden" OnLogged="ReadDotsAsync">
             <Header>
                 <a href="@WallBrowse.GymsHref" class="@GymsLinkClass" aria-label="Gyms">&larr;</a>
                 <div class="gym-map-name">@Title(gym)</div>
@@ -29,6 +29,7 @@
             <ChildContent>
                 @Session(gym)
                 @Actions(gym)
+                <GymPlanCard @key="gym.Id" GymId="gym.Id" />
                 @Rest(gym)
             </ChildContent>
         </GymMapPart>
@@ -44,6 +45,7 @@
         </header>
 
         @Session(gym)
+        <GymPlanCard @key="gym.Id" GymId="gym.Id" />
         @if (sections.Count > 0)
         {
             <GymSections GymId="gym.Id" Sections="@(past?.Sections ?? sections)" Why="past?.Why" />
@@ -77,6 +79,10 @@
                 <div class="gym-actions">
                     <span class="gym-role">You are its @(gym.IsOwner ? "maintainer" : role.ToString().ToLowerInvariant())</span>
                     <a href="/gyms/@GymId/settings" class="gym-action">Settings</a>
+                    @if (sections.Count > 0 && !gym.IsHidden)
+                    {
+                        <a href="@GymPlanPage.Href(GymId)" class="gym-action">Setting plan</a>
+                    }
                     @if (!gym.IsHidden)
                     {
                         <a href="/gyms/@gym.Id/map" class="gym-action">@(map is null ? "Draw a map of this gym" : "Change the map")</a>
@@ -135,7 +141,7 @@
             </section>
         }
 
-        <GymClimbs @key="@($"climbs-{gym.Id}")" GymId="gym.Id" PreferFont="preferFont" Version="climbsVersion" />
+        <GymClimbs @key="@($"climbs-{gym.Id}")" GymId="gym.Id" PreferFont="reads.Font" Version="climbsVersion" />
 
         @if (walls.Count > 0)
         {

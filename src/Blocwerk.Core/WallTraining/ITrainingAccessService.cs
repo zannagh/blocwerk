@@ -11,6 +11,15 @@ public interface ITrainingAccessService
     /// </summary>
     Task<TrainingEntry> MineAsync(CancellationToken ct = default);
 
+    /// <summary>Whether this instance has Wall Training on for every account.</summary>
+    bool OpenToEverybody { get; }
+
+    /// <summary>
+    /// Records that the signed-in person read the notice in this version. Refused while Wall Training is off for them, and
+    /// for any other than the current version: that text has to be shown again.
+    /// </summary>
+    Task ReadNoticeAsync(int version, CancellationToken ct = default);
+
     /// <summary>Administrators only: the switched-on users, plus those whose name matches <paramref name="search"/>.</summary>
     Task<IReadOnlyList<TrainingUserRow>> ListUsersAsync(string? search, CancellationToken ct = default);
 

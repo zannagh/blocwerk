@@ -15,6 +15,7 @@ internal static class FeedBulkSites
 {
     private const string Core = "Blocwerk.Core/";
     private const string Erase = Core + "Services/AccountDeletionService.Erase.cs";
+    private const string TrainingConsent = "the owner's agreement to training photos, read only by the owner's own settings (FeedCoverage: excluded)";
     private const string Merge = Core + "Services/AccountMergeService.cs";
     private const string MergeRest = Core + "Services/AccountMergeService.Remaining.cs";
     private const string ErasedWalls = "the erasure's walls each get a wall.resync in its transaction (FeedAccountRows.EraseAsync)";
@@ -101,6 +102,7 @@ internal static class FeedBulkSites
         Excluded(Erase, typeof(BoulderStyleVote), 1, "the erased person's votes on gym boulders (FeedCoverage: excluded)"),
         Excluded(Erase, typeof(Activity), 1, "user-private training activity (FeedCoverage: excluded)"),
         Excluded(Erase, typeof(ClimbingSession), 1, "user-private check-ins (FeedCoverage: excluded)"),
+        Excluded(Core + "Services/AccountDeletionService.Training.cs", typeof(WallTrainingConsent), 1, TrainingConsent),
         Excluded(Erase, typeof(WallFormerGuest), 1, "who left a wall as a guest; no wall view shows it (FeedCoverage: excluded)"),
         Excluded(
             Core + "Services/ContentReportService.Queue.cs",
@@ -136,6 +138,10 @@ internal static class FeedBulkSites
             4,
             "the owner's public flag and the way out of a gym: wall.updated in the change's transaction, so a visitor's stream decides again; whether visitors see the leaderboard: no row, an open page notices by its stamp; and the flag cleared "
             + "as a wall changes hands in the erasure's ownership transfer: " + ErasedWalls),
+        Excluded(Core + "Gyms/GymAccountChanges.cs", typeof(SectionResetPlan), 2, "who set a date is cleared or moved with the account (FeedCoverage: excluded)"),
+        Excluded(Core + "Gyms/Plan/SectionArchiving.cs", typeof(SectionResetPlan), 1, "a section's date taken off with a reset by hand or its undo (FeedCoverage: excluded)"),
+        Excluded(Core + "Gyms/Plan/SettingPlanService.cs", typeof(SectionResetPlan), 1, "dates taken off by the gym's team (FeedCoverage: excluded)"),
+        Excluded(Core + "Gyms/Plan/SettingPlanRunner.Notice.cs", typeof(SectionResetPlan), 1, "the mark that the admins were told (FeedCoverage: excluded)"),
         Excluded(Core + "Gyms/GymSectionOwner.cs", typeof(Wall), 1, "the owner of a gym's sections, which no wall view shows and no feed serves"),
         Resync(Merge, typeof(Attempt), 1, MergedWalls),
         Resync(Merge, typeof(ActivityLogEntry), 2, MergedWalls),
@@ -147,6 +153,7 @@ internal static class FeedBulkSites
         Resync(Merge, typeof(Wall), 2, "owner and staging stamp; " + MergedWalls),
         Resync(Merge, typeof(WallPanel), 1, "staging stamp; " + MergedWalls),
         Resync(Merge, typeof(WallReset), 1, MergedWalls),
+        Excluded(Merge, typeof(WallTrainingConsent), 1, TrainingConsent),
         Excluded(Merge, typeof(WallRemovedPhoto), 1, "who removed a photo; only the admins' list names them, read on demand (FeedCoverage: excluded)"),
         Resync(Core + "Services/AccountMergeService.Imports.cs", typeof(ExternalAscent), 1, "imported climbs moved; the target's devices get user.resync (FeedAccountRows.MergeAsync)"),
         Resync(Core + "Services/AccountMergeService.Hidden.cs", typeof(User), 2, "what others see of the joined account; the target's devices get user.resync (FeedAccountRows.MergeAsync)"),
@@ -189,6 +196,9 @@ internal static class FeedBulkSites
     private static IEnumerable<FeedBulkSite> Workflow() =>
     [
         Excluded("Capture/FollowUp/CaptureFollowUpRecordStore.cs", typeof(WallCapture), 1, "capture follow-up record (unpublished capture workflow)"),
+
+        // The query is the caller's, so the scanner cannot read the entity: always TrainingBundle, which no feed covers.
+        Excluded("WallTraining/Bundles/TrainingReviewService.Decide.cs", null, 1, "an administrator's decision on a training photo's version; no wall view shows it"),
         Excluded("Capture/WallCaptureProcessor.cs", typeof(WallCapture), 1, "capture retry counter (unpublished capture workflow)"),
         Excluded("Data/CaptureTimelineMerge.cs", typeof(WallCapture), 2, "capture timeline (unpublished capture workflow)"),
         Excluded("Runners/GpuJobQueue.Scan.cs", typeof(WallCapture), 3, "scan processing state following its job, when it ends, or when its import was interrupted (unpublished capture workflow)"),
@@ -236,6 +246,7 @@ internal static class FeedBulkSites
         Excluded("Recognition/RecognitionQueue.Reattach.cs", typeof(RecognitionJob), 1, RecognitionQueue),
         Excluded("Recognition/RecognitionQueue.Report.cs", typeof(RecognitionJob), 1, RecognitionQueue),
         Excluded("Runners/GpuJobQueue.Failures.cs", typeof(GpuRunnerFailure), 1, "runner failure retention, runner administration"),
+        Excluded("WallTraining/Walls/TrainingWallConsents.cs", typeof(WallTrainingConsent), 3, TrainingConsent),
         Excluded("Visits/WallVisitService.cs", typeof(WallVisitLink), 2, "visit link redemption and expiry cleanup, never in the feed"),
         Excluded("Visits/View3DSessionStore.cs", typeof(WallVisitLink), 2, "3D view link redemption and expiry cleanup, never in the feed"),
         Excluded("Services/Membership/WallMembershipEnd.cs", typeof(WallVisitLink), 1, "a departing member's visitor links, never in the feed"),

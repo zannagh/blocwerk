@@ -69,6 +69,21 @@ public sealed class MeProfileControllerTests
     }
 
     [Fact]
+    public async Task GymGrades_StartAsTheGyms_AndOnlyChangeWhenSent()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var controller = Controller(h, h.Owner);
+
+        var before = Body(await controller.Get());
+        var usual = Body(await controller.Patch(Json("""{ "gymGrades": "usual" }""")));
+        var other = Body(await controller.Patch(Json("""{ "gradeScale": "v" }""")));
+        var back = Body(await controller.Patch(Json("""{ "gymGrades": "gym" }""")));
+
+        Assert.Equal(("gym", "usual", "usual", "gym"), (before.GymGrades, usual.GymGrades, other.GymGrades, back.GymGrades));
+    }
+
+    [Fact]
     public async Task Patch_RefusesAHomeWallTheCallerIsNoMemberOf_AndChangesNothing()
     {
         using var h = new WallTestHarness();
@@ -90,6 +105,8 @@ public sealed class MeProfileControllerTests
     [InlineData("""{ "email": "x@y" }""")]
     [InlineData("""{ "gradeScale": "yds" }""")]
     [InlineData("""{ "gradeScale": null }""")]
+    [InlineData("""{ "gymGrades": "font" }""")]
+    [InlineData("""{ "gymGrades": null }""")]
     [InlineData("""{ "notifications": { "Everything": false } }""")]
     [InlineData("""{ "notifications": { "None": false } }""")]
     [InlineData("""{ "notifications": { "BoulderAdded": "no" } }""")]

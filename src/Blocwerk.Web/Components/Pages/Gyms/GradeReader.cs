@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using System.Globalization;
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Grades;
 using Blocwerk.Core.Gyms.Levels;
 using Blocwerk.Core.Helpers;
@@ -13,11 +14,14 @@ namespace Blocwerk.Web.Components.Pages.Gyms;
 /// grade. A boulder without a level, as every one is while a gym's grades are off, reads as it always did.
 /// </summary>
 /// <param name="Font">Whether plain grades are shown on the Font scale, else on the V scale.</param>
-/// <param name="SeesLevels">Whether they see a gym's levels. This is the one place that decides it: everybody does.</param>
+/// <param name="SeesLevels">Whether they see a gym's levels. <see cref="For"/> decides it; visitors without an account do.</param>
 internal sealed record GradeReader(bool Font, bool SeesLevels = true)
 {
     // A dot has room for so many letters.
     private const int DotLetters = 4;
+
+    /// <summary>As this person set it in their profile: the one place that decides whether somebody sees levels.</summary>
+    public static GradeReader For(User person) => new(person.PreferFontGrades, SeesLevels: !person.PrefersUsualScaleInGyms);
 
     /// <summary>What stands for the boulder's grade; null without one.</summary>
     public string? Of(string? grade, BoulderLevel? level) => ByLevel(level) ? level!.Name : Plain(grade, level);
@@ -54,6 +58,26 @@ internal sealed record GradeReader(bool Font, bool SeesLevels = true)
     public string? Mark(string? grade, BoulderLevel? level) =>
         ByLevel(level) && level is { IsExact: true, To: { } to }
             ? GradeLevelRules.Side(level.From, to, grade) switch { > 0 => "hard", < 0 => "soft", _ => null }
+            : null;
+
+    /// <summary>
+    /// "climbers find it hard" (or "soft") while their votes put the boulder above or below its level's range and nobody has
+    /// decided; null when the gym says the same, and never hard or soft at an open top.
+    /// </summary>
+    /// <param name="grade">The boulder's grade.</param>
+    /// <param name="level">Its level, or null.</param>
+    /// <param name="votes">The votes on it as the reader may see them, or null.</param>
+    public string? ClimbersMark(string? grade, BoulderLevel? level, GradeVoteBlock? votes) =>
+        votes?.Average?.CountsAs is { } felt && Mark(felt, level is null ? null : level with { IsExact = true }) is { } side && side != Mark(grade, level)
+            ? $"climbers find it {side}"
+            : null;
+
+    /// <summary>"climbers say 7C+" beside "at least 7B", while their votes say more than the open top does; null without them.</summary>
+    /// <param name="level">The boulder's level, or null.</param>
+    /// <param name="votes">The votes on it as the reader may see them, or null.</param>
+    public string? ClimbersSay(BoulderLevel? level, GradeVoteBlock? votes) =>
+        ByLevel(level) && level is { To: null, IsExact: false } && votes?.Average?.CountsAs is { } felt
+            ? $"climbers say {GradeWords.Of(felt, Font)}"
             : null;
 
     /// <summary>The bubble of a disputed grade. It says a plain grade, so it stands beside no level.</summary>

@@ -37,7 +37,7 @@ public static class DemoWallCopyPlan
     {
         // People and what they write, film or upload: free text names people, clips and photos show them.
         typeof(BoulderComment), typeof(BetaVideo), typeof(WallImage), typeof(GradeProposal), typeof(GradeVote), typeof(GradeDiscussion), typeof(GradeDiscussionMessage), typeof(BoulderStyleVote),
-        typeof(BoulderFavorite),
+        typeof(BoulderFavorite), typeof(SectionResetPlan),
         typeof(BoulderProject), typeof(ClimbingSession), typeof(ActivityLogEntry), typeof(WallFormerGuest), typeof(WallAccessRequest),
         typeof(ContentReport),
 
@@ -47,6 +47,9 @@ public static class DemoWallCopyPlan
         // Access: nobody joins, visits, pairs a device with or runs jobs for the demo.
         typeof(WallMember), typeof(ApiKey), typeof(WallVisitLink), typeof(GpuRunnerWall), typeof(GpuRunnerApproval),
         typeof(GpuRunnerFailure), typeof(GpuJob),
+
+        // The owner's agreement to training photos is for their own wall, not for a copy of it.
+        typeof(WallTrainingConsent),
 
         // History: older generations, resets, updates, their reviews and the change journal.
         typeof(HoldGenerationLink), typeof(BoulderHoldMove), typeof(WallReset), typeof(WallRemovedPhoto), typeof(WallChange),

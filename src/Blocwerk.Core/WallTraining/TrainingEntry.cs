@@ -3,8 +3,14 @@
 
 namespace Blocwerk.Core.WallTraining;
 
-/// <summary>What the signed-in person has to do with Wall Training.</summary>
-public readonly record struct TrainingEntry(bool Enabled, bool HasProjects)
+/// <summary>What the signed-in person sees of Wall Training.</summary>
+/// <param name="Enabled">It is on for them: new work is allowed.</param>
+/// <param name="HasProjects">They hold projects, also while it is off.</param>
+/// <param name="NoticeUnread">It is on, but they have not read the current <see cref="TrainingNotice"/>: no new work until then.</param>
+public readonly record struct TrainingEntry(bool Enabled, bool HasProjects, bool NoticeUnread = false)
 {
     public bool Visible => Enabled || HasProjects;
+
+    /// <summary>Whether they can add or change work now.</summary>
+    public bool CanWork => Enabled && !NoticeUnread;
 }

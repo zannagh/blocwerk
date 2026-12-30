@@ -52,7 +52,8 @@
 --   TrainingProjects, TrainingBundles, TrainingExports, TrainingSplits   deleted: Wall Training photos are private to their
 --                      owner (title, rights statement, licence text, author credit, labels, photo hashes), and the photo and
 --                      bundle files live outside the database, so the rows would point at nothing here. TrainingAccesses
---                      stays (user ids and a date): testers keep the feature switched on.
+--                      and TrainingNoticeReads stay (user ids and a date): testers keep the feature switched on.
+--   WallTrainingConsents   deleted: an owner agreed for production, not for a copy.
 --   Activities         Apple Health data: HealthStart, HealthEnd -> NULL; an Effort taken from Health (and its source) -> NULL.
 --   Users              HealthSyncSince -> NULL too (the Health opt-in; the phone asks again), and TimeZoneId (hints at where somebody is).
 -- KEPT: OAuth identities, Apple links, walls, panels, photos (bytea), holds, boulders, projects, ticks/attempts, ratings
@@ -132,6 +133,7 @@ DELETE FROM "TrainingBundles";
 DELETE FROM "TrainingProjects";
 DELETE FROM "TrainingExports";
 DELETE FROM "TrainingSplits";
+DELETE FROM "WallTrainingConsents";
 DELETE FROM "RecoveryCodes";
 DELETE FROM "DeviceLinkCodes";
 DELETE FROM "WallVisitLinks";
@@ -140,6 +142,7 @@ DELETE FROM "GymBars";
 DELETE FROM "GymLog" WHERE "Type" IN (7, 8, 13);
 DELETE FROM "GymRequests";
 DELETE FROM "GymClaims";
+UPDATE "SectionResetPlans" SET "SetById" = NULL;
 DELETE FROM "GymFavourites";
 DELETE FROM "GymMapFilterMemories";
 DELETE FROM "GymPlanPictures";
@@ -197,6 +200,7 @@ SELECT t.name AS cleared, t.n AS rows_left FROM (
     UNION ALL SELECT 'TrainingBundles', count(*) FROM "TrainingBundles"
     UNION ALL SELECT 'TrainingExports', count(*) FROM "TrainingExports"
     UNION ALL SELECT 'TrainingSplits', count(*) FROM "TrainingSplits"
+    UNION ALL SELECT 'WallTrainingConsents', count(*) FROM "WallTrainingConsents"
     UNION ALL SELECT 'Activities with Health data', count(*) FROM "Activities" WHERE "HealthStart" IS NOT NULL OR "HealthEnd" IS NOT NULL OR "EffortSource" = 1
     UNION ALL SELECT 'Users with Health sync', count(*) FROM "Users" WHERE "HealthSyncSince" IS NOT NULL OR "HealthRatingsCountSince" IS NOT NULL
     UNION ALL SELECT 'AppleLinks with a device name', count(*) FROM "AppleLinks" WHERE "LinkedFrom" IS NOT NULL

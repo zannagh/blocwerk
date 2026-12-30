@@ -56,6 +56,8 @@ public partial class WallService : IWallService
     /// <see cref="BlocwerkDbContext.KioskWallId"/> is the second source the guards read, so a
     /// missing context is not a missing restriction — see <see cref="KioskGuard"/>.
     /// </remarks>
+    private readonly WallTraining.TrainingFileStore? trainingFiles;
+
     public WallService(
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
         ICurrentUserService currentUserService,
@@ -70,8 +72,10 @@ public partial class WallService : IWallService
         WallCreationOptions? creationOptions = null, HoldSearchJobs? searchJobs = null,
         Microsoft.Extensions.DependencyInjection.IServiceScopeFactory? scopeFactory = null,
         Access.PublicWallsSwitch? publicWalls = null,
-        IBetaVideoStorage? clipStorage = null)
+        IBetaVideoStorage? clipStorage = null,
+        WallTraining.TrainingFileStore? trainingFiles = null)
     {
+        this.trainingFiles = trainingFiles;
         this.clipStorage = clipStorage;
         this.publicWalls = publicWalls ?? Access.PublicWallsSwitch.Off;
         jobs = searchJobs;

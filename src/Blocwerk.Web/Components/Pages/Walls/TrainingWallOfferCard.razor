@@ -1,0 +1,189 @@
+@* The offer to make training photos of a wall's panel photos, with one tap. It renders nothing unless the wall's owner
+   switched the wall's switch on and there is something to make, so nobody else sees any difference. *@
+@using Blocwerk.Core.Assets
+@using Blocwerk.Core.Services
+@using Blocwerk.Core.WallTraining
+@using Blocwerk.Core.WallTraining.Walls
+@inject ITrainingWallPhotoService Photos
+@inject IWallPanelService WallPanels
+@inject ILogger<TrainingWallOfferCard> Logger
+
+@if (result is not null)
+{
+    <section class="settings-panel training-offer" role="status">
+        <h2>@Said(result)</h2>
+        @if (result.Made.Count + result.AlreadyThere.Count > 0)
+        {
+            <p>Check and confirm each one. An administrator then decides whether it is used.</p>
+            <ul class="made">
+                @foreach (var (id, number) in result.Made.Concat(result.AlreadyThere).Select((id, i) => (id, i + 1)))
+                {
+                    <li><a href="/wall-training/@id">Training photo @number</a></li>
+                }
+            </ul>
+        }
+        @foreach (var refused in result.Refused)
+        {
+            <p class="field-error">@NameOf(refused.PanelId): @refused.Message</p>
+        }
+        @if (result.Refused.Count > 0)
+        {
+            <div class="acts">
+                <button type="button" class="apikey-btn" @onclick="RetryAsync">Try again</button>
+            </div>
+        }
+    </section>
+}
+else if (!dismissed && offer is not null && Open.Count > 0)
+{
+    <section class="settings-panel training-offer">
+        <h2>@Title</h2>
+        <p>People in a photo: paint them grey before you confirm.</p>
+        <div class="panels">
+            @foreach (var panel in Open)
+            {
+                <figure @key="panel.PanelId">
+                    <img src="@PictureOf(panel.PanelId)" alt="@NameOf(panel.PanelId)" loading="lazy" />
+                    <figcaption>@NameOf(panel.PanelId), @Holds(panel)</figcaption>
+                </figure>
+            }
+        </div>
+        <p class="hint">Nothing is used until you confirm each photo and an administrator approves it. What is used for training does not carry the name of the wall.</p>
+        <div class="acts">
+            <button type="button" class="apikey-btn primary" disabled="@busy" @onclick="MakeAsync">Make training photos</button>
+            <button type="button" class="apikey-btn" disabled="@busy" @onclick="DismissAsync">Not this time</button>
+        </div>
+        @if (message is not null)
+        {
+            <p class="field-error" role="alert">@message</p>
+        }
+    </section>
+}
+else if (asked && loaded && EmptyText is not null)
+{
+    <p class="hint" role="status">@(message ?? EmptyText)</p>
+}
+
+@code {
+    private TrainingWallOffer? offer;
+    private IReadOnlyList<WallPanelInfo> infos = [];
+    private TrainingWallPhotosResult? result;
+    private bool dismissed;
+    private bool busy;
+    private bool loaded;
+    private bool asked;
+    private string? message;
+
+    [Parameter, EditorRequired]
+    public Guid WallId { get; set; }
+
+    [Parameter]
+    public string Title { get; set; } = "Make training photos of this update?";
+
+    /// <summary>Said when there is nothing to make, where the owner asked for it; else nothing is shown.</summary>
+    [Parameter]
+    public string? EmptyText { get; set; }
+
+    [Parameter]
+    public EventCallback OnDismiss { get; set; }
+
+    private IReadOnlyList<TrainingWallPanel> Open => offer is null ? [] : [.. offer.Panels.Where(p => p.ProjectId is null)];
+
+    protected override async Task OnInitializedAsync()
+    {
+        asked = EmptyText is not null;
+        await LoadAsync();
+        loaded = true;
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            offer = await Photos.OfferAsync(WallId);
+            infos = offer is null ? [] : await WallPanels.GetPanelsAsync(WallId);
+        }
+        catch (Exception ex)
+        {
+            // An offer that cannot be read is no reason to disturb the page it stands on.
+            Logger.LogWarning(ex, "The training offer of wall {WallId} could not be read.", WallId);
+        }
+    }
+
+    private async Task RetryAsync()
+    {
+        result = null;
+        await LoadAsync();
+    }
+
+    // A run that broke midway may have made some: the offer is read again, so the card says what is there.
+    private async Task<string> StoppedAsync(Exception ex)
+    {
+        var before = Open.Count;
+        var sentence = ActionErrorText.Sentence(ex, Logger, "The photos could not be made. Reload the page and try again.");
+        await LoadAsync();
+        var made = before - Open.Count;
+        return offer is null || made <= 0
+            ? sentence
+            : $"It stopped after {made} of {before} training photos. Those are under Wall Training. Try again for the rest.";
+    }
+
+    private async Task MakeAsync()
+    {
+        if (busy || offer is null)
+        {
+            return;
+        }
+
+        busy = true;
+        message = null;
+        try
+        {
+            result = await Photos.MakeAsync(WallId, offer.Generation);
+        }
+        catch (TrainingRefusedException ex)
+        {
+            message = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            message = await StoppedAsync(ex);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task DismissAsync()
+    {
+        dismissed = true;
+        await OnDismiss.InvokeAsync();
+    }
+
+    private string? PictureOf(Guid panelId) =>
+        infos.FirstOrDefault(p => p.Id == panelId) is { } info ? AssetUrls.HashedAtWidth(AssetUrls.Panel(WallId, info), 640) : null;
+
+    private string NameOf(Guid panelId)
+    {
+        var panels = offer?.Panels ?? [];
+        var at = panels.ToList().FindIndex(p => p.PanelId == panelId);
+        return panels.Count <= 1 ? "The wall" : $"Panel {at + 1}";
+    }
+
+    private static string Holds(TrainingWallPanel panel) => panel switch
+    {
+        { Holds: 0 } => "no holds yet",
+        { ToCheck: 0, Holds: 1 } => "1 hold, checked",
+        { ToCheck: 0 } => $"{panel.Holds} holds, all checked",
+        _ => $"{panel.ToCheck} of {panel.Holds} holds to check",
+    };
+
+    private static string Said(TrainingWallPhotosResult made) => made.Made.Count switch
+    {
+        0 when made.AlreadyThere.Count > 0 => "These photos are there already",
+        0 => "No training photo was made",
+        1 => "1 training photo made",
+        var count => $"{count} training photos made",
+    };
+}

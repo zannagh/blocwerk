@@ -4,7 +4,6 @@
 using System.Data;
 using Blocwerk.Core.Capture;
 using Blocwerk.Core.Data;
-using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 
@@ -74,7 +73,7 @@ public sealed partial class TrainingProjectService
         // The checks and the insert in one serializable transaction: an account erased or switched off meanwhile
         // either is seen here or makes one of the two transactions fail, never leaves a project behind.
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        await TrainingGate.EnsureEnabledAsync(db, user, ct);
+        await gate.EnsureEnabledAsync(db, user, ct);
         if (!await db.Users.AnyAsync(u => u.Id == user.Id && u.DeletedAt == null, ct))
         {
             throw new UnauthorizedAccessException("This account no longer exists.");
@@ -89,7 +88,8 @@ public sealed partial class TrainingProjectService
         {
             saved.Add(await store.Files.SaveAsync(image.Image, ".jpg", ct));
             saved.Add(await store.Files.SaveAsync(image.Preview, ".jpg", ct));
-            var project = Row(user.Id, image, saved[0], saved[1], bytes);
+            var now = clock.GetUtcNow();
+            var project = image.ToProject(user.Id, $"Photo of {now:yyyy-MM-dd HH:mm}", saved[0], saved[1], now);
             db.TrainingProjects.Add(project);
             await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
@@ -112,26 +112,5 @@ public sealed partial class TrainingProjectService
         {
             throw new TrainingRefusedException($"You already uploaded this photo: \"{existing}\".");
         }
-    }
-
-    private TrainingProject Row(Guid userId, TrainingPreparedImage image, string imageFile, string previewFile, long bytes)
-    {
-        var now = clock.GetUtcNow();
-        return new TrainingProject
-        {
-            OwnerUserId = userId,
-            Title = $"Photo of {now:yyyy-MM-dd HH:mm}",
-            ImageFile = imageFile,
-            PreviewFile = previewFile,
-            ImageHash = image.Hash,
-            ImageWidth = image.Width,
-            ImageHeight = image.Height,
-            StoredBytes = bytes,
-            SimilarityHash = image.SimilarityHash,
-            MirrorSimilarityHash = image.MirrorSimilarityHash,
-            Sharpness = image.Sharpness,
-            CreatedAt = now,
-            UpdatedAt = now,
-        };
     }
 }

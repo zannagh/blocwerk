@@ -1,0 +1,85 @@
+@* One section on the setting plan's page. *@
+@using Blocwerk.Core.Gyms.Plan
+<div class="plan-box">
+    <label class="plan-tick">
+        <input type="checkbox" checked="@Ticked" @onchange="e => TickedChanged.InvokeAsync(e.Value is true)" />
+        <span class="plan-name">@Section.Name</span>
+    </label>
+    <p class="plan-meta">@Status</p>
+    <div class="plan-line">
+        <label class="plan-field">
+            Next reset
+            <input type="date" class="form-input" min="@Tomorrow.ToString("yyyy-MM-dd")" disabled="@Busy" @bind="day" />
+        </label>
+        @if (Section.Day is not null)
+        {
+            <label class="plan-field">
+                Finished by, this date
+                <input type="time" class="form-input" disabled="@Busy" @bind="finishBy" />
+            </label>
+        }
+    </div>
+    @if (Error is not null)
+    {
+        <p class="field-error" role="alert">@Error</p>
+    }
+    <div class="plan-buttons">
+        @if (day is { } chosen && (chosen != Section.Day || finishBy != Section.OwnFinishBy))
+        {
+            <button type="button" class="btn-primary" disabled="@Busy" @onclick="() => OnSet.InvokeAsync((chosen, finishBy))">Save</button>
+        }
+        @if (Section.Day is not null)
+        {
+            <button type="button" class="btn-secondary" disabled="@Busy" aria-label="@($"Take the date off {Section.Name}")" @onclick="() => OnClear.InvokeAsync()">Take off</button>
+        }
+    </div>
+    @if (Section.Suggestion is { } next)
+    {
+        <p class="plan-meta">Last time it was @(next.Weeks == 1 ? "1 week" : $"{next.Weeks} weeks").</p>
+        <button type="button" class="btn-secondary" disabled="@Busy" aria-label="@($"Take {SettingPlanWords.Day(next.Day)} for {Section.Name}")"
+                @onclick="() => OnSet.InvokeAsync((next.Day, null))">Take @SettingPlanWords.Day(next.Day)</button>
+    }
+</div>
+
+@code {
+    private DateOnly? day;
+    private TimeOnly? finishBy;
+    private SectionPlanView? seen;
+
+    [Parameter, EditorRequired]
+    public SectionPlanView Section { get; set; } = null!;
+
+    [Parameter]
+    public DateOnly Tomorrow { get; set; }
+
+    [Parameter]
+    public bool Ticked { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> TickedChanged { get; set; }
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public string? Error { get; set; }
+
+    [Parameter]
+    public EventCallback<(DateOnly Day, TimeOnly? FinishBy)> OnSet { get; set; }
+
+    [Parameter]
+    public EventCallback OnClear { get; set; }
+
+    private string Status => (Section.ResetToday > 0 ? "Reset this morning. " : string.Empty) + (Section.Day is { } set
+        ? $"Reset on {SettingPlanWords.Day(set)}, finished by {SettingPlanWords.Clock(Section.FinishBy)}"
+        : "No next date");
+
+    // What is typed stays until the plan itself says something else.
+    protected override void OnParametersSet()
+    {
+        if (seen != Section)
+        {
+            (seen, day, finishBy) = (Section, Section.Day, Section.OwnFinishBy);
+        }
+    }
+}

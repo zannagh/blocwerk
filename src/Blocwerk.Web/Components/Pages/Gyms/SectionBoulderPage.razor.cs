@@ -19,7 +19,7 @@ public partial class SectionBoulderPage : IAsyncDisposable
 {
     private SectionBoulderDetail? detail;
     private RatingInfo rating = new(null, 0, null);
-    private bool preferFont = true;
+    private GradeReader reads = new(Font: true);
     private bool loading = true;
     private string? error;
     private GradeVotes? votes;
@@ -209,7 +209,7 @@ public partial class SectionBoulderPage : IAsyncDisposable
         var stars = await Feedback.GetRatingAsync(found.Boulder.Id);
         if (asked == (GymId, BoulderId))
         {
-            (readerId, preferFont, rating, detail) = (reader.Id, reader.PreferFontGrades, stars, found);
+            (readerId, reads, rating, detail) = (reader.Id, GradeReader.For(reader), stars, found);
         }
     }
 

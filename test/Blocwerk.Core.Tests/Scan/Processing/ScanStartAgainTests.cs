@@ -37,6 +37,21 @@ public sealed class ScanStartAgainTests
     }
 
     [Fact]
+    public async Task ATrainingPhotoOfTheWall_IsTakenBack()
+    {
+        using var h = new WallTestHarness();
+        using var s = await AppliedAsync(h);
+        await using var db = h.CreateContext();
+        var panel = await db.WallPanels.Where(p => p.WallId == s.WallId).Select(p => p.Id).FirstAsync();
+        db.TrainingProjects.Add(new TrainingProject { OwnerUserId = h.Owner.Id, SourceWallId = s.WallId, SourcePanelId = panel });
+        await db.SaveChangesAsync();
+
+        await s.Scan.Service.StartAgainAsync(s.WallId, s.Scan.ScanId, CancellationToken.None);
+
+        Assert.False(await db.TrainingProjects.AnyAsync());
+    }
+
+    [Fact]
     public async Task TheWallPagesLine_SaysThatTheWallWasStartedAgain_NotThatTheScanFailed()
     {
         using var h = new WallTestHarness();

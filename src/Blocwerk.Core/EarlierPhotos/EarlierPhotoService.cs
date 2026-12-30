@@ -12,6 +12,8 @@ using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
 using Blocwerk.Core.Refresh;
 using Blocwerk.Core.Services;
+using Blocwerk.Core.WallTraining;
+using Blocwerk.Core.WallTraining.Walls;
 using Blocwerk.Core.WallUndo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -26,7 +28,8 @@ public sealed partial class EarlierPhotoService(
     RemovedPhotoFiles scaledCopies,
     GalleryCopies gallery,
     ILogger<EarlierPhotoService> logger,
-    IKioskContext? kioskContext = null) : IEarlierPhotoService, IEarlierPhotoAdministration
+    IKioskContext? kioskContext = null,
+    TrainingFileStore? trainingFiles = null) : IEarlierPhotoService, IEarlierPhotoAdministration
 {
     /// <summary>The refusal for a photo the wall shows now.</summary>
     public const string TodaysMessage = "The wall shows this photo today, so it cannot be removed. Update the wall with a new photo first.";
@@ -67,6 +70,7 @@ public sealed partial class EarlierPhotoService(
         using var holdWrite = await WallHoldWriteLock.AcquireAsync(wallId, ct: ct);
         List<Guid> walls;
         List<string> unused;
+        List<string?> trained;
         List<(Guid Id, string Name)> uploads;
         var scans = new ScanOriginals(db, files, wallId, ct);
         await using (var transaction = await db.Database.BeginTransactionAsync(ct))
@@ -88,6 +92,8 @@ public sealed partial class EarlierPhotoService(
             await scans.FindAsync(rows.Panels.Where(p => shas.Contains(p.Sha)));
             (walls, var dropped, var removed) = await EraseAsync(db, wallId, rows, shas, ct);
             uploads = await gallery.DropAsync(db, wallId, shas, ct);
+            var panels = rows.Panels.Where(p => shas.Contains(p.Sha)).Select(p => p.Id).ToList();
+            trained = await TrainingWallConsents.TakeBackPanelsAsync(db, wallId, panels, DateTimeOffset.UtcNow, ct);
             db.ActivityLog.Add(new ActivityLogEntry { WallId = wallId, UserId = db.CurrentUserId, Type = ActivityType.WallPhotoRemoved });
             await db.SaveChangesAsync(ct);
             unused = [.. await UnusedAsync(db, dropped, ct), .. await scans.DropResultsAsync(removed)];
@@ -95,6 +101,7 @@ public sealed partial class EarlierPhotoService(
         }
 
         logger.LogInformation("Earlier photo {Kind} {Id} of wall {WallId} removed by {UserId}", kind, id, wallId, db.CurrentUserId);
+        trainingFiles?.TryDelete(trained);
         await DeleteFilesAsync(walls, unused, uploads, scans);
         return new EarlierPhotoRemoval(scans.Unclear);
     }

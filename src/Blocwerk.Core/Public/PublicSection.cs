@@ -4,4 +4,4 @@
 namespace Blocwerk.Core.Public;
 
 /// <summary>An open section and what stands there now, the latest set first.</summary>
-public sealed record PublicSection(Guid Id, Guid GymId, string Name, IReadOnlyList<PublicSectionBoulder> Boulders);
+public sealed record PublicSection(Guid Id, Guid GymId, string Name, IReadOnlyList<PublicSectionBoulder> Boulders, DateOnly? NextReset = null);

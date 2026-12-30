@@ -4,6 +4,7 @@
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Gyms.Levels;
 using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -24,6 +25,9 @@ internal static class GymAnswers
 
     /// <summary>The message of a 400 for a climb's type that is none of the three.</summary>
     public const string TypeMessage = "type must be Attempt, Send or Flash.";
+
+    /// <summary>The code of the 400 for a level the gym's table no longer has: read the levels again.</summary>
+    public const string LevelsChangedCode = "grade-levels-changed";
 
     /// <summary>Reads a climb's type by its name, never by its number.</summary>
     public static bool IsType(string? text, out AttemptType type) => Enum.TryParse(text, ignoreCase: true, out type) && !int.TryParse(text, out _);
@@ -49,6 +53,10 @@ internal static class GymAnswers
         catch (InvalidOperationException ex) when (ex.Message == GymClimberAccess.NotNow)
         {
             return DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, ex.Message);
+        }
+        catch (UserFacingException ex) when (ex.Message == GymGradeLevelService.ChangedMessage)
+        {
+            return new BadRequestObjectResult(new ApiErrorResponse(ex.Message, LevelsChangedCode));
         }
         catch (Exception ex) when (ex is UserFacingException or ArgumentOutOfRangeException { ParamName: "clientRequestId" })
         {

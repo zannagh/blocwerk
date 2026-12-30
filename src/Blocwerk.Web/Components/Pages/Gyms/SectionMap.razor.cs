@@ -39,6 +39,10 @@ public partial class SectionMap
     [Parameter]
     public bool PreferFont { get; set; } = true;
 
+    /// <summary>Gets or sets a value indicating whether the reader sees the gym's levels, else grades on their scale.</summary>
+    [Parameter]
+    public bool SeesLevels { get; set; } = true;
+
     /// <summary>Gets or sets a value indicating whether the page shows the archive.</summary>
     [Parameter]
     public bool Archive { get; set; }

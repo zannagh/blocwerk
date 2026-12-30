@@ -1,0 +1,35 @@
+@* On a boulder's page: until when it stands, where its section has a date. *@
+@using Blocwerk.Core.Gyms.Plan
+@inject ISettingPlanService Plans
+@inject ILogger<SectionPlanUntil> Logger
+
+@if (day is { } until)
+{
+    <p class="plan-when">Up until @SettingPlanWords.Day(until)</p>
+}
+
+@code {
+    private DateOnly? day;
+
+    /// <summary>Gets or sets the gym.</summary>
+    [Parameter]
+    [EditorRequired]
+    public Guid GymId { get; set; }
+
+    /// <summary>Gets or sets the section the boulder stands in.</summary>
+    [Parameter]
+    [EditorRequired]
+    public Guid SectionId { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            day = (await Plans.ReadAsync(GymId))?.Sections.FirstOrDefault(s => s.SectionId == SectionId)?.Day;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not read the setting plan of section {SectionId}", SectionId);
+        }
+    }
+}

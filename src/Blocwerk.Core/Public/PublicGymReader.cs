@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Gyms.Plan;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Public;
@@ -52,6 +53,8 @@ public sealed partial class PublicGymReader(PublicOnlyDbContextFactory contexts)
 
         var sections = await OpenSections(db, gymId).OrderBy(w => w.Name).ThenBy(w => w.Id).Select(w => new { w.Id, w.Name }).ToListAsync(ct);
 
+        var next = await NextResetsAsync(db, gymId, ct);
+
         // Counted by the database: a gym can have thousands, and every page of it asks.
         var counts = (await Standing(db, gymId)
             .GroupBy(b => new { b.WallId, b.HoldColor })
@@ -62,7 +65,8 @@ public sealed partial class PublicGymReader(PublicOnlyDbContextFactory contexts)
             s.Name,
             counts[s.Id].Sum(c => c.Count),
             counts[s.Id].Max(c => c.LastSet),
-            SectionColors.Keys.Where(key => counts[s.Id].Any(c => c.HoldColor == key)).ToList()));
+            SectionColors.Keys.Where(key => counts[s.Id].Any(c => c.HoldColor == key)).ToList(),
+            Next(next, s.Id)));
         return new PublicGymDetail(gym, cards, await MapAsync(db, gymId, sections.ToDictionary(s => s.Id, s => s.Name), ct));
     }
 
@@ -104,7 +108,7 @@ public sealed partial class PublicGymReader(PublicOnlyDbContextFactory contexts)
         }
 
         var boulders = await ReadAsync(db, gymId, Standing(db, gymId).Where(b => b.WallId == sectionId), ct);
-        return new PublicSection(sectionId, gymId, name, boulders.ConvertAll(b => b.Boulder));
+        return new PublicSection(sectionId, gymId, name, boulders.ConvertAll(b => b.Boulder), Next(await NextResetsAsync(db, gymId, ct), sectionId));
     }
 
     /// <summary>A standing boulder of that gym; null when a stranger may not see it.</summary>
@@ -122,8 +126,15 @@ public sealed partial class PublicGymReader(PublicOnlyDbContextFactory contexts)
         }
 
         var found = await ReadAsync(db, gymId, Standing(db, gymId).Where(b => b.Id == boulderId), ct);
-        return found is [var one] ? new PublicGymBoulder(gymId, one.SectionId, one.SectionName, one.Boulder) : null;
+        return found is [var one]
+            ? new PublicGymBoulder(gymId, one.SectionId, one.SectionName, one.Boulder, Next(await NextResetsAsync(db, gymId, ct), one.SectionId))
+            : null;
     }
+
+    private static async Task<Dictionary<Guid, DateOnly>> NextResetsAsync(BlocwerkDbContext db, Guid gymId, CancellationToken ct) =>
+        PublicSettingPlan.ShownToVisitors ? await PublicSettingPlan.DaysAsync(db, gymId, ct) : [];
+
+    private static DateOnly? Next(Dictionary<Guid, DateOnly> days, Guid sectionId) => days.TryGetValue(sectionId, out var day) ? day : null;
 
     // With the query filters on: a public-only context reads no hidden gym.
     private static Task<PublicGym?> GymOfAsync(BlocwerkDbContext db, Guid gymId, CancellationToken ct) =>

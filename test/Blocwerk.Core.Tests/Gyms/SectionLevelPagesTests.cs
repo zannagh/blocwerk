@@ -54,7 +54,40 @@ public sealed class SectionLevelPagesTests
     }
 
     [Fact]
-    public async Task TheGymsMap_TodayAndOnAPastDay_HasTheLevels_AndNoRouteSendsThem()
+    public async Task WhoPrefersTheirUsualScale_ReadsPlainGrades_WithTheRangeBesideARoughOne()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionBoulderPlaceTests.PublishedAsync(h);
+        await GradeLevelKit.GradeAsync(h, w.BoulderId, "6A");
+        var service = SectionBoulderServiceTests.BouldersAs(h, w.Moderator);
+        var levels = await GradeLevelKit.EightOnAsync(h, w.GymId, w.Moderator);
+        var hard = await service.AddAsync(w.SectionId, At(2) with { LevelId = levels["5"], Grade = "6C" });
+        var rough = await service.AddAsync(w.SectionId, At(3) with { LevelId = levels["5"] });
+        var open = await service.AddAsync(w.SectionId, At(2.5) with { LevelId = levels["8"] });
+        w.Moderator.PrefersUsualScaleInGyms = true;
+
+        var section = await SectionAsync(h, w);
+        var ofHard = await BoulderAsync(h, w, hard.Id);
+        var ofRough = await BoulderAsync(h, w, rough.Id);
+        var ofOpen = await BoulderAsync(h, w, open.Id);
+
+        Assert.Equal(["6A", "6C", "~6B", "\u2265 7B"], Grades(section.Html).Order(StringComparer.Ordinal));
+        Assert.Equal(["6C", "~6B", "\u2265 7B"], section.The<SectionCanvas>().Dots.Select(d => d.Grade!).Order(StringComparer.Ordinal));
+        Assert.Contains("aria-label=\"Easiest grade\"", section.Html, StringComparison.Ordinal);
+        Assert.Equal(["6C"], Grades(ofHard.Html));
+        Assert.DoesNotContain("6A&#x2B; to 6B&#x2B;", ofHard.Html, StringComparison.Ordinal);
+        Assert.Equal(["~6B"], Grades(ofRough.Html));
+        Assert.Contains("6A&#x2B; to 6B&#x2B;", ofRough.Html, StringComparison.Ordinal);
+        Assert.Equal(["\u2265 7B"], Grades(ofOpen.Html));
+        Assert.All([ofHard.Html, ofRough.Html], html =>
+        {
+            Assert.DoesNotContain("Level 5", html, StringComparison.Ordinal);
+            Assert.DoesNotContain(Side, html, StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
+    public async Task TheGymsMap_TodayAndOnAPastDay_HasTheLevels_AndSendsThem()
     {
         using var h = new WallTestHarness();
         var w = await SectionBoulderPlaceTests.PublishedAsync(h);
@@ -68,7 +101,7 @@ public sealed class SectionLevelPagesTests
         var then = PastGymView.Of(day, await service.SectionsAsync(w.GymId), null).OnMap.Single(b => b.Id == added.Id);
 
         Assert.All([now, then], b => Assert.Equal(("5", false), (b.Level!.Name, b.Level.IsExact)));
-        Assert.All([JsonSerializer.Serialize(now), JsonSerializer.Serialize(day)], sent => Assert.DoesNotContain("Level", sent, StringComparison.OrdinalIgnoreCase));
+        Assert.All([JsonSerializer.Serialize(now), JsonSerializer.Serialize(day)], sent => Assert.Contains("\"exact\":false", sent, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -102,7 +135,7 @@ public sealed class SectionLevelPagesTests
     private static SectionBoulderInput At(double x) => new(null, "red", Place: new SectionBoulderPlaceChange(new SectionBoulderPlace(x, 2)));
 
     private static List<string> Grades(string html, string marked = "boulder-grade") =>
-        [.. System.Text.RegularExpressions.Regex.Matches(html, $"class=\"{marked}\"[^>]*>([^<]*)<").Select(m => m.Groups[1].Value)];
+        [.. System.Text.RegularExpressions.Regex.Matches(html, $"class=\"{marked}\"[^>]*>([^<]*)<").Select(m => System.Net.WebUtility.HtmlDecode(m.Groups[1].Value))];
 
     private static Task<GymPageKit> SectionAsync(WallTestHarness h, SectionWorld w) => GymPageKit.RenderAsync<SectionPage>(
         h, w.Moderator, $"gyms/{w.GymId}/sections/{w.SectionId}", new() { ["GymId"] = w.GymId, ["SectionId"] = w.SectionId }, maps: GymMapKit.MapsAs(h, w.Moderator));

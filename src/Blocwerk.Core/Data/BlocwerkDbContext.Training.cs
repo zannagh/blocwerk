@@ -6,10 +6,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Data;
 
-/// <summary>Wall Training's tables. None of them leads to a wall.</summary>
+/// <summary>Wall Training's tables. None of them leads to a wall; the walls' agreements are in the TrainingConsents part.</summary>
 public partial class BlocwerkDbContext
 {
     public DbSet<TrainingAccess> TrainingAccesses => Set<TrainingAccess>();
+
+    public DbSet<TrainingNoticeRead> TrainingNoticeReads => Set<TrainingNoticeRead>();
 
     public DbSet<TrainingProject> TrainingProjects => Set<TrainingProject>();
 
@@ -25,6 +27,12 @@ public partial class BlocwerkDbContext
         {
             entity.Property(a => a.UserId).ValueGeneratedNever();
             entity.HasOne<User>().WithOne().HasForeignKey<TrainingAccess>(a => a.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<TrainingNoticeRead>(entity =>
+        {
+            entity.Property(n => n.UserId).ValueGeneratedNever();
+            entity.HasOne<User>().WithOne().HasForeignKey<TrainingNoticeRead>(n => n.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<TrainingProject>(entity =>

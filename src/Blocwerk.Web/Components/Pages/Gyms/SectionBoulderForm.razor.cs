@@ -38,6 +38,10 @@ public partial class SectionBoulderForm
     [Parameter]
     public bool PreferFont { get; set; } = true;
 
+    /// <summary>Gets or sets a value indicating whether the reader sees the gym's levels, else grades on their scale.</summary>
+    [Parameter]
+    public bool SeesLevels { get; set; } = true;
+
     /// <summary>Gets or sets a value indicating whether the grade can be picked: always for a new boulder, later by the gym's team.</summary>
     [Parameter]
     public bool GradeIsOpen { get; set; } = true;

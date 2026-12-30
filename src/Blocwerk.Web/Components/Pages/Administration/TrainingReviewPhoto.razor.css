@@ -1,0 +1,48 @@
+.review-photo {
+    width: 100%;
+    height: 100%;
+    background: #2a2826;
+}
+
+.review-photo svg,
+.review-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+path {
+    fill: none;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.halo {
+    stroke: rgba(0, 0, 0, 0.6);
+    stroke-width: 4px;
+}
+
+.line {
+    stroke: #fff;
+    stroke-width: 1.75px;
+}
+
+.line.checked {
+    stroke: #4be38b;
+}
+
+.volume {
+    stroke: #6ea3ff;
+    stroke-width: 2px;
+    stroke-dasharray: 8 5;
+}
+
+.review-photo {
+    position: relative;
+}
+
+.review-photo svg.over {
+    position: absolute;
+    inset: 0;
+}

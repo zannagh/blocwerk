@@ -48,7 +48,8 @@ internal sealed partial class TrainingScenario : IDisposable
 
     public User Stranger { get; private set; } = null!;
 
-    public static async Task<TrainingScenario> SeedAsync(WallTestHarness h)
+    /// <param name="noticeRead">They and the wall's owner have read what the photos are used for; false leaves that to the test.</param>
+    public static async Task<TrainingScenario> SeedAsync(WallTestHarness h, bool noticeRead = true)
     {
         await h.SeedWallAsync(holdCount: 2);
         var s = new TrainingScenario(h)
@@ -62,6 +63,11 @@ internal sealed partial class TrainingScenario : IDisposable
         {
             var admin = await db.Users.FindAsync(s.Admin.Id);
             admin!.Role = IdentityRole.Admin;
+            foreach (var user in noticeRead ? new[] { s.Admin, s.Trainer, s.Stranger, h.Owner } : [])
+            {
+                db.TrainingNoticeReads.Add(new TrainingNoticeRead { UserId = user.Id, TextVersion = TrainingNotice.Version, ReadAt = DateTimeOffset.UtcNow });
+            }
+
             await db.SaveChangesAsync();
         }
 
@@ -74,7 +80,7 @@ internal sealed partial class TrainingScenario : IDisposable
     public void ActAs(User user) => Harness.ActingUser = user;
 
     public TrainingGate Gate(IKioskContext? kiosk = null, IApiKeySessionContext? apiKey = null) =>
-        new(Harness.CurrentUser, kiosk, apiKey);
+        new(Harness.CurrentUser, kiosk, apiKey, Settings);
 
     public TrainingAccessService Access(TrainingGate? gate = null) => new(Harness.DbContextFactory, gate ?? Gate());
 
