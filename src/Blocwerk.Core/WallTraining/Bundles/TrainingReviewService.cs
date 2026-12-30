@@ -12,6 +12,7 @@ public sealed partial class TrainingReviewService(
     IDbContextFactory<BlocwerkDbContext> dbContextFactory,
     TrainingGate gate,
     TrainingFileStore store,
+    TrainingReviewCache cache,
     ILogger<TrainingReviewService> logger,
     TimeProvider? time = null) : ITrainingReviewService
 {
@@ -52,7 +53,8 @@ public sealed partial class TrainingReviewService(
                     b.RejectedAt != null,
                     b.RejectionReason,
                     b.Project.Sharpness < TrainingConfirmGates.BlurryBelow,
-                    null),
+                    null,
+                    b.ApprovedAt ?? b.RejectedAt),
                 b.File,
             })
             .ToListAsync(ct);
@@ -61,22 +63,61 @@ public sealed partial class TrainingReviewService(
             return [.. rows.Select(r => r.Item).OrderByDescending(r => r.ConfirmedAt)];
         }
 
-        var waiting = new List<TrainingReviewItem>();
-        foreach (var row in rows.OrderBy(r => r.Item.ConfirmedAt))
-        {
-            var zip = await store.Files.ReadAsync(row.File, ct);
-            waiting.Add(row.Item with { Shapes = zip is null ? null : TrainingReviewOutlines.Read(zip) });
-        }
-
-        return waiting;
+        return [.. rows.OrderBy(r => r.Item.ConfirmedAt).Select(r => r.Item with { Shapes = Outlines(r.Item.BundleId, r.File) })];
     }
 
-    public async Task<byte[]?> ImageAsync(Guid bundleId, CancellationToken ct = default)
+    public async Task<byte[]?> ThumbnailAsync(Guid bundleId, CancellationToken ct = default)
+    {
+        // Asked of the database first, also for a kept copy: a withdrawn version is not shown again.
+        if (await FileOfAsync(bundleId, ct) is not { } file)
+        {
+            return null;
+        }
+
+        if (cache.Get<byte[]>(bundleId) is { } kept)
+        {
+            return kept;
+        }
+
+        var small = await ReadImageAsync(bundleId, file, ct) is { } image ? TrainingReviewThumbnail.Of(image) : null;
+        if (small is not null)
+        {
+            cache.Set(bundleId, small);
+        }
+
+        return small;
+    }
+
+    public async Task<byte[]?> ImageAsync(Guid bundleId, CancellationToken ct = default) =>
+        await FileOfAsync(bundleId, ct) is { } file ? await ReadImageAsync(bundleId, file, ct) : null;
+
+    private async Task<string?> FileOfAsync(Guid bundleId, CancellationToken ct)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         await gate.AdminAsync(db, ct);
         var file = await db.TrainingBundles.Where(b => b.Id == bundleId && b.WithdrawnAt == null).Select(b => b.File).FirstOrDefaultAsync(ct);
-        if (string.IsNullOrEmpty(file) || await store.Files.ReadAsync(file, ct) is not { } zip)
+        return string.IsNullOrEmpty(file) ? null : file;
+    }
+
+    private TrainingReviewShapes? Outlines(Guid bundleId, string file)
+    {
+        if (cache.Get<TrainingReviewShapes>(bundleId) is { } kept)
+        {
+            return kept;
+        }
+
+        var shapes = store.Files.ResolvePhysicalPath(file) is { } path ? TrainingReviewOutlines.Read(path) : null;
+        if (shapes is not null)
+        {
+            cache.Set(bundleId, shapes);
+        }
+
+        return shapes;
+    }
+
+    private async Task<byte[]?> ReadImageAsync(Guid bundleId, string file, CancellationToken ct)
+    {
+        if (await store.Files.ReadAsync(file, ct) is not { } zip)
         {
             return null;
         }

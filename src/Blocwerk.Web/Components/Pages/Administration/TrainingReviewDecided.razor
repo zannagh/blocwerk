@@ -10,7 +10,7 @@
     @foreach (var item in Items)
     {
         <li @key="item.BundleId">
-            <img src="/api/wall-training/admin/bundles/@item.BundleId/image" alt="Training photo, version @item.Version" loading="lazy" />
+            <img src="/api/wall-training/admin/bundles/@item.BundleId/thumbnail" alt="Training photo, version @item.Version" loading="lazy" />
             <div>
                 <strong>@(item.Approved ? "Approved" : "Not used")</strong>
                 @if (!item.Approved && item.Reason is not null)

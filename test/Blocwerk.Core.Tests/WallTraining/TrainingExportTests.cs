@@ -292,7 +292,7 @@ public sealed class TrainingExportTests : IDisposable
         if (approve)
         {
             s.ActAs(s.Admin);
-            await new TrainingReviewService(h.DbContextFactory, s.Gate(), s.Store, NullLogger<TrainingReviewService>.Instance).ApproveAsync(bundleId);
+            await new TrainingReviewService(h.DbContextFactory, s.Gate(), s.Store, new TrainingReviewCache(), NullLogger<TrainingReviewService>.Instance).ApproveAsync(bundleId);
             s.ActAs(s.Trainer);
         }
 

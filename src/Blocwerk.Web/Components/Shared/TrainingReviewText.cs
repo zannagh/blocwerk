@@ -50,6 +50,16 @@ public static class TrainingReviewText
         };
     }
 
+    /// <summary>Where a version stands, as its owner reads it. A newer one replaces an undecided one.</summary>
+    public static string Status(TrainingBundleItem version, IEnumerable<TrainingBundleItem> all) => version switch
+    {
+        { Withdrawn: true } => "withdrawn",
+        { Approved: true } => "approved for training",
+        { Rejected: true } => "not used for training",
+        _ when all.Any(n => n.Version > version.Version && !n.Withdrawn) => "replaced by a newer version",
+        _ => "waiting for an administrator",
+    };
+
     public static string Label(TrainingRejectReason? reason) => reason switch
     {
         TrainingRejectReason.Blurred => "Blurred",

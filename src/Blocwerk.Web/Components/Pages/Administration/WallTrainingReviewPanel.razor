@@ -46,7 +46,7 @@
     @if (message is not null)
     {
         @* With nothing to undo it fades by itself. *@
-        <div @key="message" class="said @(view == TrainingReviewView.One ? "above-decide" : null) @(last is null ? "brief" : null)" role="status">
+        <div @key="said" class="said @(view == TrainingReviewView.One ? "above-decide" : null) @(last is null ? "brief" : null)" role="status">
             <span>@message</span>
             @if (last is not null)
             {

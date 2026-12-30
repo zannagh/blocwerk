@@ -75,8 +75,7 @@
         versions = await Bundles.VersionsAsync(ProjectId);
     }
 
-    private static string StatusOf(TrainingBundleItem version) =>
-        version.Withdrawn ? "withdrawn" : version.Approved ? "approved for training" : version.Rejected ? "not used for training" : "waiting for an administrator";
+    private string StatusOf(TrainingBundleItem version) => TrainingReviewText.Status(version, versions);
 
     private async Task EditAgainAsync() => await ChangeAsync(() => Bundles.EditAgainAsync(ProjectId));
 

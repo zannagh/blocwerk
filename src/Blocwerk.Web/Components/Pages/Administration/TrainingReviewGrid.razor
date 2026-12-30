@@ -8,7 +8,7 @@
         var ticked = Ticked.Contains(item.BundleId);
         <li @key="item.BundleId">
             <button type="button" class="tile" aria-pressed="@(ticked ? "true" : "false")" @onclick="() => OnTick.InvokeAsync(item.BundleId)">
-                <span class="shot"><TrainingReviewPhoto Item="item" /></span>
+                <span class="shot"><TrainingReviewPhoto Item="item" Small="true" /></span>
                 @if (TrainingReviewText.Remark(item) is { } remark)
                 {
                     <span class="caption remark">@remark</span>

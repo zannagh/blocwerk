@@ -18,15 +18,20 @@ public sealed partial class TrainingReviewService
         var at = Now();
         var asked = bundleIds.Distinct().ToList();
         var done = new List<Guid>();
+
+        // All or none: a failure halfway would leave decisions nobody was told about and nobody could undo.
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
         foreach (var id in asked)
         {
             // Condition and write are one statement: a version decided, withdrawn or replaced meanwhile stays as it is.
             if (await WriteAsync(Waiting(db).Where(b => b.Id == id), approve, reason, at, admin.Id, ct) == 1)
             {
                 done.Add(id);
-                Log(id, approve ? "approved" : "kept out", admin.Id);
             }
         }
+
+        await transaction.CommitAsync(ct);
+        done.ForEach(id => Log(id, approve ? "approved" : "kept out", admin.Id));
 
         return new TrainingDecision(at, approve, done, asked.Count - done.Count);
     }
@@ -59,10 +64,12 @@ public sealed partial class TrainingReviewService
         return undone;
     }
 
-    public Task<bool> ApproveAsync(Guid bundleId, CancellationToken ct = default) => ChangeAsync(bundleId, approve: true, null, ct);
+    public Task<bool> ApproveAsync(Guid bundleId, DateTimeOffset? seen = null, CancellationToken ct = default) =>
+        ChangeAsync(bundleId, approve: true, null, seen, ct);
 
-    public Task<bool> RejectAsync(Guid bundleId, TrainingRejectReason? reason = null, CancellationToken ct = default) =>
-        ChangeAsync(bundleId, approve: false, reason, ct);
+    public Task<bool> RejectAsync(
+        Guid bundleId, TrainingRejectReason? reason = null, DateTimeOffset? seen = null, CancellationToken ct = default) =>
+        ChangeAsync(bundleId, approve: false, reason, seen, ct);
 
     private static Task<int> WriteAsync(
         IQueryable<TrainingBundle> bundles,
@@ -85,11 +92,18 @@ public sealed partial class TrainingReviewService
             ct);
     }
 
-    private async Task<bool> ChangeAsync(Guid bundleId, bool approve, TrainingRejectReason? reason, CancellationToken ct)
+    private async Task<bool> ChangeAsync(
+        Guid bundleId, bool approve, TrainingRejectReason? reason, DateTimeOffset? seen, CancellationToken ct)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         var admin = await gate.AdminAsync(db, ct);
         var bundle = db.TrainingBundles.Where(b => b.Id == bundleId && b.WithdrawnAt == null);
+        if (seen is not null)
+        {
+            // Only the decision that was on screen is replaced, not a newer one of another administrator.
+            bundle = bundle.Where(b => (b.ApprovedAt ?? b.RejectedAt) == seen);
+        }
+
         var changed = await WriteAsync(bundle, approve, reason, Now(), admin.Id, ct) == 1;
         if (changed)
         {
