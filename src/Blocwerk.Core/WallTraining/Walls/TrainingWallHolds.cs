@@ -18,6 +18,12 @@ namespace Blocwerk.Core.WallTraining.Walls;
 /// </summary>
 internal static class TrainingWallHolds
 {
+    /// <summary>
+    /// Look-over answers from before this never count. Until then one tap for many findings gave each its own time, so
+    /// nobody can tell such an answer from one that was looked at; a hold too many to check is the smaller mistake.
+    /// </summary>
+    public static readonly DateTimeOffset AnswersCountFrom = new(2026, 12, 31, 0, 0, 0, TimeSpan.Zero);
+
     public static async Task<TrainingLabels> DraftAsync(
         BlocwerkDbContext db, Guid wallId, int generation, List<Guid> livePanels, Guid panelId, CancellationToken ct)
     {
@@ -41,7 +47,7 @@ internal static class TrainingWallHolds
     }
 
     /// <summary>
-    /// The answers given one by one. One tap that settled many findings carries the same time on all of them
+    /// The answers given one by one, since <see cref="AnswersCountFrom"/>. One tap that settled many findings carries the same time on all of them
     /// (<see cref="WallLookOverService.SettleAllAsync"/>), and says of no single spot that somebody looked at it.
     /// </summary>
     private static async Task<List<WallLookOverFinding>> AnswersAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
@@ -49,7 +55,7 @@ internal static class TrainingWallHolds
         var settled = await db.WallLookOverFindings.AsNoTracking()
             .Where(f => f.WallId == wallId && f.Status == LookOverFindingStatus.Settled && f.Answer != null)
             .ToListAsync(ct);
-        return [.. settled.GroupBy(f => f.AnsweredAt).Where(g => g.Key is not null && g.Count() == 1).SelectMany(g => g)];
+        return [.. settled.GroupBy(f => f.AnsweredAt).Where(g => g.Key >= AnswersCountFrom && g.Count() == 1).SelectMany(g => g)];
     }
 
     /// <summary>The hold an answer says is really there; one that is gone since is no live hold and counts for nothing.</summary>

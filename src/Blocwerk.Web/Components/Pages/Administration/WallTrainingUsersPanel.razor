@@ -5,6 +5,11 @@
 <div class="settings-panel">
     <h2>Who may upload</h2>
     <p class="apikey-blurb">Off for everyone until switched on here. Switching off blocks new work; the person can still see and delete their photos.</p>
+    @if (Access.OpenToEverybody)
+    {
+        <p class="bw-anon-notice">This server has Wall Training on for every account (TRAINING__OPENTOEVERYBODY). The switches below count again once that is off.</p>
+    }
+
     <div class="search">
         <input class="search-field" placeholder="Search users by name" aria-label="Search users by name" @bind="search" />
         <button class="apikey-btn" @onclick="LoadAsync">Search</button>

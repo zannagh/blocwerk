@@ -175,6 +175,29 @@ public sealed class TrainingWallPhotoTests : IDisposable
     }
 
     [Fact]
+    public async Task ANewMainPhotoThatIsNotSaved_LeavesTheTrainingPhotoAndItsFiles()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var made = await s.MadeAsync();
+        await s.DetectAsync(made);
+        await s.ConfirmAsync(made);
+        var files = s.StoredFiles();
+        var walls = new WallService(
+            new InterceptedFactory(h.DbContextFactory.ConnectionString, new FailingCommit()),
+            h.CurrentUser, h.HoldDetection, h.ActivityLog, NullLogger<WallService>.Instance, trainingFiles: s.Store);
+
+        var failed = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => walls.UploadPhotoAsync(h.WallId, DrawnPhoto.Jpeg(14, 1000, 900), "image/jpeg", autoDetect: false));
+
+        Assert.Equal(FailingCommit.Message, failed.Message);
+        await using var db = h.CreateContext();
+        var project = await db.TrainingProjects.SingleAsync(p => p.Id == made);
+        Assert.Equal((TrainingProjectState.Confirmed, (Guid?)s.LeftPanel), (project.State, project.SourcePanelId));
+        Assert.Null((await db.TrainingBundles.SingleAsync()).WithdrawnAt);
+        Assert.Equal(files, s.StoredFiles());
+    }
+
+    [Fact]
     public async Task AFullQuota_RefusesThePhoto_AndLeavesNoFile()
     {
         using var s = await TrainingScenario.SeedAsync(h);

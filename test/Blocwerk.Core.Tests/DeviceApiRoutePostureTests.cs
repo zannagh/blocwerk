@@ -241,6 +241,7 @@ public sealed class DeviceApiRoutePostureTests
         ("GET", "api/v1/me/public-wall-notice"),
         ("POST", "api/v1/me/public-wall-notice/seen"),
         ("GET", "api/v1/me/wall-training"),
+        ("POST", "api/v1/me/wall-training/notice"),
         ("POST", "api/v1/me/wall-training/projects"),
         ("GET", "api/v1/me/wall-training/projects/{projectId:guid}"),
         ("PATCH", "api/v1/me/wall-training/projects/{projectId:guid}"),

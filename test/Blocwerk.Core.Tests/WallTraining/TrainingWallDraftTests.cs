@@ -16,6 +16,7 @@ namespace Blocwerk.Core.Tests.WallTraining;
 public sealed class TrainingWallDraftTests : IDisposable
 {
     private readonly WallTestHarness h = new();
+    private int answers;
 
     public void Dispose() => h.Dispose();
 
@@ -86,10 +87,39 @@ public sealed class TrainingWallDraftTests : IDisposable
 
         var settled = await LookOverFixture.Service(h).SettleAllAsync(
             h.WallId, LookOverFindingKind.UnsureMatch, [.. findings.Select(f => f.Id)], onlyWithoutBoulders: false);
+        await using (var db = h.CreateContext())
+        {
+            // The same tap, after the day from which answers count at all.
+            var at = Assert.Single(await db.WallLookOverFindings.Select(f => f.AnsweredAt).Distinct().ToListAsync());
+            Assert.NotNull(at);
+            await db.WallLookOverFindings.ExecuteUpdateAsync(u => u.SetProperty(f => f.AnsweredAt, TrainingWallHolds.AnswersCountFrom.AddDays(1)));
+        }
+
         await s.Consents().SwitchOnAsync(h.WallId, TrainingWallStatement.Version);
 
         Assert.Equal(2, settled.Settled);
         Assert.Equal(2, (await s.WallPhotos().OfferAsync(h.WallId))!.Panels[0].ToCheck);
+    }
+
+    [Theory]
+    [InlineData(-1, 1)]
+    [InlineData(0, 0)]
+    public async Task AnAnswerFromBeforeAnswersCount_ChecksNothing(int seconds, int toCheck)
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var hold = Auto(0.3, 0.4);
+        await s.SeedPanelsAsync(hold);
+        await using (var db = h.CreateContext())
+        {
+            var finding = Answered(LookOverFindingKind.UnsureMatch, s.LeftPanel, 0.3, 0.4, hold.Id);
+            finding.AnsweredAt = TrainingWallHolds.AnswersCountFrom.AddSeconds(seconds);
+            db.WallLookOverFindings.Add(finding);
+            await db.SaveChangesAsync();
+        }
+
+        await s.Consents().SwitchOnAsync(h.WallId, TrainingWallStatement.Version);
+
+        Assert.Equal(toCheck, (await s.WallPhotos().OfferAsync(h.WallId))!.Panels[0].ToCheck);
     }
 
     [Fact]
@@ -189,7 +219,7 @@ public sealed class TrainingWallDraftTests : IDisposable
         Radius = 0.05,
         Status = LookOverFindingStatus.Settled,
         Answer = LookOverAnswer.Settle,
-        AnsweredAt = DateTimeOffset.UtcNow,
+        AnsweredAt = TrainingWallHolds.AnswersCountFrom.AddMinutes(++answers),
     };
 
     private async Task<TrainingProject> ProjectAsync(Guid id)

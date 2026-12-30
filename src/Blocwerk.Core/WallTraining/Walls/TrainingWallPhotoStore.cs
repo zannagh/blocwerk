@@ -66,7 +66,7 @@ public sealed class TrainingWallPhotoStore(
             throw new TrainingRefusedException(TrainingWallPhotoService.SwitchedOff);
         }
 
-        await TrainingGate.EnsureEnabledAsync(db, user, ct);
+        await gate.EnsureEnabledAsync(db, user, ct);
         if ((await ExistingAsync(db, panel.Id, ct) ?? await SamePictureAsync(db, user.Id, image.Hash, ct)) is { } there)
         {
             return (there, false);

@@ -85,6 +85,27 @@ public class LookOverUnchangedTests
         Assert.Equal((LookOverFindingStatus.Settled, (LookOverAnswer?)LookOverAnswer.RemoveHold), (finding.Status, finding.Answer));
     }
 
+    /// <summary>Wall Training tells by the shared time that nobody looked at each of them.</summary>
+    [Fact]
+    public async Task KeepAll_GivesAllItKeepsOneTime()
+    {
+        using var h = new WallTestHarness();
+        var k = await KeptHoldFixture.ApplyAsync(h);
+        var service = Service(h);
+        var ids = (await service.ListAsync(k.Wall.WallId)).Select(v => v.Id).ToList();
+        await LookWorkedOutAsync(h, k.Wall.WallId);
+        await using (var db = h.CreateContext())
+        {
+            await db.BoulderHolds.Where(b => b.HoldId == k.UsedId).ExecuteDeleteAsync();
+            await db.WallLookOverFindings.Where(f => f.WallId == k.Wall.WallId).ExecuteUpdateAsync(s => s.SetProperty(f => f.LooksUnchanged, true));
+        }
+
+        var result = await service.KeepUnchangedAsync(k.Wall.WallId, ids);
+
+        Assert.Equal(new LookOverBulkResult(2, 2), result);
+        Assert.NotNull(Assert.Single((await FindingsAsync(h, k.Wall.WallId)).Select(f => f.AnsweredAt).Distinct()));
+    }
+
     [Fact]
     public async Task KeepAll_IsNotTakenTwice()
     {

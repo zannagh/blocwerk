@@ -29,6 +29,7 @@ public partial class AccountDeletionService
         await db.WallTrainingConsents.IgnoreQueryFilters().Where(c => c.GivenByUserId == userId).ExecuteDeleteAsync(ct);
         await db.TrainingProjects.Where(p => p.OwnerUserId == userId).ExecuteDeleteAsync(ct);
         await db.TrainingAccesses.Where(a => a.UserId == userId).ExecuteDeleteAsync(ct);
+        await db.TrainingNoticeReads.Where(n => n.UserId == userId).ExecuteDeleteAsync(ct);
     }
 
     // After the commit, like the beta clips: a file that cannot be removed is logged for removal by hand.

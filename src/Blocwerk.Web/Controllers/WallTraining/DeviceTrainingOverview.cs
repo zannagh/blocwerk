@@ -11,4 +11,10 @@ namespace Blocwerk.Web.Controllers.WallTraining;
 /// <param name="Enabled">An administrator switched it on: uploads and edits are allowed.</param>
 /// <param name="Usage">The quota, while visible.</param>
 /// <param name="Projects">The caller's projects, newest first.</param>
-public sealed record DeviceTrainingOverview(bool Visible, bool Enabled, DeviceTrainingUsage? Usage, IReadOnlyList<DeviceTrainingItem> Projects);
+/// <param name="Notice">What the caller has to read before their first upload; null once they read it.</param>
+public sealed record DeviceTrainingOverview(
+    bool Visible,
+    bool Enabled,
+    DeviceTrainingUsage? Usage,
+    IReadOnlyList<DeviceTrainingItem> Projects,
+    DeviceTrainingNotice? Notice = null);

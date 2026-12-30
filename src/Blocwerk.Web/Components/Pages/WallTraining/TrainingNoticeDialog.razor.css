@@ -1,0 +1,23 @@
+.training-notice {
+    margin: 0;
+    line-height: 1.45;
+}
+
+.training-notice dt {
+    font-weight: 600;
+    color: var(--text-heading);
+}
+
+.training-notice dd {
+    margin: 0 0 0.75rem;
+    font-size: 0.95rem;
+}
+
+.bw-modal-actions .btn-secondary {
+    width: auto;
+    margin: 0;
+}
+
+.bw-modal-actions .btn-primary {
+    padding: 12px 18px;
+}

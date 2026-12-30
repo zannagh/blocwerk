@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.WallTraining;
 
-public sealed class TrainingAccessService(
+public sealed partial class TrainingAccessService(
     IDbContextFactory<BlocwerkDbContext> dbContextFactory,
     TrainingGate gate,
     TimeProvider? time = null) : ITrainingAccessService
@@ -24,9 +24,11 @@ public sealed class TrainingAccessService(
         try
         {
             var user = await gate.OwnerAsync(db);
+            var enabled = await gate.IsEnabledAsync(db, user.Id, ct);
             return new TrainingEntry(
-                await db.TrainingAccesses.AnyAsync(a => a.UserId == user.Id, ct),
-                await db.TrainingProjects.AnyAsync(p => p.OwnerUserId == user.Id, ct));
+                enabled,
+                await db.TrainingProjects.AnyAsync(p => p.OwnerUserId == user.Id, ct),
+                enabled && !await TrainingGate.HasReadNoticeAsync(db, user.Id, ct));
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or InvalidOperationException or KioskRestrictedException
             or ApiKeySessionRestrictedException or UserFacingException)

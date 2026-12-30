@@ -6,6 +6,12 @@ namespace Blocwerk.Core.Configuration;
 /// <summary>Wall Training limits (<c>Blocwerk:Training:*</c>, env <c>TRAINING__*</c>).</summary>
 public class TrainingSettings
 {
+    /// <summary>
+    /// Wall Training is on for every account, not only for those an administrator switched on. Off unless set; each photo
+    /// still needs an administrator's approval.
+    /// </summary>
+    public bool OpenToEverybody { get; set; }
+
     /// <summary>Stored bytes one user may hold, all projects together.</summary>
     public long QuotaBytes { get; set; } = 2L * 1024 * 1024 * 1024;
 

@@ -3649,6 +3649,22 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("TrainingExports");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.TrainingNoticeRead", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("ReadAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("TextVersion")
+                        .HasColumnType("integer");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("TrainingNoticeReads");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.TrainingProject", b =>
                 {
                     b.Property<Guid>("Id")
@@ -7455,6 +7471,15 @@ namespace Blocwerk.Core.Migrations
                         .IsRequired();
 
                     b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.TrainingNoticeRead", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.User", null)
+                        .WithOne()
+                        .HasForeignKey("Blocwerk.Core.Entities.TrainingNoticeRead", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.TrainingProject", b =>

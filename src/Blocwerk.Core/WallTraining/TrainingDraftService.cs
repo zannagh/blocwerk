@@ -30,7 +30,7 @@ public sealed class TrainingDraftService(
             return null;
         }
 
-        var enabled = await db.TrainingAccesses.AnyAsync(a => a.UserId == user.Id, ct);
+        var enabled = await gate.IsEnabledAsync(db, user.Id, ct) && await TrainingGate.HasReadNoticeAsync(db, user.Id, ct);
         var editable = enabled && project.State == TrainingProjectState.Draft && project.DetectionState is TrainingDetectionState.Done or TrainingDetectionState.Failed;
         var canRetry = editable && project.DetectionState == TrainingDetectionState.Failed && project.DetectionAttempts < TrainingDetectionRunner.MaxAttempts;
         var labels = TrainingLabels.Parse(project.DraftJson);
