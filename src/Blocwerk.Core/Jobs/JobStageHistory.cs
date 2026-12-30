@@ -110,7 +110,7 @@ public sealed class JobStageHistory
     /// <summary>
     /// The service time of onboarding photo jobs (keyed <c>photo:</c>): from the claim (the run deadline minus the run seconds,
     /// both kept after the job ended) to its end, so the wait in the queue does not count. A photo outlined in parts counts as
-    /// one: its jobs together.
+    /// one: its outline jobs of one day together (the same photo may be searched again later). A detection is always one job.
     /// </summary>
     private static async Task<List<(string Kind, string Stage, TimeSpan Duration)>> RecognitionDurationsAsync(
         BlocwerkDbContext db, CancellationToken ct)
@@ -123,10 +123,12 @@ public sealed class JobStageHistory
                             && j.CallerKey != null && j.CallerKey.StartsWith(RecognitionPhotoScope.Prefix))
                 .OrderByDescending(j => j.CompletedAt)
                 .Take(kind == RecognitionKinds.OutlineHolds ? Samples * PartsPerPhoto : Samples)
-                .Select(j => new { j.CallerKey, j.RunDeadlineAt, j.RunSeconds, j.CompletedAt })
+                .Select(j => new { j.Id, j.CallerKey, j.RunDeadlineAt, j.RunSeconds, j.CompletedAt })
                 .ToListAsync(ct);
             durations.AddRange(jobs
-                .GroupBy(j => j.CallerKey, j => j.CompletedAt!.Value - (j.RunDeadlineAt!.Value - TimeSpan.FromSeconds(j.RunSeconds)))
+                .GroupBy(
+                    j => kind == RecognitionKinds.OutlineHolds ? (j.CallerKey, j.CompletedAt!.Value.UtcDateTime.Date) : (j.Id.ToString(), default),
+                    j => j.CompletedAt!.Value - (j.RunDeadlineAt!.Value - TimeSpan.FromSeconds(j.RunSeconds)))
                 .Select(photo => (RecognitionKind(kind)!, RecognitionJobStage, TimeSpan.FromTicks(photo.Sum(d => d.Ticks)))));
         }
 
