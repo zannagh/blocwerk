@@ -7,10 +7,9 @@ using Microsoft.AspNetCore.Components;
 
 namespace Blocwerk.Web.Components.Pages.Gyms;
 
-/// <summary>Adds a section to a gym and leads to it. Shown to the gym's admins and moderators; the service checks who asks.</summary>
+/// <summary>Adds a section to a gym and leads to it, or tells the page it stands on. Shown to the gym's admins and moderators; the service checks who asks.</summary>
 public partial class SectionAdd
 {
-    private IReadOnlyList<GymSectionView> closed = [];
     private bool open;
     private bool busy;
 
@@ -19,9 +18,13 @@ public partial class SectionAdd
     [EditorRequired]
     public Guid GymId { get; set; }
 
-    /// <summary>Gets or sets a value indicating whether the gym has no open section yet.</summary>
+    /// <summary>Gets or sets a value indicating whether the field stands there from the start, not behind a button.</summary>
     [Parameter]
-    public bool First { get; set; }
+    public bool Always { get; set; }
+
+    /// <summary>Gets or sets what is told a section that was added; without it the section's page opens.</summary>
+    [Parameter]
+    public EventCallback<GymSectionView> OnAdded { get; set; }
 
     /// <summary>Gets or sets the name as typed.</summary>
     internal string Name { get; set; } = string.Empty;
@@ -51,7 +54,15 @@ public partial class SectionAdd
         try
         {
             var added = await Sections.AddAsync(GymId, Name);
-            Navigation.NavigateTo(SectionPage.Href(GymId, added.Id));
+            if (OnAdded.HasDelegate)
+            {
+                Close();
+                await OnAdded.InvokeAsync(added);
+            }
+            else
+            {
+                Navigation.NavigateTo(SectionPage.Href(GymId, added.Id));
+            }
         }
         catch (Exception ex)
         {
@@ -60,20 +71,6 @@ public partial class SectionAdd
         finally
         {
             busy = false;
-        }
-    }
-
-    /// <inheritdoc/>
-    protected override async Task OnParametersSetAsync()
-    {
-        try
-        {
-            closed = (await Sections.ListAsync(GymId)).Where(s => s.IsArchived).ToList();
-        }
-        catch (UnauthorizedAccessException)
-        {
-            // The role is gone since the page was read: nothing to show, and adding is refused.
-            closed = [];
         }
     }
 

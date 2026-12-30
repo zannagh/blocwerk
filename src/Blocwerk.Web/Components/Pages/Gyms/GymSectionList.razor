@@ -21,7 +21,7 @@
             }
             @foreach (var card in floor.Cards)
             {
-                <GymMapSectionCard @key="card.Id" Card="card" On="Shown.Today" Why="@Shown.Past?.Why.GetValueOrDefault(card.Id)" Matches="@(Shown.Filter.IsSet ? Shown.Matching[card.Id].ToList() : null)" Total="Shown.Standing[card.Id].Count()" OnOpen="OnOpen" />
+                <GymMapSectionCard @key="card.Id" Card="card" On="Shown.Today" Why="@Shown.Past?.Why.GetValueOrDefault(card.Id)" Matches="@(Shown.Filter.IsSet ? Shown.Matching[card.Id].ToList() : null)" Total="Shown.Standing[card.Id].Count()" OnOpen="OnOpen" Href="@Href?.Invoke(card.Id)" />
             }
         }
     }
@@ -45,6 +45,10 @@
     /// <summary>Gets or sets what a tap on a section does.</summary>
     [Parameter]
     public EventCallback<GymSectionCard> OnOpen { get; set; }
+
+    /// <summary>Gets or sets where a section leads on a page without a circuit; its cards are links then.</summary>
+    [Parameter]
+    public Func<Guid, string>? Href { get; set; }
 
     /// <summary>Gets or sets what stands above the sections.</summary>
     [Parameter]

@@ -99,7 +99,7 @@ public sealed class GymMapPageTests
 
         Assert.Contains($"href=\"/gyms/{m.World.GymId}/settings\"", html, StringComparison.Ordinal);
         Assert.Contains($"href=\"{GymReports.Href(m.World.GymId)}\"", html, StringComparison.Ordinal);
-        Assert.Contains("Add a section", html, StringComparison.Ordinal);
+        Assert.Contains($"href=\"{GymManageSections.Href(m.World.GymId)}\"", html, StringComparison.Ordinal);
     }
 
     [Fact]

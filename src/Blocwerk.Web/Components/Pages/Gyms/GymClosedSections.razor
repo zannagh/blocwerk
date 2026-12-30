@@ -1,0 +1,38 @@
+@* For the people who run the gym: the closed sections, folded, at the end of the list. *@
+@using Blocwerk.Core.Gyms
+@inject IGymSectionService Sections
+@if (closed.Count > 0)
+{
+    <details class="section-closed">
+        <summary>Closed sections (@closed.Count)</summary>
+        <ul>
+            @foreach (var section in closed)
+            {
+                <li @key="section.Id"><a href="@SectionPage.Href(GymId, section.Id)">@section.Name</a></li>
+            }
+        </ul>
+    </details>
+}
+
+@code {
+    private IReadOnlyList<GymSectionView> closed = [];
+
+    /// <summary>Gets or sets the gym.</summary>
+    [Parameter]
+    [EditorRequired]
+    public Guid GymId { get; set; }
+
+    /// <inheritdoc/>
+    protected override async Task OnParametersSetAsync()
+    {
+        try
+        {
+            closed = (await Sections.ListAsync(GymId)).Where(s => s.IsArchived).ToList();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // The role is gone since the page was read: nothing to show.
+            closed = [];
+        }
+    }
+}

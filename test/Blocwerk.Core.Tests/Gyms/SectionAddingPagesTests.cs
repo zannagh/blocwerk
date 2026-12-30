@@ -42,7 +42,9 @@ public sealed class SectionAddingPagesTests
         var section = Assert.Single(await SectionKit.SectionsAs(h, owner).ListAsync(gymId));
         Assert.Equal("Slab", section.Name);
         Assert.EndsWith($"/gyms/{gymId}/sections/{section.Id}", went, StringComparison.Ordinal);
-        Assert.Contains("Add a section", (await GymAsync(h, owner, gymId)).Html, StringComparison.Ordinal);
+        var later = (await GymAsync(h, owner, gymId)).Html;
+        Assert.DoesNotContain("Add your first section", later, StringComparison.Ordinal);
+        Assert.Contains($"/gyms/{gymId}/manage-sections", later, StringComparison.Ordinal);
     }
 
     [Fact]

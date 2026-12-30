@@ -9,9 +9,9 @@
 
 /* The pages' names, and the dots with room for a finger. */
 .gym-pages .carousel-names { display: flex; flex: none; border-bottom: 1px solid var(--border); }
-.gym-pages .carousel-names button { flex: 1; min-height: 44px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--text-secondary); font-size: 0.92rem; font-weight: 600; }
-.gym-pages .carousel-names button[aria-current] { border-color: var(--accent-fill); color: var(--text-heading); }
-.gym-pages .carousel-names button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.gym-pages .carousel-names :is(button, a) { display: grid; place-items: center; flex: 1; min-height: 44px; text-decoration: none; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--text-secondary); font-size: 0.92rem; font-weight: 600; }
+.gym-pages .carousel-names :is(button, a)[aria-current] { border-color: var(--accent-fill); color: var(--text-heading); }
+.gym-pages .carousel-names :is(button, a):focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
 .gym-pages .carousel-dots { gap: 0; padding: 0; }
 .gym-pages .carousel-dots .dot, .gym-pages .carousel-dots .dot.active { display: grid; place-items: center; width: 28px; height: 26px; background: none; opacity: 1; }
 .gym-pages .carousel-dots .dot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--text-secondary); opacity: 0.45; }
@@ -76,10 +76,10 @@
     .gym-pages .carousel-dots { display: none; }
     .gym-pages .wall-carousel { display: grid; overflow: hidden; grid-template: 47px minmax(0, 1fr) / minmax(0, 1fr) var(--map-column, 400px); }
     .gym-pages .carousel-names { position: absolute; z-index: 2; top: 0; right: 0; width: var(--map-column, 400px); height: 47px; border-left: 1px solid var(--border); }
-    .gym-map:not(.no-map) .carousel-names button { order: 1; }
-    .gym-map:not(.no-map) .carousel-names button:first-child { order: 2; }
-    .gym-map:not(.no-map) .carousel-names button:nth-child(2) { display: none; }
-    .gym-map:not(.no-map) .gym-pages[data-page="1"] .carousel-names button:last-child { border-color: var(--accent-fill); color: var(--text-heading); }
+    .gym-map:not(.no-map) .carousel-names :is(button, a) { order: 1; }
+    .gym-map:not(.no-map) .carousel-names :is(button, a):first-child { order: 2; }
+    .gym-map:not(.no-map) .carousel-names :is(button, a):nth-child(2) { display: none; }
+    .gym-map:not(.no-map) .gym-pages[data-page="1"] .carousel-names :is(button, a):last-child { border-color: var(--accent-fill); color: var(--text-heading); }
     .gym-pages :is(.gym-map-page, .gym-map-page > .gym-map-stage) { display: contents; }
     .gym-pages .gym-map-box { position: relative; grid-area: 1 / 1 / 3 / 2; min-height: 0; }
     .gym-map .gym-map-stage:not([data-away]) .gym-map-box canvas { touch-action: none; }
@@ -120,4 +120,34 @@
     .gym-map:not(.no-map) .gym-pages[data-page] .gym-list-page { display: block; grid-area: 1 / 3; }
     .gym-pages .gym-map-box { grid-area: 1 / 2; }
     .gym-map .gym-map-sheet { grid-area: 1 / 3; }
+}
+
+/* A visitor without an account (PublicGymPages.razor): the same pages, static, with the server's drawing of the map. */
+@media (scripting: none) { .guest-gym .carousel-pending { visibility: visible; } }
+.gym-map a.gym-map-card { color: var(--text); text-decoration: none; }
+.guest-gym .gym-map-two > a { display: grid; place-items: center; margin: 0; text-decoration: none; }
+.guest-gym .plan-rest > summary { display: flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 600; cursor: pointer; }
+.guest-gym .plan-rest[open] > summary { display: none; }
+.guest-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; font-size: 0.85rem; }
+.guest-foot a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text-secondary); }
+.guest-gym .gym-plan { display: flex; flex: 1; flex-direction: column; min-height: 0; margin: 0; background: var(--map-ground); }
+.guest-gym .gym-plan-floors { flex: none; margin: 0; padding: 8px 12px; }
+.guest-gym .gym-plan-stage { flex: 1; min-height: 0; padding: 8px 0; }
+.guest-gym .gym-plan-stage > svg { height: 100%; max-height: none; border-radius: 0; }
+.public-main:has(.gym-map) { max-width: none; padding: 0; }
+.public-shell:has(.gym-map) > .public-footer { display: none; }
+@media (min-height: 520px), (min-width: 640px) {
+    .public-shell:has(.gym-map) { box-sizing: border-box; height: var(--bw-app-h, 100dvh); min-height: 0; }
+    .public-shell:has(.gym-map):has(+ .bw-tabbar) { padding-bottom: var(--bw-tabbar-h); }
+    .public-shell:has(.gym-map) > .public-main, .public-main > .gym-page:has(.gym-map) { display: flex; flex: 1 1 0; flex-direction: column; min-height: 0; }
+}
+@media (min-width: 900px), (orientation: landscape) and (min-width: 640px) and (max-height: 520px) {
+    .guest-gym .gym-pages .gym-map-page { display: flex; grid-area: 1 / 1 / 3 / 2; width: auto; min-width: 0; }
+    /* Without the script a name leads to its page by its address. */
+    .guest-gym:not(.no-map) .gym-pages .gym-info-page:target { display: block; }
+    .guest-gym:not(.no-map) .gym-pages .gym-info-page:target ~ .gym-list-page { display: none; }
+}
+@media (min-width: 1200px) {
+    .guest-gym .gym-pages .gym-map-page { grid-area: 1 / 2; }
+    .guest-gym:not(.no-map) .gym-pages .gym-info-page:target ~ .gym-list-page { display: block; }
 }

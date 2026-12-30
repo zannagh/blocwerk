@@ -15,7 +15,7 @@ namespace Blocwerk.Web.Components.Pages.Gyms;
 public partial class GymMapPart
 {
     // A gym without a map: one floor with nothing on it, so every section stands on none.
-    private static readonly GymMapDocument NoMap = new([new GymMapFloor(Guid.Empty, string.Empty, 1, 1, null, [], [], [])]);
+    internal static readonly GymMapDocument NoMap = new([new GymMapFloor(Guid.Empty, string.Empty, 1, 1, null, [], [], [])]);
 
     private WallCarousel? pages;
 
