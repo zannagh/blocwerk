@@ -125,8 +125,11 @@ for (const width of [390, 1280]) {
         // The list has every floor, whichever the map shows.
         await turnTo(page, 'Sections');
         await expect(page.locator('.gym-list .gym-map-set')).toHaveText(['Ground floor', 'Upstairs', 'Roof terrace', 'Not on the map']);
-        await expect(page.locator('.gym-map-card-name')).toHaveText([
-            'Sawtooth', 'Mushroom', 'Comp wall', 'Long overhang', 'Entrance slab', 'Cave', 'Gallery slab', 'Kids\' corner', 'Parapet', 'Training board']);
+        // The latest set stands first on its floor, and other specs set boulders here: the order is not this test's.
+        const names = page.locator('.gym-map-card-name');
+        await expect(names).toHaveCount(10);
+        expect((await names.allTextContents()).sort()).toEqual([
+            'Sawtooth', 'Mushroom', 'Comp wall', 'Long overhang', 'Entrance slab', 'Cave', 'Gallery slab', 'Kids\' corner', 'Parapet', 'Training board'].sort());
     });
 }
 

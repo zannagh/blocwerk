@@ -164,8 +164,9 @@ public partial class GymMapPart : IAsyncDisposable
         if (address is not null)
         {
             var path = Navigation.ToAbsoluteUri(Navigation.Uri).AbsolutePath;
-            await address.InvokeVoidAsync("setQuery", path, "floor", floor.Id == Plan.Floors[0].Id ? null : floor.Id.ToString());
+            // First what the way back needs most: who goes on at once leaves the rest unwritten, and a section names its floor.
             await address.InvokeVoidAsync("setQuery", path, "section", open?.Id.ToString());
+            await address.InvokeVoidAsync("setQuery", path, "floor", floor.Id == Plan.Floors[0].Id ? null : floor.Id.ToString());
             await address.InvokeVoidAsync("setQuery", path, "color", filter.Colors.Count > 0 ? string.Join(',', filter.Colors) : null);
             await address.InvokeVoidAsync("setQuery", path, "from", filter.From);
             await address.InvokeVoidAsync("setQuery", path, "to", filter.To);

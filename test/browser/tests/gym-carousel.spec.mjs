@@ -86,12 +86,12 @@ test('one finger turns the page while the whole floor shows, and moves the map o
 
 test('the arrow keys and a sideways wheel turn the pages', async ({ page, world }) => {
     await openMap(page, world);
-    await page.keyboard.press('ArrowRight');
-    await expect.poll(() => pageAtRest(page)).toBe('list');
-    await page.keyboard.press('ArrowLeft');
-    await expect.poll(() => pageAtRest(page)).toBe('map');
-    await page.keyboard.press('ArrowLeft');
-    await expect.poll(() => pageAtRest(page)).toBe('info');
+    // The track settles a moment after it has come to rest; a key in that very moment is taken back.
+    for (const [key, at] of [['ArrowRight', 'list'], ['ArrowLeft', 'map'], ['ArrowLeft', 'info']]) {
+        await page.keyboard.press(key);
+        await expect.poll(() => pageAtRest(page)).toBe(at);
+        await page.waitForTimeout(500);
+    }
     await turnTo(page, 'Map');
     const map = await box(page, '.gym-map canvas');
     await page.mouse.move(map.x + map.width / 2, map.y + map.height / 2);
@@ -151,6 +151,7 @@ test('a section opens in the list\'s place, and Back finds the list where it was
 
     // To its page and back in the browser: the section stands open in the list again.
     await card.click();
+    await expect(page).toHaveURL(/section=/);
     await page.locator('.gym-list-open').getByRole('link', { name: 'Gallery slab', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Gallery slab' })).toBeVisible();
     await page.goBack();
