@@ -106,6 +106,7 @@ internal static class GuestRoutesWithoutAWall
         ["POST api/v1/gyms/{gymId:guid}/claims"] = Claim,
         ["DELETE api/v1/gyms/claims/{claimId:guid}"] = Claim,
         ["PUT api/v1/gyms/{gymId:guid}"] = Gym,
+        ["PUT api/v1/gyms/{gymId:guid}/climbers-add-boulders"] = Gym,
         ["PUT api/v1/gyms/{gymId:guid}/setting-plan"] = SettingPlan,
         ["POST api/v1/gyms/{gymId:guid}/setting-plan/clear"] = SettingPlan,
         ["PUT api/v1/gyms/{gymId:guid}/setting-plan/usual-finish"] = SettingPlan,

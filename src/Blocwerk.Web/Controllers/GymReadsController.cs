@@ -58,6 +58,7 @@ public sealed class GymReadsController(IGymService gyms, IGymPreferenceService p
     /// <summary>One gym.</summary>
     [HttpGet("{gymId:guid}")]
     [DeviceKeySyncRateLimit]
+    [ProducesResponseType<DeviceGym>(StatusCodes.Status200OK)]
     public Task<IActionResult> Get(Guid gymId, CancellationToken ct) =>
         GymAnswers.RunAsync(async () => await gyms.GetAsync(gymId, ct) is { } gym
             ? Ok(DeviceGym.From(gym, await DeviceGymStars.OfAsync(preferences, ct)))

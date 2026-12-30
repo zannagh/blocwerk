@@ -20,13 +20,17 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="LevelId">
 /// One of the gym's own grades. Send it in a change only when the person picked a level: left out, the level stays.
 /// </param>
+/// <param name="Place">Its place on the gym's map, a point inside its section as the published map draws it. Left out of a change, it stays.</param>
+/// <param name="ClearPlace">True in a change takes the boulder off the map; not read beside a place.</param>
 public sealed record DeviceSectionBoulderRequest(
     Guid? ClientRequestId, string? Grade, string? HoldColor, string? Name, DateOnly? SetOn, string? Rule,
-    IReadOnlyList<string?>? Styles = null, IReadOnlyList<string?>? HoldTypes = null, Guid? LevelId = null)
+    IReadOnlyList<string?>? Styles = null, IReadOnlyList<string?>? HoldTypes = null, Guid? LevelId = null,
+    SectionBoulderPlace? Place = null, bool ClearPlace = false)
 {
     /// <summary>The service's shape; a colour left out is one that is not offered.</summary>
     public SectionBoulderInput ToInput() => new(
         Grade, HoldColor ?? string.Empty, Name, SetOn, Rule,
+        Place: Place is not null || ClearPlace ? new SectionBoulderPlaceChange(Place) : null,
         Styles: DeviceStyleChoice.ReadStyles(Styles), HoldTypes: DeviceStyleChoice.ReadHoldTypes(HoldTypes),
         LevelId: LevelId);
 }
