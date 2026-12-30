@@ -54,14 +54,19 @@ public sealed class PullProposer(IPullDirectionModel model, ILogger<PullProposer
         RecognitionPreviewRun? live,
         CancellationToken ct)
     {
-        if (questions.Count == 0 || !await IsReadyAsync(wallId, ct))
+        if (questions.Count == 0)
         {
             return;
         }
 
-        // The wall is stored: whoever watches is let go in time, also while a group waits for the slot.
-        live?.Directing(questions.Count);
+        // The wall is stored: whoever watches is let go in time, also while the model loads or a group waits for the slot.
         await using var letGo = Clock.CreateTimer(_ => live?.LetGo(), null, ShownFor, Timeout.InfiniteTimeSpan);
+        if (!await IsReadyAsync(wallId, ct))
+        {
+            return;
+        }
+
+        live?.Directing(questions.Count);
         var watch = Stopwatch.StartNew();
         void Show(IReadOnlyList<(int Number, ShapePoint Pull, double Certainty)> answers)
         {
