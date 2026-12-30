@@ -3591,6 +3591,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<Guid?>("RejectedByUserId")
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("RejectionReason")
+                        .HasColumnType("integer");
+
                     b.Property<string>("RightsDetail")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");

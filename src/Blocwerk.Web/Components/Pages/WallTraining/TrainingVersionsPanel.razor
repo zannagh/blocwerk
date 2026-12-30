@@ -2,6 +2,7 @@
 @using Blocwerk.Core.Enums
 @using Blocwerk.Core.WallTraining
 @using Blocwerk.Core.WallTraining.Bundles
+@using Blocwerk.Web.Components.Shared
 @inject ITrainingBundleService Bundles
 
 @if (versions.Count > 0)
@@ -14,6 +15,10 @@
                 <li @key="version.Id">
                     <span>Version @version.Version, confirmed @version.ConfirmedAt.ToString("yyyy-MM-dd HH:mm")</span>
                     <small>@StatusOf(version)</small>
+                    @if (version is { Rejected: true, Reason: not null })
+                    {
+                        <p class="why">@TrainingReviewText.ForOwner(version.Reason)</p>
+                    }
                 </li>
             }
         </ul>

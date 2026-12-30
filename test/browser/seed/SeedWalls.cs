@@ -176,6 +176,7 @@ internal sealed class SeedWalls
         var circuit = SeedBusyWall.AddCircuit(db, busy.Wall, pam.Id);
         var (tara, tess) = SeedWallTraining();
         var training = await SeedTraining.AddAsync(db, settings, tess.Id);
+        await SeedTrainingReview.AddAsync(db, settings, tess.Id);
         var quinn = AddUser("quinn@browser.test", "Quinn");
         var remy = AddUser("remy@browser.test", "Remy");
         var updateReady = AddWall("Update ready", quinn, panels: 1, seed: 145);

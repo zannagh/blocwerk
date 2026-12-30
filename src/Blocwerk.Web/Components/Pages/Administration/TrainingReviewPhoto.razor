@@ -1,0 +1,38 @@
+@* A version's frozen picture (people painted grey) with its outlines drawn over it. *@
+@using Blocwerk.Core.WallTraining.Bundles
+
+<div class="review-photo">
+    @if (Item.Shapes is { } shapes)
+    {
+        <svg viewBox="0 0 @shapes.Width @shapes.Height" preserveAspectRatio="xMidYMid meet" role="img" aria-label="@Alt">
+            <image href="/api/wall-training/admin/bundles/@Item.BundleId/image" width="@shapes.Width" height="@shapes.Height" />
+            @if (Outlines)
+            {
+                @foreach (var volume in shapes.Volumes)
+                {
+                    <path class="volume" d="@volume" />
+                }
+
+                @foreach (var hold in shapes.Holds)
+                {
+                    <path class="halo" d="@hold.Path" />
+                    <path class="@(hold.Checked ? "line checked" : "line")" d="@hold.Path" />
+                }
+            }
+        </svg>
+    }
+    else
+    {
+        <img src="/api/wall-training/admin/bundles/@Item.BundleId/image" alt="@Alt" loading="lazy" />
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public TrainingReviewItem Item { get; set; } = null!;
+
+    [Parameter]
+    public bool Outlines { get; set; } = true;
+
+    private string Alt => $"Training photo, version {Item.Version}";
+}

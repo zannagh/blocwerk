@@ -129,19 +129,21 @@ test('confirm freezes a version that waits for an administrator, and withdrawing
     await expect(page.locator('.facts')).toContainText('Confirmed');
     const projectPage = new URL(page.url()).pathname;
 
-    // The administrator sees the version with its source and lets it into training. Every waiting version is approved:
-    // an earlier attempt that stopped after its confirm left one waiting too, and the list does not name the photo.
+    // The administrator sees the version with its source and lets it into training. It is the newest one waiting, so
+    // the last of the list; older ones are training-review.spec's and stay as they are.
     await signIn(page, world.users.tara, '/administration/wall-training');
-    const waiting = page.locator('.reviews li').filter({ has: page.getByRole('button', { name: 'Approve for training' }) });
-    await expect(waiting.first()).toContainText('Taken by the uploader');
-    await clickUntil(waiting.first().getByRole('button', { name: 'Approve for training' }), async () => {
-        await expect(page.getByRole('status').filter({ hasText: 'approved' })).toBeVisible({ timeout: 1000 });
-    });
-    // Interactive now, with the list loaded: the rest go one click each.
-    for (let left = await waiting.count(); left > 0; left--) {
-        await waiting.first().getByRole('button', { name: 'Approve for training' }).click();
-        await expect(waiting).toHaveCount(left - 1);
+    const oneByOne = page.getByRole('button', { name: 'One by one' });
+    await clickUntil(oneByOne, () => expect(oneByOne).toHaveAttribute('aria-pressed', 'true', { timeout: 1000 }));
+    const count = page.getByText(/^\d+ waiting$/);
+    const total = Number((await count.textContent()).split(' ')[0]);
+    for (let number = 2; number <= total; number++) {
+        await page.getByRole('button', { name: 'Later' }).click();
+        await expect(page.getByRole('heading', { name: `Photo ${number} of ${total}` })).toBeVisible();
     }
+    await expect(page.locator('.review-panel dl')).toContainText('Taken by the sender');
+    await page.getByRole('button', { name: 'Approve', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Photo approved.' })).toBeVisible();
+    await expect(count).toHaveText(`${total - 1} waiting`);
 
     await signIn(page, world.users.tess, projectPage);
     await expect(versions.first()).toContainText('approved for training');

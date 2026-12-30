@@ -12,6 +12,11 @@
     gap: 0.5rem;
 }
 
+.why {
+    flex-basis: 100%;
+    margin: 0;
+}
+
 .versions small {
     color: var(--text-secondary);
 }

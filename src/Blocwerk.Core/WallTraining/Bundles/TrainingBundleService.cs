@@ -101,7 +101,7 @@ public sealed partial class TrainingBundleService(
         var user = await gate.OwnerAsync(db);
         var rows = await db.TrainingBundles.AsNoTracking()
             .Where(b => b.ProjectId == projectId && b.Project.OwnerUserId == user.Id)
-            .Select(b => new TrainingBundleItem(b.Id, b.Version, b.ConfirmedAt, b.ApprovedAt != null, b.RejectedAt != null, b.WithdrawnAt != null))
+            .Select(b => new TrainingBundleItem(b.Id, b.Version, b.ConfirmedAt, b.ApprovedAt != null, b.RejectedAt != null, b.WithdrawnAt != null, b.RejectionReason))
             .ToListAsync(ct);
         return [.. rows.OrderBy(b => b.Version)];
     }

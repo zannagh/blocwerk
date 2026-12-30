@@ -78,7 +78,12 @@ Next to the holds, the project page has an area layer (the **Areas** tab). One d
 - Checked: whole image checked (outside ignored parts), inside a checked area, or edited by the person. An untouched detection with nothing said is not checked; a deleted detection is listed as a known wrong one.
 - Confirm is refused without a complete source statement, with nothing checked, with an outline off the photo, or from a page whose labels were saved meanwhile. It warns about blur, unchecked detections and a photo less than half checked.
 - Name and source change only on a draft. **Edit labels** opens a new draft; the confirmed versions stay. The next confirm is the next version.
-- Nothing enters training until an instance administrator approves that very version: **Administration → Wall Training** lists the versions waiting, with the bundle image (people already grey) and the source statement as it was confirmed with that version, including who gave permission (kept on the server, never in the bundle). *Approve for training* or *Do not use*; either can be changed later, and a withdrawn version is out of reach. Administrators see neither drafts nor who uploaded.
+- Nothing enters training until an instance administrator approves that very version: **Administration → Wall Training** lists the versions waiting, with the bundle image (people already grey) its outlines, and the source statement as it was confirmed with that version, including who gave permission (kept on the server, never in the bundle). *Approve* or *Do not use*; either can be changed later (**Decided**), and a withdrawn version is out of reach. Administrators see neither drafts nor who uploaded.
+
+- **One by one** (a phone starts here) or **Grid** (a wide window starts here), where several ticked photos are approved together; each approval is recorded on its own version. **Undo** puts what was just decided back to waiting.
+- *Do not use* takes a reason (or none). The owner reads it next to the version.
+- A decision from the list counts only while the version still waits. One that was decided or withdrawn meanwhile, or replaced by a newer version of the photo, is left alone and said so; a replaced version is no longer listed.
+- Keys on a keyboard, one by one: A approve, N do not use, L later, U undo.
 
 ## Download for training
 

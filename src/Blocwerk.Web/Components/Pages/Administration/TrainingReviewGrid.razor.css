@@ -1,0 +1,87 @@
+.hint {
+    color: var(--text-secondary);
+    margin-bottom: 0.75rem;
+}
+
+.tiles {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 0.75rem;
+}
+
+.tile {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 3px solid transparent;
+    border-radius: 0.9rem;
+    overflow: hidden;
+    background: var(--bg-surface);
+    color: var(--text);
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+    box-shadow: 0 1px 3px var(--shadow-md);
+}
+
+.tile[aria-pressed="true"] {
+    border-color: var(--success-text);
+}
+
+.shot {
+    display: block;
+    aspect-ratio: 4 / 5;
+}
+
+.caption {
+    display: block;
+    padding: 0.5rem 0.65rem;
+    min-height: 3.25rem;
+    font-size: 0.82rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.remark {
+    color: var(--warning-text);
+    font-weight: 600;
+}
+
+.mark {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    padding: 0.1rem 0.6rem;
+    border-radius: 0.4rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    background: var(--success-bg);
+    color: var(--success-text);
+}
+
+.stick {
+    position: sticky;
+    bottom: calc(var(--bottomnav-h) + 0.5rem);
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.9rem;
+    padding: 0.75rem;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 0.9rem;
+    box-shadow: 0 4px 18px var(--shadow-lg);
+}
+
+.stick button {
+    width: auto;
+    padding-inline: 1rem;
+    min-height: 44px;
+    margin: 0;
+}

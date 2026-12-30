@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using System.ComponentModel.DataAnnotations;
+using Blocwerk.Core.Enums;
 
 namespace Blocwerk.Core.Entities;
 
@@ -47,6 +48,9 @@ public class TrainingBundle
 
     /// <summary>The administrator who kept it out. Not a foreign key, like <see cref="ApprovedByUserId"/>.</summary>
     public Guid? RejectedByUserId { get; set; }
+
+    /// <summary>Why it was turned down, for its owner to read; null when none was given.</summary>
+    public TrainingRejectReason? RejectionReason { get; set; }
 
     public DateTimeOffset? WithdrawnAt { get; set; }
 
