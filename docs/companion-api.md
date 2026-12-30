@@ -894,6 +894,19 @@ In a gym a climb is logged by its grade alone: no boulder, no wall. These climbs
 - **A gym's wall is public** while the server has public walls switched on, whatever its own setting says, and cannot be made private while it belongs to the gym: `GET /api/v1/walls/{w}/public` answers `available: false` for it and `PUT` with `{ isPublic: false }` is a 400. A home wall (no gym) is as before.
 - **App admins** hand a gym over to another account, hide it and delete it; these have no device route yet. Reporting a gym comes with the web pages.
 
+### A gym's setting plan
+
+From contract 1.6.0. Device key only. Every section card of the gym also carries `nextReset` (`YYYY-MM-DD` or null).
+
+| Route | Who | Body | Answer |
+| --- | --- | --- | --- |
+| `GET /api/v1/gyms/{g}/setting-plan` | who reads the gym | none | `{ timeZoneId, usualFinishBy, runs, today, sections: [{ sectionId, name, day, ownFinishBy, finishBy, resetToday, boulders, suggestion }] }`. `suggestion` is only given to who runs the gym. |
+| `PUT /api/v1/gyms/{g}/setting-plan` | admin, moderator | `{ sectionIds, day, finishBy?, timeZoneId? }` | the ids of other sections whose date the new zone took off. Send `timeZoneId` only when somebody chose it or the gym has none. |
+| `POST /api/v1/gyms/{g}/setting-plan/clear` | admin, moderator | `{ sectionIds }` | the dates are taken off. |
+| `PUT /api/v1/gyms/{g}/setting-plan/usual-finish` | admin, moderator | `{ finishBy }` (null for the default) | saved. |
+
+At 05:00 gym time on `day` the section is reset. `day` must be after today; today is only accepted before 05:00 for a section whose date is already today.
+
 ## Rules
 
 - **Who gets in.** The `/api/v1/me` write routes use the `DeviceApiKey` policy and answer any other caller 404. The sync routes use the `WallSync` policy and the `DenyApiKeyPrincipalsExceptDevices()` filter. Both admit a device key and refuse every other key with the same bare 404 as before: a plain personal key, a wall key, a kiosk key or an installation key. The `/api/v1/me` routes (walls, changes, mine) use the `DeviceApiKey` policy, so a browser cookie does not work there either.

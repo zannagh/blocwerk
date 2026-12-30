@@ -48,7 +48,12 @@ internal sealed class ResetHistory
             [.. entries.Where(e => e.Type == GymLogType.SectionResetUndone).Select(e => (e.Details ?? string.Empty, e.Timestamp))]);
     }
 
-    public int ByPlanOn(Guid sectionId, DateOnly day) => resets[sectionId].Where(r => r.ByPlan && r.Day == day).Sum(r => r.Boulders);
+    // Only while the plan's reset is the section's last one: an undo takes back the last one.
+    public int ByPlanOn(Guid sectionId, DateOnly day)
+    {
+        var last = resets[sectionId].OrderByDescending(r => r.At).FirstOrDefault();
+        return last.ByPlan && last.Day == day ? last.Boulders : 0;
+    }
 
     // None after an undo: the plan changed.
     public ResetSuggestion? Suggest(Guid sectionId, string name, DateOnly today)

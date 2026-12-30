@@ -44,7 +44,7 @@
 
         @if (!Archive && !section.IsArchived && past is null)
         {
-            <SectionPlanNote @key="@(("plan", section))" GymId="GymId" Section="section" OnChanged="ReadAsync" />
+            <SectionPlanNote GymId="GymId" Section="section" OnChanged="ReadAsync" />
         }
 
         @if (section.MayAdd && !Archive)

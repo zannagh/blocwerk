@@ -40,7 +40,8 @@ public sealed partial class SettingPlanService(
         await using var open = transaction;
         var gym = await db.Gyms.SingleAsync(g => g.Id == gymId, ct);
         var zone = SettingPlanTime.Zone(timeZoneId ?? gym.TimeZoneId) ?? throw new UserFacingException(ZoneMessage);
-        if (day <= DateOnly.FromDateTime(SettingPlanTime.Local(clock.GetUtcNow(), zone)))
+        var today = DateOnly.FromDateTime(SettingPlanTime.Local(clock.GetUtcNow(), zone));
+        if (day < today)
         {
             throw new UserFacingException(DayMessage);
         }
@@ -49,6 +50,12 @@ public sealed partial class SettingPlanService(
         var dropped = await DropPastByZoneAsync(db, gymId, ids, SettingPlanTime.Zone(gym.TimeZoneId), zone, ct);
         gym.TimeZoneId = zone.Id;
         var plans = await db.SectionResetPlans.Where(p => ids.Contains(p.SectionId)).ToDictionaryAsync(p => p.SectionId, ct);
+        // Today stays only for a date that is today already and has not come yet: its finishing time may still move.
+        if (day == today && (clock.GetUtcNow() >= SettingPlanTime.ResetMoment(day, zone) || ids.Any(id => plans.GetValueOrDefault(id)?.Day != day)))
+        {
+            throw new UserFacingException(DayMessage);
+        }
+
         foreach (var id in ids)
         {
             if (!plans.TryGetValue(id, out var plan))

@@ -27,6 +27,8 @@ internal static class GuestRoutesWithoutAWall
 
     private const string Section = "A gym's section, which has no members and so no guest: the gym's own roles and climber rule decide.";
 
+    private const string SettingPlan = "The dates of a gym's resets; no wall data, and only who runs the gym changes them.";
+
     private const string WallTraining = "The caller's own training photo, no wall; needs the instance switch (TrainingGate).";
 
     public static readonly IReadOnlyDictionary<string, string> Reasons = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -103,6 +105,9 @@ internal static class GuestRoutesWithoutAWall
         ["POST api/v1/gyms/{gymId:guid}/claims"] = Claim,
         ["DELETE api/v1/gyms/claims/{claimId:guid}"] = Claim,
         ["PUT api/v1/gyms/{gymId:guid}"] = Gym,
+        ["PUT api/v1/gyms/{gymId:guid}/setting-plan"] = SettingPlan,
+        ["POST api/v1/gyms/{gymId:guid}/setting-plan/clear"] = SettingPlan,
+        ["PUT api/v1/gyms/{gymId:guid}/setting-plan/usual-finish"] = SettingPlan,
         ["PUT api/v1/gyms/{gymId:guid}/favourite"] = GymSetting,
         ["PUT api/v1/gyms/{gymId:guid}/map-filter"] = GymSetting,
         ["DELETE api/v1/gyms/{gymId:guid}/map-filter"] = GymSetting,
