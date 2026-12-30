@@ -32,6 +32,9 @@ public sealed class DevicePanelHoldBatchRequest
     /// <summary>The refusal for an id in both markedChanged and markedUnchanged.</summary>
     public const string ChangedAndUnchanged = "An id may not be in both markedChanged and markedUnchanged.";
 
+    /// <summary>The refusal for a clientId that is both added and deleted: the deletion would find nothing yet.</summary>
+    public const string AddedAndDeleted = "A new hold cannot be added and deleted in one batch.";
+
     /// <summary>
     /// What repeats in the batch (an id twice in one list, a clientId twice, or an id marked both ways); null when nothing does.
     /// </summary>
@@ -48,6 +51,7 @@ public sealed class DevicePanelHoldBatchRequest
         var repeated = lists.FirstOrDefault(l => l.Ids.GroupBy(id => id).Any(g => g.Count() > 1));
         return repeated.Name is not null ? $"Each id may appear once in {repeated.Name}."
             : (MarkedChanged ?? []).Intersect(MarkedUnchanged ?? []).Any() ? ChangedAndUnchanged
+            : (Added ?? []).Select(h => h.ClientId).Intersect(Deleted ?? []).Any() ? AddedAndDeleted
             : null;
     }
 

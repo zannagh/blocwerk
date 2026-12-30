@@ -57,6 +57,24 @@ public sealed class DevicePanelHoldDeletedByClientIdTests
         Assert.DoesNotContain(clientId, stopped.Saved.AlreadyGone);
     }
 
+    [Fact]
+    public async Task AddedAndDeletedInOneBatch_IsRefused()
+    {
+        using var f = new PanelCropFixture();
+        await f.SeedAsync();
+        var clientId = Guid.NewGuid();
+        var batch = new DevicePanelHoldBatchRequest
+        {
+            Added = [new DevicePanelHoldAdd { ClientId = clientId, X = 0.2, Y = 0.2, Radius = 0.02 }],
+            Deleted = [clientId],
+        };
+
+        var refused = DevicePanelHoldsControllerTests.Value<ApiErrorResponse>(
+            await DevicePanelHoldsControllerTests.Controller(f).Save(f.Harness.WallId, f.PanelId, batch, default), 400);
+
+        Assert.Equal(DevicePanelHoldBatchRequest.AddedAndDeleted, refused.Message);
+    }
+
     private static async Task<Guid> AddAsync(PanelCropFixture f)
     {
         var clientId = Guid.NewGuid();
