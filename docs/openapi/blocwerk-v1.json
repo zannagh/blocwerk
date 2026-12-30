@@ -1982,6 +1982,147 @@
         ],
         "type": "object"
       },
+      "DeviceGymInvitation": {
+        "description": "An unanswered invitation to help run a gym, as its admins read it in the companion app. Its link is shown only when it is made.",
+        "properties": {
+          "createdAt": {
+            "description": "When it was made.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "expiresAt": {
+            "description": "When its link stops working.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "description": "The invitation.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "role": {
+            "description": "The role it gives: Admin or Moderator.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "createdAt",
+          "expiresAt"
+        ],
+        "type": "object"
+      },
+      "DeviceGymInvitationLink": {
+        "description": "A new invitation to help run a gym, answered this once.",
+        "properties": {
+          "expiresAt": {
+            "description": "When the link stops working.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "token": {
+            "description": "What the link carries.",
+            "type": "string"
+          },
+          "url": {
+            "description": "The full link to pass on, as the web makes it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "url",
+          "expiresAt"
+        ],
+        "type": "object"
+      },
+      "DeviceGymInvitationOffer": {
+        "description": "What an invitation to help run a gym offers whoever opened it. It names nobody.",
+        "properties": {
+          "alreadyHeld": {
+            "description": "True when they hold this role in the gym, or a higher one, already.",
+            "type": "boolean"
+          },
+          "expiresAt": {
+            "description": "When the link stops working.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "gymAddress": {
+            "description": "Its address.",
+            "type": "string"
+          },
+          "gymId": {
+            "description": "The gym.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "gymName": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "role": {
+            "description": "The role they would get: Admin or Moderator.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "gymId",
+          "gymName",
+          "gymAddress",
+          "role",
+          "expiresAt",
+          "alreadyHeld"
+        ],
+        "type": "object"
+      },
+      "DeviceGymInvitationRequest": {
+        "description": "What the companion app sends to invite somebody to help run a gym.",
+        "properties": {
+          "role": {
+            "description": "Admin or Moderator.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "role"
+        ],
+        "type": "object"
+      },
+      "DeviceGymInvitationTokenRequest": {
+        "description": "What the companion app sends to open or accept an invitation. In the body, so that the token is in no address and no log.",
+        "properties": {
+          "token": {
+            "description": "What stands behind the # of the link.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "type": "object"
+      },
+      "DeviceGymJoined": {
+        "description": "The gym somebody helps run since they accepted an invitation.",
+        "properties": {
+          "gymId": {
+            "description": "The gym.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "gymId"
+        ],
+        "type": "object"
+      },
       "DeviceGymMapBoulder": {
         "description": "One boulder on a gym's map for the companion app (GymMapBoulder with names for its tags).",
         "properties": {
@@ -14473,6 +14614,138 @@
         ]
       }
     },
+    "/api/v1/gyms/invitations/accept": {
+      "post": {
+        "operationId": "postApiV1GymsInvitationsAccept",
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymInvitationTokenRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymInvitationTokenRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymInvitationTokenRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGymJoined"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Accepts an invitation: the caller helps run the gym from now on, and the link is used up.",
+        "tags": [
+          "DeviceGymInvitations"
+        ]
+      }
+    },
+    "/api/v1/gyms/invitations/open": {
+      "post": {
+        "operationId": "postApiV1GymsInvitationsOpen",
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymInvitationTokenRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymInvitationTokenRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymInvitationTokenRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGymInvitationOffer"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "What an invitation offers the caller; 404 when its link does not work, or not for them. Changes nothing.",
+        "tags": [
+          "DeviceGymInvitations"
+        ]
+      }
+    },
     "/api/v1/gyms/mine": {
       "get": {
         "operationId": "getApiV1GymsMine",
@@ -16464,6 +16737,163 @@
         "summary": "Stars the gym or takes the star back: `{ \"favourite\": true }`. Saying what already is changes nothing.",
         "tags": [
           "DeviceGyms"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/invitations": {
+      "get": {
+        "operationId": "getApiV1GymsByGymIdInvitations",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceGymInvitation"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "The unanswered invitations whose link still works in time; the gym's admins only.",
+        "tags": [
+          "DeviceGymInvitations"
+        ]
+      },
+      "post": {
+        "operationId": "postApiV1GymsByGymIdInvitations",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymInvitationRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymInvitationRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymInvitationRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGymInvitationLink"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Makes an invitation and answers its link, this once; the gym's admins only.",
+        "tags": [
+          "DeviceGymInvitations"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/invitations/{invitationId}": {
+      "delete": {
+        "operationId": "deleteApiV1GymsByGymIdInvitationsByInvitationId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "invitationId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Takes an invitation back, also one that is gone already; the gym's admins only.",
+        "tags": [
+          "DeviceGymInvitations"
         ]
       }
     },
@@ -38203,6 +38633,9 @@
     },
     {
       "name": "DeviceGymGradeVotes"
+    },
+    {
+      "name": "DeviceGymInvitations"
     },
     {
       "name": "DeviceGymMap"
