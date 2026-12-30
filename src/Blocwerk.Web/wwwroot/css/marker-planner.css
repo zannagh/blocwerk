@@ -1,7 +1,7 @@
 /* Marker planner (/walls/{id}/markers/plan): the unfolded-net canvas plus the side forms. */
 
 .glyph-plan-link { margin: 4px 0 12px; display: flex; flex-direction: column; gap: 2px; }
-.glyph-plan-link a { font-weight: 600; color: var(--accent); text-decoration: none; }
+.glyph-plan-link a { font-weight: 600; text-decoration: none; }
 .glyph-plan-link a:hover { text-decoration: underline; }
 
 .mplan-page { max-width: 1400px; margin: 0 auto; padding: 16px; box-sizing: border-box; }
