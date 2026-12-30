@@ -4,7 +4,7 @@ Users label photos of climbing walls so the hold detector can be trained on them
 
 ## Access
 
-Off for everyone. An instance administrator switches a user on under **Administration → Wall Training**. `TRAINING__OPENTOEVERYBODY=true` switches it on for every account of the instance; each version still needs an administrator's approval.
+Off for everyone. An instance administrator switches a user on under **Administration → Wall Training**. `TRAINING__OPENTOEVERYBODY=true` switches it on for every account of the instance; each version still needs an administrator's approval. With it on, a single person cannot be left out, and the limits below count per person only.
 
 Before the first use a dialogue explains what the photos are used for: what is used, who sees it, people painted grey, taking a photo back. The server stores when a person read which version of the text (`TrainingNoticeReads`). Until then nothing can be uploaded or changed, on the website and through the app's routes; looking at, withdrawing and deleting one's own photos always works. A changed text (`TrainingNotice.Version`) is shown to everybody again.
 

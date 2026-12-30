@@ -8,6 +8,7 @@ using Blocwerk.Web.Controllers;
 using Blocwerk.Web.Controllers.WallTraining;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
@@ -147,6 +148,22 @@ public sealed class MeWallTrainingHoldToolsControllerTests : IDisposable
 
         Assert.Equal(StatusCodes.Status403Forbidden, preview.StatusCode);
         Assert.Equal(StatusCodes.Status403Forbidden, merge.StatusCode);
+    }
+
+    [Fact]
+    public async Task AnOwnerWhoHasNotReadTheNotice_Gets403WithItsMessage()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var (id, first, second) = await ProjectAsync(s);
+        await using (var db = h.CreateContext())
+        {
+            await db.TrainingNoticeReads.ExecuteDeleteAsync();
+        }
+
+        var refused = Assert.IsType<ObjectResult>(await Controller(s).PreviewMerge(id, new(first, second, null), default));
+
+        Assert.Equal(StatusCodes.Status403Forbidden, refused.StatusCode);
+        Assert.Equal(TrainingGate.NoticeUnreadMessage, Assert.IsType<ApiErrorResponse>(refused.Value).Message);
     }
 
     [Fact]

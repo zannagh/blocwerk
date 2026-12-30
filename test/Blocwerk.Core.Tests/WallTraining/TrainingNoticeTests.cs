@@ -1,6 +1,8 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Security.Cryptography;
+using System.Text;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.WallTraining;
@@ -111,12 +113,21 @@ public sealed class TrainingNoticeTests : IDisposable
         Assert.Equal(0, s.StoredFiles());
     }
 
+    /// <summary>Changed the text? Raise <see cref="TrainingNotice.Version"/>, so that everybody reads the new one, and put both here.</summary>
+    [Fact]
+    public void TheText_BelongsToItsVersion()
+    {
+        var text = string.Join('\n', TrainingNotice.Sections.SelectMany(s => new[] { s.Heading, s.Text }).Prepend(TrainingNotice.Title));
+
+        Assert.Equal((1, "242fd2d06c14c0be450c783e0051f8a96c95854f471fe662568bedb7ba5963f3"), (TrainingNotice.Version, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))));
+    }
+
     [Fact]
     public void TheNotice_SaysWhatPeopleHaveToKnow()
     {
         var text = string.Join(' ', TrainingNotice.Sections.Select(s => s.Text));
 
-        foreach (var said in new[] { "train the hold detector", "not published", "administrators", "painted grey", "withdraw", "keeps what it learned" })
+        foreach (var said in new[] { "train the hold detector", "not published", "administrators", "painted grey", "withdraw", "Backups", "fingerprint", "keeps what it learned" })
         {
             Assert.Contains(said, text, StringComparison.Ordinal);
         }
