@@ -50,7 +50,7 @@
                 <button type="button" class="btn-secondary" @onclick="() => Step(1)">Next not checked</button>
                 @if (draft.Editable && focus.Hold is { } looking && IsUnchecked(looking))
                 {
-                    <button type="button" class="btn-primary" @onclick="RightAndNextAsync">Right</button>
+                    <button type="button" class="btn-primary" @onclick="() => RightAndNextAsync(looking)">Right</button>
                 }
             </div>
         }

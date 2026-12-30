@@ -35,32 +35,47 @@ public static class TrainingHoldMapper
 
     /// <summary>
     /// The label for an edited hold. What the editor does not show (the detector's box and volume call) is kept from
-    /// <paramref name="before"/>, the same hold's label as it was. Whoever edits a hold somebody was unsure of vouches for it.
+    /// <paramref name="before"/>, the same hold's label as it was. Whoever changes the label of a hold somebody was unsure of
+    /// vouches for it; a save that leaves the label as it was (another name, the app sending every hold) says nothing.
     /// </summary>
-    public static TrainingHold ToLabel(Hold hold, TrainingHold? before) => new()
+    public static TrainingHold ToLabel(Hold hold, TrainingHold? before)
     {
-        Id = hold.Id,
-        X = hold.X,
-        Y = hold.Y,
-        Radius = hold.Radius,
-        Shape = Copy(hold.ShapePoints),
-        ShapeControls = Copy(hold.ShapeControlPoints),
-        Name = string.IsNullOrWhiteSpace(hold.Name) ? null : hold.Name.Trim(),
-        OnKickboard = hold.IsOnKickboard,
-        Holes = ShapePoint.CloneRings(hold.ShapeHoles),
-        OutlineSource = hold.OutlineSource,
-        Color = string.IsNullOrWhiteSpace(hold.Color) ? null : hold.Color,
-        Category = hold.Category,
-        Material = hold.Material,
-        HandType = hold.HandType,
-        StackedOnId = hold.StackedOnHoldId,
-        Confidence = before?.Confidence ?? 0,
-        BoxWidth = before?.BoxWidth,
-        BoxHeight = before?.BoxHeight,
-        VolumeHint = before?.VolumeHint ?? false,
-        Origins = before?.Origins,
-        Vouched = before?.Vouched is null ? null : true,
-    };
+        var label = new TrainingHold
+        {
+            Id = hold.Id,
+            X = hold.X,
+            Y = hold.Y,
+            Radius = hold.Radius,
+            Shape = Copy(hold.ShapePoints),
+            ShapeControls = Copy(hold.ShapeControlPoints),
+            Name = string.IsNullOrWhiteSpace(hold.Name) ? null : hold.Name.Trim(),
+            OnKickboard = hold.IsOnKickboard,
+            Holes = ShapePoint.CloneRings(hold.ShapeHoles),
+            OutlineSource = hold.OutlineSource,
+            Color = string.IsNullOrWhiteSpace(hold.Color) ? null : hold.Color,
+            Category = hold.Category,
+            Material = hold.Material,
+            HandType = hold.HandType,
+            StackedOnId = hold.StackedOnHoldId,
+            Confidence = before?.Confidence ?? 0,
+            BoxWidth = before?.BoxWidth,
+            BoxHeight = before?.BoxHeight,
+            VolumeHint = before?.VolumeHint ?? false,
+            Origins = before?.Origins,
+            Vouched = before?.Vouched,
+        };
+        return label.Vouched == false && !SameLabel(label, before!) ? label with { Vouched = true } : label;
+    }
+
+    /// <summary>Whether two labels say the same of a hold, for training: where it is, its outline, colour and kind.</summary>
+    private static bool SameLabel(TrainingHold a, TrainingHold b) =>
+        (a.X, a.Y, a.Radius, a.Color, a.Category, a.Material, a.HandType) == (b.X, b.Y, b.Radius, b.Color, b.Category, b.Material, b.HandType)
+        && SameRing(a.Shape, b.Shape)
+        && (a.Holes?.Count ?? 0) == (b.Holes?.Count ?? 0)
+        && (a.Holes ?? []).Zip(b.Holes ?? []).All(p => SameRing(p.First, p.Second));
+
+    private static bool SameRing(List<ShapePoint>? a, List<ShapePoint>? b) =>
+        (a?.Count ?? 0) == (b?.Count ?? 0) && (a ?? []).Zip(b ?? []).All(p => p.First.Dx == p.Second.Dx && p.First.Dy == p.Second.Dy);
 
     private static List<ShapePoint>? Copy(List<ShapePoint>? points) =>
         points?.Select(p => new ShapePoint { Dx = p.Dx, Dy = p.Dy }).ToList();

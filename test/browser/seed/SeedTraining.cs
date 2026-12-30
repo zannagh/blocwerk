@@ -42,6 +42,7 @@ internal static class SeedTraining
             for (var i = 0; i < LookOverPerBrowser; i++)
             {
                 await AddOneAsync(db, settings, ownerId, $"Look over {browser} {i}", offset + 500 + i, ready: false, Hold(0.4, 0.75, confidence: 0.3));
+                await AddOneAsync(db, settings, ownerId, $"Two taps {browser} {i}", offset + 600 + i, ready: false, Hold(0.4, 0.75, confidence: 0.3));
             }
         }
 
