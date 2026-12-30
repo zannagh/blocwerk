@@ -75,34 +75,35 @@ public sealed class DeviceGymBetaVideosController(
             DeviceWriteAnswers.Refused(StatusCodes.Status403Forbidden, GymClimberAccess.NotNow),
             videos, currentUser, receipts, storage, quota, settings, loggers, ct);
 
-    /// <summary>Deletes a clip: the caller's own, or any for who moderates there.</summary>
+    /// <summary>Deletes a clip: the caller's own, also where they no longer read the boulder, or any for who moderates there.</summary>
     [HttpDelete("{videoId:guid}")]
     [DeviceKeyWriteRateLimit]
     public Task<IActionResult> Delete(
         Guid gymId, Guid boulderId, Guid videoId, [FromQuery] Guid? clientRequestId, CancellationToken ct = default) =>
-        DeviceGymBoulderCall.RunAsync(
+        DeviceGymBoulderCall.TakeBackAsync(
             boulders,
             gymId,
             boulderId,
-            async _ =>
-            {
-                // Only a clip the caller is shown: the route tells of no other.
-                if (!(await videos.GetVideosAsync(boulderId)).Any(v => v.Id == videoId))
-                {
-                    return DeviceWriteAnswers.Refused(StatusCodes.Status404NotFound, ClipNotFound);
-                }
 
-                try
-                {
-                    await videos.DeleteVideoAsync(videoId);
-                    return OfflineActionRunner.Applied(clientRequestId, new { videoId });
-                }
-                catch (InvalidOperationException ex) when (ex.Message == ClipNotFound)
-                {
-                    return DeviceWriteAnswers.Refused(StatusCodes.Status404NotFound, ClipNotFound);
-                }
-            },
+            // Only a clip the caller is shown: the route tells of no other.
+            async () => (await videos.GetVideosAsync(boulderId)).Any(v => v.Id == videoId)
+                ? await DeleteAsync(videoId, clientRequestId, ClipNotFound)
+                : DeviceWriteAnswers.Refused(StatusCodes.Status404NotFound, ClipNotFound),
+            () => DeleteAsync(videoId, clientRequestId, DeviceGymBoulderCall.NotFoundMessage),
             ct);
+
+    private async Task<IActionResult> DeleteAsync(Guid videoId, Guid? clientRequestId, string missing)
+    {
+        try
+        {
+            await videos.DeleteVideoAsync(videoId);
+            return OfflineActionRunner.Applied(clientRequestId, new { videoId });
+        }
+        catch (InvalidOperationException ex) when (ex.Message == ClipNotFound)
+        {
+            return DeviceWriteAnswers.Refused(StatusCodes.Status404NotFound, missing);
+        }
+    }
 
     private async Task<IActionResult?> FindAsync(Guid gymId, Guid boulderId, CancellationToken ct) =>
         await boulders.GetAsync(boulderId, ct) is { } found && found.GymId == gymId

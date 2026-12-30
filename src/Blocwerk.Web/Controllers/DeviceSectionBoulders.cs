@@ -9,7 +9,7 @@ namespace Blocwerk.Web.Controllers;
 /// <summary>A section of a gym with its boulders as the companion app reads it: those there now, or those that stood there before.</summary>
 /// <param name="Id">The section.</param>
 /// <param name="Name">Its name.</param>
-/// <param name="IsClosed">Whether the section is closed: still read, but nothing new is added.</param>
+/// <param name="IsClosed">Whether the section is closed: only the gym's team and app administrators read it then, and nothing new is added.</param>
 /// <param name="HasArchive">Whether anything stood there before that the caller may see.</param>
 /// <param name="Boulders">The boulders, the latest set first and those without a day last.</param>
 /// <param name="MayAdd">Whether the caller may add boulders there now.</param>

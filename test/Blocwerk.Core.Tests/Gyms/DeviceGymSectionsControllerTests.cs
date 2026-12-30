@@ -100,7 +100,7 @@ public sealed class DeviceGymSectionsControllerTests
     }
 
     [Fact]
-    public async Task AClosedSection_LeavesTheList_AndIsStillRead()
+    public async Task AClosedSection_LeavesTheList_AndIsForTheGymsTeam()
     {
         using var h = new WallTestHarness();
         var w = await SectionKit.WorldAsync(h);
@@ -111,7 +111,8 @@ public sealed class DeviceGymSectionsControllerTests
 
         var climber = As(h, await GymKit.AccountAsync(h, "climber"));
         Assert.Empty(Ok<IEnumerable<DeviceGymSection>>(await climber.List(w.GymId, default)));
-        var closed = Ok<DeviceSectionBoulders>(await climber.Boulders(w.GymId, w.SectionId));
+        Refused(await climber.Boulders(w.GymId, w.SectionId), DeviceGymSectionsController.NotFoundMessage);
+        var closed = Ok<DeviceSectionBoulders>(await As(h, w.Moderator).Boulders(w.GymId, w.SectionId));
         Assert.True(closed.IsClosed);
         Assert.Single(closed.Boulders);
     }

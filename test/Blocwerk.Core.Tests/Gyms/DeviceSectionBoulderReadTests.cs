@@ -127,7 +127,7 @@ public sealed class DeviceSectionBoulderReadTests
     }
 
     [Fact]
-    public async Task AClosedSection_IsRead_AndTakesNothing()
+    public async Task AClosedSection_IsReadByTheTeamAndAppAdmins_AndTakesNothing()
     {
         using var h = new WallTestHarness();
         var w = await SectionKit.WorldAsync(h);
@@ -137,19 +137,27 @@ public sealed class DeviceSectionBoulderReadTests
         }
 
         var climber = new DeviceSectionBoulderKit(h, await GymKit.AccountAsync(h, "climber"));
-        var read = Ok<DeviceSectionBoulderPage>(await climber.GetAsync(w));
+        Assert.Equal(404, Status(await climber.GetAsync(w)));
+        Assert.Equal(404, Status(await climber.CommentsAsync(w)));
 
-        Assert.Equal((true, false), (read.IsSectionClosed, read.MayTakePart));
-        Ok<DeviceSectionComments>(await climber.CommentsAsync(w));
-        Assert.Equal(403, Status(await climber.UploadAsync(w)));
-        Assert.Equal(403, Status(await climber.Votes.Put(w.GymId, w.BoulderId, new DeviceGradeVoteRequest("6A", null))));
+        var root = await GymKit.AccountAsync(h, "root", appAdmin: true);
+        Assert.Equal(403, Status(await new DeviceSectionBoulderKit(h, root).UploadAsync(w)));
+
+        foreach (var who in new[] { w.Owner, w.Moderator, root })
+        {
+            var team = new DeviceSectionBoulderKit(h, who);
+            var read = Ok<DeviceSectionBoulderPage>(await team.GetAsync(w));
+            Assert.Equal((true, false), (read.IsSectionClosed, read.MayTakePart));
+            Ok<DeviceSectionComments>(await team.CommentsAsync(w));
+        }
     }
 
     private static async Task AllMissingAsync(DeviceSectionBoulderKit kit, SectionWorld w)
     {
         foreach (var (name, call) in kit.Routes(w))
         {
-            Assert.Equal((name, 404), (name, Status(await call())));
+            // Taking one's own vote back always works, and says nothing of what is there.
+            Assert.Equal((name, name == "take back" ? 200 : 404), (name, Status(await call())));
         }
     }
 }

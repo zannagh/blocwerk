@@ -38,11 +38,24 @@ public sealed class DeviceGymGradeVotesController(ISectionBoulderService boulder
             ? BadRequestAsync(DeviceGradeVoteCheck.GradeMissing)
             : RunAsync(gymId, boulderId, () => DeviceGradeVoteCheck.CastAsync(votes, boulderId, request, ct), ct);
 
-    /// <summary>Takes the caller's vote back.</summary>
+    /// <summary>
+    /// Takes the caller's vote back. That works also where the caller no longer reads the boulder, and is then answered
+    /// with no laps, alike whether there was a vote, a boulder or nothing.
+    /// </summary>
     [HttpDelete]
     [DeviceKeyWriteRateLimit]
     public Task<IActionResult> Delete(Guid gymId, Guid boulderId, [FromQuery] int lap = 1, CancellationToken ct = default) =>
-        RunAsync(gymId, boulderId, () => votes.WithdrawAsync(boulderId, lap, ct), ct);
+        DeviceGymBoulderCall.TakeBackAsync(
+            boulders,
+            gymId,
+            boulderId,
+            () => RunAsync(gymId, boulderId, () => votes.WithdrawAsync(boulderId, lap, ct), ct),
+            async () =>
+            {
+                await votes.WithdrawAsync(boulderId, lap, ct);
+                return Ok(new DeviceGradeVotes([]));
+            },
+            ct);
 
     /// <summary>Keeps or moves the set grade.</summary>
     [HttpPost("decide")]
