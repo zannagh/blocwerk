@@ -12,10 +12,12 @@ namespace Blocwerk.Web.Controllers.WallTraining;
 /// <param name="CheckedHolds">Of those, checked.</param>
 /// <param name="Rejected">Detections deleted.</param>
 /// <param name="CanConfirm">No blocks.</param>
+/// <param name="NoRoom">The one of the blocks no answer settles: the version does not fit into the owner's bytes. Null when it fits.</param>
 public sealed record DeviceTrainingCheck(
-    IReadOnlyList<string> Blocks, IReadOnlyList<string> Warnings, int Holds, int CheckedHolds, int Rejected, bool CanConfirm)
+    IReadOnlyList<string> Blocks, IReadOnlyList<string> Warnings, int Holds, int CheckedHolds, int Rejected, bool CanConfirm,
+    string? NoRoom = null)
 {
     /// <summary>The service's check.</summary>
     public static DeviceTrainingCheck From(TrainingConfirmCheck c) =>
-        new(c.Blocks, c.Warnings, c.Holds, c.CheckedHolds, c.Rejected, c.CanConfirm);
+        new(c.Blocks, c.Warnings, c.Holds, c.CheckedHolds, c.Rejected, c.CanConfirm, c.NoRoom);
 }

@@ -91,6 +91,7 @@ internal static class GuestRoutesWithoutAWall
         ["POST api/v1/me/wall-training/projects/{projectId:guid}/withdraw"] = WallTraining,
         ["PUT api/v1/me/wall-training/projects/{projectId:guid}/draft"] = WallTraining,
         ["PUT api/v1/me/wall-training/projects/{projectId:guid}/areas"] = WallTraining,
+        ["PUT api/v1/me/wall-training/projects/{projectId:guid}/holds/{holdId:guid}/right"] = WallTraining,
         ["POST api/v1/me/wall-training/projects/{projectId:guid}/detect-again"] = WallTraining,
         ["POST api/v1/me/wall-training/projects/{projectId:guid}/confirm"] = WallTraining,
         ["POST api/v1/me/wall-training/projects/{projectId:guid}/holds/merge"] = WallTraining,

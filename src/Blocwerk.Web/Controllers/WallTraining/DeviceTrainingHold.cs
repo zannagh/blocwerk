@@ -10,7 +10,8 @@ namespace Blocwerk.Web.Controllers.WallTraining;
 
 /// <summary>
 /// One labelled hold of a training photo, as the app edits it: where and how big, its outline, colour, hand or foot,
-/// material and grip, kickboard and name. <see cref="Detected"/> and <see cref="VolumeHint"/> are read only.
+/// material and grip, kickboard and name. <see cref="Detected"/>, <see cref="VolumeHint"/> and
+/// <see cref="SaidRight"/> are read only.
 /// </summary>
 /// <param name="Id">The hold; the app's own new id for an added one.</param>
 /// <param name="X">Centre across the photo, 0..1.</param>
@@ -25,6 +26,7 @@ namespace Blocwerk.Web.Controllers.WallTraining;
 /// <param name="Name">Its name, when set.</param>
 /// <param name="Detected">The detector proposed it (a person did not add it).</param>
 /// <param name="VolumeHint">The detector called it a volume.</param>
+/// <param name="SaidRight">Somebody said it is right as it is; that can be taken back.</param>
 public sealed record DeviceTrainingHold(
     Guid Id,
     double X,
@@ -38,11 +40,13 @@ public sealed record DeviceTrainingHold(
     bool OnKickboard,
     string? Name,
     bool Detected = false,
-    bool VolumeHint = false)
+    bool VolumeHint = false,
+    bool SaidRight = false)
 {
     /// <summary>The stored label, as the app reads it.</summary>
     public static DeviceTrainingHold From(TrainingHold h) => new(
-        h.Id, h.X, h.Y, h.Radius, h.Shape, h.Color, h.Category, h.Material, h.HandType, h.OnKickboard, h.Name, h.Confidence > 0, h.VolumeHint);
+        h.Id, h.X, h.Y, h.Radius, h.Shape, h.Color, h.Category, h.Material, h.HandType, h.OnKickboard, h.Name, h.Confidence > 0, h.VolumeHint,
+        h.Vouched == true);
 
     /// <summary>
     /// The hold the web editor would save: the stored label (<paramref name="stored"/>, null for an added hold) with what

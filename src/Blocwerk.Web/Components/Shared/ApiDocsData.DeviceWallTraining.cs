@@ -24,7 +24,8 @@ internal static partial class ApiDocsData
             [],
             null,
             "{\n  \"visible\": true,\n  \"enabled\": true,\n  \"usage\": { \"projects\": 1, \"maxProjects\": 100, \"bytes\": 2400000, \"maxBytes\": 2147483648 },"
-                + "\n  \"projects\": [ { \"id\": \"<guid>\", \"title\": \"Spraywall\", \"state\": \"Draft\", \"detection\": \"Done\", \"createdAt\": \"…\", \"storedBytes\": 2400000 } ],"
+                + "\n  \"projects\": [ { \"id\": \"<guid>\", \"title\": \"Spraywall\", \"state\": \"Draft\", \"detection\": \"Done\", \"createdAt\": \"…\", \"storedBytes\": 2400000, "
+                + "\"stage\": \"NotUsed\", \"note\": null, \"reason\": \"Blurred\" } ],"
                 + "\n  \"notice\": { \"version\": 1, \"title\": \"What your photos are used for\", \"sections\": [ { \"heading\": \"What for\", \"text\": \"…\" } ] }\n}",
             TrainingNotes + " Sync limit. Not visible: usage null and no projects. notice: to be shown and answered before the first upload; null once read."),
         new("POST", "/api/v1/me/wall-training/notice", "The user read what the photos are used for.",
@@ -65,7 +66,7 @@ internal static partial class ApiDocsData
         new("GET", "/api/v1/me/wall-training/projects/{projectId}/versions", "The confirmed versions and the administrator's decisions.",
             [TrainingProjectParam],
             null,
-            "[\n  { \"id\": \"<guid>\", \"version\": 1, \"confirmedAt\": \"…\", \"approved\": false, \"rejected\": false, \"withdrawn\": false }\n]",
+            "[\n  { \"id\": \"<guid>\", \"version\": 1, \"confirmedAt\": \"…\", \"approved\": false, \"rejected\": true, \"withdrawn\": false, \"reason\": \"Blurred\" }\n]",
             TrainingNotes + " Sync limit."),
         new("POST", "/api/v1/me/wall-training/projects/{projectId}/edit-again", "Open a new draft on a confirmed project.",
             [TrainingProjectParam],
@@ -83,7 +84,7 @@ internal static partial class ApiDocsData
             "{\n  \"stamp\": 3,\n  \"detection\": \"Done\",\n  \"detectionError\": null,\n  \"editable\": true,\n  \"canRetry\": false,"
                 + "\n  \"unchecked\": [ \"<hold id>\" ],\n  \"wholeImageChecked\": false,\n  \"holds\": [ { \"id\": \"<guid>\", \"x\": 0.3, \"y\": 0.4, "
                 + "\"radius\": 0.05, \"shape\": null, \"color\": \"red\", \"category\": \"Hand\", \"material\": null, \"handType\": null, "
-                + "\"onKickboard\": false, \"name\": null, \"detected\": true, \"volumeHint\": false } ],\n  \"areas\": []\n}",
+                + "\"onKickboard\": false, \"name\": null, \"detected\": true, \"volumeHint\": false, \"saidRight\": false } ],\n  \"areas\": []\n}",
             TrainingNotes + " Sync limit."),
         new("PUT", "/api/v1/me/wall-training/projects/{projectId}/draft", "Save one edit: added, changed and deleted holds.",
             [TrainingProjectParam],
@@ -97,15 +98,21 @@ internal static partial class ApiDocsData
                 + "\"needsCheck\": false } ],\n  \"wholeImageChecked\": false\n}",
             "{\n  \"stamp\": 5\n}",
             TrainingNotes + " Write limit. 409 { message } when saved meanwhile."),
+        new("PUT", "/api/v1/me/wall-training/projects/{projectId}/holds/{holdId}/right", "Say that a hold is right as it is, or take that back.",
+            [TrainingProjectParam, new("holdId", "path", "One of the draft's holds.")],
+            "{\n  \"stamp\": 5,\n  \"right\": true\n}",
+            "{\n  \"stamp\": 6,\n  \"unchecked\": [ \"<hold id>\" ]\n}",
+            TrainingNotes + " Write limit. The hold counts as checked. 409 { message } when saved meanwhile; 400 { message } for a hold that is gone. "
+                + "unchecked null: saved again in the same moment, read the draft."),
         new("POST", "/api/v1/me/wall-training/projects/{projectId}/detect-again", "Detect the holds again after detection failed.",
             [TrainingProjectParam],
             null,
             "204",
             TrainingNotes + " Write limit. 409 { message } when it cannot start again (at most three tries in all)."),
         new("GET", "/api/v1/me/wall-training/projects/{projectId}/confirm-check", "What Confirm would say now.",
-            [TrainingProjectParam],
+            [TrainingProjectParam, new("wholeImageChecked", "query", "Optional: answer as if this were saved. Nothing is saved.")],
             null,
-            "{\n  \"blocks\": [],\n  \"warnings\": [ \"…\" ],\n  \"holds\": 41,\n  \"checkedHolds\": 41,\n  \"rejected\": 3,\n  \"canConfirm\": true\n}",
+            "{\n  \"blocks\": [],\n  \"warnings\": [ \"…\" ],\n  \"holds\": 41,\n  \"checkedHolds\": 41,\n  \"rejected\": 3,\n  \"canConfirm\": true,\n  \"noRoom\": null\n}",
             TrainingNotes + " Sync limit."),
         new("POST", "/api/v1/me/wall-training/projects/{projectId}/confirm", "Freeze the labels saved at the stamp as the next version.",
             [TrainingProjectParam],
