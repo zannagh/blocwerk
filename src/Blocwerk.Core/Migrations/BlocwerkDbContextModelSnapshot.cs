@@ -1950,6 +1950,13 @@ namespace Blocwerk.Core.Migrations
                     b.Property<Guid>("OwnerId")
                         .HasColumnType("uuid");
 
+                    b.Property<TimeOnly?>("SettingFinishBy")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<string>("TimeZoneId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -3468,6 +3475,35 @@ namespace Blocwerk.Core.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("RunnerWakeStates");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.SectionResetPlan", b =>
+                {
+                    b.Property<Guid>("SectionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly?>("FinishBy")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<DateTimeOffset?>("NoticeSentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("SetAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("SetById")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("SectionId");
+
+                    b.HasIndex("Day");
+
+                    b.HasIndex("SetById");
+
+                    b.ToTable("SectionResetPlans");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.TopLoggerConnection", b =>
@@ -7392,6 +7428,20 @@ namespace Blocwerk.Core.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.SectionResetPlan", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Wall", null)
+                        .WithOne()
+                        .HasForeignKey("Blocwerk.Core.Entities.SectionResetPlan", "SectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("SetById")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.TopLoggerConnection", b =>

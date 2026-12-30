@@ -71,6 +71,7 @@ internal static class GymAccountChanges
         }
 
         await GymBarAccounts.EraseAsync(db, userId, ct);
+        await db.SectionResetPlans.Where(x => x.SetById == userId).ExecuteUpdateAsync(s => s.SetProperty(x => x.SetById, (Guid?)null), ct);
         await GymMapAccounts.EraseAsync(db, userId, ct);
         db.GymMembers.RemoveRange(await db.GymMembers.IgnoreQueryFilters().Where(m => m.UserId == userId).ToListAsync(ct));
         db.GymInvitations.RemoveRange(await db.GymInvitations.IgnoreQueryFilters().Where(i => i.InvitedById == userId).ToListAsync(ct));
@@ -99,6 +100,7 @@ internal static class GymAccountChanges
                 .Select(g => g.Id).ToListAsync());
         await db.GymLog.Where(e => e.ActorId == sourceUserId).ExecuteUpdateAsync(s => s.SetProperty(e => e.ActorId, targetUserId));
         await db.GymLog.Where(e => e.SubjectUserId == sourceUserId).ExecuteUpdateAsync(s => s.SetProperty(e => e.SubjectUserId, targetUserId));
+        await db.SectionResetPlans.Where(x => x.SetById == sourceUserId).ExecuteUpdateAsync(s => s.SetProperty(x => x.SetById, targetUserId));
         var rows = await db.GymMembers.IgnoreQueryFilters().Where(m => m.UserId == sourceUserId || m.UserId == targetUserId).ToListAsync();
         foreach (var source in rows.Where(m => m.UserId == sourceUserId))
         {

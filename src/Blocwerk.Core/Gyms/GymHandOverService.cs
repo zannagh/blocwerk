@@ -76,7 +76,7 @@ public sealed class GymHandOverService(
         var names = (await db.Users.IgnoreQueryFilters().AsNoTracking().Where(u => people.Contains(u.Id) && u.DeletedAt == null).ToListAsync(ct))
             .Where(u => !GhostUser.Is(u.Id)).ToDictionary(u => u.Id, u => u.Name);
         string? Name(Guid? id) => id is { } known ? names.GetValueOrDefault(known) : null;
-        return entries.ConvertAll(e => new GymLogView(e.Id, e.Timestamp, e.Type, Name(e.ActorId), Name(e.SubjectUserId), Name(FormerOf(e)), e.Details));
+        return entries.ConvertAll(e => new GymLogView(e.Id, e.Timestamp, e.Type, Name(e.ActorId), Name(e.SubjectUserId), Name(FormerOf(e)), e.Details, e.Type == GymLogType.SectionReset && e.ActorId == Guid.Empty));
     }
 
     /// <inheritdoc />

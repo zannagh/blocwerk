@@ -38,6 +38,7 @@ public sealed partial class GymSectionGuardTests
     [
         "ApnsDevice", // a person's own phone, through its key
         "DemoLookOverChoice", // the demo wall alone
+        "SectionResetPlan", // a section's date, written only by SettingPlanService, which asks who runs the gym
         "WallCapturePhoto", "WallGeometrySplat", "WallGeometryTexture", "WallMarkerObservation", "WallPanelCrop",
         "WallScan", "WallScanFile", "WallScanMesh", "WallScanZoom",
         "WallUpdateException", "WallUpdateHoldDecision", "WallUpdateNeighbourDecision", "WallUpdateRelocationProposal",

@@ -177,6 +177,9 @@ public interface IPushNotificationService
     /// </summary>
     Task NotifyManyArchivedAsync(Guid gymId, Guid boulderId, int boulders, IReadOnlyCollection<Guid> teamIds) => Task.CompletedTask;
 
+    /// <summary>Tells a gym's admins that its plan resets a section tomorrow. Opt-out <see cref="NotificationType.SettingPlan"/>.</summary>
+    Task NotifyResetTomorrowAsync(Guid gymId, Guid sectionId, string section, int boulders, IReadOnlyCollection<Guid> adminIds) => Task.CompletedTask;
+
     /// <summary>
     /// Broadcasts an "app back online" notice to every subscribed user who has not opted out of
     /// <see cref="NotificationType.AppOnline"/>. For use ONLY after a real downtime window.

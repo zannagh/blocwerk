@@ -36,7 +36,8 @@ GymLog: Details
 GymMembers:
 GymPlanVersions: Content
 GymPlans:
-Gyms: Address Name
+SectionResetPlans: FinishBy
+Gyms: Address Name SettingFinishBy TimeZoneId
 HangboardSessions: Notes
 HoldDuplicateDismissals:
 HoldGenerationLinks:

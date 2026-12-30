@@ -352,6 +352,9 @@ public static class CoreServices
         builder.Services.AddScoped<Gyms.IGymWallService, Gyms.GymWallService>();
         builder.Services.AddScoped<Gyms.IGymSectionService, Gyms.GymSectionService>();
         builder.Services.AddScoped<Gyms.Levels.IGymGradeLevelService, Gyms.Levels.GymGradeLevelService>();
+        builder.Services.AddScoped<Gyms.Plan.ISettingPlanService, Gyms.Plan.SettingPlanService>();
+        builder.Services.AddSingleton<Gyms.Plan.SettingPlanRunner>();
+        builder.Services.AddHostedService<Gyms.Plan.SettingPlanWorker>();
         builder.Services.AddScoped<Gyms.Map.IGymMapService, Gyms.Map.GymMapService>();
         builder.Services.AddScoped<Gyms.Map.IGymPlanPictureService, Gyms.Map.GymPlanPictureService>();
         builder.Services.AddScoped<Gyms.IGymBarService, Gyms.GymBarService>();

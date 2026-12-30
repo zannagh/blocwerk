@@ -96,7 +96,8 @@ public sealed partial class SectionBoulderService
         IReadOnlyList<Guid> ids,
         Func<Task<IReadOnlyList<Guid>>> stillGone,
         Func<int, GymLogEntry> entry,
-        CancellationToken ct)
+        CancellationToken ct,
+        Func<Task>? also = null)
     {
         // Locked in one order, then asked again: what was taken down or brought back in between is left as it is.
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
@@ -119,6 +120,11 @@ public sealed partial class SectionBoulderService
         var moved = await SectionGrading.FollowAsync(db, gym, returning, ct);
 
         db.GymLog.Add(entry(fitting.Count));
+        if (also is not null)
+        {
+            await also();
+        }
+
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         await GradeDisputeThreads.LapseAsync(contexts, moved, CancellationToken.None);
