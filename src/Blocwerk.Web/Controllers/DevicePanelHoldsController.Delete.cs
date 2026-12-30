@@ -19,10 +19,10 @@ public sealed partial class DevicePanelHoldsController
         Guid panelId, IReadOnlyList<Guid> sent, IReadOnlySet<Guid> live, CancellationToken ct)
     {
         var userId = (await currentUser.GetCurrentUserAsync()).Id;
-        var others = sent.Where(id => !live.Contains(id)).ToList();
-        var added = await receipts.FindAsync(userId, others, ReceiptKind, panelId, ct);
-        var deletions = sent.ToLookup(id => added.GetValueOrDefault(id) ?? id);
-        if (added.Values.Any(saved => saved is null))
+        var others = sent.Where(id => !live.Contains(id) && id != Guid.Empty).ToList();
+        var (added, saving) = await TakeClientIdsAsync(userId, panelId, others);
+        var deletions = sent.ToLookup(id => added.GetValueOrDefault(id, id));
+        if (saving)
         {
             return (deletions, Conflict(new DevicePanelHoldBatchFailed(StillSaving, new DevicePanelHoldBatchProgress())));
         }
@@ -31,6 +31,35 @@ public sealed partial class DevicePanelHoldsController
         return await StillAHoldAsync(gone, ct)
             ? (deletions, BadRequest(new ApiErrorResponse(NotThisPanels)))
             : (deletions, null);
+    }
+
+    /// <summary>
+    /// The saved holds behind those of <paramref name="ids"/> that were added under them, and whether one of those adds is
+    /// still running. An id no add has used is taken here, with itself as its hold: an add of it that comes later (the rest
+    /// of a batch whose connection was lost) finds it used and puts nothing on the wall.
+    /// </summary>
+    private async Task<(Dictionary<Guid, Guid> Added, bool Saving)> TakeClientIdsAsync(Guid userId, Guid panelId, IReadOnlyList<Guid> ids)
+    {
+        var added = new Dictionary<Guid, Guid>();
+        var saving = false;
+        foreach (var id in ids.Distinct())
+        {
+            var claim = await receipts.ClaimAsync(userId, id, ReceiptKind, panelId, CancellationToken.None);
+            switch (claim.State)
+            {
+                case DeviceWriteClaimState.Fresh:
+                    await CompleteReceiptAsync(userId, id, id);
+                    break;
+                case DeviceWriteClaimState.Replay:
+                    added[id] = claim.SubjectId!.Value;
+                    break;
+                case DeviceWriteClaimState.InFlight:
+                    saving = true;
+                    break;
+            }
+        }
+
+        return (added, saving);
     }
 
     /// <summary>Deletes each of the panel's named holds once; the answer lists it by the ids it was sent as.</summary>

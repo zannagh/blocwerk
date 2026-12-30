@@ -27,6 +27,19 @@ public sealed class DevicePanelHoldDeletedByClientIdTests
     }
 
     [Fact]
+    public async Task DeletedBeforeItsAddRuns_ItIsNeverAdded()
+    {
+        using var f = new PanelCropFixture();
+        await f.SeedAsync();
+        var clientId = Guid.NewGuid();
+
+        await DeleteAsync(f, clientId);      // the rest of the batch with its add has not got that far
+        var after = await AddAsync(f, clientId);
+
+        Assert.Equal(2, after.Holds.Count);
+    }
+
+    [Fact]
     public async Task NamedByBothItsIds_ItIsDeletedOnce()
     {
         using var f = new PanelCropFixture();
