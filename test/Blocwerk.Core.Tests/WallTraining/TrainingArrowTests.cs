@@ -54,9 +54,11 @@ public sealed class TrainingArrowTests : IDisposable
         }
 
         var crop = new PanelCropService(h.DbContextFactory, h.CurrentUser, NullLogger<PanelCropService>.Instance);
-        await crop.CropAsync(h.WallId, s.LeftPanel, new PanelCropRect(0.1, 0.1, 0.8, 0.5), confirmRemovals: true);
+
+        // Another shape, and still large enough for a training photo.
+        await crop.CropAsync(h.WallId, s.LeftPanel, new PanelCropRect(0.1, 0, 0.7, 1), confirmRemovals: true);
         await s.Consents().SwitchOnAsync(h.WallId, TrainingWallStatement.Version);
-        await s.WallPhotos().MakeAsync(h.WallId, TrainingScenario.Generation);
+        Assert.Empty((await s.WallPhotos().MakeAsync(h.WallId, TrainingScenario.Generation)).Refused);
         Guid made;
         await using (var db = h.CreateContext())
         {
