@@ -10,6 +10,8 @@ public static class TrainingConfirmGates
 {
     public const double BlurryBelow = 40;
 
+    public const string Blurred = "The photo looks blurred; it may not be used for training.";
+
     public const string NothingChecked =
         "Say what you checked: tick \"Whole image checked\", draw a checked area, or fix the holds you looked at.";
 
@@ -42,7 +44,7 @@ public static class TrainingConfirmGates
         var warnings = new List<string>();
         if (project.Sharpness < BlurryBelow)
         {
-            warnings.Add("The photo looks blurred; it may not be used for training.");
+            warnings.Add(Blurred);
         }
 
         var takenBack = draft.Holds.Where(h => h.Vouched == false).Select(h => h.Id).ToHashSet();

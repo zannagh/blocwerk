@@ -178,6 +178,7 @@ internal sealed class SeedWalls
         var training = await SeedTraining.AddAsync(db, settings, tess.Id);
         await SeedTrainingReview.AddAsync(db, settings, tess.Id);
         var readers = SeedTraining.AddReaders(db, name => AddUser($"{name}@browser.test", name));
+        var walkers = await SeedTrainingWalkers.AddAsync(db, "Look over chromium 0", name => AddUser($"{name}@browser.test", name));
         var quinn = AddUser("quinn@browser.test", "Quinn");
         var remy = AddUser("remy@browser.test", "Remy");
         var updateReady = AddWall("Update ready", quinn, panels: 1, seed: 145);
@@ -270,7 +271,7 @@ internal sealed class SeedWalls
         await db.SaveChangesAsync();
 
         return new SeededWorld(
-            new Dictionary<string, SeededUser>(readers)
+            new Dictionary<string, SeededUser>(readers.Concat(walkers))
             {
                 ["alice"] = new(alice.Id, alice.DisplayName),
                 ["tara"] = new(tara.Id, tara.DisplayName),

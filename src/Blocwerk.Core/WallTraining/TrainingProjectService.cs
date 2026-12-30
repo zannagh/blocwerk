@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -18,7 +19,8 @@ public sealed partial class TrainingProjectService(
     TrainingUploadSlots slots,
     ILogger<TrainingProjectService> logger,
     ITrainingDetectionQueue? detections = null,
-    TimeProvider? time = null) : ITrainingProjectService
+    TimeProvider? time = null,
+    BlocwerkSettings? settings = null) : ITrainingProjectService
 {
     private const double BlurryBelow = 40;
     private readonly TimeProvider clock = time ?? TimeProvider.System;
@@ -28,7 +30,7 @@ public sealed partial class TrainingProjectService(
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         var user = await gate.OwnerAsync(db);
         var rows = await Items(db.TrainingProjects.Where(p => p.OwnerUserId == user.Id)).ToListAsync(ct);
-        return rows.OrderByDescending(p => p.CreatedAt).ToList();
+        return await WithStagesAsync(db, user.Id, [.. rows.OrderByDescending(p => p.CreatedAt)], ct);
     }
 
     public async Task<TrainingUsage> UsageAsync(CancellationToken ct = default)
@@ -153,5 +155,5 @@ public sealed partial class TrainingProjectService(
 
     private static IQueryable<TrainingProjectItem> Items(IQueryable<TrainingProject> projects) =>
         projects.AsNoTracking()
-            .Select(p => new TrainingProjectItem(p.Id, p.Title, p.State, p.DetectionState, p.CreatedAt, p.StoredBytes));
+            .Select(p => new TrainingProjectItem(p.Id, p.Title, p.State, p.DetectionState, p.CreatedAt, p.StoredBytes, null));
 }

@@ -14,7 +14,7 @@ public sealed class ErrorTextColourTests
 {
     [Theory]
     [InlineData("wwwroot/css/pages.css", ".oauth-error")]
-    [InlineData("Components/Pages/WallTraining/TrainingConfirmPanel.razor.css", ".blocks li")]
+    [InlineData("Components/Pages/WallTraining/TrainingFinishSheet.razor.css", ".error")]
     public void ErrorText_TakesTheThemesOwnRed(string file, string selector)
     {
         var rule = Regex.Match(Read(file), $@"(?m)^{Regex.Escape(selector)} \{{([^}}]*)\}}").Groups[1].Value;

@@ -1,0 +1,28 @@
+@* One question of the Finish sheet with two answers; nothing is chosen until the person chooses. *@
+<fieldset class="choice">
+    <legend>@Question</legend>
+    <div class="answers">
+        <label><input type="radio" name="@name" checked="@(Value == true)" @onchange="() => ValueChanged.InvokeAsync(true)" /> <span>@Yes</span></label>
+        <label><input type="radio" name="@name" checked="@(Value == false)" @onchange="() => ValueChanged.InvokeAsync(false)" /> <span>@No</span></label>
+    </div>
+    @ChildContent
+</fieldset>
+
+@code {
+    private readonly string name = $"choice-{Guid.NewGuid():N}";
+
+    [Parameter, EditorRequired] public string Question { get; set; } = string.Empty;
+
+    /// <summary>The first answer; it makes <see cref="Value"/> true.</summary>
+    [Parameter, EditorRequired] public string Yes { get; set; } = string.Empty;
+
+    /// <summary>The second answer; it makes <see cref="Value"/> false.</summary>
+    [Parameter, EditorRequired] public string No { get; set; } = string.Empty;
+
+    [Parameter] public bool? Value { get; set; }
+
+    [Parameter] public EventCallback<bool?> ValueChanged { get; set; }
+
+    /// <summary>What the answer means, or what it needs.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

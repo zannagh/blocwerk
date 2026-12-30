@@ -245,16 +245,17 @@ Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
 </div>
 </div>
 </div>
-<div class="settings-panel confirm-panel" b-al912c27cv>
-<h2 b-al912c27cv>
-Confirm
+<div class="settings-panel finish-panel">
+<h2>
+Finish
 </h2>
 ~
-<p b-al912c27cv>
-Confirming freezes these labels as a version. An administrator looks at each version before it is used for training. You can withdraw it later; a model already trained cannot forget it.
+<p>
+Three questions, then the photo goes to an administrator, who decides whether it is used.
 </p>
-<button class="btn-secondary" on:click b-al912c27cv>
-Check before confirming
+~
+<button type="button" class="btn-primary" on:click>
+Finish this photo
 </button>
 </div>
 </div>

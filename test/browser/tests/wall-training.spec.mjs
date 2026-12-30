@@ -10,7 +10,7 @@ for (const [size, phone, seed] of [['desktop', null, 1], ['phone', 'iPhone 13', 
     test.describe(size, () => {
         test.use({ phone });
 
-        test(`${size}: switch on, upload a photo, state its source, delete it`, async ({ page, world }, testInfo) => {
+        test(`${size}: switch on, upload a photo, delete it`, async ({ page, world }, testInfo) => {
             await switchOnTess(page, world);
             await checkLayout(page, testInfo, `${size}-admin`);
 
@@ -25,16 +25,8 @@ for (const [size, phone, seed] of [['desktop', null, 1], ['phone', 'iPhone 13', 
             await expect(page.getByText(/Detecting holds|holds\. Fix their outlines/)).toBeVisible();
             await checkLayout(page, testInfo, `${size}-project`);
 
-            const source = page.getByRole('combobox', { name: 'Source' });
-            await expect(async () => {
-                await source.selectOption({ label: 'I took this photo' });
-                await page.getByRole('checkbox').first().check();
-                await page.getByRole('button', { name: 'Save source' }).click();
-                await expect(page.getByRole('status').filter({ hasText: 'Source saved.' })).toBeVisible({ timeout: 2000 });
-            }).toPass();
-
             await page.goto('/wall-training');
-            await expect(page.locator(`.projects a[href="${project}"]`)).toHaveCount(1);
+            await expect(page.locator(`.projects a[href="${project}"] small`)).toHaveText('Not finished');
             await checkLayout(page, testInfo, `${size}-list`);
 
             await page.locator(`.projects a[href="${project}"]`).click();
@@ -135,17 +127,21 @@ test('an area drawn with one drag is saved and shown', async ({ page, world }, t
 test('confirm freezes a version that waits for an administrator, and withdrawing takes it back', async ({ page, world }, testInfo) => {
     await switchOnTess(page, world);
     await signIn(page, world.users.tess, '/wall-training');
-    // The first of this browser's ready photos still in Draft: an earlier attempt withdrew (or confirmed) its own.
+    // The first of this browser's ready photos still not finished: an earlier attempt withdrew (or confirmed) its own.
     await page.locator('.projects a', { hasText: `Ready photo ${testInfo.project.name} ` })
-        .filter({ has: page.locator('small', { hasText: /^Draft$/ }) }).first().click();
+        .filter({ has: page.locator('small', { hasText: /^Not finished$/ }) }).first().click();
     await page.waitForURL(/\/wall-training\/[0-9a-f-]{36}$/);
 
-    const check = page.getByRole('button', { name: 'Check before confirming' });
-    await clickUntil(check, async () => {
-        await expect(page.locator('.confirm-panel .summary')).toBeVisible({ timeout: 1000 });
-    });
-    await expect(page.locator('.confirm-panel .summary')).toContainText('2 holds, 2 checked');
-    await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+    // Source and "every hold" are seeded: the sheet knows them, and asks only about people.
+    const sheet = page.getByRole('dialog', { name: 'Finish' });
+    await clickUntil(page.getByRole('button', { name: 'Finish this photo' }), () => expect(sheet).toBeVisible({ timeout: 1000 }));
+    await expect(sheet).toContainText('Say whether a person is in the photo.');
+    const send = sheet.getByRole('button', { name: 'Send for training' });
+    await expect(send).toBeDisabled();
+    await sheet.getByRole('group', { name: 'Is a person in the photo?' }).getByRole('radio', { name: 'No' }).check();
+    await checkLayout(page, testInfo, 'finish');
+    await send.click();
+    await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible();
 
     const versions = page.locator('.versions li');
     await expect(versions).toHaveCount(1);

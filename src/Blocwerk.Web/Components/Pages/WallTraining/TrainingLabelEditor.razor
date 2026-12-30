@@ -85,7 +85,13 @@
 
     @if (draft is not null && draft.Editable)
     {
-        <TrainingConfirmPanel ProjectId="ProjectId" Stamp="draft.Stamp" Blocked="@ConfirmBlocked" OnConfirmed="ConfirmedAsync" />
+        <TrainingFinishPanel OnFinish="OpenFinishAsync" />
+        @if (finishing)
+        {
+            <TrainingFinishSheet Labels="draft.Labels" NotChecked="@(draft.Unchecked?.Count ?? 0)" Rights="Rights" Answers="answers"
+                                 Warnings="warnings" Stale="stale" Sending="sending" Error="@sendError"
+                                 OnSend="SendAsync" OnMarkPeople="MarkPeopleAsync" OnReload="LookAgainAsync" OnClose="() => finishing = false" />
+        }
     }
 
     @if (message is not null)

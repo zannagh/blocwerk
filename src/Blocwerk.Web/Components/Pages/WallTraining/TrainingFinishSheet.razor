@@ -1,0 +1,145 @@
+@* The last step of a training photo: three questions, the statement, and sending. It only asks; the label editor saves and
+   confirms (TrainingLabelEditor.Finish.cs), and the server checks everything again. *@
+@using Blocwerk.Core.Enums
+@using Blocwerk.Core.WallTraining
+@using Blocwerk.Core.WallTraining.Bundles
+@using Blocwerk.Web.Components.Shared
+
+<Modal Title="Finish" OnClose="CloseAsync">
+    <div class="finish">
+        <TrainingChoice Question="Does every hold in the photo have an outline?" Yes="Yes, all of them" No="No, or not sure" @bind-Value="Answers.EveryHold">
+            @if (Answers.EveryHold is { } every)
+            {
+                <p class="means">@(!every ? "Only what you checked is used. The rest of the photo is painted grey."
+                    : Labels.Holds.Count == 0 ? "No hold has an outline, so the whole photo counts as empty."
+                    : $"All {Labels.Holds.Count} holds count, and a spot without an outline counts as empty.")</p>
+            }
+        </TrainingChoice>
+
+        <TrainingChoice Question="Is a person in the photo?" Yes="Yes" No="No" @bind-Value="Answers.Person">
+            @if (Answers.Person == true && People > 0)
+            {
+                <p class="means">@(People == 1 ? "One marked part is" : $"{People} marked parts are") painted grey. Nobody may be left visible.</p>
+            }
+            else if (Answers.Person == true)
+            {
+                <p class="means">Mark every person first. They are painted grey before an administrator sees the photo.</p>
+                <button type="button" class="btn-secondary" disabled="@Sending" @onclick="OnMarkPeople">Mark people</button>
+            }
+        </TrainingChoice>
+
+        <TrainingChoice Question="Who took the photo?" Yes="I did" No="Somebody else" Value="Answers.OwnPhoto" ValueChanged="SayWhoTookIt">
+            @if (Answers.OwnPhoto == false)
+            {
+                <TrainingSourceFields Value="Source" ValueChanged="r => Answers.Rights = r" />
+            }
+        </TrainingChoice>
+
+        @if (ShownWarnings is { Count: > 0 } warnings)
+        {
+            <ul class="warnings" aria-label="Good to know">
+                @foreach (var warning in warnings)
+                {
+                    <li>@warning</li>
+                }
+            </ul>
+        }
+    </div>
+    @* What sending says, why it cannot be sent and what went wrong stay in sight with the button on a small screen. *@
+    <div class="bw-modal-actions finish-end">
+        <div class="statement">
+            <b>By sending you say:</b>
+            <p>@TrainingStatement.Text</p>
+        </div>
+        @if (Missing is not null)
+        {
+            <p class="missing" role="status">@Missing</p>
+        }
+        @if (Error is not null)
+        {
+            <p class="error" role="alert">@Error</p>
+        }
+        @if (Stale)
+        {
+            <button type="button" class="btn-secondary" disabled="@Sending" @onclick="OnReload">Load the newest labels</button>
+        }
+        <button type="button" class="btn-secondary" disabled="@Sending" @onclick="CloseAsync">Not yet</button>
+        <button type="button" class="btn-primary" disabled="@(Sending || Stale || Missing is not null)" @onclick="SendAsync">@(Sending ? "Sending..." : "Send for training")</button>
+    </div>
+</Modal>
+
+@code {
+    /// <summary>The answers so far; the page keeps them while the sheet is closed.</summary>
+    [Parameter, EditorRequired] public TrainingFinishDraft Answers { get; set; } = null!;
+
+    /// <summary>The saved labels.</summary>
+    [Parameter, EditorRequired] public TrainingLabels Labels { get; set; } = null!;
+
+    /// <summary>How many holds nobody has checked yet.</summary>
+    [Parameter] public int NotChecked { get; set; }
+
+    /// <summary>What was said about the photo's source before.</summary>
+    [Parameter, EditorRequired] public TrainingRights Rights { get; set; } = null!;
+
+    /// <summary>What the owner should know about the saved labels before sending.</summary>
+    [Parameter] public IReadOnlyList<string> Warnings { get; set; } = [];
+
+    /// <summary>The labels were saved meanwhile from another page: these cannot be sent any more.</summary>
+    [Parameter] public bool Stale { get; set; }
+
+    /// <summary>It is being sent now.</summary>
+    [Parameter] public bool Sending { get; set; }
+
+    /// <summary>Why sending did not work.</summary>
+    [Parameter] public string? Error { get; set; }
+
+    [Parameter] public EventCallback<TrainingFinishAnswers> OnSend { get; set; }
+
+    /// <summary>A person is still visible: the page shows where to mark them.</summary>
+    [Parameter] public EventCallback OnMarkPeople { get; set; }
+
+    [Parameter] public EventCallback OnReload { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private TrainingRights Source => Answers.Rights ?? Rights;
+
+    // With every hold said to be outlined, what nobody checked one by one no longer matters; a blurred photo still does.
+    private List<string> ShownWarnings => [.. Warnings.Where(w => Answers.EveryHold == false || w == TrainingConfirmGates.Blurred)];
+
+    private int People => Labels.Areas.Count(a => a is { Kind: TrainingAreaKind.Ignore, Reason: TrainingIgnoreReason.Person });
+
+    // Before the answer "every hold" the list of holds not checked yet is the truth; with it saved, that list is empty.
+    private bool NothingChecked => !Labels.WholeImageChecked && NotChecked >= Labels.Holds.Count
+        && !Labels.Areas.Any(a => a is { Kind: TrainingAreaKind.Checked, NeedsCheck: false });
+
+    /// <summary>What is still to be answered, first things first; null when the photo can be sent.</summary>
+    private string? Missing =>
+        Answers.EveryHold is null ? "Say whether every hold has an outline."
+        : Answers.EveryHold == false && NothingChecked ? "Check at least one hold first: go through them and say which are right."
+        : Answers.Person is null ? "Say whether a person is in the photo."
+        : Answers.Person == true && People == 0 ? "Mark every person first."
+        : Answers.OwnPhoto is null ? "Say who took the photo."
+        : Accepted.Missing();
+
+    private TrainingRights Accepted => Source with { Accepted = true };
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        Answers.EveryHold ??= Labels.WholeImageChecked ? true : null;
+        Answers.Person ??= People > 0 ? true : null;
+        Answers.OwnPhoto ??= Rights.Source switch { TrainingSource.NotStated => null, TrainingSource.OwnPhoto => true, _ => false };
+    }
+
+    private void SayWhoTookIt(bool? own)
+    {
+        Answers.OwnPhoto = own;
+        Answers.Rights = Source with { Source = own == true ? TrainingSource.OwnPhoto : TrainingSource.NotStated };
+    }
+
+    // While it is being sent the sheet stays, so what comes of it is seen.
+    private Task CloseAsync() => Sending ? Task.CompletedTask : OnClose.InvokeAsync();
+
+    private Task SendAsync() => OnSend.InvokeAsync(new TrainingFinishAnswers(Answers.EveryHold == true, Accepted));
+}

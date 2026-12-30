@@ -1,0 +1,10 @@
+@* The way to the Finish sheet, under the photo. *@
+<div class="settings-panel finish-panel">
+    <h2>Finish</h2>
+    <p>Three questions, then the photo goes to an administrator, who decides whether it is used.</p>
+    <button type="button" class="btn-primary" @onclick="OnFinish">Finish this photo</button>
+</div>
+
+@code {
+    [Parameter] public EventCallback OnFinish { get; set; }
+}

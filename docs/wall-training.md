@@ -62,6 +62,8 @@ After an upload the hold detector runs in the background, one photo at a time, o
 
 ## Source
 
+**Finish** on the project page asks three things and sends the photo: whether every hold has an outline (yes is "whole image checked"), whether a person is in it (then they have to be marked first), and who took it. The statement stands beside the button and stays in sight; sending accepts it. The sheet also says what confirm warns about.
+
 Before a photo can be confirmed its owner states where it comes from and accepts the statement:
 
 | Source | Also needed |
@@ -89,7 +91,7 @@ Next to the holds, the project page has an area layer (the **Areas** tab). One d
 
 ## Confirm and versions
 
-**Confirm** freezes the saved labels as the next version: a zip that never changes (format `blocwerk-training/1`).
+**Finish** (in the app: confirm) freezes the saved labels as the next version: a zip that never changes (format `blocwerk-training/1`).
 
 | File | Content |
 |---|---|
@@ -140,6 +142,21 @@ Next to the holds, the project page has an area layer (the **Areas** tab). One d
 ## Withdrawing
 
 **Withdraw** takes a photo back for good: every version leaves later downloads, and the photo and bundle files are removed at once. Only ids, hashes and dates stay (the title becomes "Withdrawn photo"; the source text, licence and credit are cleared), so a trainer can drop old copies. A switched-off user can still withdraw. Deleting a project that has versions withdraws it; deleting a withdrawn one succeeds and leaves the same. Withdrawn projects do not count against the quota.
+
+## The owner's list
+
+Each photo says what became of it:
+
+| Text | Meaning |
+|---|---|
+| Not finished | not sent yet, or opened again with no version approved |
+| Waiting for an administrator | sent, not decided |
+| Approved for training | a version is approved, in no download yet |
+| Used for training | a download was made that took it (it has a split and is not blurrier than the limit). The server does not know what was trained with it |
+| Not used | no version is approved, the newest was kept out |
+| Withdrawn | withdrawn by its owner |
+
+As in the download, the newest approved version counts. A second line says what else there is: the photo was opened again and the changes are not sent, a newer version waits, a newer version was not taken, or a photo already downloaded has no approved version left, so later downloads leave it out.
 
 ## Removing
 
