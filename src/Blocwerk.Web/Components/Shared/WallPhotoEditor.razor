@@ -211,8 +211,9 @@
             }
 
             @* Off the hold in hand: its option bar already says "Suggested" with a Keep button, and the
-               mark would only sit on the outline being edited. *@
-            @if ((_showSuggested || HasNewFace) && !(isSelected || isShapeEditing))
+               mark would only sit on the outline being edited. The new face has none with the Pull tool, whose own
+               marks need the room; the old one has a switch for them. *@
+            @if ((HasNewFace ? _mode != HoldTouchupTool.Pull : _showSuggested) && !(isSelected || isShapeEditing))
             {
                 <SuggestedColorBadge Hold="hold" R="r" Scale="HandleScale" BrowserSized="HasNewFace" />
             }
