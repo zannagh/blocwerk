@@ -22,8 +22,14 @@ public partial class TrainingLabelEditor
     /// </summary>
     private static readonly TimeSpan Settling = TimeSpan.FromMilliseconds(500);
 
+    private const string TooSoonMessage = "That came right after your last answer and was not counted. Look at this hold, then answer.";
+
+    private const string WalkedOnMessage = "The next hold came up as you pressed. Nothing was changed. Look at this hold, then answer.";
+
     private bool answering;
     private long? answeredAt;
+    private Guid? saidRightLast;
+    private Guid? takenBackLast;
 
     /// <summary>The clock; the tests have their own.</summary>
     [Parameter]
@@ -44,7 +50,7 @@ public partial class TrainingLabelEditor
             builder.AddComponentParameter(1, nameof(TrainingRightQuestion.SaidRight), said);
             builder.AddComponentParameter(2, nameof(TrainingRightQuestion.Unsaved), unsaved);
             builder.AddComponentParameter(3, nameof(TrainingRightQuestion.HoldId), hold.Id);
-            builder.AddComponentParameter(4, nameof(TrainingRightQuestion.OnAnswer), EventCallback.Factory.Create<(Guid Hold, bool Right)>(this, a => SayRightAsync(a.Hold, a.Right)));
+            builder.AddComponentParameter(4, nameof(TrainingRightQuestion.OnAnswer), EventCallback.Factory.Create<(Guid Hold, bool Right)>(this, a => a.Right ? SayRightAsync(a.Hold) : TakeBackAsync()));
             builder.CloseComponent();
         };
     }
@@ -56,18 +62,34 @@ public partial class TrainingLabelEditor
     /// <summary>The page's own button: the hold it was shown for is right, and the next one comes.</summary>
     private async Task RightAndNextAsync(Guid holdId)
     {
-        if (await SayRightAsync(holdId, true) && focus.Hold is null)
+        if (await SayRightAsync(holdId) && focus.Hold is null)
         {
             Step(1);
         }
     }
 
-    /// <summary>Saves the answer about the hold that was shown when the button was pressed; whether it was taken.</summary>
-    private async Task<bool> SayRightAsync(Guid holdId, bool right)
+    /// <summary>Whether a "Right" is the rest of the press before. One about another hold is not left out without a word.</summary>
+    private bool IsTooSoon(Guid holdId)
     {
-        if (answering || (answeredAt is { } last && Clock.GetElapsedTime(last) < Settling))
+        if (!answering && !(answeredAt is { } last && Clock.GetElapsedTime(last) < Settling))
         {
-            answeredAt = Clock.GetTimestamp();      // a key held down goes on being one press
+            return false;
+        }
+
+        answeredAt = Clock.GetTimestamp();      // a key held down goes on being one press
+        if (holdId != saidRightLast)
+        {
+            (message, refused) = (TooSoonMessage, true);
+        }
+
+        return true;
+    }
+
+    /// <summary>The hold the button was shown for is right; whether that was taken.</summary>
+    private async Task<bool> SayRightAsync(Guid holdId)
+    {
+        if (IsTooSoon(holdId))
+        {
             return false;
         }
 
@@ -78,7 +100,41 @@ public partial class TrainingLabelEditor
             return false;
         }
 
-        answering = true;
+        (answering, saidRightLast, takenBackLast) = (true, holdId, null);
+        try
+        {
+            return await SaveAnswerAsync(holdId, right: true);
+        }
+        finally
+        {
+            (answering, answeredAt) = (false, Clock.GetTimestamp());
+        }
+    }
+
+    /// <summary>
+    /// Takes back what was said about the hold the walk stands at, and about no other: after a step the card is for a moment
+    /// still the hold's before. Nothing happens when that hold was not said to be right.
+    /// </summary>
+    private async Task TakeBackAsync()
+    {
+        if (editor?.PickedHoldId is not { } picked || !SaidRight(picked) || editor.HasUnsavedEditOf(picked))
+        {
+            // The rest of a double tap has nothing to say: its first press did what was asked.
+            if (editor?.PickedHoldId is null || editor.PickedHoldId != takenBackLast)
+            {
+                (message, refused) = (WalkedOnMessage, true);
+            }
+
+            return;
+        }
+
+        takenBackLast = picked;
+        await SaveAnswerAsync(picked, right: false);
+        (answeredAt, saidRightLast) = (null, null);        // "Right" stands at the other end: a press on it is a new answer
+    }
+
+    private async Task<bool> SaveAnswerAsync(Guid holdId, bool right)
+    {
         await writes.WaitAsync();
         try
         {
@@ -88,7 +144,6 @@ public partial class TrainingLabelEditor
         finally
         {
             writes.Release();
-            (answering, answeredAt) = (false, Clock.GetTimestamp());
         }
     }
 
@@ -96,6 +151,7 @@ public partial class TrainingLabelEditor
     private async Task<TrainingSaveFeedback> TrySaveAsync(Func<int, Task<TrainingSaveResult>> save)
     {
         var from = draft!.Stamp;
+        message = null;
         TrainingSaveFeedback feedback;
         try
         {
@@ -106,8 +162,9 @@ public partial class TrainingLabelEditor
             feedback = TrainingSaveFeedback.Refused(ex.Message, from);
         }
 
-        (stale, refused) = (feedback.Stale, !feedback.Accepted);
-        message = feedback.Message;
+        // What was said while it was saved, such as a press that was not counted, stays.
+        message = feedback.Message ?? message;
+        (stale, refused) = (feedback.Stale, message is not null);
         draft = draft with { Stamp = feedback.Stamp };
         MergeSplit.PageStamp = feedback.Stamp;
         if (feedback.Accepted)

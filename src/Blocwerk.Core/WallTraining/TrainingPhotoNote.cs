@@ -20,4 +20,7 @@ public enum TrainingPhotoNote
 
     /// <summary>A download took it, but none of its versions is approved any more.</summary>
     LeftOutNow,
+
+    /// <summary>As <see cref="LeftOutNow"/>, and a newer version waits for an administrator.</summary>
+    LeftOutNowNewerWaits,
 }

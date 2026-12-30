@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.WallTraining;
 
 namespace Blocwerk.Core.Tests.WallTraining;
@@ -69,6 +70,23 @@ public sealed class TrainingStageTests : IDisposable
         // The first one is kept out later as well: a download has it, the next ones do not.
         await DecideAsync(id, b => (b.ApprovedAt, b.RejectedAt) = (null, DateTimeOffset.UtcNow));
         Assert.Equal((TrainingPhotoStage.Used, TrainingPhotoNote.LeftOutNow), await SaidAsync(s, id));
+
+        await s.Bundles().EditAgainAsync(id);
+        await s.Bundles().ConfirmAsync(id, await s.StampAsync(id));
+        Assert.Equal((TrainingPhotoStage.Used, TrainingPhotoNote.LeftOutNowNewerWaits), await SaidAsync(s, id));
+    }
+
+    [Fact]
+    public async Task ThePhotoKeptOut_SaysWhy_UntilItIsOpenedAgain()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var id = await s.ReadyAsync();
+        await s.Bundles().ConfirmAsync(id, await s.StampAsync(id));
+        await DecideAsync(id, b => (b.RejectedAt, b.RejectionReason) = (DateTimeOffset.UtcNow, TrainingRejectReason.PersonVisible));
+        Assert.Equal(TrainingRejectReason.PersonVisible, (await s.Projects().ListAsync()).Single(p => p.Id == id).Reason);
+
+        await s.Bundles().EditAgainAsync(id);
+        Assert.Null((await s.Projects().ListAsync()).Single(p => p.Id == id).Reason);
     }
 
     [Fact]

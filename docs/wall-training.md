@@ -55,7 +55,7 @@ After an upload the hold detector runs in the background, one photo at a time, o
 - Photos take turns by owner, so one person's many uploads do not hold up everyone else's. A photo is tried at most three times in all, "Detect again" included (runs a restart cut short count); after that the button is gone and the owner labels it by hand.
 - What the detector proposed is stored once and never changed. The detector's only label, "white" for a volume, is kept as a volume hint.
 - The first draft is that proposal. The project page opens it in the wall editor with only the hold tools (add, move, shape, colour, name, delete): no virtual holds, no "changed" marks, no wall border.
-- Under the editor, "Next not checked" steps through the holds nobody vouched for yet (ignored parts left out); the photo zooms onto each. Those the detector was unsure of (confidence below 0.45) come first. **Right** says a hold needs no change: it counts as checked, is saved at once and apart from other changes, and the next hold comes. A press within half a second of the last answer is ignored, so a double tap never answers for a hold nobody has seen. A hold with an unsaved edit has nothing to say "Right" to: the edit counts once it is saved. In the editor's window the highlight "Not checked yet" does the same, with "Right" on the picked hold's card; going back takes it back. Phone: the editor's tools sit in a dock at the bottom of the screen; the page leaves room to scroll past it.
+- Under the editor, "Next not checked" steps through the holds nobody vouched for yet (ignored parts left out); the photo zooms onto each. Those the detector was unsure of (confidence below 0.45) come first. **Right** says a hold needs no change: it counts as checked, is saved at once and apart from other changes, and the next hold comes. A "Right" within half a second of the last one is not counted, so a double tap never answers for a hold nobody has seen; the page says so when it was about another hold. "Not sure after all" takes back what was said about the hold the walk stands at, and about no other. A hold with an unsaved edit has nothing to say "Right" to: the edit counts once it is saved. In the editor's window the highlight "Not checked yet" does the same, with "Right" on the picked hold's card; going back takes it back. Phone: the editor's tools sit in a dock at the bottom of the screen; the page leaves room to scroll past it.
 - The labels are one JSON draft on the project, never hold rows. The editor's holds exist only in the page.
 - Each save carries the draft's edit stamp. A save from an older page (another tab) is refused and writes nothing. The refused change stays unsaved in that page until the newest labels are loaded; the pre-deploy save reports it as not saved.
 - Shapes are checked on the server: finite numbers, at most 256 points and 16 holes per hold, at most 3000 holds.
@@ -153,10 +153,10 @@ Each photo says what became of it:
 | Waiting for an administrator | sent, not decided |
 | Approved for training | a version is approved, in no download yet |
 | Used for training | a download was made that took it (it has a split and is not blurrier than the limit). The server does not know what was trained with it |
-| Not used | no version is approved, the newest was kept out |
+| Not used | no version is approved, the newest was kept out; the administrator's reason stands below |
 | Withdrawn | withdrawn by its owner |
 
-As in the download, the newest approved version counts. A second line says what else there is: the photo was opened again and the changes are not sent, a newer version waits, a newer version was not taken, or a photo already downloaded has no approved version left, so later downloads leave it out.
+As in the download, the newest approved version counts. A second line says what else there is: the photo was opened again and the changes are not sent, a newer version waits, a newer version was not taken, or a photo already downloaded has no approved version left, so later downloads leave it out (and whether a newer version waits).
 
 ## Removing
 

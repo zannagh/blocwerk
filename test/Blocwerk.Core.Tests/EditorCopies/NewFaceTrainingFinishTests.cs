@@ -21,6 +21,7 @@ public sealed class NewFaceTrainingFinishTests
     private readonly ITrainingProjectService projects = Substitute.For<ITrainingProjectService>();
     private readonly ITrainingBundleService bundles = Substitute.For<ITrainingBundleService>();
     private int stamp = 3;
+    private IReadOnlyList<TrainingArea> areas = [];
 
     [Fact]
     public async Task Send_WaitsForEveryAnswer_ThenSavesTheSourceAndTheWholeImage_AndConfirms()
@@ -152,13 +153,44 @@ public sealed class NewFaceTrainingFinishTests
     public async Task WhatNobodyChecked_IsSaid_WhenNotEveryHoldHasAnOutline()
     {
         const string Unchecked = "1 detected hold(s) were not checked; they will not be used as labels.";
-        bundles.CheckAsync(default).ReturnsForAnyArgs(new TrainingConfirmCheck([], [TrainingConfirmGates.Blurred, Unchecked], 4, 3, 0));
+        bundles.CheckAsync(EditorWall.WallId, wholeImageChecked: false, Arg.Any<CancellationToken>()).Returns(new TrainingConfirmCheck([], [TrainingConfirmGates.Blurred, Unchecked], 4, 3, 0));
         await using var copy = await OpenAsync();
         await copy.PressAsync("Finish this photo");
         Assert.Equal(TrainingConfirmGates.Blurred, Assert.Single(NewFaceWindow.OfClass(copy, "warnings")).Text);
 
         await AnswerAsync(copy, "No, or not sure");
         Assert.Contains(Unchecked, Assert.Single(NewFaceWindow.OfClass(copy, "warnings")).Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task APersonMarkedAfterSayingNo_IsInThePhoto()
+    {
+        await using var copy = await OpenAsync();
+        await copy.PressAsync("Finish this photo");
+        await AnswerAllAsync(copy);
+        await copy.PressAsync("Not yet");
+        areas = [new TrainingArea { Kind = TrainingAreaKind.Ignore, Reason = TrainingIgnoreReason.Person, Points = [new(0.1, 0.1), new(0.2, 0.1), new(0.2, 0.2)] }];
+        await copy.PressAsync("Areas");
+        await copy.PressAsync("Holds");
+        await copy.PressAsync("Finish this photo");
+
+        Assert.Contains("One marked part is painted grey.", string.Join(' ', NewFaceWindow.OfClass(copy, "means").Select(e => e.Text)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ARefusal_IsSaid_AlsoWhenTheLabelsCannotBeReadAfterIt()
+    {
+        await using var copy = await OpenAsync();
+        await copy.PressAsync("Finish this photo");
+        await AnswerAllAsync(copy);
+        bundles.ConfirmAsync(default, default).ThrowsAsyncForAnyArgs(_ =>
+        {
+            drafts.GetAsync(default).ThrowsAsyncForAnyArgs(new InvalidOperationException("no database"));
+            return new TrainingRefusedException("The photo is missing.");
+        });
+        await copy.PressAsync("Send for training");
+
+        Assert.Equal("The photo is missing.", Assert.Single(NewFaceWindow.OfClass(copy, "error")).Text);
     }
 
     [Fact]
@@ -222,7 +254,7 @@ public sealed class NewFaceTrainingFinishTests
         {
             Holds = [.. EditorWall.Holds().Where(h => !h.IsVirtual).Take(holds).Select(h => TrainingHoldMapper.ToLabel(h, null))],
         };
-        drafts.GetAsync(default).ReturnsForAnyArgs(_ => new TrainingDraft(labels, stamp, TrainingDetectionState.Done, null, Editable: true, Unchecked: holds == 0 ? [] : [EditorWall.Outline]));
+        drafts.GetAsync(default).ReturnsForAnyArgs(_ => new TrainingDraft(labels with { Areas = [.. areas] }, stamp, TrainingDetectionState.Done, null, Editable: true, Unchecked: holds == 0 ? [] : [EditorWall.Outline]));
         drafts.SaveAreasAsync(default, default, null!, default).ReturnsForAnyArgs(_ => new TrainingSaveResult(TrainingSaveOutcome.Saved, ++stamp));
         projects.SaveRightsAsync(default, null!).ReturnsForAnyArgs(true);
         return PageCopy.OpenAsync<TrainingLabelEditor>(

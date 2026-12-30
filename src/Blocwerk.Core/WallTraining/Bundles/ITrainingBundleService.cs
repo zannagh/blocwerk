@@ -9,6 +9,9 @@ public interface ITrainingBundleService
     /// <summary>What confirm would say now; null when the project is not the caller's or not a draft.</summary>
     Task<TrainingConfirmCheck?> CheckAsync(Guid projectId, CancellationToken ct = default);
 
+    /// <summary>The same, as if "whole image checked" were saved as <paramref name="wholeImageChecked"/>.</summary>
+    Task<TrainingConfirmCheck?> CheckAsync(Guid projectId, bool wholeImageChecked, CancellationToken ct = default);
+
     /// <summary>
     /// Freezes the draft saved at <paramref name="stamp"/> into the next version; returns its number. Refused with the
     /// first blocking reason, or when the labels were saved since.

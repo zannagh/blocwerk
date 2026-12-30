@@ -53,7 +53,10 @@ test.describe('phone', () => {
 
     test('the owner reads why a photo is not used', async ({ page, world }, testInfo) => {
         await signIn(page, world.users.tess, '/wall-training');
-        await page.locator('.projects a', { hasText: 'Turned down photo' }).click();
+        const photo = page.locator('.projects a', { hasText: 'Turned down photo' });
+        await expect(photo).toContainText('Not used');
+        await expect(photo).toContainText('The photo is blurred.');
+        await photo.click();
         await expect(page.getByText('The photo is blurred. A sharper one of the same wall is welcome.')).toBeVisible();
         await checkLayout(page, testInfo, 'phone-owner');
     });
