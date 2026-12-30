@@ -64,5 +64,13 @@ export function drawFloor(g, view, floor, colours, chosen, memory, words = drawP
     }
     const dots = shownDots(view, floor, chosen);
     dots.forEach(d => drawDot(g, d, colours));
+    const tapped = floor.tapped && dots.find(d => d.id === floor.tapped);
+    if (tapped) {
+        g.beginPath();
+        g.arc(tapped.x, tapped.y, tapped.r + 1, 0, 2 * Math.PI);
+        g.strokeStyle = colours.accent;
+        g.lineWidth = 4;
+        g.stroke();
+    }
     words(g, view, floor, colours, { dots, memory });
 }

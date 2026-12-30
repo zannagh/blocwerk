@@ -24,10 +24,11 @@ export function fitted(view) {
 export const snapshot = view => ({ s: view.s, at: view.toW([view.w / 2, view.h / 2]) });
 
 /* Writes the view for this floor and section; `at` is the floor's point at the middle of the canvas (not of what the sheet
-   leaves free, which changes with the sheet). A view that is the fitted one is not kept, and clears what was kept. */
-export function keepView(floor, section, view) {
+   leaves free, which changes with the sheet). A view that is the fitted one is not kept, and clears what was kept; unless it is
+   `passing`: fitted to a tapped boulder's section, which the address does not name. */
+export function keepView(floor, section, view, passing = false) {
     const now = history.state?.[KEY];
-    if (fitted(view)) {
+    if (!passing && fitted(view)) {
         if (now) {
             const { [KEY]: gone, ...rest } = history.state;
             history.replaceState(rest, '');

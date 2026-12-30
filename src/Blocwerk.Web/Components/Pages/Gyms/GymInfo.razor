@@ -1,0 +1,46 @@
+@* The first page of a gym: what its team needs, where it is, what is set next, and what the reader did there. *@
+@using Blocwerk.Core.Gyms
+@using Blocwerk.Core.Gyms.Plan
+<div class="gym-info">
+    <GymActions Gym="Gym" HasSections="HasSections" HasMap="HasMap" OpenReports="OpenReports" Next="next" />
+    @if (!string.IsNullOrWhiteSpace(Gym.Address))
+    {
+        <section class="gym-box gym-where" aria-label="Address">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.4" /></svg>
+            <div>
+                <p>@Gym.Address</p>
+                <a href="@WayHref" target="_blank" rel="noopener noreferrer">Show the way</a>
+            </div>
+        </section>
+    }
+    <GymPlanCard GymId="Gym.Id" Title="@(Gym.MyRole is null ? "Setting plan" : "New boulders")" OnRead="row => next = row" />
+    @ChildContent
+</div>
+
+@code {
+    private SectionPlanView? next;
+
+    /// <summary>Gets or sets the gym as its reader sees it.</summary>
+    [Parameter]
+    [EditorRequired]
+    public GymView Gym { get; set; } = null!;
+
+    /// <summary>Gets or sets a value indicating whether it has open sections.</summary>
+    [Parameter]
+    public bool HasSections { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether it has a published map.</summary>
+    [Parameter]
+    public bool HasMap { get; set; }
+
+    /// <summary>Gets or sets how many reports wait for an answer.</summary>
+    [Parameter]
+    public int OpenReports { get; set; }
+
+    /// <summary>Gets or sets the rest of the page.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    // Opens the phone's maps app where there is one. Only the gym's own name and address go into the link.
+    private string WayHref => $"https://www.google.com/maps/dir/?api=1&destination={Uri.EscapeDataString($"{Gym.Name}, {Gym.Address}")}";
+}

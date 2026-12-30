@@ -198,7 +198,7 @@ public sealed class GymReportsPageTests
         using var h = new WallTestHarness();
         var (w, author, _) = await ReportedAsync(h);
 
-        Assert.Contains("Reports (1)", await GymAsync(h, w.Moderator, w), StringComparison.Ordinal);
+        Assert.Matches("gym-team-count\"[^>]*>1<span[^>]*> open</span>", await GymAsync(h, w.Moderator, w));
         Assert.DoesNotContain(GymReports.Href(w.GymId), await GymAsync(h, author, w), StringComparison.Ordinal);
     }
 

@@ -1,4 +1,4 @@
-@* What the map's card shows: the filter, a tapped boulder, an opened section, or the floor in one line above the sections. *@
+@* What the map's card shows: the filter, a tapped boulder or an opened section. In a wide window it stands in the right column, and an arrow at its left closes it. *@
 @using Blocwerk.Core.Gyms
 @using Blocwerk.Core.Gyms.Map
 <div class="gym-map-sheet-head">
@@ -12,11 +12,15 @@
     {
         <button type="button" class="gym-map-icon" aria-label="Back" @onclick="OnClose">&larr;</button>
     }
+    @if (Shown.Tapped is not null && !Shown.Filtering)
+    {
+        <HoldColorDot Color="@Shown.Tapped.HoldColor" Class="hold-dot-large" />
+    }
     <div class="gym-map-title">
         @if (Shown.Filtering)
         {
             <h2>Filter</h2>
-            <p>@(Shown.Filter.IsSet ? $"{SectionPage.Count(Shown.MatchCount)} in the gym, {Shown.MatchingOn(Shown.Floor)} on this floor" : "Shows on the map where they hang")</p>
+            <p>@(Shown.Filter.IsSet ? $"{SectionPage.Count(Shown.MatchCount)} in the gym, {Shown.MatchingOn(Shown.Floor)} on this floor" : "Shows on the map where they hang")@(Pale ? ". Pale dots are what climbers say." : null)</p>
         }
         else if (Shown.Tapped is not null)
         {
@@ -28,47 +32,23 @@
             <h2><a href="@SectionPage.Href(Shown.GymId, Shown.Open.Id)" draggable="false">@Shown.Open.Name</a></h2>
             <p>@GymMapWords.Meta(Shown.Open, Shown.Today, Shown.Filter.IsSet ? (Shown.Matching[Shown.Open.Id].Count(), Shown.Standing[Shown.Open.Id].Count()) : null)</p>
         }
-        else if (Shown.Filter.IsSet)
-        {
-            <h2>@(Shown.MatchingOn(Shown.Floor) == 1 ? "1 boulder here matches" : $"{Shown.MatchingOn(Shown.Floor)} boulders here match")</h2>
-            <p>@Shown.Filter.Words(Shown.Grades)@(Pale ? ". Pale dots are what climbers say." : null)</p>
-        }
-        else
-        {
-            <h2>@SectionPage.Count(Shown.OnFloor.Sum(c => c.Boulders))</h2>
-            <p>@(Shown.OnFloor.Count switch { 0 => "No sections on this floor yet", 1 => "1 section on this floor", var n => $"{n} sections on this floor" })</p>
-        }
     </div>
-    @if (Shown.Filtering)
+    @if (Shown.Tapped is not null && !Shown.Filtering && Shown.GradeOf(Shown.Tapped) is { Length: > 0 } grade)
     {
-        <button type="button" class="gym-map-icon" aria-label="Close the filter" @onclick="OnFilter">&times;</button>
+        <span class="boulder-grade">@grade</span>
     }
-    else if (Shown.Tapped is not null)
+    @if (!Listed)
     {
-        <button type="button" class="gym-map-icon" aria-label="@($"Close {GymMapShown.TitleOf(Shown.Tapped)}")" @onclick="OnCloseBoulder">&times;</button>
-    }
-    else if (Shown.Open is not null && !Listed)
-    {
-        <button type="button" class="gym-map-icon" aria-label="@($"Close {Shown.Open.Name}")" @onclick="OnClose">&times;</button>
-    }
-    else if (Shown.Open is null && Shown.Filter.IsSet)
-    {
-        <button type="button" class="gym-map-clear" @onclick="() => OnNarrow.InvokeAsync(GymMapFilter.None)">Clear</button>
+        <button type="button" class="gym-map-icon gym-map-close" aria-label="@CloseWords" @onclick="OnClose"><span aria-hidden="true">&times;</span><span aria-hidden="true">&larr;</span></button>
     }
 </div>
 @if (Shown.Filtering)
 {
     <GymMapFilterPart Filter="Shown.Filter" Colors="Shown.Colors" Grades="Shown.Grades" Tags="Shown.Tags" Count="Shown.MatchCount" OnChange="OnNarrow" OnDone="OnFilter" />
 }
-@ChildContent
 @if (Shown.Tapped is not null && !Shown.Filtering)
 {
-    <div class="gym-map-boulder" @key="Shown.Tapped.Id">
-        @if (Shown.Loggable)
-        {
-            <BoulderAttemptBar BoulderId="Shown.Tapped.Id" Grade="@Shown.Tapped.Grade" GymId="Shown.GymId" />
-        }
-    </div>
+    <GymMapBoulderPart @key="Shown.Tapped.Id" GymId="Shown.GymId" Boulder="Shown.Tapped" Loggable="Shown.Loggable" Version="Version" />
 }
 else if (Shown.Open is not null && !Shown.Filtering)
 {
@@ -103,19 +83,18 @@ else if (Shown.Open is not null && !Shown.Filtering)
     [Parameter]
     public EventCallback OnFilter { get; set; }
 
-    /// <summary>Gets or sets what closes the section.</summary>
+    /// <summary>Gets or sets what closes what the card shows.</summary>
     [Parameter]
     public EventCallback OnClose { get; set; }
 
-    /// <summary>Gets or sets what closes the boulder.</summary>
+    /// <summary>Gets or sets a number that changes when a climb was logged: the boulder is read again.</summary>
     [Parameter]
-    public EventCallback OnCloseBoulder { get; set; }
+    public int Version { get; set; }
 
     /// <summary>Gets or sets what else stands above an opened section's boulders.</summary>
     [Parameter]
     public RenderFragment? SectionExtra { get; set; }
 
-    /// <summary>Gets or sets the sections, between the card's head and what is opened.</summary>
-    [Parameter]
-    public RenderFragment? ChildContent { get; set; }
+    private string CloseWords =>
+        Shown.Filtering ? "Close the filter" : $"Close {(Shown.Tapped is { } boulder ? GymMapShown.TitleOf(boulder) : Shown.Open?.Name)}";
 }

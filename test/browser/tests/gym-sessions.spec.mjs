@@ -44,7 +44,7 @@ for (const px of [390, 1280]) {
         await signIn(page, world.users.finn, '/activity');
         await begin(page);
         await openGym(page, gym);
-        await expect(page.getByText("You're in a session here.")).toHaveCount(0);
+        await expect(page.getByText("You're in a session here")).toHaveCount(0);
 
         await pick(page, '6B', dialog(page));
         await expect(dialog(page)).toContainText('Are you climbing now, or was it earlier?');
@@ -56,7 +56,7 @@ for (const px of [390, 1280]) {
         await pick(page, '6B', dialog(page));
         await button(page, 'Climbing now').click();
         await expect(dialog(page)).toHaveCount(0);
-        await expect(page.getByText("You're in a session here.")).toBeVisible();
+        await expect(page.getByText("You're in a session here")).toBeVisible();
         await expect(button(page, '6B')).toHaveAttribute('aria-pressed', 'true');
         await picture('gym-here', { screen: true });
         await button(page, 'Flash').click();
@@ -128,7 +128,7 @@ test('a session on a wall is named, and ended only by starting here', async ({ p
     await expect(dialog(page)).toContainText(`You're in a session at ${wide}`);
     await pictures(page, 390)('gym-elsewhere', { screen: true });
     await button(page, 'End it and start here').click();
-    await expect(page.getByText("You're in a session here.")).toBeVisible();
+    await expect(page.getByText("You're in a session here")).toBeVisible();
 
     await link(page, 'Go to session').click();
     await button(page, 'End session').click();
@@ -161,7 +161,7 @@ for (const px of [390, 1280]) {
         await dialog(page).getByRole('button', { name: gym.name }).click();
 
         await expect(page).toHaveURL(new RegExp(`/gyms/${gym.id}$`));
-        await expect(page.getByText("You're in a session here.")).toBeVisible();
+        await expect(page.getByText("You're in a session here")).toBeVisible();
         await link(page, 'Go to session').click();
         await button(page, 'End session').click();
         await expect(page).toHaveURL(/\/activity$/);

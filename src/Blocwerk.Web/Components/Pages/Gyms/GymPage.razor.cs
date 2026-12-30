@@ -28,10 +28,10 @@ public partial class GymPage
     private IReadOnlyList<GymWallView> walls = [];
     private IReadOnlyList<GymSectionCard> sections = [];
 
-    // The published map, when there is one with anything drawn on it: the page then opens on it.
+    // The published map, when there is one with anything drawn on it: the page then opens on it, else on the sections.
     private GymMapDocument? map;
 
-    // The boulders the map shows as dots and filters; null when they could not be read.
+    // The boulders the map shows as dots, and the filter goes through; null when they could not be read.
     private IReadOnlyList<GymMapBoulder>? onMap;
 
     // The gym as it was on the day of the past session open here for logging; null otherwise.
@@ -89,7 +89,7 @@ public partial class GymPage
             {
                 sections = await Boulders.SectionsAsync(GymId);
                 map = sections.Count > 0 ? await ReadMapAsync() : null;
-                onMap = map is null ? null : await ReadOnMapAsync();
+                onMap = sections.Count == 0 ? null : await ReadOnMapAsync();
                 openReports = gym.MyRole is null ? 0 : (await Reports.ListAsync(GymId, openOnly: true)).Count;
                 walls = await Gyms.WallsAsync(GymId);
                 photos = await AssetHashes.WallPhotosAsync(walls.Select(w => w.Id).ToList()) ?? photos;
@@ -126,7 +126,7 @@ public partial class GymPage
     // A climb was logged from the map's sheet: the dots show what the person has done.
     private async Task ReadDotsAsync()
     {
-        if (map is not null)
+        if (sections.Count > 0)
         {
             onMap = await ReadOnMapAsync();
             await ReadPastAsync();

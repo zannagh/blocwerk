@@ -62,7 +62,7 @@ public sealed class GymMapPublishingPageTests
         var stranger = await GymKit.AccountAsync(h, "stranger");
         var drawn = await GymPageAsync(h, w.Owner, w.GymId);
         Assert.Contains("Draw a map of this gym", drawn, StringComparison.Ordinal);
-        Assert.Contains("Only the people who run the gym see this button.", drawn, StringComparison.Ordinal);
+        Assert.Contains("Only the people who run the gym see this.", drawn, StringComparison.Ordinal);
 
         await GymMapKit.PublishAsync(h, w.Owner, w.GymId, GymMapKit.Map(GymMapKit.Section(w.SectionId)));
 

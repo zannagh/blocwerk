@@ -2,6 +2,7 @@
 // going back and the picture to trace. BW_PICTURES names a folder that gets a picture of each card, light and dark.
 import path from 'node:path';
 import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
+import { turnTo } from '../harness/gym-pages.mjs';
 
 const state = page => page.locator('.gym-build-state');
 const button = (page, name) => page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true });
@@ -88,6 +89,7 @@ for (const width of [390, 1280]) {
         await page.setViewportSize({ width, height: 844 });
         await signIn(page, world.users.hugo, `/gyms/${gym.id}`);
         await accept(page);
+        await turnTo(page, 'Info');
         await page.getByRole('link', { name: 'Draw a map of this gym' }).click();
         await expect(state(page)).toHaveText('Saved');
 
@@ -102,8 +104,8 @@ for (const width of [390, 1280]) {
         await publish(page, 'publish');
 
         await signIn(page, world.users.finn, `/gyms/${gym.id}`);
-        await expect(page.locator('.gym-map-sheet')).toContainText('Slab');
-        await expect(page.locator('.gym-map-sheet')).toContainText('Old wall');
+        await expect(page.locator('.gym-list')).toContainText('Slab');
+        await expect(page.locator('.gym-list')).toContainText('Old wall');
 
         await signIn(page, world.users.hugo, `/gyms/${gym.id}/map`);
         await expect(state(page)).toHaveText('Saved');

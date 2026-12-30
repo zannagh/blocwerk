@@ -28,12 +28,10 @@ public sealed class GymMapBoulderPageTests
         var html = (await RenderAsync(h, m, Filtered)).Html;
 
         Assert.Contains("<b aria-hidden=\"true\">1</b><span class=\"visually-hidden\">, 1 match</span>", html, StringComparison.Ordinal);
-        Assert.Matches("<h2[^>]*>1 boulder here matches</h2>", html);
+        Assert.Matches("<h2[^>]*>1 boulder matches</h2>", html);
         Assert.Contains("Red · 6A to 6C", System.Net.WebUtility.HtmlDecode(html), StringComparison.Ordinal);
         Assert.Contains("1 of 3 boulders", html, StringComparison.Ordinal);
-        Assert.Contains("0 of 1 boulder ", html.Replace("</span>", " </span>", StringComparison.Ordinal), StringComparison.Ordinal);
-        Assert.Contains("faint", html, StringComparison.Ordinal);
-        Assert.Contains(">Clear</button>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("0 of 1 boulder", html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -102,14 +100,24 @@ public sealed class GymMapBoulderPageTests
             Assert.Equal([false, true], kit.The<GymMapPart>().Dots(m.Map.Floors[0]).OrderBy(d => d.Grade).Select(d => d.Pale));
             return Task.CompletedTask;
         })).Html;
+        var filter = string.Empty;
+        await RenderAsync(h, m, "?like=dynamic", whileOpen: async kit =>
+        {
+            await kit.TapAsync<GymMapPart>(part =>
+            {
+                part.ToggleFiltering();
+                return Task.CompletedTask;
+            });
+            filter = kit.HtmlNow();
+        });
         var plain = (await RenderAsync(h, m)).Html;
         var unknown = (await RenderAsync(h, m, "?like=funky")).Html;
 
-        Assert.Matches("<h2[^>]*>2 boulders here match</h2>", html);
+        Assert.Matches("<h2[^>]*>2 boulders match</h2>", html);
         Assert.Contains("2 of 3 boulders", html, StringComparison.Ordinal);
         Assert.Contains("The gym says dynamic", open, StringComparison.Ordinal);
         Assert.Contains("Climbers say dynamic", open, StringComparison.Ordinal);
-        Assert.Contains("Dynamic. Pale dots are what climbers say.", html, StringComparison.Ordinal);
+        Assert.Contains("Pale dots are what climbers say.", filter, StringComparison.Ordinal);
         Assert.Contains("1 climber<", open, StringComparison.Ordinal);
         Assert.Equal(plain, unknown);
     }

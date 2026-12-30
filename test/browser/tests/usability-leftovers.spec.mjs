@@ -3,7 +3,7 @@
 // white text passes WCAG AA over its whole gradient, and the Boulder score card of a climber without sends does not
 // show a bare "rating". Screenshots go to .out/leftovers-*.png.
 import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
-import { forgetFilter } from '../harness/gym-filter.mjs';
+import { forgetFilter, onlySalmon } from '../harness/gym-filter.mjs';
 import { openPhoneEditor, tool } from '../harness/wall-phone.mjs';
 
 const SIZES = { phone: { width: 390, height: 844 }, desktop: { width: 1440, height: 900 } };
@@ -125,12 +125,8 @@ for (const [name, size] of Object.entries(SIZES)) {
         await signIn(page, world.users.finn, `/gyms/${world.mapGyms.floors.id}`);
         const cookies = page.getByRole('button', { name: 'OK', exact: true });
         await clickUntil(cookies, () => expect(cookies).toHaveCount(0, { timeout: 1000 }));
-        await page.waitForSelector('.gym-map-sheet[data-at]');
         await forgetFilter(page);
-        const button = label => page.getByRole('button', { name: label, exact: true });
-        await clickUntil(button('Filter'), () => expect(page.locator('.gym-map-title h2')).toHaveText('Filter', { timeout: 1000 }));
-        await button('Salmon').click();
-        await button('Show 1 boulder').click();
+        await onlySalmon(page);
         await page.waitForTimeout(800);
         const canvas = await page.locator('.gym-map canvas').boundingBox();
         const [top, right, bottom, left] = (await page.locator('.gym-map-stage').getAttribute('data-free')).split(' ').map(Number);
@@ -151,7 +147,6 @@ for (const [name, size] of Object.entries(SIZES)) {
         }
 
         await page.goto(`/gyms/${world.mapGyms.floors.id}`);
-        await page.waitForSelector('.gym-map-sheet[data-at]');
         await forgetFilter(page);
     });
 }

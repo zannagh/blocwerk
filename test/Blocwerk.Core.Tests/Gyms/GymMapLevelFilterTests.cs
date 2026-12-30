@@ -51,7 +51,7 @@ public sealed class GymMapLevelFilterTests
             await ReadAgainAsync(kit);
 
             var html = WebUtility.HtmlDecode(kit.HtmlNow());
-            Assert.Matches("<h2[^>]*>2 boulders here match</h2>", html);
+            Assert.Matches("<h2[^>]*>2 boulders match</h2>", html);
             Assert.Contains("Level Pink", html, StringComparison.Ordinal);
             Assert.DoesNotContain(Gone, html, StringComparison.Ordinal);
         });
@@ -160,7 +160,7 @@ public sealed class GymMapLevelFilterTests
 
             fails = false;
             await ReadAgainAsync(kit);
-            Assert.Matches("<h2[^>]*>4 boulders here match</h2>", kit.HtmlNow());
+            Assert.Matches("<h2[^>]*>4 boulders match</h2>", kit.HtmlNow());
         });
     }
 

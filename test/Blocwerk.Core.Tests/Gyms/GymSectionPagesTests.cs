@@ -37,7 +37,7 @@ public sealed class GymSectionPagesTests
         Assert.Equal((2, Today.AddDays(-2)), (cards[0].Boulders, cards[0].LastSet!.Value));
         Assert.Equal(["red", "blue"], cards[0].Colors);
         Assert.Equal((0, null), (cards[1].Boulders, cards[1].LastSet));
-        Assert.Contains($"href=\"/gyms/{w.GymId}/sections/{w.SectionId}\"", html, StringComparison.Ordinal);
+        Assert.Contains($"data-section=\"{w.SectionId}\"", html, StringComparison.Ordinal);
         Assert.Contains("2 boulders", html, StringComparison.Ordinal);
         Assert.DoesNotContain("Old barn", html, StringComparison.Ordinal);
     }

@@ -1,0 +1,64 @@
+@* A tapped boulder in the map's card: the buttons that log it, and what it is like. On a phone only the buttons show; the rest comes
+   into view while the card is dragged up to the boulder's page (gym-page.css). *@
+@using Blocwerk.Core.Gyms
+@inject ISectionBoulderService Boulders
+@inject ILogger<GymMapBoulderPart> Log
+
+<div class="gym-map-boulder">
+    <div class="gym-map-log">
+        @if (Loggable)
+        {
+            <BoulderAttemptBar BoulderId="Boulder.Id" Grade="@Boulder.Grade" GymId="GymId" />
+        }
+    </div>
+    @if (detail is not null)
+    {
+        <div class="gym-map-more"><SectionBoulderStyles Detail="detail" OnChanged="ReadAsync" /></div>
+    }
+</div>
+
+@code {
+    private SectionBoulderDetail? detail;
+    private int read = -1;
+
+    /// <summary>Gets or sets the gym.</summary>
+    [Parameter]
+    [EditorRequired]
+    public Guid GymId { get; set; }
+
+    /// <summary>Gets or sets the boulder; the card keys this part by it.</summary>
+    [Parameter]
+    [EditorRequired]
+    public GymMapBoulder Boulder { get; set; } = null!;
+
+    /// <summary>Gets or sets a value indicating whether climbs can be logged here.</summary>
+    [Parameter]
+    public bool Loggable { get; set; }
+
+    /// <summary>Gets or sets a number that changes when a climb was logged: who logged it may say what it is like.</summary>
+    [Parameter]
+    public int Version { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (read != Version)
+        {
+            read = Version;
+            await ReadAsync();
+        }
+    }
+
+    // An extra in the card: without it the climb can still be logged.
+    private async Task ReadAsync()
+    {
+        try
+        {
+            var found = await Boulders.GetAsync(Boulder.Id);
+            detail = found?.GymId == GymId ? found : null;
+        }
+        catch (Exception ex)
+        {
+            Log.LogWarning(ex, "Could not read what boulder {BoulderId} is like", Boulder.Id);
+        }
+    }
+}

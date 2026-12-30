@@ -6,7 +6,7 @@
 @if (rows.Count > 0)
 {
     <section class="section plan-card" aria-labelledby="gym-plan">
-        <h2 id="gym-plan">Setting plan</h2>
+        <h2 id="gym-plan">@Title</h2>
         <ul class="plan-list">
             @foreach (var row in all ? rows : rows.Take(Shortest))
             {
@@ -39,6 +39,14 @@
     [EditorRequired]
     public Guid GymId { get; set; }
 
+    /// <summary>Gets or sets its heading.</summary>
+    [Parameter]
+    public string Title { get; set; } = "Setting plan";
+
+    /// <summary>Gets or sets what is told the next date once the plan is read; not called where none is set.</summary>
+    [Parameter]
+    public EventCallback<SectionPlanView> OnRead { get; set; }
+
     protected override async Task OnInitializedAsync()
     {
         try
@@ -46,6 +54,10 @@
             var plan = await Plans.ReadAsync(GymId);
             rows = plan?.Sections.Where(s => s.Day is not null || s.ResetToday > 0)
                 .OrderBy(s => s.ResetToday > 0 ? plan.Today : s.Day).ToList() ?? [];
+            if (rows.Count > 0)
+            {
+                await OnRead.InvokeAsync(rows[0]);
+            }
         }
         catch (Exception ex)
         {

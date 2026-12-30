@@ -199,7 +199,7 @@ public sealed class SectionLevelFilterTests
         await MapAsync(h, w, $"?from=level:{five}&to=level:{five}", async kit =>
         {
             var html = WebUtility.HtmlDecode(kit.HtmlNow());
-            Assert.Matches("<h2[^>]*>2 boulders here match</h2>", html);
+            Assert.Matches("<h2[^>]*>2 boulders match</h2>", html);
             Assert.Contains("Level 5", html, StringComparison.Ordinal);
 
             await kit.TapAsync<GymMapPart>(part =>

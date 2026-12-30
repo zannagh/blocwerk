@@ -1,6 +1,7 @@
 // An app admin hands a gym over so that nobody else keeps a role in it: the choice is off, the question says what it does,
 // and the gym's log tells afterwards what was taken from whom. In a gym of its own, which is hidden again at the end.
 import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
+import { turnTo } from '../harness/gym-pages.mjs';
 import { pictures } from '../harness/pictures.mjs';
 
 const soon = { timeout: 1000 };
@@ -31,6 +32,7 @@ for (const width of [390, 1280]) {
 
         // Whoever does not run it can ask to.
         await signIn(page, world.users.hugo, gym);
+        await turnTo(page, 'Info');
         await expect(page.getByText('Do you run this gym?')).toBeVisible();
         await expect(page.getByRole('button', { name: 'Claim this gym' })).toBeVisible();
         await shot('t1-is-this-your-gym');

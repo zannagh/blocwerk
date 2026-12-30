@@ -1,5 +1,6 @@
 // Climbing walls, mats, stairs and a wall line's thickness: drawn, published, and what a tap on the gym's page does with them.
 import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
+import { mapReady } from '../harness/gym-pages.mjs';
 import { offColour, onPage, salmon } from '../harness/gym-map-canvas.mjs';
 
 const state = page => page.locator('.gym-build-state');
@@ -129,15 +130,15 @@ for (const width of [390, 1280]) {
         await expect(page.locator('.gb-publish')).toHaveText('Published');
 
         await signIn(page, world.users.finn, `/gyms/${gym.id}`);
-        await page.waitForSelector('.gym-map-sheet[data-at]');
+        await mapReady(page);
         await expect.poll(() => offColour(page, [15, 12], '--map-mats')).toBeLessThanOrEqual(2);
         await expect.poll(() => offColour(page, [12, 9], '--map-older', '--map-climb')).toBeLessThanOrEqual(2);
 
         await page.mouse.click(...await onPage(page, 15, 12));
         await page.mouse.click(...await onPage(page, 19.5, 14.2));
         await page.waitForTimeout(700);
-        // With nothing chosen the sheet counts the floor's boulders.
-        await expect(title(page)).toHaveText('1 boulder');
+        // Neither belongs to a section: no card comes.
+        await expect(page.locator('.gym-map[data-card]')).toHaveCount(0);
         expect(page.url()).not.toContain('section=');
 
         await page.mouse.click(...await onPage(page, 11, 9));
@@ -146,7 +147,8 @@ for (const width of [390, 1280]) {
         await page.waitForTimeout(700);
         await expect.poll(() => salmon(page)).not.toBeNull();
         await page.mouse.click(...await salmon(page));
-        // The dot opens the boulder in the sheet; its page is a link.
+        // The dot opens the boulder in the card; its page is a link.
+        await expect(title(page)).toHaveText('Low one');
         await page.locator('.gym-map-title').getByRole('link').click();
         await expect(page).toHaveURL(/\/boulders\//);
     });

@@ -2,6 +2,7 @@
 // do not lie over each other. BW_PICTURES names a folder that gets pictures of it, light and dark.
 import path from 'node:path';
 import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
+import { mapReady } from '../harness/gym-pages.mjs';
 
 const live = page => expect(page.locator('.gym-plan-stage > svg')).toHaveAttribute('data-live', 'true');
 
@@ -117,12 +118,12 @@ for (const width of [390, 1280]) {
             await signIn(page, world.users.finn, `/gyms/${gym.id}`);
             const cookies = page.getByRole('button', { name: 'OK', exact: true });
             await clickUntil(cookies, () => expect(cookies).toHaveCount(0, { timeout: 1000 }));
-            await page.waitForSelector('.gym-map-sheet[data-at]');
+            await mapReady(page);
             await page.waitForTimeout(800);
             await page.screenshot({ path: path.join(process.env.BW_PICTURES, `member-${width}-${colorScheme}.png`) });
 
             // Zoomed in on the floor's middle with ctrl and the wheel: the dots grow and carry their grades.
-            const canvas = page.locator('.gym-map-stage canvas').first();
+            const canvas = page.locator('.gym-map canvas');
             const box = await canvas.boundingBox();
             await page.mouse.move(box.x + box.width * (width === 390 ? 0.3 : 0.5), box.y + box.height * (width === 390 ? 0.55 : 0.4));
             await page.keyboard.down('Control');
