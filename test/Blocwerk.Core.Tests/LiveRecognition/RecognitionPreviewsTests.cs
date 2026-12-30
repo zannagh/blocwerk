@@ -11,7 +11,7 @@ namespace Blocwerk.Core.Tests.LiveRecognition;
 /// <summary>The preview of a running recognition: what a reader gets, and when it is empty.</summary>
 public sealed class RecognitionPreviewsTests
 {
-    private static readonly byte[] Photo = HoldColorTestPhoto.BuildJpeg((0.5, 0.5, 0.1, HoldColorTestPhoto.Red));
+    private static readonly byte[] Photo = HoldColorTestPhoto.BuildJpeg((0.5, 0.5, 0.03, HoldColorTestPhoto.Red));
 
     private readonly MutableTestClock clock = new(new DateTimeOffset(2026, 12, 30, 12, 0, 0, TimeSpan.Zero));
     private readonly Guid wall = Guid.NewGuid();
