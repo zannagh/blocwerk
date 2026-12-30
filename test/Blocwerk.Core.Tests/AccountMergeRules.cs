@@ -78,6 +78,7 @@ internal static class AccountMergeRules
         ["TrainingBundle.ApprovedByUserId"] = "left: a record of who approved; the state of the bundle decides, not this",
         ["TrainingBundle.RejectedByUserId"] = "left: a record of who rejected; the state of the bundle decides, not this",
         ["TrainingExport.AdminUserId"] = "left: the log of exports; nothing reads it back for a right",
+        ["TrainingNoticeRead.UserId"] = "dropped: who has not read the notice reads it on the target account",
         ["TrainingProject.OwnerUserId"] = Moved,
         ["UserBlock.BlockedId"] = "moved, unless the target has the same: one per pair, none with oneself",
         ["UserBlock.BlockerId"] = "moved, unless the target has the same: one per pair, none with oneself",

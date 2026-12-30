@@ -12,7 +12,7 @@ for (const [size, phone, seed] of [['desktop', null, 1], ['phone', 'iPhone 13', 
             await checkLayout(page, testInfo, `${size}-admin`);
 
             await signIn(page, world.users.tess, '/tools');
-            await page.getByRole('link', { name: 'Label photos to train the hold detector' }).click();
+            await page.getByRole('link', { name: 'Improve the hold detector' }).click();
             await expect(page.getByRole('heading', { name: 'Wall Training' })).toBeVisible();
             // A picture of its own per browser and attempt: the same one twice is refused as a duplicate.
             const picture = seed * 100 + testInfo.retry + (testInfo.project.name === 'webkit' ? 50 : 0);
@@ -45,6 +45,27 @@ for (const [size, phone, seed] of [['desktop', null, 1], ['phone', 'iPhone 13', 
         });
     });
 }
+
+test('what the photos are used for is shown once, before the first upload', async ({ page, world }, testInfo) => {
+    const reader = world.users[`reader-${testInfo.project.name === 'webkit' ? 'webkit' : 'chromium'}-${testInfo.retry}`];
+    await signIn(page, reader, '/wall-training');
+    const notice = page.getByRole('dialog', { name: 'What your photos are used for' });
+    const upload = page.locator('form[data-training-upload]');
+    await expect(notice).toBeVisible();
+    await expect(notice).toContainText('a model that was already trained keeps what it learned');
+    await checkLayout(page, testInfo, 'notice');
+
+    // Not now: the page stays, without the upload; the text can be opened again.
+    await clickUntil(notice.getByRole('button', { name: 'Not now' }), () => expect(notice).toHaveCount(0, { timeout: 1000 }));
+    await expect(upload).toHaveCount(0);
+    await page.getByRole('button', { name: 'Read it' }).click();
+    await notice.getByRole('button', { name: 'I have read this' }).click();
+    await expect(upload).toBeVisible();
+
+    await page.reload();
+    await expect(upload).toBeVisible();
+    await expect(notice).toHaveCount(0);
+});
 
 test('a save from a page left behind is refused and its change stays unsaved', async ({ page, world }, testInfo) => {
     // Every browser and attempt taps spots of its own: the seeded photo keeps the holds earlier ones added.

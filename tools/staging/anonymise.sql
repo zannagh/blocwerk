@@ -52,7 +52,7 @@
 --   TrainingProjects, TrainingBundles, TrainingExports, TrainingSplits   deleted: Wall Training photos are private to their
 --                      owner (title, rights statement, licence text, author credit, labels, photo hashes), and the photo and
 --                      bundle files live outside the database, so the rows would point at nothing here. TrainingAccesses
---                      stays (user ids and a date): testers keep the feature switched on.
+--                      and TrainingNoticeReads stay (user ids and a date): testers keep the feature switched on.
 --   Activities         Apple Health data: HealthStart, HealthEnd -> NULL; an Effort taken from Health (and its source) -> NULL.
 --   Users              HealthSyncSince -> NULL too (the Health opt-in; the phone asks again), and TimeZoneId (hints at where somebody is).
 -- KEPT: OAuth identities, Apple links, walls, panels, photos (bytea), holds, boulders, projects, ticks/attempts, ratings

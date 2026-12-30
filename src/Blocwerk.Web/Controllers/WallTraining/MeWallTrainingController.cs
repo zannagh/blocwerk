@@ -54,7 +54,22 @@ public sealed partial class MeWallTrainingController(
 
         var usage = DeviceTrainingUsage.From(await projects.UsageAsync(ct));
         var list = (await projects.ListAsync(ct)).Select(DeviceTrainingItem.From).ToList();
-        return Ok(new DeviceTrainingOverview(true, entry.Enabled, usage, list));
+        return Ok(new DeviceTrainingOverview(true, entry.Enabled, usage, list, entry.NoticeUnread ? DeviceTrainingNotice.Current : null));
+    });
+
+    /// <summary>
+    /// The caller read the overview's <c>notice</c> in this version. Uploads and edits are 403 before that. 400 for another
+    /// version than the current one: read the overview again and show the new text.
+    /// </summary>
+    [HttpPost("notice")]
+    [DeviceKeyWriteRateLimit]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    public Task<IActionResult> ReadNotice([FromBody] DeviceTrainingNoticeRead? body, CancellationToken ct) => RunAsync(async () =>
+    {
+        await access.ReadNoticeAsync(body?.Version ?? 0, ct);
+        return NoContent();
     });
 
     /// <summary>

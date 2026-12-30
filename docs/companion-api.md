@@ -425,7 +425,8 @@ The web's Wall Training pages (`/wall-training`, [wall-training.md](wall-trainin
 
 | Route | Body | Answer |
 | --- | --- | --- |
-| `GET /api/v1/me/wall-training` | none | `{ visible, enabled, usage: { projects, maxProjects, bytes, maxBytes } \| null, projects: [{ id, title, state, detection, createdAt, storedBytes }] }`; not visible: `usage` null, no projects |
+| `GET /api/v1/me/wall-training` | none | `{ visible, enabled, usage: { projects, maxProjects, bytes, maxBytes } \| null, projects: [{ id, title, state, detection, createdAt, storedBytes }], notice }`; not visible: `usage` null, no projects. `notice` is `{ version, title, sections: [{ heading, text }] }` until the user read it, then null: show it before the first upload |
+| `POST …/notice` | `{ version }`, the notice's | 204. Until then uploads and changes are 403 `{ message }`. 400 `{ message }` for another version than the current one: read the overview again and show the new text |
 | `POST …/projects` | `multipart/form-data`, the file in `photo` (as the web's form) | `{ id }`. 400 `{ message }`: type, size, pixels, a duplicate, the quota. 403 `{ message }` while switched off. Detection starts in the background |
 | `GET …/projects/{id}` | none | `{ id, title, state, detection, imageWidth, imageHeight, createdAt, blurry, similar: [{ id, title }], rights, rightsMissing, statement, openLicences }` |
 | `PATCH …/projects/{id}` | `{ title }` | the project; 409 `{ message }` once it can no longer be changed |

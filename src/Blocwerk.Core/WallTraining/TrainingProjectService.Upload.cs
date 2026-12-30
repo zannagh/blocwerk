@@ -74,7 +74,7 @@ public sealed partial class TrainingProjectService
         // The checks and the insert in one serializable transaction: an account erased or switched off meanwhile
         // either is seen here or makes one of the two transactions fail, never leaves a project behind.
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        await TrainingGate.EnsureEnabledAsync(db, user, ct);
+        await gate.EnsureEnabledAsync(db, user, ct);
         if (!await db.Users.AnyAsync(u => u.Id == user.Id && u.DeletedAt == null, ct))
         {
             throw new UnauthorizedAccessException("This account no longer exists.");
