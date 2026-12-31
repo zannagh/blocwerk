@@ -40,6 +40,7 @@ public sealed partial class WallCaptureProcessor
         await SetStageAsync(captureId, WallCaptureStatus.Solving, 0.55, "Finding the holds in the photos", ct);
         var detector = new InAppCaptureHoldDetector(holdDetection, settings);
         using var recognitionWall = RecognitionWallScope.Begin(capture.WallId);
+        RecognitionWallScope.AskedBy(capture.CreatedByUserId);
         var watch = Stopwatch.StartNew();
         foreach (var photo in photos)
         {

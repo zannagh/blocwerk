@@ -12,7 +12,8 @@ namespace Blocwerk.Core.Recognition;
 /// <summary>
 /// Claiming: a runner is offered the queued jobs of the kinds it advertises, whose memory fits its hello's
 /// <c>memoryBudgetMb</c>, of walls it may serve (<see cref="GpuJobQueue.Assignments"/>, <see cref="GpuJobQueue.Approvals"/>);
-/// interactive before background, oldest first. A job this runner already failed (<see cref="GpuJobFailedRunners"/>) is
+/// the walls a runner serves as its own first, then interactive before
+/// background, then by <see cref="RecognitionJob.SortAt"/> (age, moved ahead by priority). A job this runner already failed (<see cref="GpuJobFailedRunners"/>) is
 /// left to another online runner that could take it; with none, it tries again (the attempt budget still ends it). The
 /// deployment runner serves every wall that did not opt out, and comes last (<see cref="TakenBeforeDeploymentAsync"/>). A
 /// runner holds at most one recognition claim at a time; after a restart it gets that one back (<see cref="ReattachAsync"/>).
@@ -133,7 +134,7 @@ public sealed partial class RecognitionQueue
             .Where(j => j.Status == GpuJobStatus.Queued && kinds.Contains(j.Kind) && (j.RequiredMemoryMb ?? 0) <= budget
                         && (anyWall || (last && served.Contains(j.WallId))
                             || own.Any(rw => rw.WallId == j.WallId) || approved.Any(a => a.WallId == j.WallId)))
-            .OrderBy(j => j.Lane).ThenBy(j => j.CreatedAt).Take(CandidateWindow).ToListAsync(ct);
+            .OrderBy(j => own.Any(rw => rw.WallId == j.WallId) ? 0 : 1).ThenBy(j => j.Lane).ThenBy(j => j.SortAt).Take(CandidateWindow).ToListAsync(ct);
         var before = last ? await TakenBeforeDeploymentAsync(db, candidates, ct) : [];
         foreach (var job in candidates.Where(j => !before.Contains(j.Id)))
         {

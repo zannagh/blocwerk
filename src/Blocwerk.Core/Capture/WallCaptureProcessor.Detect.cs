@@ -18,6 +18,7 @@ public sealed partial class WallCaptureProcessor
         }
 
         using var recognitionWall = RecognitionWallScope.Begin(run.Capture.WallId);
+        RecognitionWallScope.AskedBy(run.Capture.CreatedByUserId);
         for (var i = 0; i < pending.Count; i++)
         {
             await SetStageAsync(

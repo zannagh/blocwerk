@@ -13,7 +13,7 @@ public partial class BlocwerkDbContext
 
     /// <remarks>
     /// Deleting a wall cascades its jobs; deleting a runner only detaches the jobs it held (the lease sweep requeues them).
-    /// The pick reads queued jobs by lane, then age.
+    /// The pick reads queued jobs by lane, then <see cref="RecognitionJob.SortAt"/>.
     /// </remarks>
     private static void ConfigureRecognitionJobs(ModelBuilder modelBuilder)
     {
@@ -23,7 +23,7 @@ public partial class BlocwerkDbContext
             entity.HasOne(j => j.ClaimedByRunner).WithMany().HasForeignKey(j => j.ClaimedByRunnerId)
                 .OnDelete(DeleteBehavior.SetNull);
             entity.Property(j => j.ResultJson).HasColumnType("text");
-            entity.HasIndex(j => new { j.Status, j.Lane, j.CreatedAt });
+            entity.HasIndex(j => new { j.Status, j.Lane, j.SortAt });
             entity.HasIndex(j => j.WallId);
             entity.HasIndex(j => j.CallerKey);
         });

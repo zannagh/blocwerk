@@ -77,6 +77,7 @@ public partial class WallPanelService : IWallPanelService
         // gets downscaled variants (see IImageVariantCache) — but without location or other metadata.
         // The pixels and the EXIF orientation are untouched, so holds stay where they are drawn.
         var user = await currentUserService.GetCurrentUserAsync();
+        RecognitionWallScope.AskedBy(user.Id);
         await using var db = await dbContextFactory.CreateDbContextAsync();
         db.CurrentUserId = user.Id;
         await WallAdminGuard.EnsureWallAdminAsync(db, wallId, user.Id, CancellationToken.None);
@@ -170,6 +171,7 @@ public partial class WallPanelService : IWallPanelService
     {
         using var recognitionWall = RecognitionWallScope.Begin(wallId);
         var user = await currentUserService.GetCurrentUserAsync();
+        RecognitionWallScope.AskedBy(user.Id);
         await using var db = await dbContextFactory.CreateDbContextAsync();
         db.CurrentUserId = user.Id;
         await WallAdminGuard.EnsureWallAdminAsync(db, wallId, user.Id, CancellationToken.None);

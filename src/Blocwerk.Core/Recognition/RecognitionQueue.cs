@@ -4,6 +4,7 @@
 using Blocwerk.Core.Capture;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Jobs.Priority;
 using Blocwerk.Core.Recognition.Remote;
 using Blocwerk.Core.Runners;
 using Microsoft.EntityFrameworkCore;
@@ -73,6 +74,8 @@ public sealed partial class RecognitionQueue(
         try
         {
             await using var db = dbContextFactory.CreateDbContext();
+            var priority = await JobPriorityLookup.ForAsync(db, job.WallId, request.RequestedBy, ct);
+            job.SortAt = JobPriority.SortAt(now, priority, options.PriorityStep);
             db.RecognitionJobs.Add(job);
             await db.SaveChangesAsync(ct);
         }

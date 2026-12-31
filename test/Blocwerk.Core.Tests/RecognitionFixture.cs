@@ -69,7 +69,8 @@ internal sealed class RecognitionFixture : IDisposable
 
     /// <summary>Queues a job one second after the previous one, on the harness wall unless <paramref name="wallId"/> says otherwise.</summary>
     public Task<RecognitionJob> EnqueueAsync(
-        RecognitionLane lane, string kind = RecognitionKinds.Markers, int? memoryMb = null, Guid? wallId = null, string? callerKey = null)
+        RecognitionLane lane, string kind = RecognitionKinds.Markers, int? memoryMb = null, Guid? wallId = null, string? callerKey = null,
+        Guid? requestedBy = null)
     {
         Clock.Advance(TimeSpan.FromSeconds(1));
         ComputeJobPart[] parts =
@@ -77,7 +78,7 @@ internal sealed class RecognitionFixture : IDisposable
             ComputeJobPart.Json("request", "{\"version\":1}"),
             ComputeJobPart.File("photo", "photo.jpg", CaptureScenario.TinyJpeg(), "image/jpeg"),
         ];
-        return Queue.EnqueueAsync(new RecognitionRequest(kind, lane, wallId ?? Harness.WallId, parts, memoryMb, callerKey), CancellationToken.None);
+        return Queue.EnqueueAsync(new RecognitionRequest(kind, lane, wallId ?? Harness.WallId, parts, memoryMb, callerKey, RequestedBy: requestedBy), CancellationToken.None);
     }
 
     /// <summary>The job as stored now.</summary>

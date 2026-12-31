@@ -308,6 +308,7 @@ public static class CoreServices
         builder.Services.AddScoped<IAccountMergeService, AccountMergeService>();
         builder.Services.AddScoped<IAccountDeletionService, AccountDeletionService>();
         builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
+        builder.Services.AddScoped<IAccountPriorityService, AccountPriorityService>();
         builder.Services.AddScoped<IDbStatsService, DbStatsService>();
 
         // Password login: the hasher is stateless (singleton); the credential/lookup service is scoped

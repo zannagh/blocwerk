@@ -22,11 +22,12 @@ public sealed partial class GpuJobQueue
     /// Readies a scan job to be queued by the caller's own save, in one transaction with its scan's state (so a failure
     /// never leaves a job on a scan that does not say so). Call <see cref="WakeRunners"/> after the save.
     /// </summary>
-    public GpuJob PrepareScanJob(GpuJob job)
+    public async Task<GpuJob> PrepareScanJobAsync(BlocwerkDbContext db, GpuJob job, CancellationToken ct)
     {
         job.Status = GpuJobStatus.Queued;
         job.CreatedAt = Now;
         job.Stage = "waiting for a 3D runner";
+        await PlaceAsync(db, job, ct);
         return job;
     }
 

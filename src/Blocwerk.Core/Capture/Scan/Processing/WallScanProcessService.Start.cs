@@ -97,7 +97,7 @@ public sealed partial class WallScanProcessService
             : await BuildJobAsync(db, wallId, scanId, model, chosen, ct);
         try
         {
-            db.GpuJobs.Add(queue.PrepareScanJob(job));
+            db.GpuJobs.Add(await queue.PrepareScanJobAsync(db, job, ct));
             capture.Status = WallCaptureStatus.ProcessingQueued;
             capture.Stage = QueuedStage;
             capture.Error = null;

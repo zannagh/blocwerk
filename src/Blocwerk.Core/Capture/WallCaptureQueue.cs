@@ -15,4 +15,7 @@ public sealed class WallCaptureQueue
     public void Enqueue(Guid captureId) => channel.Writer.TryWrite(captureId);
 
     public ValueTask<Guid> DequeueAsync(CancellationToken ct) => channel.Reader.ReadAsync(ct);
+
+    /// <summary>The next waiting id, if there is one.</summary>
+    public (bool Found, Guid Id) TryDequeue() => (channel.Reader.TryRead(out var id), id);
 }

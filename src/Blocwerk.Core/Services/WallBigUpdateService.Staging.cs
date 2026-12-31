@@ -251,6 +251,7 @@ public partial class WallBigUpdateService
         var wallId = wall.Id;
         var centerPanelId = Guid.Empty;
         using var recognitionWall = RecognitionWallScope.Begin(wallId);
+        RecognitionWallScope.AskedBy(userId);
         using var stop = new CancellationTokenSource();
         var queued = QueueDetections(photos, stop);
         try

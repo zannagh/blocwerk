@@ -54,7 +54,7 @@ public partial class BlocwerkDbContext
             entity.HasOne(j => j.ClaimedByRunner).WithMany().HasForeignKey(j => j.ClaimedByRunnerId)
                 .OnDelete(DeleteBehavior.SetNull);
             entity.Property(j => j.ResultStatsJson).HasColumnType("text");
-            entity.HasIndex(j => new { j.Status, j.CreatedAt });
+            entity.HasIndex(j => new { j.Status, j.SortAt });
             entity.HasIndex(j => j.CaptureId);
             entity.HasIndex(j => j.CompletedAt);
         });

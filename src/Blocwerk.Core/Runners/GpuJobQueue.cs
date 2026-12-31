@@ -131,6 +131,7 @@ public sealed partial class GpuJobQueue(
         job.CreatedAt = Now;
         job.Stage = "waiting for a 3D runner";
         NormalizeCompute(job);
+        await PlaceAsync(db, job, ct);
         db.GpuJobs.Add(job);
         await db.SaveChangesAsync(ct);
         logger.LogInformation(

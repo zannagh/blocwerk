@@ -92,7 +92,7 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
             return null;
         }
 
-        var (json, why) = await TryRunAsync(new RecognitionRequest(kind, lane, wallId, parts, memoryMb, callerKey, seeds, claimWait), onQueued, ct);
+        var (json, why) = await TryRunAsync(new RecognitionRequest(kind, lane, wallId, parts, memoryMb, callerKey, seeds, claimWait, RecognitionWallScope.RequestedBy), onQueued, ct);
         if (json is not null)
         {
             try
