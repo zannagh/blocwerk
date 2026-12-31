@@ -171,10 +171,11 @@
             // JS owns settling from here: it waits until the scroller is actually still, corrects the
             // offset once and reports the page back through CarouselSettled. Nothing re-renders the
             // page track while a scroll is in flight, which is what used to cancel the pending snap.
+            // Sent to another page meanwhile (GoToPageAsync): the landing, which holds its own page until it is done, undid that.
+            var sent = _currentPage != landing;
             await ObserveAsync();
-            if (_currentPage != landing)
+            if (sent)
             {
-                // Sent to another page meanwhile (GoToPageAsync): the landing, which holds its own page until it is done, undid that.
                 await MoveAsync(_currentPage, smooth: false);
             }
 
@@ -358,12 +359,29 @@
         _observed = true;
         _observedElementId = _ref.Id;
         // Seed the settled page so the very first settle after the initial positioning doesn't
-        // report a page .NET already knows about.
-        await SafeInvokeAsync("wallCarousel.markPage", _ref, _currentPage);
+        // report a page .NET already knows about. A swipe made before this wins over what .NET has.
+        await SeedPageAsync();
         _appliedLocked = Locked;
         if (Locked)
         {
             await SafeInvokeAsync("wallCarousel.setLocked", _ref, Locked);
+        }
+    }
+
+    private async Task SeedPageAsync()
+    {
+        var seeded = _currentPage;
+        try
+        {
+            var page = await JS.InvokeAsync<int?>("wallCarousel.seedPage", _ref, seeded);
+            if (page is { } at && _currentPage == seeded)
+            {
+                SetCurrentPage(at);
+            }
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or ObjectDisposedException or OperationCanceledException)
+        {
+            Logger.LogDebug(ex, "Carousel interop failed (seedPage)");
         }
     }
 

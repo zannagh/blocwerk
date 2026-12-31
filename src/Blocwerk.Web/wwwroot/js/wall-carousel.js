@@ -22,6 +22,10 @@ window.wallCarousel = {
         if (!el) {
             return Promise.resolve();
         }
+        // Shown before this call arrived, and somebody has turned it since: it stays where they are (seedPage).
+        if (el._bwHand) {
+            return Promise.resolve();
+        }
         if (el._bwCarousel) {
             el._bwCarousel.page = idx;
         }
@@ -38,7 +42,7 @@ window.wallCarousel = {
             el.style.scrollBehavior = 'auto';
             const done = () => {
                 el.style.scrollBehavior = prevBehavior;
-                this.markActive(el, idx);
+                this.markActive(el, el._bwHand ? this.currentPage(el) : idx);
                 // Reveal here, the moment the offset holds, instead of waiting for .NET's re-render
                 // after three more interop round-trips: that wait was the visible blank page.
                 el.classList.remove('carousel-pending');
@@ -55,6 +59,10 @@ window.wallCarousel = {
             // Assign, then confirm next frame that the offset actually stuck: a late reflow can move
             // the track after we wrote scrollLeft, and revealing then would show the wrong page.
             const position = () => {
+                if (el._bwHand) {
+                    done();
+                    return;
+                }
                 const target = this.targetOffset(el, idx);
                 el.scrollLeft = target;
                 requestAnimationFrame(() => {
@@ -81,6 +89,18 @@ window.wallCarousel = {
             };
             requestAnimationFrame(settle);
         });
+    },
+    // Notes that a finger or a wheel has been on a carousel that is on screen. The server positions it only a round trip
+    // after it is shown (initPage), which on a slow connection is long enough to swipe.
+    watchHand(el) {
+        const touched = () => { el._bwHand = true; };
+        ['pointerdown', 'touchstart', 'wheel'].forEach(type => el.addEventListener(type, touched, { passive: true, once: true }));
+    },
+    // The page the component starts from: `idx`, unless somebody has turned the carousel already.
+    seedPage(el, idx) {
+        const page = el && el._bwHand ? this.currentPage(el) : idx;
+        this.markPage(el, page);
+        return page;
     },
     // Real horizontal offset of page `idx` inside the scroll container, measured from the actual page
     // element so it stays correct even if a page isn't exactly clientWidth wide. Falls back to the
