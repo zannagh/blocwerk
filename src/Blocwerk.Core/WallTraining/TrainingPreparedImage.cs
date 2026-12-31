@@ -17,9 +17,10 @@ public sealed record TrainingPreparedImage(
     double Sharpness)
 {
     /// <summary>A new draft of this photo, once its two files are stored.</summary>
-    public TrainingProject ToProject(Guid ownerId, string title, string imageFile, string previewFile, DateTimeOffset now) => new()
+    public TrainingProject ToProject(TrainingOwner owner, string title, string imageFile, string previewFile, DateTimeOffset now) => new()
     {
-        OwnerUserId = ownerId,
+        OwnerUserId = owner.UserId,
+        OwnerGuestId = owner.GuestId,
         Title = title,
         ImageFile = imageFile,
         PreviewFile = previewFile,

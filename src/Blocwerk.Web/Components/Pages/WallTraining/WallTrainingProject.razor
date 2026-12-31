@@ -1,6 +1,6 @@
 @page "/wall-training/{ProjectId:guid}"
 @rendermode InteractiveServer
-@attribute [Authorize]
+@attribute [AllowAnonymous]
 @using Blocwerk.Core.Enums
 @using Blocwerk.Core.WallTraining
 @inject ITrainingAccessService Access
@@ -55,7 +55,7 @@
 
         @if (!entry.Enabled)
         {
-            <p class="bw-anon-notice">Wall Training is switched off for your account. You can still delete this project.</p>
+            <p class="bw-anon-notice">@(entry.Guest ? "New work needs an account now." : "Wall Training is switched off for your account.") You can still delete this project.</p>
         }
 
         @if (editable)

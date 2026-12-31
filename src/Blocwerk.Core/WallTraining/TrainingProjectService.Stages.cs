@@ -13,10 +13,11 @@ namespace Blocwerk.Core.WallTraining;
 public sealed partial class TrainingProjectService
 {
     private async Task<IReadOnlyList<TrainingProjectItem>> WithStagesAsync(
-        BlocwerkDbContext db, Guid ownerId, List<TrainingProjectItem> items, CancellationToken ct)
+        BlocwerkDbContext db, TrainingOwner owner, List<TrainingProjectItem> items, CancellationToken ct)
     {
+        var mine = db.TrainingProjects.OwnedBy(owner);
         var versions = (await db.TrainingBundles.AsNoTracking()
-                .Where(b => b.Project.OwnerUserId == ownerId && b.WithdrawnAt == null)
+                .Where(b => mine.Any(p => p.Id == b.ProjectId) && b.WithdrawnAt == null)
                 .Select(b => new
                 {
                     b.ProjectId,
@@ -28,7 +29,8 @@ public sealed partial class TrainingProjectService
         // A photo gets its split with its first download, and keeps it. A blurred one gets one too, but is left out.
         var sharpest = (settings?.Training ?? new TrainingSettings()).ExportMinSharpness;
         var used = (await db.TrainingProjects.AsNoTracking()
-                .Where(p => p.OwnerUserId == ownerId && p.Sharpness >= sharpest && db.TrainingSplits.Any(s => s.ProjectId == p.Id))
+                .OwnedBy(owner)
+                .Where(p => p.Sharpness >= sharpest && db.TrainingSplits.Any(s => s.ProjectId == p.Id))
                 .Select(p => p.Id)
                 .ToListAsync(ct))
             .ToHashSet();

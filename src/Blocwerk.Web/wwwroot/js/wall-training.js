@@ -12,7 +12,7 @@
         button.disabled = true;
         status.textContent = 'Uploading and checking the photo…';
         try {
-            const response = await fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin' });
+            const response = await fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin', headers: { 'X-Blocwerk-Upload': '1' } });
             const answer = await response.json().catch(() => ({}));
             if (response.ok && answer.id) {
                 window.location.assign('/wall-training/' + answer.id);
@@ -34,6 +34,37 @@
             send(form);
         }
     }, true);
+})();
+
+// "Are these photos yours?": the answer goes over HTTP, because it changes this browser's cookies.
+(function () {
+    document.addEventListener('click', async function (event) {
+        const button = event.target.closest('button[data-training-answer]');
+        if (!button) {
+            return;
+        }
+
+        const panel = button.closest('[data-training-question]');
+        panel.querySelectorAll('button').forEach(b => { b.disabled = true; });
+        try {
+            const response = await fetch(button.dataset.trainingAnswer, { method: 'POST', credentials: 'same-origin', headers: { 'X-Blocwerk-Upload': '1' } });
+            if (response.ok) {
+                window.location.reload();
+                return;
+            }
+
+            const answer = await response.json().catch(() => ({}));
+            if (answer.error) {
+                panel.querySelector('[data-training-status]').textContent = answer.error;
+                panel.querySelectorAll('button').forEach(b => { b.disabled = false; });
+                return;
+            }
+        } catch {
+            // Said below.
+        }
+
+        panel.querySelector('[data-training-status]').textContent = 'That did not work. Reload the page and try again.';
+    });
 })();
 
 // Drawing an area on a training photo: one drag draws a box; its corners go back as fractions of the photo.

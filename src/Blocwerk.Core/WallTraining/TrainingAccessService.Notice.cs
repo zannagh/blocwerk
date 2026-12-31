@@ -12,10 +12,10 @@ public sealed partial class TrainingAccessService
     public async Task ReadNoticeAsync(int version, CancellationToken ct = default)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var user = await gate.OwnerAsync(db);
-        if (!await gate.IsEnabledAsync(db, user.Id, ct))
+        var owner = await gate.OwnerAsync(db, ct);
+        if (!await gate.MayWorkAsync(db, owner, ct))
         {
-            throw new UnauthorizedAccessException(TrainingGate.NotEnabledMessage);
+            throw new UnauthorizedAccessException(owner.IsGuest ? TrainingGate.SignInMessage : TrainingGate.NotEnabledMessage);
         }
 
         if (version != TrainingNotice.Version)
@@ -23,12 +23,22 @@ public sealed partial class TrainingAccessService
             throw new TrainingRefusedException("This text has changed. Read the new one first.");
         }
 
-        if (await UpdateNoticeAsync(db, user.Id, ct))
+        if (owner.GuestId is { } guestId)
+        {
+            // Before the first upload there is no row yet: the upload says that the text was accepted.
+            var now = clock.GetUtcNow();
+            await db.TrainingGuests.Where(g => g.Id == guestId)
+                .ExecuteUpdateAsync(s => s.SetProperty(g => g.NoticeVersion, version).SetProperty(g => g.NoticeReadAt, now), ct);
+            return;
+        }
+
+        var userId = owner.Id;
+        if (await UpdateNoticeAsync(db, userId, ct))
         {
             return;
         }
 
-        db.TrainingNoticeReads.Add(new TrainingNoticeRead { UserId = user.Id, TextVersion = version, ReadAt = clock.GetUtcNow() });
+        db.TrainingNoticeReads.Add(new TrainingNoticeRead { UserId = userId, TextVersion = version, ReadAt = clock.GetUtcNow() });
         try
         {
             await db.SaveChangesAsync(ct);
@@ -37,7 +47,7 @@ public sealed partial class TrainingAccessService
         {
             // Another page or the phone may have answered a moment earlier: that is what was asked for.
             await using var again = await dbContextFactory.CreateDbContextAsync(ct);
-            if (!await TrainingGate.HasReadNoticeAsync(again, user.Id, ct))
+            if (!await TrainingGate.HasReadNoticeAsync(again, userId, ct))
             {
                 throw;
             }

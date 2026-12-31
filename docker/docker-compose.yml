@@ -126,6 +126,7 @@ services:
       TRAINING__OPENTOEVERYBODY: ${TRAINING__OPENTOEVERYBODY:-}
       # Bytes all training photos together may take before no new one is accepted, e.g. 5368709120 for 5 GB. Empty = 20 GB, 0 = no limit.
       TRAINING__TOTALQUOTABYTES: ${TRAINING__TOTALQUOTABYTES:-}
+      TRAINING__GUESTTOTALQUOTABYTES: ${TRAINING__GUESTTOTALQUOTABYTES:-}
       # Texture options sent to wall-geometry (docker/wall-geometry/README.md); empty = not sent, the
       # service's defaults apply (2 mm/px, 4096 px, JPEG 90). MMPERPX 0.25-50, MAXSIDEPX 256-8192,
       # JPEGQUALITY 30-100. A finer texture needs TEXTURES_BLEND_MAX_BYTES / TEXTURES_MAX_MEGAPIXELS raised.

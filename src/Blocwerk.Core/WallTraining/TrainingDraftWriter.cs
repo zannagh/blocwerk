@@ -23,9 +23,10 @@ public sealed class TrainingDraftWriter(IDbContextFactory<BlocwerkDbContext> dbC
     public async Task<TrainingSaveResult> ChangeAsync(Guid projectId, int? stamp, Func<TrainingLabels, TrainingLabels> change, CancellationToken ct)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var user = await gate.EnabledOwnerAsync(db, ct);
+        var owner = await gate.EnabledOwnerAsync(db, ct);
         var project = await db.TrainingProjects.AsNoTracking()
-            .Where(p => p.Id == projectId && p.OwnerUserId == user.Id)
+            .OwnedBy(owner)
+            .Where(p => p.Id == projectId)
             .Select(p => new { p.State, p.DraftJson, p.EditStamp, p.DetectionState })
             .FirstOrDefaultAsync(ct);
         if (project is null || project.State != TrainingProjectState.Draft
@@ -47,7 +48,8 @@ public sealed class TrainingDraftWriter(IDbContextFactory<BlocwerkDbContext> dbC
 
         // Written only if nobody saved in between: the stamp read above is the condition.
         var written = await db.TrainingProjects
-            .Where(p => p.Id == projectId && p.OwnerUserId == user.Id && p.EditStamp == from && p.State == TrainingProjectState.Draft)
+            .OwnedBy(owner)
+            .Where(p => p.Id == projectId && p.EditStamp == from && p.State == TrainingProjectState.Draft)
             .ExecuteUpdateAsync(
                 s => s.SetProperty(p => p.DraftJson, draft).SetProperty(p => p.EditStamp, from + 1).SetProperty(p => p.UpdatedAt, now),
                 ct);
@@ -60,7 +62,7 @@ public sealed class TrainingDraftWriter(IDbContextFactory<BlocwerkDbContext> dbC
     public async Task<Guid> OwnerIdAsync(CancellationToken ct)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        return (await gate.OwnerAsync(db)).Id;
+        return (await gate.OwnerAsync(db, ct)).Id;
     }
 
     /// <summary>
@@ -70,9 +72,10 @@ public sealed class TrainingDraftWriter(IDbContextFactory<BlocwerkDbContext> dbC
     public async Task<(TrainingLabels Labels, double Aspect, IReadOnlySet<Guid> Proposed)?> ReadAsync(Guid projectId, CancellationToken ct)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var user = await gate.OwnerAsync(db);
+        var owner = await gate.OwnerAsync(db, ct);
         var row = await db.TrainingProjects.AsNoTracking()
-            .Where(p => p.Id == projectId && p.OwnerUserId == user.Id)
+            .OwnedBy(owner)
+            .Where(p => p.Id == projectId)
             .Select(p => new { p.DraftJson, p.ProposalJson, p.ImageWidth, p.ImageHeight })
             .FirstOrDefaultAsync(ct);
         if (row is null)

@@ -16,9 +16,16 @@ public class TrainingProject
     [Key]
     public Guid Id { get; set; } = Guid.NewGuid();
 
-    public Guid OwnerUserId { get; set; }
+    /// <summary>
+    /// The account that owns it. Null for a visitor's photo (<see cref="OwnerGuestId"/>), and for one that stayed after
+    /// its visitor was forgotten.
+    /// </summary>
+    public Guid? OwnerUserId { get; set; }
 
-    public User Owner { get; set; } = null!;
+    public User? Owner { get; set; }
+
+    /// <summary>The visitor without an account who owns it; never set together with <see cref="OwnerUserId"/>.</summary>
+    public Guid? OwnerGuestId { get; set; }
 
     [MaxLength(200)]
     public string Title { get; set; } = string.Empty;

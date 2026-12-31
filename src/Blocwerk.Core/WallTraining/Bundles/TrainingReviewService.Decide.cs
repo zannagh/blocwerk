@@ -97,7 +97,7 @@ public sealed partial class TrainingReviewService
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         var admin = await gate.AdminAsync(db, ct);
-        var bundle = db.TrainingBundles.Where(b => b.Id == bundleId && b.WithdrawnAt == null);
+        var bundle = db.TrainingBundles.Where(b => b.Id == bundleId && b.WithdrawnAt == null && b.File != string.Empty);
         if (seen is not null)
         {
             // Only the decision that was on screen is replaced, not a newer one of another administrator.
