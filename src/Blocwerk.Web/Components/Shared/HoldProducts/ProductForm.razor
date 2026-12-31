@@ -1,0 +1,162 @@
+@* The form for a hold product, the same from the wall editor, the Hold inventory and the administrator's page: name,
+   buy link, picture, ways to mount, the set and its names, prices. It only edits the draft; the host saves it. The
+   manufacturer is offered only where it can be changed (the administrator's page). *@
+@using Blocwerk.Authentication.Services
+@using Blocwerk.Core.Entities
+@using Blocwerk.Core.Services.HoldProducts
+@using Blocwerk.Shared.Ui.Inventory
+@inject ILogger<ProductForm> Logger
+
+<div class="product-form">
+    <label>Name <input class="form-input" maxlength="96" @bind="Draft.Name" /></label>
+    @if (Manufacturers is null)
+    {
+        <p class="product-form-hint">Manufacturer: @Draft.Loaded.Manufacturer</p>
+    }
+    else
+    {
+        <label>Manufacturer
+            <select class="form-input" @bind="Draft.ManufacturerId">
+                @foreach (var m in Manufacturers) { <option value="@m.Id">@m.Name</option> }
+            </select>
+        </label>
+    }
+    <label>Buy link <input class="form-input" type="url" maxlength="512" placeholder="https://…" @bind="Draft.BuyUrl" /></label>
+
+    <fieldset>
+        <legend>Picture</legend>
+        @if (ShownPicture is { } picture)
+        {
+            <img class="hold-product-thumb" src="@picture" alt="Picture of @Draft.Name" />
+            <button type="button" class="btn-secondary" disabled="@Busy" @onclick="Draft.RemovePicture">Remove picture</button>
+        }
+        <SafeInputFile OnChange="UploadAsync" accept="image/jpeg,image/png,image/webp" disabled="@Busy" aria-label="Upload a picture" />
+    </fieldset>
+
+    <fieldset>
+        <legend>Ways to mount it</legend>
+        <label class="product-form-check"><input type="checkbox" @bind="Draft.Screw" /> Screws (Spax)</label>
+        <label class="product-form-check"><input type="checkbox" @bind="Draft.Bolt" /> Bolt</label>
+        <span class="product-form-hint">Pick both if both are possible.</span>
+    </fieldset>
+
+    <fieldset>
+        <legend>Set</legend>
+        <label class="product-form-check"><input type="checkbox" @bind="Draft.IsSet" /> A set of several holds</label>
+        @if (Draft.IsSet)
+        {
+            @if (Draft.Naming != SetNaming.Own)
+            {
+                <label>How many holds <input class="form-input" type="number" min="2" max="99" @bind="Draft.Count" /></label>
+            }
+            <label>Their names
+                <select class="form-input" value="@Draft.Naming" @onchange="e => Name(e.Value?.ToString())">
+                    <option value="@SetNaming.Numbers">1/12, 2/12</option>
+                    <option value="@SetNaming.Letters">Hold A, B</option>
+                    <option value="@SetNaming.Own">Own names</option>
+                </select>
+            </label>
+            @if (Draft.Naming == SetNaming.Own)
+            {
+                <label>One name per line <textarea class="form-input" rows="5" @bind="Draft.OwnNames"></textarea></label>
+            }
+        }
+    </fieldset>
+
+    <fieldset>
+        <legend>Prices (for the whole set)</legend>
+        @foreach (var row in Draft.Prices)
+        {
+            <div class="product-form-price" @key="row">
+                <select class="form-input" aria-label="Region" value="@row.Region" @onchange="e => row.Region = Enum.Parse<HoldPriceRegion>(e.Value!.ToString()!)">
+                    @foreach (var (value, label) in HoldProductText.Regions) { <option value="@value">@label</option> }
+                </select>
+                <input class="form-input" inputmode="decimal" aria-label="Amount" placeholder="89.00" @bind="row.Amount" />
+                <select class="form-input" aria-label="Currency" @bind="row.Currency">
+                    @foreach (var currency in Currencies) { <option value="@currency">@currency</option> }
+                </select>
+                <button type="button" class="btn-secondary" @onclick="() => Draft.Prices.Remove(row)">Remove price</button>
+            </div>
+        }
+        @if (Draft.Prices.Count < HoldProductText.Regions.Count)
+        {
+            <button type="button" class="btn-secondary" @onclick="Draft.AddPrice">Add a price</button>
+        }
+    </fieldset>
+
+    @if (error is not null)
+    {
+        <p class="product-form-error" role="alert">@error</p>
+    }
+    <div class="product-form-actions">
+        <button type="button" class="btn-primary" disabled="@Busy" @onclick="OnSave">Save</button>
+        <button type="button" class="btn-secondary" disabled="@Busy" @onclick="OnCancel">Cancel</button>
+        @ChildContent
+    </div>
+</div>
+
+@code {
+    private const long MaxUploadBytes = 15 * 1024 * 1024;
+    private static readonly string[] Currencies = ["EUR", "CHF", "GBP", "USD"];
+    private string? error;
+
+    /// <summary>What is being edited.</summary>
+    [Parameter, EditorRequired] public ProductDraft Draft { get; set; } = default!;
+
+    /// <summary>The address of the picture the product has now, or null.</summary>
+    [Parameter] public string? PictureUrl { get; set; }
+
+    /// <summary>The manufacturers to choose from; null where it cannot be changed.</summary>
+    [Parameter] public IReadOnlyList<HoldManufacturerView>? Manufacturers { get; set; }
+
+    /// <summary>True while saving.</summary>
+    [Parameter] public bool Busy { get; set; }
+
+    [Parameter] public EventCallback OnSave { get; set; }
+
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    /// <summary>More buttons beside Save and Cancel.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private string? ShownPicture => Draft.NewPicture is { } added
+        ? $"data:image/webp;base64,{Convert.ToBase64String(added)}"
+        : Draft.PictureRemoved ? null : PictureUrl;
+
+    // Switching to own names starts from the ones shown, so a name can be changed rather than all typed.
+    private void Name(string? value)
+    {
+        if (Enum.TryParse<SetNaming>(value, out var naming))
+        {
+            if (naming == SetNaming.Own && string.IsNullOrWhiteSpace(Draft.OwnNames))
+            {
+                Draft.OwnNames = string.Join('\n', Draft.SetNames);
+            }
+
+            Draft.Naming = naming;
+        }
+    }
+
+    // Scaled here so that little is sent; the service encodes it anew before it stores it.
+    private async Task UploadAsync(InputFileChangeEventArgs e)
+    {
+        error = null;
+        try
+        {
+            if (e.File.Size > MaxUploadBytes)
+            {
+                error = "That file is larger than 15 MB.";
+                return;
+            }
+
+            await using var stream = e.File.OpenReadStream(MaxUploadBytes);
+            using var buffer = new MemoryStream();
+            await stream.CopyToAsync(buffer);
+            Draft.SetPicture(AvatarImageEncoder.Scale(buffer.ToArray()).Image);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            error = ActionErrorText.Sentence(ex, Logger, "That picture could not be read.");
+        }
+    }
+}

@@ -1,0 +1,61 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Contracts.Documents;
+using Blocwerk.Core.Tests.OverlaySnapshots;
+using Blocwerk.Shared.Ui.Inventory;
+using Microsoft.AspNetCore.Components;
+
+namespace Blocwerk.Core.Tests.WallProducts;
+
+/// <summary>The hold inventory says how a product is mounted, which of its set are missing, and what it costs.</summary>
+public sealed class HoldInventoryProductDetailTests
+{
+    private static readonly Guid First = Guid.NewGuid();
+    private static readonly Guid Second = Guid.NewGuid();
+
+    [Fact]
+    public async Task ASet_ShowsItsMounts_WhatIsMissing_AndTheFirstRegionsPrice()
+    {
+        var html = await RenderAsync(mayEdit: false);
+
+        Assert.Contains("Screws or bolt", html);
+        Assert.Contains("1 of 2 on this wall", html);
+        Assert.Contains("Missing: 2/2", html);
+        Assert.Contains("89.00 EUR", html);
+        Assert.DoesNotContain("95.00 CHF", html);
+        Assert.DoesNotContain(">Edit</button>", html);
+    }
+
+    [Fact]
+    public async Task OnlySomeoneWhoMayEdit_GetsEdit()
+    {
+        Assert.Contains(">Edit</button>", await RenderAsync(mayEdit: true));
+    }
+
+    private static Task<string> RenderAsync(bool mayEdit)
+    {
+        var product = new HoldsDocumentProduct(
+            Guid.NewGuid(),
+            "Euro Holds",
+            "Crimp",
+            null,
+            null,
+            ["Screw", "Bolt"],
+            [new HoldsDocumentSetHold(First, "1/2"), new HoldsDocumentSetHold(Second, "2/2")],
+            [new HoldsDocumentPrice("Eu", 89m, "EUR"), new HoldsDocumentPrice("Switzerland", 95m, "CHF")]);
+        var hold = new HoldsDocumentHold(
+            Guid.NewGuid(), null, 1, 0.5, 0.5, 0.02, null, "Jug", null, false, false, false, null, null, null, null,
+            Product: product.Id, SetMember: First);
+        Dictionary<string, object?> parameters = new()
+        {
+            [nameof(HoldInventoryList.Holds)] = new HoldsDocument(1, Guid.NewGuid(), 1, [hold], [product]),
+        };
+        if (mayEdit)
+        {
+            parameters[nameof(HoldInventoryList.OnEdit)] = EventCallback.Factory.Create<Guid>(new object(), _ => { });
+        }
+
+        return OverlaySnapshotRenderer.RenderAsync<HoldInventoryList>(parameters);
+    }
+}

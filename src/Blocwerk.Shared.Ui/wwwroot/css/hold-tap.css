@@ -162,5 +162,20 @@
 .hold-inventory .hi-name { overflow-wrap: anywhere; }
 .hold-inventory .hi-count, .hold-inventory .hi-panels { opacity: 0.7; font-size: 0.9em; }
 .hold-inventory .hi-panel + .hi-panel::before { content: " · "; }
-.hold-inventory .hi-buy, .hold-inventory .hi-edit { margin-left: auto; flex: none; }
+.hold-inventory .hi-edit { margin-left: auto; flex: none; }
+.hold-inventory .hi-actions { margin-left: auto; flex: none; display: flex; align-items: center; gap: 0.6rem; }
+.hold-inventory .hi-mounts, .hold-inventory .hi-set, .hold-inventory .hi-missing { font-size: 0.9em; }
+.hold-inventory .hi-missing { opacity: 0.7; overflow-wrap: anywhere; }
+
+/* The product form (Web, HoldProducts/ProductForm.razor) and the panel a wall opens it in. */
+.product-form, .wall-product-dialog { display: grid; gap: 0.75rem; max-width: 32rem; }
+.product-form label { display: grid; gap: 0.25rem; }
+.product-form fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; border: 1px solid rgba(127, 127, 127, 0.3); border-radius: 8px; min-width: 0; }
+.product-form fieldset > label:not(.product-form-check) { flex: 1 1 100%; }
+.product-form .product-form-check { display: flex; align-items: center; gap: 0.4rem; min-height: 32px; }
+.product-form-price { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; flex: 1 1 100%; }
+.product-form-actions, .product-form-confirm { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.product-form-hint { margin: 0; opacity: 0.75; font-size: 0.9em; }
+.product-form-error { margin: 0; color: var(--danger-text); }
+.product-form .hold-product-thumb { width: 64px; height: 64px; object-fit: contain; }
 .hold-inventory .hi-unassigned { padding-top: 0.5rem; border-top: 1px solid rgba(127, 127, 127, 0.25); }

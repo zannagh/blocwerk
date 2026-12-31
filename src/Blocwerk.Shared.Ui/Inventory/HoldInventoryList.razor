@@ -23,6 +23,18 @@ else
                         <option value="@HoldInventorySort.Name">By name</option>
                     </select>
                 </label>
+                @if (inventory.Groups.Any(g => g.Product.Prices is { Count: > 0 }))
+                {
+                    <label>
+                        Prices for
+                        <select class="form-input filter-select" @bind="region" aria-label="Prices for">
+                            @foreach (var (value, label) in HoldProductText.Regions)
+                            {
+                                <option value="@value">@label</option>
+                            }
+                        </select>
+                    </label>
+                }
                 @if (inventory.Manufacturers.Count > 1)
                 {
                     <label>
@@ -54,11 +66,33 @@ else
                             <span class="hi-name">@group.Product.Manufacturer · @group.Product.Name</span>
                             <span class="hi-count">@HoldCountText(group.Count)</span>
                             <HoldInventoryPanelLine Panels="group.Panels" />
+                            @if (HoldProductText.Mounts(group.Product.Mounts) is { } mounts)
+                            {
+                                <span class="hi-mounts">@mounts</span>
+                            }
+                            @if (group.Product.Set is { Count: > 0 } set)
+                            {
+                                <span class="hi-set">@(set.Count - group.Missing.Count) of @set.Count on this wall</span>
+                                @if (group.Missing.Count > 0)
+                                {
+                                    <span class="hi-missing">Missing: @string.Join(", ", group.Missing)</span>
+                                }
+                            }
+                            @if (HoldProductText.Price(group.Product.Prices, region) is { } price)
+                            {
+                                <span class="hi-price">@price</span>
+                            }
                         </div>
-                        @if (SafeLink(group.Product.BuyUrl) is { } url)
-                        {
-                            <a class="hi-buy" href="@url" target="_blank" rel="noopener noreferrer nofollow">Buy</a>
-                        }
+                        <div class="hi-actions">
+                            @if (SafeLink(group.Product.BuyUrl) is { } url)
+                            {
+                                <a class="hi-buy" href="@url" target="_blank" rel="noopener noreferrer nofollow">Buy</a>
+                            }
+                            @if (OnEdit.HasDelegate)
+                            {
+                                <button type="button" class="btn-secondary" aria-label="Edit @group.Product.Name" @onclick="() => OnEdit.InvokeAsync(group.Product.Id)">Edit</button>
+                            }
+                        </div>
                     </li>
                 }
             </ul>

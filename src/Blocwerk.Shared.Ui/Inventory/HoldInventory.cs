@@ -59,7 +59,11 @@ public sealed class HoldInventory
         var groups = live
             .Where(h => h.Product is { } id && products.ContainsKey(id))
             .GroupBy(h => h.Product!.Value)
-            .Select(g => new HoldInventoryGroup(products[g.Key], g.Count(), HoldInventoryPanels.Count(g, where)))
+            .Select(g => new HoldInventoryGroup(
+                products[g.Key],
+                g.Count(),
+                HoldInventoryPanels.Count(g, where),
+                g.Where(h => h.SetMember is not null).Select(h => h.SetMember!.Value).ToHashSet()))
             .OrderByDescending(g => g.Count)
             .ThenBy(g => g.Product.Manufacturer, StringComparer.OrdinalIgnoreCase)
             .ThenBy(g => g.Product.Name, StringComparer.OrdinalIgnoreCase)

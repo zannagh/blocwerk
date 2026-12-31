@@ -4,6 +4,7 @@
 @inherits GuestWallComponent
 @using Blocwerk.Core.Services.Inventory
 @using Blocwerk.Shared.Ui.Inventory
+@using Blocwerk.Web.Components.Shared.HoldProducts
 @inject IWallHoldInventoryReader Reader
 @inject NavigationManager Navigation
 @* A wall's hold inventory, from its settings page: the live holds grouped by the shared product they are (HoldInventoryList,
@@ -41,13 +42,22 @@
     else
     {
         <h1 class="page-title">@read.WallName: hold inventory</h1>
-        <HoldInventoryList Holds="read.Holds" Panels="read.Panels" ShareToken="@ShareToken" EditorHref="@(read.CanEditHolds ? $"/walls/{WallId}" : null)" />
+        @if (editing is { } product && read.CanEditHolds)
+        {
+            <WallProductDialog WallId="WallId" ProductId="product" OnClose="CloseEditAsync" />
+        }
+        else
+        {
+            <HoldInventoryList Holds="read.Holds" Panels="read.Panels" ShareToken="@ShareToken" EditorHref="@(read.CanEditHolds ? $"/walls/{WallId}" : null)"
+                               OnEdit="@(read.CanEditHolds ? EventCallback.Factory.Create<Guid>(this, id => editing = id) : default)" />
+        }
     }
 </div>
 
 @code {
     private WallHoldInventoryRead? read;
     private (Guid Wall, string? Token)? loaded;
+    private Guid? editing;
 
     /// <summary>Gets or sets the wall.</summary>
     [Parameter] public Guid WallId { get; set; }
@@ -70,6 +80,7 @@
 
         loaded = key;
         read = null;
+        editing = null;
         if (await DecideGuestAsync(WallId))
         {
             if (RendererInfo.IsInteractive)
@@ -98,5 +109,14 @@
         }
 
         read = result;
+    }
+
+    private async Task CloseEditAsync(bool saved)
+    {
+        editing = null;
+        if (saved)
+        {
+            read = await Reader.ReadAsync(WallId, ShareToken);
+        }
     }
 }

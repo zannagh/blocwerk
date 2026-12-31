@@ -14,6 +14,7 @@ public partial class HoldInventoryList
     private IReadOnlyList<WallDocumentPanel>? groupedPanels;
     private HoldInventorySort sort = HoldInventorySort.MostFirst;
     private string manufacturer = string.Empty;
+    private string region = HoldProductText.Regions[0].Value;
 
     /// <summary>Gets or sets the holds document, or null when there is none.</summary>
     [Parameter]
@@ -33,6 +34,10 @@ public partial class HoldInventoryList
     /// </summary>
     [Parameter]
     public string? EditorHref { get; set; }
+
+    /// <summary>Gets or sets what Edit on a product does; left unset for a viewer who may not edit, who gets no button.</summary>
+    [Parameter]
+    public EventCallback<Guid> OnEdit { get; set; }
 
     /// <summary>"1 hold", "12 holds".</summary>
     /// <param name="count">The number.</param>
