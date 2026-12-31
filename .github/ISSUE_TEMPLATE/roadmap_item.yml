@@ -1,6 +1,6 @@
 name: Roadmap item
 description: For maintainers. One planned or running piece of work, with its progress
-title: "[ROADMAP] "
+labels: [not-triaged]
 assignees: [zannagh]
 body:
   - type: markdown
