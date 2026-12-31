@@ -11,6 +11,8 @@ public partial class BlocwerkDbContext
 {
     public DbSet<TrainingInstanceSetting> TrainingInstanceSettings => Set<TrainingInstanceSetting>();
 
+    public DbSet<TrainingGuest> TrainingGuests => Set<TrainingGuest>();
+
     public DbSet<TrainingAccess> TrainingAccesses => Set<TrainingAccess>();
 
     public DbSet<TrainingNoticeRead> TrainingNoticeReads => Set<TrainingNoticeRead>();
@@ -25,6 +27,8 @@ public partial class BlocwerkDbContext
 
     private static void ConfigureWallTraining(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<TrainingGuest>(entity => entity.HasIndex(g => g.SecretHash).IsUnique());
+
         modelBuilder.Entity<TrainingInstanceSetting>(entity => entity.Property(s => s.Id).ValueGeneratedNever());
 
         modelBuilder.Entity<TrainingAccess>(entity =>
@@ -43,6 +47,9 @@ public partial class BlocwerkDbContext
         {
             entity.HasOne(p => p.Owner).WithMany().HasForeignKey(p => p.OwnerUserId).OnDelete(DeleteBehavior.Cascade);
             entity.HasIndex(p => new { p.OwnerUserId, p.ImageHash });
+            entity.HasOne<TrainingGuest>().WithMany().HasForeignKey(p => p.OwnerGuestId).OnDelete(DeleteBehavior.SetNull);
+            entity.HasIndex(p => new { p.OwnerGuestId, p.ImageHash });
+            entity.ToTable(t => t.HasCheckConstraint("CK_TrainingProjects_OneOwner", "\"OwnerUserId\" IS NULL OR \"OwnerGuestId\" IS NULL"));
             entity.Property(p => p.ProposalJson).HasColumnType("text");
             entity.Property(p => p.DraftJson).HasColumnType("text");
 

@@ -1,6 +1,6 @@
 @page "/wall-training"
 @rendermode InteractiveServer
-@attribute [Authorize]
+@attribute [AllowAnonymous]
 @using Blocwerk.Core.WallTraining
 @using Blocwerk.Web.Components.Shared
 @inject ITrainingAccessService Access
@@ -16,6 +16,10 @@
     {
         <p class="loading">Loading...</p>
     }
+    else if (!entry.Visible && entry.Guest)
+    {
+        <p>@TrainingGate.SignInMessage <a href="/account/login?returnUrl=%2Fwall-training">Sign in</a></p>
+    }
     else if (!entry.Visible)
     {
         <p>@TrainingGate.NotEnabledMessage</p>
@@ -23,14 +27,19 @@
     else
     {
         <p>Photos you label here help train Blocwerk's models that read wall photos. They are not walls. Only you see them until you send one for training.</p>
-        @if (entry.NoticeUnread)
+        @if (entry.Guest)
         {
-            <TrainingNoticeDialog OnRead="LoadAsync" />
+            <p data-training-guest>You need no account. Your photos then belong to this browser and are deleted 30 days after your last visit,
+                unless an administrator approved them. <a href="/account/login?returnUrl=%2Fwall-training">Sign in</a> to keep them in your account.</p>
+        }
+        @if (entry.NoticeUnread && !accepted)
+        {
+            <TrainingNoticeDialog OnRead="ReadAsync" />
         }
         else if (entry.Enabled && RendererInfo.IsInteractive)
         {
             @* Only once interactive: the first render replaces a prerendered form and its chosen file. *@
-            <form class="settings-panel" method="post" action="/api/wall-training/projects" enctype="multipart/form-data" data-training-upload>
+            <form class="settings-panel" method="post" action="@UploadAddress" enctype="multipart/form-data" data-training-upload>
                 <h2>New photo</h2>
                 <p>A sharp photo of a climbing wall, without people. JPEG, PNG, WebP or HEIC.</p>
                 <input type="file" name="photo" class="form-input photo-drop" aria-label="Photo" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" />
@@ -40,7 +49,7 @@
         }
         else if (!entry.Enabled)
         {
-            <p class="bw-anon-notice">Wall Training is switched off for your account. You can still look at and delete your photos.</p>
+            <p class="bw-anon-notice">@(entry.Guest ? "New photos need an account now." : "Wall Training is switched off for your account.") You can still look at and delete your photos.</p>
         }
 
         <p class="usage">@usage!.Projects of @usage.MaxProjects projects, @TrainingUsage.Megabytes(usage.Bytes) of @TrainingUsage.Megabytes(usage.MaxBytes) MB</p>
@@ -69,9 +78,19 @@
 
 @code {
     private bool loading = true;
+    private bool accepted;
     private TrainingEntry entry;
     private TrainingUsage? usage;
     private IReadOnlyList<TrainingProjectItem> projects = [];
+
+    // A visitor's first upload says that they accepted the text: before it there is nothing to store that in.
+    private string UploadAddress => entry.Guest ? $"/api/wall-training/projects?notice={TrainingNotice.Version}" : "/api/wall-training/projects";
+
+    private async Task ReadAsync()
+    {
+        accepted = true;
+        await LoadAsync();
+    }
 
     protected override async Task OnInitializedAsync()
     {

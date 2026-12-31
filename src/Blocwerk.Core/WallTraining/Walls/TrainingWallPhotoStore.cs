@@ -57,7 +57,7 @@ public sealed class TrainingWallPhotoStore(
         TrainingWallNow wall, TrainingWallPanelNow panel, TrainingPreparedImage image, CancellationToken ct)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var user = await gate.OwnerAsync(db);
+        var user = await gate.UserAsync(db);
         var bytes = image.Image.LongLength + image.Preview.LongLength;
 
         // A picture they uploaded before only gets tied to the panel: that stores nothing, so a full instance allows it.
@@ -92,7 +92,7 @@ public sealed class TrainingWallPhotoStore(
             return (same, false);
         }
 
-        await quota.EnsureRoomAsync(db, user.Id, bytes, ct);
+        await quota.EnsureRoomAsync(db, TrainingOwner.ForUser(user.Id), bytes, ct);
         var livePanels = wall.Panels.ConvertAll(p => p.Id);
         var draft = await TrainingWallHolds.DraftAsync(db, wall.WallId, wall.Generation, livePanels, panel.Id, ct);
         var saved = new List<string>();
@@ -100,7 +100,7 @@ public sealed class TrainingWallPhotoStore(
         {
             saved.Add(await store.Files.SaveAsync(image.Image, ".jpg", ct));
             saved.Add(await store.Files.SaveAsync(image.Preview, ".jpg", ct));
-            var project = image.ToProject(user.Id, Title(wall, panel), saved[0], saved[1], clock.GetUtcNow());
+            var project = image.ToProject(TrainingOwner.ForUser(user.Id), Title(wall, panel), saved[0], saved[1], clock.GetUtcNow());
             (project.SourceWallId, project.SourcePanelId, project.DraftJson) = (wall.WallId, panel.Id, draft.ToJson());
 
             // The switch's text says where the photos come from. Accepting the statement stays a step of the owner's.

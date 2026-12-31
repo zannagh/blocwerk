@@ -31,8 +31,8 @@ public sealed partial class TrainingBundleService(
     private async Task<TrainingConfirmCheck?> CheckDraftAsync(Guid projectId, bool? wholeImageChecked, CancellationToken ct)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var user = await gate.EnabledOwnerAsync(db, ct);
-        var project = await db.TrainingProjects.AsNoTracking().FirstOrDefaultAsync(p => p.Id == projectId && p.OwnerUserId == user.Id, ct);
+        var owner = await gate.EnabledOwnerAsync(db, ct);
+        var project = await db.TrainingProjects.AsNoTracking().OwnedBy(owner).FirstOrDefaultAsync(p => p.Id == projectId, ct);
         if (project is null || project.State != TrainingProjectState.Draft || await store.Files.ReadAsync(project.ImageFile, ct) is not { } image)
         {
             return null;
@@ -47,7 +47,7 @@ public sealed partial class TrainingBundleService(
         // The size of what would be stored now, so that nobody answers every question first and is refused then.
         var (document, bundleImage, check) = TrainingBundleBuilder.Build(project, image, Guid.Empty, 0, null, clock.GetUtcNow());
         var zip = BundleZip.Write(document, bundleImage, project.ProposalJson ?? EmptyProposal);
-        return await quota.SendRefusalAsync(db, user.Id, zip.LongLength, ct) is { } noRoom
+        return await quota.SendRefusalAsync(db, owner, zip.LongLength, ct) is { } noRoom
             ? check with { Blocks = [.. check.Blocks, noRoom], NoRoom = noRoom }
             : check;
     }
@@ -55,10 +55,10 @@ public sealed partial class TrainingBundleService(
     public async Task<int> ConfirmAsync(Guid projectId, int stamp, CancellationToken ct = default)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var user = await gate.OwnerAsync(db);
+        var owner = await gate.OwnerAsync(db, ct);
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        await gate.EnsureEnabledAsync(db, user, ct);
-        var project = await db.TrainingProjects.FirstOrDefaultAsync(p => p.Id == projectId && p.OwnerUserId == user.Id, ct)
+        await gate.EnsureEnabledAsync(db, owner, ct);
+        var project = await db.TrainingProjects.OwnedBy(owner).FirstOrDefaultAsync(p => p.Id == projectId, ct)
             ?? throw new TrainingRefusedException("There is no such training photo.");
         await EnsureConfirmableAsync(db, project, stamp, ct);
         var image = await store.Files.ReadAsync(project.ImageFile, ct) ?? throw new TrainingRefusedException("The photo is missing.");
@@ -71,7 +71,7 @@ public sealed partial class TrainingBundleService(
         }
 
         var zip = BundleZip.Write(document, bundleImage, project.ProposalJson ?? EmptyProposal);
-        if (await quota.SendRefusalAsync(db, user.Id, zip.LongLength, ct) is { } noRoom)
+        if (await quota.SendRefusalAsync(db, owner, zip.LongLength, ct) is { } noRoom)
         {
             throw new TrainingRefusedException(noRoom);
         }
@@ -108,10 +108,11 @@ public sealed partial class TrainingBundleService(
     public async Task<bool> EditAgainAsync(Guid projectId, CancellationToken ct = default)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var user = await gate.EnabledOwnerAsync(db, ct);
+        var owner = await gate.EnabledOwnerAsync(db, ct);
         var now = clock.GetUtcNow();
         var changed = await db.TrainingProjects
-            .Where(p => p.Id == projectId && p.OwnerUserId == user.Id && p.State == TrainingProjectState.Confirmed)
+            .OwnedBy(owner)
+            .Where(p => p.Id == projectId && p.State == TrainingProjectState.Confirmed)
             .ExecuteUpdateAsync(
                 s => s.SetProperty(p => p.State, TrainingProjectState.Draft).SetProperty(p => p.EditStamp, p => p.EditStamp + 1).SetProperty(p => p.UpdatedAt, now),
                 ct);
@@ -121,9 +122,10 @@ public sealed partial class TrainingBundleService(
     public async Task<IReadOnlyList<TrainingBundleItem>> VersionsAsync(Guid projectId, CancellationToken ct = default)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var user = await gate.OwnerAsync(db);
+        var owner = await gate.OwnerAsync(db, ct);
+        var mine = db.TrainingProjects.OwnedBy(owner);
         var rows = await db.TrainingBundles.AsNoTracking()
-            .Where(b => b.ProjectId == projectId && b.Project.OwnerUserId == user.Id)
+            .Where(b => b.ProjectId == projectId && mine.Any(p => p.Id == b.ProjectId))
             .Select(b => new TrainingBundleItem(b.Id, b.Version, b.ConfirmedAt, b.ApprovedAt != null, b.RejectedAt != null, b.WithdrawnAt != null, b.RejectionReason))
             .ToListAsync(ct);
         return [.. rows.OrderBy(b => b.Version)];

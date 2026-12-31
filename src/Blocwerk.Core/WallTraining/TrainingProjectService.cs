@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
@@ -20,7 +21,8 @@ public sealed partial class TrainingProjectService(
     ILogger<TrainingProjectService> logger,
     ITrainingDetectionQueue? detections = null,
     TimeProvider? time = null,
-    BlocwerkSettings? settings = null) : ITrainingProjectService
+    BlocwerkSettings? settings = null,
+    ITrainingVisitor? visitor = null) : ITrainingProjectService
 {
     private const double BlurryBelow = 40;
     private readonly TimeProvider clock = time ?? TimeProvider.System;
@@ -28,31 +30,32 @@ public sealed partial class TrainingProjectService(
     public async Task<IReadOnlyList<TrainingProjectItem>> ListAsync(CancellationToken ct = default)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var user = await gate.OwnerAsync(db);
-        var rows = await Items(db.TrainingProjects.Where(p => p.OwnerUserId == user.Id)).ToListAsync(ct);
-        return await WithStagesAsync(db, user.Id, [.. rows.OrderByDescending(p => p.CreatedAt)], ct);
+        var owner = await gate.OwnerAsync(db, ct);
+        var rows = await Items(db.TrainingProjects.OwnedBy(owner)).ToListAsync(ct);
+        return await WithStagesAsync(db, owner, [.. rows.OrderByDescending(p => p.CreatedAt)], ct);
     }
 
     public async Task<TrainingUsage> UsageAsync(CancellationToken ct = default)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var user = await gate.OwnerAsync(db);
-        return await quota.UsageAsync(db, user.Id, ct);
+        var owner = await gate.OwnerAsync(db, ct);
+        return await quota.UsageAsync(db, owner, ct);
     }
 
     public async Task<TrainingProjectDetail?> GetAsync(Guid projectId, CancellationToken ct = default)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var user = await gate.OwnerAsync(db);
+        var owner = await gate.OwnerAsync(db, ct);
         var project = await db.TrainingProjects.AsNoTracking()
-            .FirstOrDefaultAsync(p => p.Id == projectId && p.OwnerUserId == user.Id, ct);
+            .OwnedBy(owner).FirstOrDefaultAsync(p => p.Id == projectId, ct);
         if (project is null)
         {
             return null;
         }
 
         var others = await db.TrainingProjects.AsNoTracking()
-            .Where(p => p.OwnerUserId == user.Id && p.Id != projectId)
+            .OwnedBy(owner)
+            .Where(p => p.Id != projectId)
             .Select(p => new { p.Id, p.Title, p.State, p.DetectionState, p.CreatedAt, p.StoredBytes, p.SimilarityHash, p.MirrorSimilarityHash })
             .ToListAsync(ct);
         var similar = others
@@ -65,8 +68,8 @@ public sealed partial class TrainingProjectService(
     public async Task<bool> IsMineAsync(Guid projectId, CancellationToken ct = default)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var user = await gate.OwnerAsync(db);
-        return await db.TrainingProjects.AnyAsync(p => p.Id == projectId && p.OwnerUserId == user.Id, ct);
+        var owner = await gate.OwnerAsync(db, ct);
+        return await db.TrainingProjects.OwnedBy(owner).AnyAsync(p => p.Id == projectId, ct);
     }
 
     public async Task<bool> RenameAsync(Guid projectId, string title, CancellationToken ct = default)
@@ -96,11 +99,11 @@ public sealed partial class TrainingProjectService(
     private async Task<bool> DeleteOnceAsync(Guid projectId, CancellationToken ct)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var user = await gate.OwnerAsync(db);
+        var owner = await gate.OwnerAsync(db, ct);
 
         // One serializable transaction with the reads: a first confirm committing meanwhile is seen here or fails itself.
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
-        var project = await db.TrainingProjects.FirstOrDefaultAsync(p => p.Id == projectId && p.OwnerUserId == user.Id, ct);
+        var project = await db.TrainingProjects.OwnedBy(owner).FirstOrDefaultAsync(p => p.Id == projectId, ct);
         if (project is null)
         {
             return false;
@@ -117,9 +120,10 @@ public sealed partial class TrainingProjectService(
     public async Task<string?> PreviewPathAsync(Guid projectId, CancellationToken ct = default)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var user = await gate.OwnerAsync(db);
+        var owner = await gate.OwnerAsync(db, ct);
         var name = await db.TrainingProjects
-            .Where(p => p.Id == projectId && p.OwnerUserId == user.Id)
+            .OwnedBy(owner)
+            .Where(p => p.Id == projectId)
             .Select(p => p.PreviewFile)
             .FirstOrDefaultAsync(ct);
         var path = string.IsNullOrEmpty(name) ? null : store.Files.ResolvePhysicalPath(name);
@@ -129,8 +133,8 @@ public sealed partial class TrainingProjectService(
     private async Task<bool> ChangeDraftAsync(Guid projectId, Action<TrainingProject> change, CancellationToken ct)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var user = await gate.EnabledOwnerAsync(db, ct);
-        var project = await db.TrainingProjects.FirstOrDefaultAsync(p => p.Id == projectId && p.OwnerUserId == user.Id, ct);
+        var owner = await gate.EnabledOwnerAsync(db, ct);
+        var project = await db.TrainingProjects.OwnedBy(owner).FirstOrDefaultAsync(p => p.Id == projectId, ct);
         // Name and source are frozen with each confirmed version: they change only on a draft.
         if (project is null || project.State != TrainingProjectState.Draft)
         {

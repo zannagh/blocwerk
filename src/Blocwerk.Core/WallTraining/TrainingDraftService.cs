@@ -20,9 +20,10 @@ public sealed class TrainingDraftService(
     public async Task<TrainingDraft?> GetAsync(Guid projectId, CancellationToken ct = default)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var user = await gate.OwnerAsync(db);
+        var owner = await gate.OwnerAsync(db, ct);
         var project = await db.TrainingProjects.AsNoTracking()
-            .Where(p => p.Id == projectId && p.OwnerUserId == user.Id)
+            .OwnedBy(owner)
+            .Where(p => p.Id == projectId)
             .Select(p => new { p.State, p.DraftJson, p.ProposalJson, p.ImageWidth, p.ImageHeight, p.EditStamp, p.DetectionState, p.DetectionError, p.DetectionAttempts })
             .FirstOrDefaultAsync(ct);
         if (project is null)
@@ -30,7 +31,7 @@ public sealed class TrainingDraftService(
             return null;
         }
 
-        var enabled = await gate.IsEnabledAsync(db, user.Id, ct) && await TrainingGate.HasReadNoticeAsync(db, user.Id, ct);
+        var enabled = await gate.MayWorkAsync(db, owner, ct) && await gate.HasReadNoticeAsync(db, owner, ct);
         var editable = enabled && project.State == TrainingProjectState.Draft && project.DetectionState is TrainingDetectionState.Done or TrainingDetectionState.Failed;
         var canRetry = editable && project.DetectionState == TrainingDetectionState.Failed && project.DetectionAttempts < TrainingDetectionRunner.MaxAttempts;
         var labels = TrainingLabels.Parse(project.DraftJson);
@@ -57,16 +58,17 @@ public sealed class TrainingDraftService(
     public async Task<bool> RetryDetectionAsync(Guid projectId, CancellationToken ct = default)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var user = await gate.EnabledOwnerAsync(db, ct);
+        var owner = await gate.EnabledOwnerAsync(db, ct);
         var changed = await db.TrainingProjects
-            .Where(p => p.Id == projectId && p.OwnerUserId == user.Id && p.State == TrainingProjectState.Draft
+            .OwnedBy(owner)
+            .Where(p => p.Id == projectId && p.State == TrainingProjectState.Draft
                 && p.DetectionState == TrainingDetectionState.Failed && p.DetectionAttempts < TrainingDetectionRunner.MaxAttempts)
             .ExecuteUpdateAsync(
                 s => s.SetProperty(p => p.DetectionState, TrainingDetectionState.Pending).SetProperty(p => p.DetectionError, (string?)null),
                 ct);
         if (changed == 1)
         {
-            detections.Enqueue(projectId, user.Id);
+            detections.Enqueue(projectId, owner.Id, owner.IsGuest);
         }
 
         return changed == 1;

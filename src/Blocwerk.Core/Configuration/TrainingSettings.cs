@@ -31,6 +31,12 @@ public class TrainingSettings
 
     public int MaxProjectsPerUser { get; set; } = 100;
 
+    /// <summary>Photos a visitor without an account may hold.</summary>
+    public int MaxProjectsPerGuest { get; set; } = 5;
+
+    /// <summary>The most bytes a visitor without an account may hold; <see cref="QuotaBytes"/> when that is less.</summary>
+    public const long GuestQuotaBytes = 500L * 1024 * 1024;
+
     public long MaxUploadBytes { get; set; } = 40L * 1024 * 1024;
 
     /// <summary>The shortest side a photo may have, in pixels.</summary>

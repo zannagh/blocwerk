@@ -16,19 +16,25 @@ public sealed class TrainingQuota(BlocwerkSettings settings)
     public const string TotalFull =
         "Wall Training takes no new photos at the moment. Your photos are safe, and you can go on with them.";
 
-    public async Task<TrainingUsage> UsageAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct)
+    public async Task<TrainingUsage> UsageAsync(BlocwerkDbContext db, TrainingOwner owner, CancellationToken ct)
     {
         var sizes = await db.TrainingProjects.AsNoTracking()
-            .Where(p => p.OwnerUserId == userId && p.State != Enums.TrainingProjectState.Withdrawn)
+            .OwnedBy(owner)
+            .Where(p => p.State != Enums.TrainingProjectState.Withdrawn)
             .Select(p => p.StoredBytes)
             .ToListAsync(ct);
-        return new TrainingUsage(sizes.Count, sizes.Sum(), settings.Training.MaxProjectsPerUser, settings.Training.QuotaBytes);
+        var limits = settings.Training;
+        return new TrainingUsage(
+            sizes.Count,
+            sizes.Sum(),
+            owner.IsGuest ? limits.MaxProjectsPerGuest : limits.MaxProjectsPerUser,
+            owner.IsGuest ? Math.Min(limits.QuotaBytes, TrainingSettings.GuestQuotaBytes) : limits.QuotaBytes);
     }
 
     /// <summary>Throws when one more project of <paramref name="incomingBytes"/> does not fit.</summary>
-    public async Task EnsureRoomAsync(BlocwerkDbContext db, Guid userId, long incomingBytes, CancellationToken ct)
+    public async Task EnsureRoomAsync(BlocwerkDbContext db, TrainingOwner owner, long incomingBytes, CancellationToken ct)
     {
-        var usage = await UsageAsync(db, userId, ct);
+        var usage = await UsageAsync(db, owner, ct);
         if (usage.Projects >= usage.MaxProjects)
         {
             throw new TrainingRefusedException($"You have {usage.Projects} training projects, the most allowed. Delete one first.");
@@ -45,9 +51,9 @@ public sealed class TrainingQuota(BlocwerkSettings settings)
     /// Why a version of <paramref name="incomingBytes"/> does not fit into the user's bytes, or null. The number of projects
     /// does not matter here: the photo is one of them already.
     /// </summary>
-    public async Task<string?> SendRefusalAsync(BlocwerkDbContext db, Guid userId, long incomingBytes, CancellationToken ct)
+    public async Task<string?> SendRefusalAsync(BlocwerkDbContext db, TrainingOwner owner, long incomingBytes, CancellationToken ct)
     {
-        var usage = await UsageAsync(db, userId, ct);
+        var usage = await UsageAsync(db, owner, ct);
         return usage.Bytes + incomingBytes <= usage.MaxBytes
             ? null
             : $"With this photo sent, your training photos would take more than {TrainingUsage.Megabytes(usage.MaxBytes)} MB. "

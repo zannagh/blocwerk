@@ -6,6 +6,6 @@ namespace Blocwerk.Core.WallTraining;
 /// <summary>Where a training photo goes to have its holds detected.</summary>
 public interface ITrainingDetectionQueue
 {
-    /// <summary>Queues a photo; each owner's photos take turns with everyone else's.</summary>
-    void Enqueue(Guid projectId, Guid ownerUserId);
+    /// <summary>Queues a photo; each owner's photos take turns with everyone else's, signed-in people before visitors.</summary>
+    void Enqueue(Guid projectId, Guid ownerId, bool guest = false);
 }

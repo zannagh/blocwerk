@@ -15,15 +15,15 @@ public sealed class TrainingDetectionQueue(TrainingDetectionRunner runner, ILogg
 {
     private readonly TrainingDetectionLine waiting = new();
 
-    public void Enqueue(Guid projectId, Guid ownerUserId) => waiting.Add(projectId, ownerUserId);
+    public void Enqueue(Guid projectId, Guid ownerId, bool guest = false) => waiting.Add(projectId, ownerId, guest);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         try
         {
-            foreach (var (id, owner) in await runner.WaitingAsync(stoppingToken))
+            foreach (var (id, owner, guest) in await runner.WaitingAsync(stoppingToken))
             {
-                Enqueue(id, owner);
+                Enqueue(id, owner, guest);
             }
         }
         catch (Exception ex) when (!stoppingToken.IsCancellationRequested)

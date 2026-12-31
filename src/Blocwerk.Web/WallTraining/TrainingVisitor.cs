@@ -1,0 +1,83 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using System.Globalization;
+using Blocwerk.Core.Abstractions;
+using Microsoft.AspNetCore.Components.Server.Circuits;
+
+namespace Blocwerk.Web.WallTraining;
+
+/// <summary>
+/// <see cref="ITrainingVisitor"/> of a request or a circuit. Read once, as <c>KioskContext</c> is: a circuit takes it
+/// when it opens, while the connection's request is still at hand.
+/// </summary>
+public sealed class TrainingVisitor(IHttpContextAccessor accessor) : CircuitHandler, ITrainingVisitor
+{
+    private bool read;
+    private bool guest;
+    private string? secret;
+    private int? acceptedNotice;
+
+    public bool IsGuest
+    {
+        get
+        {
+            Read();
+            return guest;
+        }
+    }
+
+    public string? Secret
+    {
+        get
+        {
+            Read();
+            return secret;
+        }
+    }
+
+    public int? AcceptedNotice
+    {
+        get
+        {
+            Read();
+            return acceptedNotice;
+        }
+    }
+
+    public void Remember(string newSecret)
+    {
+        Read();
+        secret = newSecret;
+        if (accessor.HttpContext is { Response.HasStarted: false } http)
+        {
+            TrainingGuestCookie.Write(http, newSecret);
+        }
+    }
+
+    public override Task OnCircuitOpenedAsync(Circuit circuit, CancellationToken cancellationToken)
+    {
+        Read();
+        return Task.CompletedTask;
+    }
+
+    private void Read()
+    {
+        if (read || accessor.HttpContext is not { } http)
+        {
+            return;
+        }
+
+        read = true;
+        guest = http.User.Identity?.IsAuthenticated != true && TrainingGuestPaths.Allows(http.Request.Path);
+        if (!guest)
+        {
+            return;
+        }
+
+        secret = TrainingGuestCookie.Read(http);
+        acceptedNotice = int.TryParse(http.Request.Query["notice"], NumberStyles.None, CultureInfo.InvariantCulture, out var version)
+            ? version
+            : null;
+    }
+}

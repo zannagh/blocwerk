@@ -7,7 +7,7 @@
 <div class="legal-page">
     <h1>Privacy policy</h1>
 
-    <p>Last updated: 30 December 2026</p>
+    <p>Last updated: 31 December 2026</p>
 
     <p>
         This policy describes what Blocwerk stores about you, why, and what you can do about it. It
@@ -271,7 +271,7 @@
         shared runner that belongs to an administrator from processing the wall's scans.
     </p>
     <p>
-        <strong>Wall Training</strong> (only for accounts it is switched on for): photos submitted to help
+        <strong>Wall Training</strong>: photos submitted to help
         train Blocwerk's models that read wall photos (they find the holds, their outlines and the direction to pull on them)
         are stored with the rights and credit text given for them and whether an
         administrator approved them. An administrator downloads approved photos to train these models. The trained models may be
@@ -282,13 +282,29 @@
         lead to you. Of a photo that was never downloaded nothing stays, except in backups until they expire.
     </p>
     <p>
+        Who may upload is set by the administrator of this server: everybody, also without an account (the default), only
+        signed-in people, or only people the administrator named. An administrator can also switch it off for one account.
+    </p>
+    <p>
         Before you use Wall Training the first time we explain what the photos are used for. We store which version of that
-        text you read and when, until your account is deleted.
+        text you read and when, until your account is deleted, or for a visitor without an account as long as their entry
+        described below.
+    </p>
+    <p>
+        <strong>Without an account.</strong> Your first upload sets the cookie <code>bw_training_guest</code>, a random
+        secret. We store only a hash of it, when you first uploaded and last visited, and which text you accepted and when. The
+        cookie is what lets you see, label, delete or withdraw your photos: it works only in that browser, and without it
+        we cannot tell that a photo is yours. The cookie and your photos are kept for 30 days after your last visit to
+        Wall Training. Then the photos are deleted, except those an administrator approved: an approved photo stays
+        without any link to your browser and can no longer be withdrawn there; of one you withdrew after it had been approved,
+        only the technical details named below stay, without that link. If you sign in on the same browser, your photos move
+        to your account and the cookie is removed. To limit misuse we count uploads per network address (for IPv6 per /64
+        network) in memory for about an hour; this count is not written to disk.
     </p>
 
     <p>
         Giving a photo to Wall Training is voluntary, and the legal basis is your consent (Art. 6(1)(a) GDPR). You can withdraw it
-        at any time on the photo's page, by withdrawing or deleting it there: the photo, what was labelled on it and the credit text are
+        at any time on the photo's page (without an account only in the browser you uploaded it with, see above), by withdrawing or deleting it there: the photo, what was labelled on it and the credit text are
         removed and left out of later downloads. Of a photo you had confirmed, technical details
         without the picture (such as numbers, dates, its size, fingerprints and what kind of source it had) stay with your account,
         whether it was downloaded or not, until you delete your account. Copies
@@ -696,6 +712,7 @@
         <li><strong><code>bw_oauth_*</code></strong> (<code>__Host-bw_oauth_*</code> over https) &mdash; one per sign-in attempt, ties the provider's answer to the browser that started it; 10 minutes</li>
         <li><strong><code>bw_apple_confirm</code></strong> (<code>__Host-bw_apple_confirm</code> over https) &mdash; holds a pending Sign in with Apple confirmation; 15 minutes</li>
         <li><strong><code>bw-signout</code></strong> &mdash; remembers that this device was signed out by the server (for example after a revoked session), so it does not keep retrying; 7 days</li>
+        <li><strong><code>bw_training_guest</code></strong> &mdash; only after you uploaded a Wall Training photo without an account: what finds your photos again (see Wall Training above); 30 days after your last visit</li>
         <li><strong><code>blocwerk-kiosk</code></strong> &mdash; marks a device as a registered kiosk tablet (see above); 5 years</li>
         <li><strong><code>blocwerk-visit</code>, <code>blocwerk-view3d</code></strong> &mdash; hold the access a share link gave this browser to one wall or its 3D view; they end when that link's grant ends</li>
         <li><strong><code>blocwerk-zoom-lens-mag</code>, <code>blocwerk-toolbar-placement</code>, <code>blocwerk-wall-view</code></strong> &mdash; interface preferences the server reads on first paint; 1 year</li>

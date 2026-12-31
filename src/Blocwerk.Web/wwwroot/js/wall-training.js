@@ -12,7 +12,7 @@
         button.disabled = true;
         status.textContent = 'Uploading and checking the photo…';
         try {
-            const response = await fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin' });
+            const response = await fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin', headers: { 'X-Blocwerk-Upload': '1' } });
             const answer = await response.json().catch(() => ({}));
             if (response.ok && answer.id) {
                 window.location.assign('/wall-training/' + answer.id);

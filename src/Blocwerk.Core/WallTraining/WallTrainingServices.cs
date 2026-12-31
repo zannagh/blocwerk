@@ -15,6 +15,7 @@ public static class WallTrainingServices
         services.AddSingleton<TrainingQuota>();
         services.AddSingleton<TrainingUploadSlots>();
         services.AddSingleton<TrainingFileSweep>();
+        services.AddSingleton<TrainingGuestService>();
         services.AddHostedService<TrainingFileSweeper>();
         services.AddScoped<TrainingGate>();
         services.AddScoped<ITrainingAccessService, TrainingAccessService>();

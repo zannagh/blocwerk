@@ -29,7 +29,23 @@ Before the first use a dialogue explains what the photos are used for: what is u
 | Switched-off user | look at and delete their own projects |
 | Anyone else, administrators included | not see another user's projects |
 | The owner's linked iPhone (device key) | the same as the owner in the browser, through `/api/v1/me/wall-training` ([companion-api.md](companion-api.md#wall-training)) |
+| A visitor without an account | only the photos of this browser, [below](#without-an-account) |
 | Kiosk tablet, visitor link, a browser signed in with an API key, any other API key | nothing |
+
+## Without an account
+
+While Wall Training is open to everybody, a visitor can upload without an account. Their first upload stores a guest (`TrainingGuests`: a hash of a random secret, the last visit, the notice accepted) and sets the secret as the cookie `bw_training_guest` (HttpOnly, Secure, SameSite=Lax). Looking at the page stores nothing. A guest is no user: the cookie counts only on Wall Training's own pages, `/tools`, the live connection and the browser's upload and preview routes, never on an app or API route, and not on a tablet or a visitor link.
+
+| Limit | Guest |
+|---|---|
+| Photos | 5 |
+| Bytes | 500 MB, or `TRAINING__QUOTABYTES` when that is less |
+| Uploads per client address (IPv6: per /64) | 10 an hour, one at a time, counted in memory |
+| Waiting for recognition | a new one is refused while 20 photos of guests wait; signed-in people's photos are read first |
+
+A cleared cookie makes a new guest, so the total limit is the real guard. The address limit needs the real client address: behind a proxy see `BLOCWERK__SERVER__TRUSTEDPROXIES__0`.
+
+The first page a signed-in person opens in that browser moves the guest's photos to the account, past its limit if need be, and removes the cookie. A kiosk tablet and an API key's session move nothing. 30 days after the last visit a daily job deletes the guest and their photos, files too, except those an administrator approved: those stay without an owner.
 
 ## Photos
 
@@ -216,6 +232,14 @@ One user has one upload in progress at a time. An upload is written to disk as i
 HEIC needs `heif-convert`, as wall photos do.
 
 ## Going back to an older version
+
+A version before `AddTrainingGuests` cannot read a photo that has no user (a guest's, or an approved one whose guest is gone): its administrator pages and the training download fail on such a row. Download what you want to keep, then run this before starting it:
+
+```sql
+DELETE FROM "TrainingProjects" WHERE "OwnerUserId" IS NULL;
+```
+
+Their versions go with them, their files within a day. Guests' photos are lost by this. Undoing the migration deletes the rows by itself.
 
 A version before the three levels (`AddTrainingAccessLevel`) knows only `TRAINING__OPENTOEVERYBODY` and ignores what was chosen on the page: set it to `true` or `false` to match before starting the older one. It also has no total limit unless `TRAINING__TOTALQUOTABYTES` is set.
 

@@ -6,8 +6,8 @@ using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.WallTraining;
 
-/// <summary>Runs <see cref="TrainingFileSweep"/> shortly after start and then once a day.</summary>
-public sealed class TrainingFileSweeper(TrainingFileSweep sweep, ILogger<TrainingFileSweeper> logger) : BackgroundService
+/// <summary>Deletes expired visitors and runs <see cref="TrainingFileSweep"/> shortly after start and then once a day.</summary>
+public sealed class TrainingFileSweeper(TrainingFileSweep sweep, TrainingGuestService guests, ILogger<TrainingFileSweeper> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -17,6 +17,12 @@ public sealed class TrainingFileSweeper(TrainingFileSweep sweep, ILogger<Trainin
         {
             try
             {
+                var expired = await guests.ExpireAsync(stoppingToken);
+                if (expired > 0)
+                {
+                    logger.LogInformation("Wall Training: deleted {Count} visitors not seen for 30 days.", expired);
+                }
+
                 var removed = await sweep.SweepAsync(stoppingToken);
                 if (removed > 0)
                 {

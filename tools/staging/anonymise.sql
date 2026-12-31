@@ -49,7 +49,7 @@
 --   GpuRunners         deleted (cascades to GpuRunnerWalls, GpuRunnerApprovals = pending approvals, GpuRunnerFailures);
 --                      the app re-registers the instance runner from RECOGNITION__INSTANCEKEY on start.
 --   RunnerWakeStates   deleted: the production wake in flight means nothing on staging.
---   TrainingProjects, TrainingBundles, TrainingExports, TrainingSplits   deleted: Wall Training photos are private to their
+--   TrainingProjects, TrainingBundles, TrainingExports, TrainingSplits, TrainingGuests   deleted: Wall Training photos are private to their
 --                      owner (title, rights statement, licence text, author credit, labels, photo hashes), and the photo and
 --                      bundle files live outside the database, so the rows would point at nothing here. TrainingAccesses
 --                      and TrainingNoticeReads stay (user ids and dates): testers keep the feature switched on or off.
@@ -133,6 +133,7 @@ DELETE FROM "GradeDiscussions";
 DELETE FROM "TrainingBundles";
 DELETE FROM "TrainingProjects";
 DELETE FROM "TrainingExports";
+DELETE FROM "TrainingGuests";
 DELETE FROM "TrainingSplits";
 DELETE FROM "WallTrainingConsents";
 DELETE FROM "RecoveryCodes";
@@ -200,6 +201,7 @@ SELECT t.name AS cleared, t.n AS rows_left FROM (
     UNION ALL SELECT 'TrainingProjects', count(*) FROM "TrainingProjects"
     UNION ALL SELECT 'TrainingBundles', count(*) FROM "TrainingBundles"
     UNION ALL SELECT 'TrainingExports', count(*) FROM "TrainingExports"
+    UNION ALL SELECT 'TrainingGuests', count(*) FROM "TrainingGuests"
     UNION ALL SELECT 'TrainingSplits', count(*) FROM "TrainingSplits"
     UNION ALL SELECT 'WallTrainingConsents', count(*) FROM "WallTrainingConsents"
     UNION ALL SELECT 'Activities with Health data', count(*) FROM "Activities" WHERE "HealthStart" IS NOT NULL OR "HealthEnd" IS NOT NULL OR "EffortSource" = 1

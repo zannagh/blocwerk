@@ -29,7 +29,7 @@ public sealed class TrainingWallPhotoService(
         User user;
         try
         {
-            user = await gate.EnabledOwnerAsync(db, ct);
+            user = await gate.EnabledUserAsync(db, ct);
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or InvalidOperationException or KioskRestrictedException
             or ApiKeySessionRestrictedException or UserFacingException)
@@ -101,7 +101,7 @@ public sealed class TrainingWallPhotoService(
     private async Task<(Guid UserId, TrainingWallNow Wall)> OpenAsync(Guid wallId, int generation, CancellationToken ct)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var user = await gate.EnabledOwnerAsync(db, ct);
+        var user = await gate.EnabledUserAsync(db, ct);
         var (refusal, wall) = await ReadAsync(db, wallId, user.Id, ct);
         if (wall is null)
         {

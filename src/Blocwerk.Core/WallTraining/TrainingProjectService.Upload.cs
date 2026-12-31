@@ -14,8 +14,8 @@ public sealed partial class TrainingProjectService
     public async Task EnsureCanUploadAsync(long declaredBytes, CancellationToken ct = default)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var user = await gate.EnabledOwnerAsync(db, ct);
-        await quota.EnsureRoomAsync(db, user.Id, declaredBytes, ct);
+        var uploader = await UploaderAsync(db, ct);
+        await quota.EnsureRoomAsync(db, uploader.Owner, declaredBytes, ct);
         await quota.EnsureTotalRoomAsync(db, declaredBytes, ct);
     }
 
@@ -24,15 +24,15 @@ public sealed partial class TrainingProjectService
 
     public async Task<Guid> CreateAsync(Stream upload, CancellationToken ct = default)
     {
-        Guid userId;
+        TrainingUploader uploader;
         await using (var db = await dbContextFactory.CreateDbContextAsync(ct))
         {
-            userId = (await gate.EnabledOwnerAsync(db, ct)).Id;
-            await quota.EnsureRoomAsync(db, userId, 0, ct);
+            uploader = await UploaderAsync(db, ct);
+            await quota.EnsureRoomAsync(db, uploader.Owner, 0, ct);
             await quota.EnsureTotalRoomAsync(db, 0, ct);
         }
 
-        using var mine = slots.EnterUser(userId);
+        using var mine = slots.EnterUser(uploader.Owner.Id);
         var received = await ReceiveAsync(upload, ct);
         try
         {
@@ -44,8 +44,8 @@ public sealed partial class TrainingProjectService
             }
 
             var image = await intake.PrepareAsync(bytes, ct);
-            var id = await StoreAsync(image, ct);
-            detections?.Enqueue(id, userId);
+            var id = await StoreAsync(image, uploader, ct);
+            detections?.Enqueue(id, uploader.Owner.Id, uploader.Owner.IsGuest);
             return id;
         }
         finally
@@ -67,24 +67,19 @@ public sealed partial class TrainingProjectService
         }
     }
 
-    private async Task<Guid> StoreAsync(TrainingPreparedImage image, CancellationToken ct)
+    private async Task<Guid> StoreAsync(TrainingPreparedImage image, TrainingUploader uploader, CancellationToken ct)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var user = await gate.OwnerAsync(db);
+        var owner = uploader.Owner;
         var bytes = image.Image.LongLength + image.Preview.LongLength;
         await quota.EnsureTotalRoomAsync(db, bytes, ct);
 
         // The checks and the insert in one serializable transaction: an account erased or switched off meanwhile
         // either is seen here or makes one of the two transactions fail, never leaves a project behind.
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        await gate.EnsureEnabledAsync(db, user, ct);
-        if (!await db.Users.AnyAsync(u => u.Id == user.Id && u.DeletedAt == null, ct))
-        {
-            throw new UnauthorizedAccessException("This account no longer exists.");
-        }
-
-        await quota.EnsureRoomAsync(db, user.Id, bytes, ct);
-        await EnsureNewPhotoAsync(db, user.Id, image.Hash, ct);
+        await EnsureStillAllowedAsync(db, uploader, ct);
+        await quota.EnsureRoomAsync(db, owner, bytes, ct);
+        await EnsureNewPhotoAsync(db, owner, image.Hash, ct);
 
         var saved = new List<string>();
         try
@@ -92,10 +87,15 @@ public sealed partial class TrainingProjectService
             saved.Add(await store.Files.SaveAsync(image.Image, ".jpg", ct));
             saved.Add(await store.Files.SaveAsync(image.Preview, ".jpg", ct));
             var now = clock.GetUtcNow();
-            var project = image.ToProject(user.Id, $"Photo of {now:yyyy-MM-dd HH:mm}", saved[0], saved[1], now);
+            var project = image.ToProject(owner, $"Photo of {now:yyyy-MM-dd HH:mm}", saved[0], saved[1], now);
             db.TrainingProjects.Add(project);
             await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
+            if (uploader.Secret is { } secret)
+            {
+                visitor!.Remember(secret);
+            }
+
             return project.Id;
         }
         catch
@@ -105,10 +105,11 @@ public sealed partial class TrainingProjectService
         }
     }
 
-    private static async Task EnsureNewPhotoAsync(BlocwerkDbContext db, Guid userId, string hash, CancellationToken ct)
+    private static async Task EnsureNewPhotoAsync(BlocwerkDbContext db, TrainingOwner owner, string hash, CancellationToken ct)
     {
         var existing = await db.TrainingProjects
-            .Where(p => p.OwnerUserId == userId && p.ImageHash == hash && p.State != TrainingProjectState.Withdrawn)
+            .OwnedBy(owner)
+            .Where(p => p.ImageHash == hash && p.State != TrainingProjectState.Withdrawn)
             .Select(p => p.Title)
             .FirstOrDefaultAsync(ct);
         if (existing is not null)
