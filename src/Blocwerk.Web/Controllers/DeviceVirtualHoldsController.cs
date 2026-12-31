@@ -44,6 +44,9 @@ public sealed class DeviceVirtualHoldsController(
     /// <summary>The refusal for a virtual hold named as the detected one.</summary>
     public const string DetectedIsVirtual = "The detected hold is virtual too. Join two virtual holds instead.";
 
+    /// <summary>The refusal for a detected hold that is on another photo than the virtual one.</summary>
+    public const string OnDifferentPhotos = "These holds are on different photos, so they cannot be merged.";
+
     /// <summary>The refusal for a join without both holds.</summary>
     public const string JoinShape = "Send firstId (the hold that stays) and secondId (the hold joined into it).";
 
@@ -68,7 +71,7 @@ public sealed class DeviceVirtualHoldsController(
     ];
 
     /// <summary>
-    /// Makes the virtual hold actual. With <c>detectedHoldId</c> it takes over a hold on the same photo, and the
+    /// Makes the virtual hold actual. With <c>detectedHoldId</c> it takes over that hold's place and look, and the
     /// detected one goes.
     /// </summary>
     [HttpPost("{holdId:guid}/make-actual")]
@@ -110,7 +113,7 @@ public sealed class DeviceVirtualHoldsController(
 
             if (hold.IsVirtual && hold.PanelId != target.PanelId)
             {
-                return Bad("These holds are on different photos, so they cannot be merged.");
+                return Bad(OnDifferentPhotos);
             }
         }
 
