@@ -6,14 +6,16 @@
 -- Table and column names are the EF model's (src/Blocwerk.Core/Entities, Migrations/BlocwerkDbContextModelSnapshot.cs).
 --
 -- CHANGES (personal data and anything that grants access to the real world or to the real instance)
---   Users              Email -> user-<id>@staging.invalid; LoginUsername too when it is an address;
+--   Users              Every person's DisplayName, and CustomDisplayName where one is set -> "Climber <id8>"; LoginUsername
+--                      where one is set -> climber-<id without hyphens> (unique in the schema); Email -> user-<id>@staging.invalid;
 --                      Identifier "{name}__{subject}" of OAuth users -> staging__{subject} (the provider-name part goes, the subject suffix stays: it is the sign-in fallback for accounts without a UserIdentities row,
---                      see LegacyIdentityResolver); display names
---                      that are addresses -> "User <id8>"; avatars removed; TOTP secret/flag/last step and the last
+--                      see LegacyIdentityResolver); avatars removed; TOTP secret/flag/last step and the last
 --                      second-factor event with its time, failed-login
 --                      count and lockout reset; PasswordHash -> NULL (no password sign-in on staging: sign in with GitHub,
 --                      Google, Microsoft or Apple only; no reset either, as reset mails would go to @staging.invalid).
---                      Display names that are not addresses stay. The ghost user (system:*) is left alone, as are local__* identifiers.
+--                      The ghost user (system:*) is left alone, as are local__<random id> identifiers.
+--                      What people typed elsewhere (comments, descriptions, notes, names of walls and boulders, file names)
+--                      stays as written and can name people.
 --   UserIdentities     KEPT as is: (Provider, ProviderUserId) is what an OAuth sign-in resolves the account by, so a tester
 --                      signing in with the same provider lands on their own account. The table holds nothing else personal
 --                      (no e-mail, name, avatar or tokens; the app stores no provider tokens). Needs the OAuth client
@@ -67,11 +69,11 @@ BEGIN;
 
 UPDATE "Users"
 SET "Email"           = CASE WHEN "Email" IS NULL THEN NULL ELSE 'user-' || "Id"::text || '@staging.invalid' END,
-    "LoginUsername"   = CASE WHEN "LoginUsername" LIKE '%@%' THEN 'user-' || "Id"::text || '@staging.invalid' ELSE "LoginUsername" END,
+    "LoginUsername"   = CASE WHEN "LoginUsername" IS NULL THEN NULL ELSE 'climber-' || replace("Id"::text, '-', '') END,
     "Identifier"      = CASE WHEN "Identifier" LIKE 'local\_\_%' THEN "Identifier"
                              ELSE 'staging__' || (string_to_array("Identifier", '__'))[cardinality(string_to_array("Identifier", '__'))] END,
-    "DisplayName"     = CASE WHEN "DisplayName" LIKE '%@%' THEN 'User ' || left("Id"::text, 8) ELSE "DisplayName" END,
-    "CustomDisplayName" = CASE WHEN "CustomDisplayName" LIKE '%@%' THEN NULL ELSE "CustomDisplayName" END,
+    "DisplayName"     = 'Climber ' || left("Id"::text, 8),
+    "CustomDisplayName" = CASE WHEN "CustomDisplayName" IS NULL THEN NULL ELSE 'Climber ' || left("Id"::text, 8) END,
     "AvatarImage"       = NULL,
     "AvatarContentType" = NULL,
     "AvatarSha256"      = NULL,
@@ -209,6 +211,10 @@ SELECT t.name AS cleared, t.n AS rows_left FROM (
     UNION ALL SELECT 'AppleLinks with a device name', count(*) FROM "AppleLinks" WHERE "LinkedFrom" IS NOT NULL
     UNION ALL SELECT 'GpuJobs with a claim token', count(*) FROM "GpuJobs" WHERE "ClaimToken" IS NOT NULL
     UNION ALL SELECT 'RecognitionJobs with a claim token', count(*) FROM "RecognitionJobs" WHERE "ClaimToken" IS NOT NULL
+    UNION ALL SELECT 'Users with a real name or login', count(*) FROM "Users"
+        WHERE "Identifier" NOT LIKE 'system:%' AND ("DisplayName" <> 'Climber ' || left("Id"::text, 8)
+            OR "CustomDisplayName" <> 'Climber ' || left("Id"::text, 8)
+            OR "LoginUsername" <> 'climber-' || replace("Id"::text, '-', ''))
     UNION ALL SELECT 'Users with a password hash', count(*) FROM "Users" WHERE "PasswordHash" IS NOT NULL
     UNION ALL SELECT 'Walls with ShareToken', count(*) FROM "Walls" WHERE "ShareToken" IS NOT NULL
     UNION ALL SELECT 'Walls with JoinToken', count(*) FROM "Walls" WHERE "JoinToken" IS NOT NULL
