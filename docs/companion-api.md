@@ -219,13 +219,28 @@ The web's "link holds across panels" tool, its reminder's *Finalize links*, and 
 
 ### Hold products
 
-The shared catalogue a hold's `productId` points into. A product is `{ id, manufacturerId, manufacturer, name, buyUrl, imageSha, approval }`: the `holds` document's `products` entry plus `manufacturerId` and `approval` (`Approved`, `Waiting` or `Rejected`). A product's name, link and picture cannot be changed here. The reads belong to no wall and take any device key; who sees what follows **Approval** above.
+The shared catalogue a hold's `productId` points into. A product is `{ id, manufacturerId, manufacturer, name, buyUrl, imageSha, approval }`: the `holds` document's `products` entry plus `manufacturerId` and `approval` (`Approved`, `Waiting` or `Rejected`). A product's name, link and picture cannot be changed here. The reads of the shared catalogue belong to no wall and take any device key; who sees what follows **Approval** above.
+
+From contract 1.25.0 a product also says what the hold is like, here and in the `holds` document's `products`:
+
+- `mounts`: how it can be mounted, `"Screw"` and `"Bolt"`; left out or null when nobody has said.
+- `set`: `[{ id, name }]`, the holds of the set it is sold as (`1/12`, `A`, ...), in their order; left out or null for a single hold.
+- `prices`: `[{ region, amount, currency }]`, what the whole set costs, at most one per region (`Eu`, `Switzerland`, `UnitedKingdom`, `Usa`); left out or null without one.
+- `wallImageSha`: the hash of the picture the wall shows. When it is not `imageSha` (always the shared picture), fetch `GET /api/hold-products/{id}/image?wall={w}&v={wallImageSha}`.
+- `changedForWall` (only on the routes here): true when the wall asked for shows its own version of some of it.
+
+A hold says which one of the set it is and how it is mounted: `setMember` (a `set` id) and `mount` in the `holds` document, `setMemberId` and `mount` in the panel hold read; `mount` is a list like `mounts`, the product's way when it takes only one. The panel hold batch takes `setMemberId` and `mount` when adding and updating: left out they stay, null clears them. A set member the product does not have is refused with 400, and so is a way it cannot be mounted; a hold that gets another product loses both.
+
+A wall's editors may change a product's name, link, picture, mounts, set and prices **for their wall** on the website; an app admin takes such a change over for every wall or declines it. The `holds` document's `products` already carry the wall's version, and `GET /api/v1/walls/{w}/hold-products/{id}` answers one product that way. The app cannot change a wall's version.
+
+An app older than 1.25.0 ignores the new fields; its saves leave `setMemberId` and `mount` as they are.
 
 | Route | Who | Body | Answer |
 | --- | --- | --- | --- |
 | `GET /api/v1/hold-products/manufacturers` | any device key | none | `[{ id, name }]` by name: the approved ones, the caller's own waiting ones and those the caller has a product of (all for an app admin) |
 | `GET /api/v1/hold-products?manufacturerId=` | any device key | none | `[product]` by name: the approved ones and the caller's own waiting or rejected ones (all for an app admin). Without `manufacturerId` 400 `{ message }` |
 | `GET /api/v1/hold-products/{id}` | any device key | none | `product`; a merged product's id answers with the one it became, 404 for none. Somebody else's unapproved product answers with its names and `approval` only |
+| `GET /api/v1/walls/{w}/hold-products/{id}` | whoever may read the wall | none | from contract 1.25.0: `product` as the wall shows it, with the wall's own changes. 404 for none, and for a wall the caller may not read |
 | `POST /api/v1/walls/{w}/hold-products` | hold editors (owner, admins, moderators) | `{ manufacturer, name }` | `product`, found or made: names match by their letters and digits. A new one by someone who is not an app admin is `Waiting`. 400 `{ message }`: a refused name |
 
 ## 3D view
