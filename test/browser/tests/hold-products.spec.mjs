@@ -9,13 +9,14 @@ const SHOTS = process.env.BW_SHOTS || '.out/shots';
 
 test.afterEach(({ page }) => leaveEditors(page));
 
-async function shots(page, name, engine) {
+async function shots(page, name, engine, prepare) {
     for (const size of SIZES) {
         await page.setViewportSize(size);
+        await prepare?.(size);
         for (const colorScheme of ['light', 'dark']) {
             await page.emulateMedia({ colorScheme });
             await expect(page.getByText('Loading...')).toHaveCount(0);
-            await page.screenshot({ path: `${SHOTS}/${name}-${engine}-${size.width}-${colorScheme}.png`, fullPage: true });
+            await page.screenshot({ path: `${SHOTS}/${name}-${engine}-${size.width}-${colorScheme}.png`, fullPage: true, animations: 'disabled' });
             const sticksOut = await page.evaluate(() => {
                 const width = document.documentElement.clientWidth;
                 return document.documentElement.scrollWidth <= width ? [] : [...document.querySelectorAll('body *')]
@@ -75,12 +76,21 @@ test('the wall editor says which one of the set a hold is, and opens the product
         await expect(which).toBeVisible({ timeout: 2000 });
     }).toPass({ timeout: 20000 });
     await expect(page.getByRole('group', { name: 'Mounted with' })).toBeVisible();
-    await shots(page, 'editor', browserName);
+    // On a phone the card shows its fields after "More"; the block under test is then scrolled to.
+    const show = target => async size => {
+        const more = page.locator('button.opt-btn.wall-narrow-only', { hasText: 'More' });
+        if (size.width < 1000 && !await target.isVisible()) {
+            await more.click();
+        }
+
+        await target.scrollIntoViewIfNeeded();
+    };
+    await shots(page, 'editor', browserName, show(which));
 
     await page.setViewportSize(SIZES[1]);
     await page.getByRole('button', { name: 'Open product data' }).click();
     await expect(page.locator('.wall-product-dialog .product-form')).toBeVisible();
-    await shots(page, 'editor-product', browserName);
+    await shots(page, 'editor-product', browserName, show(page.locator('.wall-product-dialog').getByLabel('Name', { exact: true })));
 });
 
 test('the administrator sees the wall\'s change and edits the shared product', async ({ page, world, browserName }) => {
