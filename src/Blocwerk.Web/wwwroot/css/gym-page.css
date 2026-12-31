@@ -120,13 +120,13 @@
     .gym-page .gym-map > .gym-session { position: absolute; z-index: 2; top: 0; right: 0; min-height: 0; height: 48px; border: 0; background: none; }
     .gym-map .gym-map-legend { display: none; }
     .gym-map-float { inset-block-start: 8px; }
-    .gym-map-sheet .gym-map-body > .gym-map-two:last-child { position: sticky; bottom: 0; padding-block: 4px; background: var(--bg); }
+    .gym-map-sheet .gym-map-body > .gym-map-two:last-child { position: sticky; bottom: 0; padding-bottom: 4px; background: var(--bg); }
     /* The card has the whole column: its arrow leads back to the pages' names. */
     .gym-map:not(.no-map) .gym-map-sheet { grid-area: 1 / 2 / 3; }
     .gym-map[data-card] .carousel-beside { visibility: hidden; }
     .gym-map .gym-map-sheet .gym-map-sheet-head { min-height: 46px; padding-block: 2px; }
     /* The filter's pickers all in sight. */
-    .gym-map-sheet .gym-map-body { gap: 6px; padding-block: 0; }
+    .gym-map-sheet .gym-map-body { gap: 4px; padding-block: 0; }
     .gym-map-sheet .gym-map-pick { gap: 0; }
     .gym-map .gym-map-sheet .gym-map-pick button { height: 44px; }
     .gym-map-sheet .gym-map-body > .gym-map-two :is(select, button) { min-height: 44px; }
