@@ -106,8 +106,8 @@ web:
     # page. "" or "true" = everybody, "false" = only the people an administrator switched on.
     TRAINING__OPENTOEVERYBODY: ""
     # Bytes all training photos together may take before no new one is accepted, e.g. "5368709120" for 5 GB. The volume
-    # enforces nothing by itself. "" = 20 GB, "0" = no limit; anything but a number of bytes stops the start. This and the
-    # line above win over the same keys in secrets.app.
+    # enforces nothing by itself. "" = 20 GB, "0" = no limit; anything but a number of bytes stops the start. When
+    # set, this and the line above win over the same keys in secrets.app; an empty one leaves the secret's value.
     TRAINING__TOTALQUOTABYTES: ""
     # API-key browser login for automation: enable only temporarily.
     BLOCWERK__AUTH__APIKEYLOGIN__ENABLED: "false"
