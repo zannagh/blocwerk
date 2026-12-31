@@ -296,6 +296,8 @@ public sealed class DeviceApiRoutePostureTests
         ("GET", "api/v1/walls/{wallId:guid}/training/offer"),
         ("POST", "api/v1/walls/{wallId:guid}/training/photos"),
         ("POST", "api/v1/walls"),
+        ("GET", "api/v1/walls/allowance"),
+        ("POST", "api/v1/walls/requests"),
         ("GET", "api/v1/walls/{wallId:guid}/boulders/{boulderId:guid}/revise-prefill"),
         ("GET", "api/v1/walls/{wallId:guid}/boulders/{boulderId:guid}/then"),
         ("GET", "api/v1/walls/{wallId:guid}/generations/{generation:int}/panels"),

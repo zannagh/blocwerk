@@ -95,7 +95,7 @@ public sealed class WallRequestTests
     }
 
     [Fact]
-    public async Task AWallLeavesItsGym_OnlyWhileItsOwnerHasRoom()
+    public async Task AWallLeavesItsGym_ByItsOwnerOnlyWithRoom_ByAGymAdminAlways()
     {
         using var h = new WallTestHarness();
         var (gymId, gymOwner) = await GymKit.GymAsync(h);
@@ -104,24 +104,24 @@ public sealed class WallRequestTests
         await AddWallsAsync(h, sam, 2);
         var inGym = new Wall { Name = "In the gym", OwnerId = sam.Id, GymId = gymId };
         var admins = new Wall { Name = "The admin's", OwnerId = admin.Id, GymId = gymId };
+        var another = new Wall { Name = "Put out", OwnerId = sam.Id, GymId = gymId };
         await using (var db = h.CreateContext())
         {
-            db.Walls.AddRange(inGym, admins);
+            db.Walls.AddRange(inGym, admins, another);
             await db.SaveChangesAsync();
         }
 
         await AddWallsAsync(h, admin, 2);
-        foreach (var who in new[] { sam, gymOwner })
-        {
-            var refused = await Assert.ThrowsAsync<UserFacingException>(() => GymWallOutTests.ServiceAs(h, who).TakeOutAsync(inGym.Id));
-            Assert.Equal(GymWallService.NoRoomMessage, refused.Message);
-        }
-
+        var refused = await Assert.ThrowsAsync<UserFacingException>(() => GymWallOutTests.ServiceAs(h, sam).TakeOutAsync(inGym.Id));
+        Assert.Equal(GymWallService.NoRoomMessage, refused.Message);
         await GymWallOutTests.ServiceAs(h, gymOwner).TakeOutAsync(admins.Id);
+        await GymWallOutTests.ServiceAs(h, gymOwner).TakeOutAsync(another.Id);
+        Assert.Equal(3, (await ServiceAs(h, sam).MineAsync()).HomeWalls);
+
         var asked = await ServiceAs(h, sam).AskAsync("Out of the gym.");
         await ServiceAs(h, admin).ApproveAsync(asked.Id);
         await GymWallOutTests.ServiceAs(h, sam).TakeOutAsync(inGym.Id);
-        Assert.Equal(3, (await ServiceAs(h, sam).MineAsync()).HomeWalls);
+        Assert.Equal(4, (await ServiceAs(h, sam).MineAsync()).HomeWalls);
     }
 
     [Fact]

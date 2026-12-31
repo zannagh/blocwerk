@@ -30,9 +30,9 @@ public sealed class GymWallService(
     /// <summary>The refusal when somebody else changed the wall or its gym at the same moment.</summary>
     public const string ChangedMessage = "The wall or its gym changed in the meantime.";
 
-    /// <summary>The refusal when the owner has no room for one more wall of their own.</summary>
+    /// <summary>The refusal when an owner takes out their wall and has no room for one more wall of their own.</summary>
     public const string NoRoomMessage =
-        "The wall stays in the gym: its owner has as many walls of their own as their account allows, and can delete one or ask for one more on the New Wall page of the Blocwerk website.";
+        "The wall stays in the gym: you have as many walls of your own as your account allows, so delete one or ask for one more on the New Wall page of the Blocwerk website.";
 
     /// <inheritdoc />
     public async Task<GymWallState?> StateAsync(Guid wallId, CancellationToken ct = default)
@@ -71,7 +71,12 @@ public sealed class GymWallService(
 
         // Under the owner's lock, as adding a wall is: the two can't both take the last place.
         await using var transaction = await LimitLock.HoldPersonAsync(db, wall.OwnerId, ct);
-        await EnsureRoomAsync(db, wall.OwnerId, ct);
+        // A gym's admin puts any wall out; its owner keeps it, also above the allowance.
+        if (user.Id == wall.OwnerId)
+        {
+            await EnsureRoomAsync(db, wall.OwnerId, ct);
+        }
+
         var flagged = await PublicWalls.StoredAsync(db, wallId, ct) is { Flagged: true };
         if (!await PublicWalls.LeaveGymAsync(db, wall, user.Id, logger, ct))
         {
