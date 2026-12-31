@@ -7,6 +7,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Jobs;
 using Blocwerk.Core.Runners;
+using Microsoft.EntityFrameworkCore;
 using NSubstitute;
 
 namespace Blocwerk.Core.Tests.Scan;
@@ -79,6 +80,28 @@ public sealed class ScanProgressServiceTests
         await s.ActAsAsync(WallRole.Member);
 
         Assert.Null(await s.ReadAsync());
+    }
+
+    [Theory]
+    [InlineData(GymRole.Admin, false, true)]
+    [InlineData(GymRole.Moderator, true, true)]
+    [InlineData(GymRole.Moderator, false, false)]
+    public async Task AWallGuestWithAGymRole_SeesProgressForThatRole(GymRole role, bool newWall, bool shown)
+    {
+        using var h = new WallTestHarness();
+        var s = await ScanProgressScenario.SeedAsync(h, WallCaptureStatus.Received, newWall);
+        await s.ActAsAsync(WallRole.Guest);
+        await using (var db = h.CreateContext())
+        {
+            var gym = new Gym { Name = "Gym", Address = "Street 1", OwnerId = h.Owner.Id };
+            db.Gyms.Add(gym);
+            db.GymMembers.Add(new GymMember { GymId = gym.Id, UserId = h.ActingUser.Id, Role = role });
+            (await db.Walls.SingleAsync(w => w.Id == h.WallId)).GymId = gym.Id;
+            await db.SaveChangesAsync();
+        }
+
+        var expected = new ScanProgress(s.ScanId, ScanProgressStep.Received, newWall, CanStart: role == GymRole.Admin);
+        Assert.Equal(shown ? expected : null, await s.ReadAsync());
     }
 
     [Theory]
