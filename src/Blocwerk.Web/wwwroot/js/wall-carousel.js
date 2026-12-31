@@ -22,10 +22,12 @@ window.wallCarousel = {
         if (!el) {
             return Promise.resolve();
         }
-        // Shown before this call arrived, and somebody has turned it since: it stays where they are (seedPage).
-        if (el._bwHand) {
+        // Shown before this call arrived, and somebody has turned it since: it stays where they are (seedPage). One that
+        // is hidden again (an enhanced navigation kept the element) is a page to land anew.
+        if (el._bwHand && !el.classList.contains('carousel-pending')) {
             return Promise.resolve();
         }
+        el._bwHand = false;
         if (el._bwCarousel) {
             el._bwCarousel.page = idx;
         }
@@ -93,25 +95,45 @@ window.wallCarousel = {
     // Notes that a finger or a wheel has been on a carousel that is on screen. The server positions it only a round trip
     // after it is shown (initPage), which on a slow connection is long enough to swipe.
     watchHand(el) {
-        const touched = () => { el._bwHand = true; };
-        ['pointerdown', 'touchstart', 'wheel'].forEach(type => el.addEventListener(type, touched, { passive: true, once: true }));
-        // Pages in the finished HTML are replaced by new elements when the page goes live: where they were turned to is kept
-        // for those (heldPage).
+        let width = el.clientWidth;
+        const touched = () => {
+            el._bwHand = true;
+            width = el.clientWidth;
+        };
+        ['pointerdown', 'touchstart', 'wheel'].forEach(type => el.addEventListener(type, touched, { passive: true }));
         el.addEventListener('scroll', () => {
-            if (el._bwHand && !el._bwCarousel) {
-                this.held = { path: location.pathname, page: this.currentPage(el) };
+            // After a rotation the browser snaps the track against the new width by itself: that is nobody's choice.
+            if (!el._bwHand || el._bwCarousel || el.clientWidth !== width) {
+                return;
             }
+            el._bwPage = this.currentPage(el);
+            // Pages in the finished HTML are replaced by new elements when the page goes live: where they were turned
+            // to is kept for those (heldPage).
+            this.held = { href: location.href, page: el._bwPage };
         }, { passive: true });
     },
-    // The page somebody turned to on the pages that stood here a moment ago, or null.
+    // The page somebody turned to on the pages that stood here a moment ago, or null. Only under the same address.
     heldPage(el) {
         const held = this.held;
-        return held && held.path === location.pathname && held.page < el.children.length ? held.page : null;
+        return held && held.href === location.href && held.page < el.children.length ? held.page : null;
+    },
+    // Called on leaving a page: what was turned to there does not come back with it.
+    forgetHeld() {
+        if (this.held && this.held.href !== location.href) {
+            this.held = null;
+        }
     },
     // The page the component starts from: `idx`, unless somebody has turned the carousel already.
     seedPage(el, idx) {
-        const page = el && el._bwHand ? this.currentPage(el) : idx;
+        if (!el || !el._bwHand) {
+            this.markPage(el, idx);
+            return idx;
+        }
+        const page = el._bwPage ?? this.currentPage(el);
         this.markPage(el, page);
+        if (page !== this.currentPage(el)) {
+            this.scrollToPage(el, page, false);
+        }
         return page;
     },
     // Real horizontal offset of page `idx` inside the scroll container, measured from the actual page

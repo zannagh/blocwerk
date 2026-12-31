@@ -173,7 +173,8 @@
             // page track while a scroll is in flight, which is what used to cancel the pending snap.
             // Sent to another page meanwhile (GoToPageAsync): the landing, which holds its own page until it is done, undid that.
             var sent = _currentPage != landing;
-            await ObserveAsync();
+            // Where they were sent wins over where the track stands, so nothing is read back from it then.
+            await ObserveAsync(seed: !sent);
             if (sent)
             {
                 await MoveAsync(_currentPage, smooth: false);
@@ -352,7 +353,7 @@
         return Task.CompletedTask;
     }
 
-    private async Task ObserveAsync()
+    private async Task ObserveAsync(bool seed = true)
     {
         _selfRef ??= DotNetObjectReference.Create(this);
         await SafeInvokeAsync("wallCarousel.observe", _ref, _selfRef);
@@ -360,7 +361,11 @@
         _observedElementId = _ref.Id;
         // Seed the settled page so the very first settle after the initial positioning doesn't
         // report a page .NET already knows about. A swipe made before this wins over what .NET has.
-        await SeedPageAsync();
+        if (seed)
+        {
+            await SeedPageAsync();
+        }
+
         _appliedLocked = Locked;
         if (Locked)
         {

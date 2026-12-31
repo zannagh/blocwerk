@@ -65,3 +65,27 @@ test('the names under the comments are the same before and after the page is liv
     const places = await page.evaluate(() => (cancelAnimationFrame(window.__watch), window.__places));
     expect(places.map(place => place.at), `what is below the comments keeps its place: ${JSON.stringify(places)}`).toHaveLength(1);
 });
+
+// A tap inside the app draws the finished page first too: its names are the ones that stay.
+test('the names stay when the boulder is reached from inside the app', async ({ page, world }) => {
+    const { gym } = world;
+    await signIn(page, world.users.hugo, `/gyms/${gym.id}/sections/${gym.sections.Cave}`);
+    await page.waitForLoadState('networkidle');
+    await page.evaluate(() => {
+        window.__names = [];
+        const note = () => {
+            const now = JSON.stringify([...document.querySelectorAll('.comment-author')].map(a => a.textContent));
+            if (now !== '[]' && window.__names.at(-1) !== now) {
+                window.__names.push(now);
+            }
+        };
+        new MutationObserver(note).observe(document, { subtree: true, childList: true, characterData: true });
+    });
+
+    await page.locator(`a[href$="/boulders/${gym.boulders.climbed}"]`).first().click();
+    await expect(page.locator('.comment-row .delete-btn, .comment-row summary').first()).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(1000);
+
+    expect(await page.evaluate(() => window.__names)).toHaveLength(1);
+});
