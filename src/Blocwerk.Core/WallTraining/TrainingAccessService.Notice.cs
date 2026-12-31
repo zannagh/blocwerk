@@ -9,8 +9,6 @@ namespace Blocwerk.Core.WallTraining;
 
 public sealed partial class TrainingAccessService
 {
-    public bool OpenToEverybody => gate.OpenToEverybody;
-
     public async Task ReadNoticeAsync(int version, CancellationToken ct = default)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);

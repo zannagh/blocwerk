@@ -53,6 +53,7 @@ JournalBlobs: Sha256 Bytes
 PullupSessions: Notes
 RecognitionJobs: CallerKey Error FailedRunnerIdsJson InputPath InputSha256 Kind ResultJson Stage
 TrainingAccesses:
+TrainingInstanceSettings:
 TrainingNoticeReads:
 UserGradeMappings: FontGrade RawGradeKey
 UserIdentities: Provider ProviderUserId

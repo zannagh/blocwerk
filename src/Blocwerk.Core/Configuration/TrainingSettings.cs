@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using System.Globalization;
+using Blocwerk.Core.Enums;
 
 namespace Blocwerk.Core.Configuration;
 
@@ -10,17 +11,23 @@ public class TrainingSettings
 {
     public const string TotalQuotaVariable = "TRAINING__TOTALQUOTABYTES";
 
+    /// <summary>The default of <see cref="TotalQuotaBytes"/>: 20 GB.</summary>
+    public const long DefaultTotalQuotaBytes = 20L * 1024 * 1024 * 1024;
+
     /// <summary>
-    /// Wall Training is on for every account but those an administrator switched off, not only for those switched on. Off
-    /// unless set; each photo still needs an administrator's approval.
+    /// What <c>TRAINING__OPENTOEVERYBODY</c> says; null when not set. It only counts until an administrator chose a level
+    /// on the Wall Training page (<see cref="Entities.TrainingInstanceSetting"/>).
     /// </summary>
-    public bool OpenToEverybody { get; set; }
+    public bool? OpenToEverybody { get; set; }
+
+    /// <summary>The level before an administrator chose one: named people when set to false, everybody otherwise.</summary>
+    public TrainingAccessLevel DefaultAccess => OpenToEverybody == false ? TrainingAccessLevel.Named : TrainingAccessLevel.Everybody;
 
     /// <summary>Stored bytes one user may hold, all projects together.</summary>
     public long QuotaBytes { get; set; } = 2L * 1024 * 1024 * 1024;
 
-    /// <summary>Stored bytes of all users together, from which on no new photo is taken. 0 (the default): no limit.</summary>
-    public long TotalQuotaBytes { get; set; }
+    /// <summary>Stored bytes of all users together, from which on no new photo is taken. 0: no limit.</summary>
+    public long TotalQuotaBytes { get; set; } = DefaultTotalQuotaBytes;
 
     public int MaxProjectsPerUser { get; set; } = 100;
 
@@ -39,14 +46,21 @@ public class TrainingSettings
     public double ExportMinSharpness { get; set; } = 20;
 
     /// <summary>
-    /// <see cref="TotalQuotaBytes"/> as configured; empty is 0. Anything but a number of bytes stops the start: read as "no
+    /// <c>TRAINING__OPENTOEVERYBODY</c> as configured. Empty is null; anything that is not "true" is false, so a typo
+    /// never opens the instance.
+    /// </summary>
+    public static bool? ParseOpenToEverybody(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : bool.TryParse(value.Trim(), out var open) && open;
+
+    /// <summary>
+    /// <see cref="TotalQuotaBytes"/> as configured; empty is the default. Anything but a number of bytes stops the start: read as "no
     /// limit" it would leave the volume open without a word.
     /// </summary>
     public static long ParseTotalQuota(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
         {
-            return 0;
+            return DefaultTotalQuotaBytes;
         }
 
         return long.TryParse(value.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var bytes)

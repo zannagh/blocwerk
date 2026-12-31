@@ -1,6 +1,8 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Enums;
+
 namespace Blocwerk.Core.WallTraining;
 
 public interface ITrainingAccessService
@@ -11,8 +13,11 @@ public interface ITrainingAccessService
     /// </summary>
     Task<TrainingEntry> MineAsync(CancellationToken ct = default);
 
-    /// <summary>Whether this instance has Wall Training on for every account nobody switched off.</summary>
-    bool OpenToEverybody { get; }
+    /// <summary>Administrators only: who the instance is open to.</summary>
+    Task<TrainingAccessLevel> LevelAsync(CancellationToken ct = default);
+
+    /// <summary>Administrators only. People switched off stay off at every level.</summary>
+    Task SetLevelAsync(TrainingAccessLevel level, CancellationToken ct = default);
 
     /// <summary>
     /// Records that the signed-in person read the notice in this version. Refused while Wall Training is off for them, and

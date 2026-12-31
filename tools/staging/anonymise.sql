@@ -53,6 +53,7 @@
 --                      owner (title, rights statement, licence text, author credit, labels, photo hashes), and the photo and
 --                      bundle files live outside the database, so the rows would point at nothing here. TrainingAccesses
 --                      and TrainingNoticeReads stay (user ids and dates): testers keep the feature switched on or off.
+--                      TrainingInstanceSettings stays too: who Wall Training is open to, and which administrator id chose it.
 --   WallTrainingConsents   deleted: an owner agreed for production, not for a copy.
 --   Activities         Apple Health data: HealthStart, HealthEnd -> NULL; an Effort taken from Health (and its source) -> NULL.
 --   Users              HealthSyncSince -> NULL too (the Health opt-in; the phone asks again), and TimeZoneId (hints at where somebody is).

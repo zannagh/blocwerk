@@ -23,6 +23,7 @@ internal sealed partial class TrainingScenario : IDisposable
         Harness = harness;
         Settings = new BlocwerkSettings();
         Settings.WallImage.StoragePath = folder;
+        Settings.Training.OpenToEverybody = false;
         Store = TrainingFileStore.For(Settings);
         Slots = new TrainingUploadSlots(Settings);
     }

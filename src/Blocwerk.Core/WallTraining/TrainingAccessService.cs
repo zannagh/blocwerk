@@ -4,6 +4,7 @@
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
@@ -58,6 +59,7 @@ public sealed partial class TrainingAccessService(
         var answered = answers.Keys.ToList();
         var users = await db.Users.AsNoTracking().Where(u => answered.Contains(u.Id) && u.DeletedAt == null).ToListAsync(ct);
         users.AddRange(await MatchesAsync(db, search, answered, ct));
+        var open = await gate.LevelAsync(db, ct) != TrainingAccessLevel.Named;
         var ids = users.Select(u => u.Id).ToList();
         var counts = await db.TrainingProjects.Where(p => ids.Contains(p.OwnerUserId))
             .GroupBy(p => p.OwnerUserId)
@@ -65,7 +67,7 @@ public sealed partial class TrainingAccessService(
             .ToDictionaryAsync(g => g.Key, g => g.Count, ct);
 
         return users
-            .Select(u => Row(db, u, answers.TryGetValue(u.Id, out var on) ? on : null, counts.GetValueOrDefault(u.Id)))
+            .Select(u => Row(db, u, answers.TryGetValue(u.Id, out var on) ? on : null, open, counts.GetValueOrDefault(u.Id)))
             .OrderByDescending(r => r.Enabled)
             .ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -113,10 +115,10 @@ public sealed partial class TrainingAccessService(
         await db.Users.Where(u => u.Id == userId && u.DeletedAt == null)
             .ExecuteUpdateAsync(s => s.SetProperty(u => u.HealthSyncSince, u => u.HealthSyncSince), ct) == 1;
 
-    private TrainingUserRow Row(BlocwerkDbContext db, User user, bool? answer, int projects)
+    private static TrainingUserRow Row(BlocwerkDbContext db, User user, bool? answer, bool open, int projects)
     {
         var hidden = db.IsListedAsHidden(user.Id);
-        return new TrainingUserRow(user.Id, user.Name, answer ?? gate.OpenToEverybody, hidden, hidden ? 0 : projects, answer is not null);
+        return new TrainingUserRow(user.Id, user.Name, answer ?? open, hidden, hidden ? 0 : projects, answer is not null);
     }
 
     private static async Task<List<User>> MatchesAsync(BlocwerkDbContext db, string? search, List<Guid> skip, CancellationToken ct)

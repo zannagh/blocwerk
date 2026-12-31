@@ -260,9 +260,8 @@ public class BlocwerkSettings
 
         Training = new TrainingSettings
         {
-            OpenToEverybody = bool.TryParse(
-                section["Training:OpenToEverybody"] ?? Environment.GetEnvironmentVariable("TRAINING__OPENTOEVERYBODY"),
-                out var trainingForAll) && trainingForAll,
+            OpenToEverybody = TrainingSettings.ParseOpenToEverybody(
+                section["Training:OpenToEverybody"] ?? Environment.GetEnvironmentVariable("TRAINING__OPENTOEVERYBODY")),
             QuotaBytes = ParseBytes(section["Training:QuotaBytes"], "TRAINING__QUOTABYTES", 2L * 1024 * 1024 * 1024),
             TotalQuotaBytes = TrainingSettings.ParseTotalQuota(
                 section["Training:TotalQuotaBytes"] ?? Environment.GetEnvironmentVariable(TrainingSettings.TotalQuotaVariable)),
