@@ -1,0 +1,83 @@
+@* The answer buttons of one entry, always visible. A decline with a reason is written in place; hiding a gym asks
+   once; a request to join has its rarer answers behind "More". *@
+<div class="attention-answers">
+    @switch (Entry.Kind)
+    {
+        case AttentionKind.DisputedGrade:
+            <button type="button" class="btn-primary" disabled="@Busy" @onclick="() => Send(AttentionAnswer.MoveGrade)">Move to @Entry.Grade!.MoveLabel</button>
+            <button type="button" class="btn-secondary" disabled="@Busy" @onclick="() => Send(AttentionAnswer.KeepGrade)">Keep @Entry.Grade!.SetLabel</button>
+            break;
+        case AttentionKind.NewGym:
+            <button type="button" class="btn-secondary" disabled="@Busy" @onclick="() => Send(AttentionAnswer.LooksFine)">Looks fine</button>
+            <ConfirmAction Label="Hide the gym" ConfirmLabel="Hide the gym" Disabled="@Busy"
+                           Question="@($"Hide {Entry.Title}? Climbers no longer find it.")" OnConfirm="() => Send(AttentionAnswer.Hide)" />
+            break;
+        default:
+            @if (Has(AttentionAnswer.Approve))
+            {
+                <button type="button" class="btn-primary" disabled="@Busy" @onclick="() => Send(AttentionAnswer.Approve)">
+                    @(Entry.Kind == AttentionKind.AccessRequest ? "Approve as member" : "Approve")
+                </button>
+            }
+            @if (Has(AttentionAnswer.Decline))
+            {
+                <button type="button" class="btn-secondary" disabled="@Busy" @onclick="Decline">Decline</button>
+            }
+            @if (Has(AttentionAnswer.DeclineAndBlock))
+            {
+                <button type="button" class="attention-more" aria-expanded="@(more ? "true" : "false")" @onclick="() => more = !more">More</button>
+            }
+            break;
+    }
+</div>
+@if (more)
+{
+    <div class="attention-answers">
+        <button type="button" class="btn-secondary" disabled="@Busy" @onclick="() => Send(AttentionAnswer.ApproveAsGuest)">Approve as guest</button>
+        <button type="button" class="btn-secondary" disabled="@Busy" @onclick="() => Send(AttentionAnswer.DeclineAndBlock)">Decline and block</button>
+    </div>
+}
+@if (declining)
+{
+    <div class="attention-reason">
+        <label>Reason, if you decline
+            <textarea class="form-input" maxlength="500" rows="3" @bind="reason" @bind:event="oninput"></textarea>
+        </label>
+        <p class="hint">The person who asked reads it.</p>
+        <div class="attention-answers">
+            <button type="button" class="btn-primary" disabled="@(Busy || string.IsNullOrWhiteSpace(reason))" @onclick="() => Send(AttentionAnswer.Decline)">Decline</button>
+            <button type="button" class="btn-secondary" disabled="@Busy" @onclick="() => declining = false">Cancel</button>
+        </div>
+    </div>
+}
+
+@code {
+    private bool declining;
+    private bool more;
+    private string? reason;
+
+    [Parameter]
+    public AttentionEntry Entry { get; set; } = null!;
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public EventCallback<AttentionReply> OnAnswer { get; set; }
+
+    private bool Has(AttentionAnswer answer) => Entry.Answers.Contains(answer);
+
+    // A suggestion and a wall request need a reason; a request to join is declined at once, as on the wall's page.
+    private Task Decline()
+    {
+        if (Entry.Kind == AttentionKind.AccessRequest)
+        {
+            return Send(AttentionAnswer.Decline);
+        }
+
+        declining = true;
+        return Task.CompletedTask;
+    }
+
+    private Task Send(AttentionAnswer answer) => OnAnswer.InvokeAsync(new AttentionReply(Entry, answer, reason));
+}

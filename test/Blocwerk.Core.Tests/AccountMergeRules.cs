@@ -94,6 +94,7 @@ internal static class AccountMergeRules
         ["Wall.MaintenanceByUserId"] = Moved,
         ["Wall.OwnerId"] = Moved,
         ["Wall.StagedByUserId"] = Moved,
+        ["Gym.LookedAtById"] = "left: a record of who looked; nothing reads it",
         ["WallAccessRequest.DecidedByUserId"] = "left: a record of who decided; the state of the request decides, not this",
         ["WallAccessRequest.UserId"] = "blocks move, other requests are dropped",
         ["WallCapture.CreatedByUserId"] = Moved,

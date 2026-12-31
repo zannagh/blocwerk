@@ -29,13 +29,10 @@ public sealed partial class WallAllowanceService
         // Past the hidden-accounts filter: an app admin reads who asked.
         var rows = await db.WallRequests.IgnoreQueryFilters().AsNoTracking().Include(r => r.User)
             .Where(r => r.Status == WallRequestStatus.Pending).ToListAsync(ct);
-        var waiting = new List<WallRequestView>();
-        foreach (var row in rows.OrderBy(r => r.CreatedAt))
-        {
-            waiting.Add(View(row) with { AskedBy = row.User.Name, HomeWalls = await WallAllowanceRules.OwnedAsync(db, row.UserId, ct) });
-        }
-
-        return waiting;
+        var owned = await WallAllowanceRules.OwnedByAsync(db, rows.Select(r => r.UserId).ToList(), ct);
+        return rows.OrderBy(r => r.CreatedAt)
+            .Select(row => View(row) with { AskedBy = row.User.Name, HomeWalls = owned.GetValueOrDefault(row.UserId) })
+            .ToList();
     }
 
     /// <inheritdoc />

@@ -22,6 +22,9 @@ public interface IWallAllowanceService
     /// <summary>How many requests wait; app admins only.</summary>
     Task<int> CountWaitingAsync(CancellationToken ct = default);
 
+    /// <summary>One waiting request with the person's walls, or null when it waits no more; app admins only.</summary>
+    Task<WallRequestDetail?> DetailAsync(Guid requestId, CancellationToken ct = default);
+
     /// <summary>Allows the person one more home wall than they have or may have; app admins only, once per request.</summary>
     Task ApproveAsync(Guid requestId, CancellationToken ct = default);
 

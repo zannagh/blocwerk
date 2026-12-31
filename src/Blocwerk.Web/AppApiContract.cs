@@ -10,7 +10,7 @@ namespace Blocwerk.Web;
 public static class AppApiContract
 {
     /// <summary>The version this server implements, written to the OpenAPI document's <c>info.version</c>.</summary>
-    public const string Version = "1.23.0";
+    public const string Version = "1.24.0";
 
     /// <summary>
     /// The oldest version this server still serves: a client built against it, or anything newer up to

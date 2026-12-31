@@ -45,6 +45,10 @@
         <div class="profile-columns">
             <div class="profile-side">
                 <ProfileIdentityCard Target="_target" IsSelf="true" OnSelfChanged="ReloadSelfAsync" />
+                @if (!KioskContext.IsKiosk)
+                {
+                    <ProfileAttentionRow />
+                }
             </div>
 
             <div class="profile-main">

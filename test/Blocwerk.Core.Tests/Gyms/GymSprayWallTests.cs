@@ -165,6 +165,10 @@ public sealed partial class GymSprayWallTests
         string[] known =
         [
             "src/Blocwerk.Core/Access/PublicWalls.cs", // clears it: a wall taken out of its gym
+            "src/Blocwerk.Core/Attention/AttentionService.Approvals.cs", // names the gym of a list entry, nothing saved
+            "src/Blocwerk.Core/Attention/AttentionService.People.cs", // the same, for a claim
+            "src/Blocwerk.Core/Attention/AttentionService.Reports.cs", // the same, for a report
+            "src/Blocwerk.Core/Attention/AttentionService.Walls.cs", // the same, for a disputed grade in a section
             "src/Blocwerk.Core/Gyms/GymAccountChanges.cs", // log entries and maintainers
             "src/Blocwerk.Core/Gyms/GymAscentService.cs", // a climb logged by grade
             "src/Blocwerk.Core/Gyms/GymBarAccounts.cs", // a bar

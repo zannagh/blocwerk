@@ -46,6 +46,17 @@ internal static class WallAdminGuard
             || await Access.GymWallAccess.RoleAsync(db, wallId, actingUserId, ct) == GymRole.Admin;
     }
 
+    /// <summary>
+    /// The walls <see cref="IsWallAdminAsync"/> says yes to, as one query: member admins, the owner of a board and the
+    /// admins of a board's gym. No kiosk gate: ask only outside a kiosk session.
+    /// </summary>
+    public static IQueryable<Guid> AdministeredWalls(BlocwerkDbContext db, Guid actingUserId) =>
+        db.Walls.IgnoreQueryFilters()
+            .Where(w => db.WallMembers.IgnoreQueryFilters().Any(m => m.WallId == w.Id && m.UserId == actingUserId && m.Role == WallRole.Admin)
+                || (w.Kind == WallKind.Board && (w.OwnerId == actingUserId
+                    || db.GymMembers.IgnoreQueryFilters().Any(g => g.GymId == w.GymId && g.UserId == actingUserId && g.Role == GymRole.Admin))))
+            .Select(w => w.Id);
+
     public static async Task EnsureWallAdminAsync(
         BlocwerkDbContext db,
         Guid wallId,

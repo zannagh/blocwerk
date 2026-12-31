@@ -1,0 +1,63 @@
+@* The red count on Profile in the bottom bar, and behind the Profile row with Big. An island of its own: it reads
+   after the page is drawn, and again every few minutes while the tab is visible. Nothing waits, nothing shows. *@
+@implements IDisposable
+@inject AttentionCountState State
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
+
+@if (State.Count > 0)
+{
+    <b class="attention-count @(Big ? "is-big" : null)" aria-label="@($"{State.Count} waiting")">@AttentionCountState.Label(State.Count)</b>
+}
+
+@code {
+    private readonly CancellationTokenSource stop = new();
+
+    /// <summary>Gets or sets a value indicating whether it is the larger one of the Profile row.</summary>
+    [Parameter]
+    public bool Big { get; set; }
+
+    public void Dispose()
+    {
+        State.Changed -= OnChanged;
+        Navigation.LocationChanged -= OnLocationChanged;
+        stop.Cancel();
+        stop.Dispose();
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            State.Changed += OnChanged;
+            Navigation.LocationChanged += OnLocationChanged;
+            _ = RunAsync(stop.Token);
+        }
+    }
+
+    private async Task RunAsync(CancellationToken ct)
+    {
+        try
+        {
+            await State.RefreshAsync();
+            await InvokeAsync(StateHasChanged);
+            using var timer = new PeriodicTimer(AttentionCountState.Fresh);
+            while (await timer.WaitForNextTickAsync(ct))
+            {
+                if (await JS.InvokeAsync<bool>("bwTabVisible", ct))
+                {
+                    await InvokeAsync(() => State.RefreshAsync());
+                }
+            }
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or JSException or JSDisconnectedException or InvalidOperationException or ObjectDisposedException)
+        {
+            // The circuit is gone, or the browser cannot answer: the next page starts again.
+        }
+    }
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) =>
+        _ = InvokeAsync(() => State.RefreshAsync());
+}

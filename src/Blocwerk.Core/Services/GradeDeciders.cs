@@ -20,34 +20,69 @@ internal static class GradeDeciders
     /// <param name="db">Any context; the filters are ignored, so a hidden setter still decides on their own boulder.</param>
     /// <param name="boulderId">The boulder.</param>
     /// <returns>Their ids; empty when none is left.</returns>
-    public static async Task<List<Guid>> SettersAsync(BlocwerkDbContext db, Guid boulderId)
+    public static async Task<List<Guid>> SettersAsync(BlocwerkDbContext db, Guid boulderId) =>
+        (await SettersOfAsync(db, [boulderId])).TryGetValue(boulderId, out var found) ? found.Setters : [];
+
+    /// <summary>
+    /// As <see cref="SettersAsync"/> for several boulders, with each one's wall: a few queries however many boulders,
+    /// one more per wall.
+    /// </summary>
+    /// <param name="db">Any context.</param>
+    /// <param name="boulderIds">The boulders.</param>
+    /// <returns>By boulder; one that is gone is left out.</returns>
+    public static async Task<Dictionary<Guid, (Guid WallId, List<Guid> Setters)>> SettersOfAsync(BlocwerkDbContext db, IReadOnlyCollection<Guid> boulderIds)
     {
-        var boulder = await db.Boulders.IgnoreQueryFilters().AsNoTracking().Where(b => b.Id == boulderId)
-            .Select(b => new { b.WallId, b.CreatedByUserId }).FirstOrDefaultAsync();
-        if (boulder is null)
+        var boulders = await db.Boulders.IgnoreQueryFilters().AsNoTracking().Where(b => boulderIds.Contains(b.Id))
+            .Select(b => new
+            {
+                b.Id,
+                b.WallId,
+                b.CreatedByUserId,
+                Section = db.Walls.IgnoreQueryFilters().Where(w => w.Id == b.WallId && w.Kind == WallKind.Section).Select(w => w.GymId).FirstOrDefault(),
+            })
+            .ToListAsync();
+        var named = boulders.Any(b => b.Section is null)
+            ? await db.BoulderSetters.IgnoreQueryFilters().Where(s => boulderIds.Contains(s.BoulderId)).Select(s => new { s.BoulderId, s.UserId }).ToListAsync()
+            : [];
+        var found = new Dictionary<Guid, (Guid, List<Guid>)>();
+        foreach (var wall in boulders.GroupBy(b => (b.WallId, b.Section)))
         {
-            return [];
+            if (wall.Key.Section is { } gymId)
+            {
+                var staff = await StaffAsync(db, gymId);
+                foreach (var boulder in wall)
+                {
+                    found[boulder.Id] = (wall.Key.WallId, staff);
+                }
+
+                continue;
+            }
+
+            var theirs = wall.ToDictionary(b => b.Id, b => named.Where(s => s.BoulderId == b.Id).Select(s => s.UserId).Append(b.CreatedByUserId).ToList());
+            var able = await AbleAsync(db, wall.Key.WallId, theirs.Values.SelectMany(v => v).Distinct().ToList());
+            foreach (var (boulderId, ids) in theirs)
+            {
+                found[boulderId] = (wall.Key.WallId, able.Where(ids.Contains).ToList());
+            }
         }
 
-        var section = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == boulder.WallId && w.Kind == WallKind.Section).Select(w => w.GymId).FirstOrDefaultAsync();
-        if (section is { } gymId)
-        {
-            return await db.GymMembers.IgnoreQueryFilters()
-                .Where(m => m.GymId == gymId && m.UserId != GhostUser.Id && m.User.DeletedAt == null && m.User.SuspendedAt == null)
-                .Select(m => m.UserId)
-                .ToListAsync();
-        }
+        return found;
+    }
 
-        var ids = await db.BoulderSetters.IgnoreQueryFilters().Where(s => s.BoulderId == boulderId).Select(s => s.UserId).ToListAsync();
-        ids.Add(boulder.CreatedByUserId);
-        var wallId = boulder.WallId;
-        return await db.Users.IgnoreQueryFilters().AsNoTracking()
+    private static Task<List<Guid>> StaffAsync(BlocwerkDbContext db, Guid gymId) =>
+        db.GymMembers.IgnoreQueryFilters()
+            .Where(m => m.GymId == gymId && m.UserId != GhostUser.Id && m.User.DeletedAt == null && m.User.SuspendedAt == null)
+            .Select(m => m.UserId)
+            .ToListAsync();
+
+    // Those of the people who can still act on the wall.
+    private static Task<List<Guid>> AbleAsync(BlocwerkDbContext db, Guid wallId, List<Guid> ids) =>
+        db.Users.IgnoreQueryFilters().AsNoTracking()
             .Where(u => ids.Contains(u.Id) && u.Id != GhostUser.Id && u.DeletedAt == null && u.SuspendedAt == null)
             .Where(u => db.WallMembers.Any(m => m.WallId == wallId && m.UserId == u.Id && m.Role != WallRole.Guest)
                 || db.Walls.Any(w => w.Id == wallId && (w.OwnerId == u.Id || db.GymMembers.Any(g => g.GymId == w.GymId && g.UserId == u.Id))))
             .Select(u => u.Id)
             .ToListAsync();
-    }
 
     /// <summary>
     /// Whether somebody belongs to the wall and so sees the votes: a member, its owner, or one of its gym's people, who need no
@@ -91,8 +126,14 @@ internal static class GradeDeciders
     public static async Task<bool> MayDecideAsync(BlocwerkDbContext db, Guid wallId, Guid boulderId, Guid userId, bool othersDisagree)
     {
         var setters = await SettersAsync(db, boulderId);
-        return setters.Count > 0
-            ? setters.Contains(userId)
-            : othersDisagree && await WallAdminGuard.IsWallAdminAsync(db, wallId, userId, CancellationToken.None);
+        return Decides(setters, userId, setters.Count == 0 && othersDisagree && await WallAdminGuard.IsWallAdminAsync(db, wallId, userId, CancellationToken.None));
     }
+
+    /// <summary>The rule itself: a setter decides; the wall admins only when none is left.</summary>
+    /// <param name="setters">The boulder's <see cref="SettersAsync"/>.</param>
+    /// <param name="userId">The person who wants to decide.</param>
+    /// <param name="adminAsked">Whether they administer the wall and somebody else asks for that grade.</param>
+    /// <returns>Whether they decide.</returns>
+    public static bool Decides(IReadOnlyCollection<Guid> setters, Guid userId, bool adminAsked) =>
+        setters.Count > 0 ? setters.Contains(userId) : adminAsked;
 }

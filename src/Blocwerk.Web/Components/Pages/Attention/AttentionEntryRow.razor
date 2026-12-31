@@ -1,0 +1,54 @@
+@* One entry: what it is, since when, what somebody wrote, the facts, and either its answers or the way to its page. *@
+<article class="attention-entry">
+    <div class="attention-head">
+        <div class="attention-words">
+            <div class="attention-kind">
+                <span>@KindName</span>
+                <span>@TimeText.Relative(Entry.At)</span>
+            </div>
+            <h3>@Entry.Title</h3>
+            @if (!string.IsNullOrWhiteSpace(Entry.Text))
+            {
+                <p class="attention-quote">&ldquo;@Entry.Text&rdquo;</p>
+            }
+            @if (Entry.Detail is not null)
+            {
+                <p class="hint">@Entry.Detail</p>
+            }
+            @if (Entry.Website is not null)
+            {
+                <p class="hint"><a href="@Entry.Website" target="_blank" rel="noopener noreferrer nofollow">@Entry.Website</a></p>
+            }
+            <a class="attention-link" href="@Entry.Link">@Entry.LinkText</a>
+        </div>
+    </div>
+    @if (Entry.Answers.Count > 0)
+    {
+        <AttentionAnswers Entry="Entry" Busy="Busy" OnAnswer="OnAnswer" />
+    }
+</article>
+
+@code {
+    [Parameter]
+    public AttentionEntry Entry { get; set; } = null!;
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public EventCallback<AttentionReply> OnAnswer { get; set; }
+
+    private string KindName => Entry.Kind switch
+    {
+        AttentionKind.AccessRequest => "Access request",
+        AttentionKind.GymSuggestion => "Gym suggestion",
+        AttentionKind.WallRequest => "Another wall",
+        AttentionKind.GymClaim => "Gym claim",
+        AttentionKind.WallUpdate => "Wall update",
+        AttentionKind.DisputedGrade => "Disputed grade",
+        AttentionKind.HoldProduct => "Hold product",
+        AttentionKind.TrainingPhotos => "Training photos",
+        AttentionKind.NewGym => "New gym",
+        _ => "Report",
+    };
+}

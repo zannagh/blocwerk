@@ -7,3 +7,9 @@ window.bwShown = function (element) {
     'use strict';
     return document.visibilityState === 'visible' && !!element && element.getClientRects().length > 0;
 };
+
+/* bwTabVisible — the same for a poller with nothing of its own on screen (the badge while nothing waits). */
+window.bwTabVisible = function () {
+    'use strict';
+    return document.visibilityState === 'visible';
+};

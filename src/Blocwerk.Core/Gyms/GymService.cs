@@ -50,6 +50,9 @@ public sealed partial class GymService(
     /// <summary>The refusal past <see cref="GymCreationOptions.MaxPerUser"/>.</summary>
     public const string LimitMessage = "You run as many gyms as one account may add, so suggest this one instead and an administrator will look at it.";
 
+    /// <summary>The answer for a new gym somebody else has dealt with.</summary>
+    public const string AlreadyLookedAtMessage = "Somebody else has looked at this gym already.";
+
     /// <summary>The warning about a gym that is listed already.</summary>
     public const string TwinMessage = "A gym of this name is listed in this town already: open that one, or add yours anyway if it is another.";
 

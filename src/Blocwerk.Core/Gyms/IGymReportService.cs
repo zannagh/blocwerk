@@ -16,6 +16,12 @@ public interface IGymReportService
     /// <returns>The reports.</returns>
     Task<IReadOnlyList<GymReportView>> ListAsync(Guid gymId, bool openOnly, CancellationToken ct = default);
 
+    /// <summary>The open reports, the longest waiting first.</summary>
+    /// <param name="gymId">The gym.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The reports.</returns>
+    Task<IReadOnlyList<GymReportView>> OldestOpenAsync(Guid gymId, CancellationToken ct = default);
+
     /// <summary>Closes a report and leaves the content.</summary>
     /// <param name="gymId">The gym.</param>
     /// <param name="reportId">The report.</param>

@@ -78,6 +78,15 @@ public class Gym
     /// <summary>The app admin who deleted it.</summary>
     public Guid? RemovedByUserId { get; set; }
 
+    /// <summary>
+    /// When an app admin looked at this newly opened gym ("Looks fine" or "Hide the gym"); null while it waits for that.
+    /// A gym an app admin opened counts as looked at.
+    /// </summary>
+    public DateTimeOffset? LookedAtAt { get; set; }
+
+    /// <summary>Who looked at it; null for the gyms from before this was kept.</summary>
+    public Guid? LookedAtById { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;

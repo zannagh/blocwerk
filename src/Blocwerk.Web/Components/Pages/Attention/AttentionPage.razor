@@ -1,0 +1,47 @@
+@page "/attention"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@attribute [Authorize]
+
+<PageTitle>Needs your attention - Blocwerk</PageTitle>
+
+<div class="attention-page">
+    <a href="/profile" class="attention-back">&lsaquo; Profile</a>
+    <h1 class="page-title">Needs your attention</h1>
+    @if (message is not null)
+    {
+        <p class="attention-message" role="status">@message</p>
+    }
+    @if (list is null)
+    {
+        <p class="loading">Loading...</p>
+    }
+    else if (list.Count == 0)
+    {
+        <div class="attention-empty">
+            <strong>Nothing waits for you</strong>
+            <span class="hint">Requests, reports and updates that need your answer show up here.</span>
+        </div>
+    }
+    else
+    {
+        <p class="hint">@(list.Count == 1 ? "1 entry" : $"{list.Count} entries"). Each one goes away once somebody has dealt with it.</p>
+        @if (list.MoreReports > 0)
+        {
+            <p class="hint">The oldest reports are listed. @(list.MoreReports == 1 ? "1 more report waits" : $"{list.MoreReports} more reports wait") after them.</p>
+        }
+        <div class="attention-columns">
+            <div>
+                @foreach (var group in Groups(left: true))
+                {
+                    <AttentionGroupCard @key="group.Key" Group="group.Key" Entries="[.. group]" Busy="busy" OnAnswer="AnswerAsync" />
+                }
+            </div>
+            <div>
+                @foreach (var group in Groups(left: false))
+                {
+                    <AttentionGroupCard @key="group.Key" Group="group.Key" Entries="[.. group]" Busy="busy" OnAnswer="AnswerAsync" />
+                }
+            </div>
+        </div>
+    }
+</div>

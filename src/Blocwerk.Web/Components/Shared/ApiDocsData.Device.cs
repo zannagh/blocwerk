@@ -141,6 +141,7 @@ internal static partial class ApiDocsData
                 null,
                 MarksNotes),
             .. DeviceProfileEndpoints,
+            .. DeviceAttentionEndpoints,
             .. DeviceVisitEndpoints,
             .. DeviceDemoEndpoints,
             .. DeviceAppleEndpoints,

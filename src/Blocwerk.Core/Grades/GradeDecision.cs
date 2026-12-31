@@ -7,4 +7,11 @@ namespace Blocwerk.Core.Grades;
 /// <param name="MoveTo">The new grade, or null to keep the set one.</param>
 /// <param name="Lap">The graded number of laps.</param>
 /// <param name="Seen">What the screen showed; null for callers that do not say.</param>
-public sealed record GradeDecision(string? MoveTo, int Lap = 1, GradeSeen? Seen = null);
+public sealed record GradeDecision(string? MoveTo, int Lap = 1, GradeSeen? Seen = null)
+{
+    /// <summary>
+    /// Gets a value indicating whether to refuse once no open vote disagrees: for a list that may be older than somebody
+    /// else's decision, which keeping the grade would leave looking unchanged.
+    /// </summary>
+    public bool OnlyWhileDisputed { get; init; }
+}

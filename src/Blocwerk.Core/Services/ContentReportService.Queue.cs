@@ -23,16 +23,22 @@ public sealed partial class ContentReportService
     private const int ListLimit = 200;
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<ContentReportView>> ListAsync(Guid? wallId, bool openOnly, CancellationToken ct = default)
+    public Task<IReadOnlyList<ContentReportView>> ListAsync(Guid? wallId, bool openOnly, CancellationToken ct = default) =>
+        QueueAsync(wallId, openOnly, oldestFirst: false, ct);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<ContentReportView>> OldestOpenAsync(Guid? wallId, CancellationToken ct = default) =>
+        QueueAsync(wallId, openOnly: true, oldestFirst: true, ct);
+
+    private async Task<IReadOnlyList<ContentReportView>> QueueAsync(Guid? wallId, bool openOnly, bool oldestFirst, CancellationToken ct)
     {
         var user = await currentUser.GetCurrentUserAsync();
         await using var db = await contexts.CreateDbContextAsync(ct);
         db.CurrentUserId = user.Id;
         await EnsureAdminAsync(db, wallId, user.Id, ct);
 
-        var rows = await Visible(db, wallId, user.Id)
-            .Where(r => !openOnly || r.Status == ReportStatus.Open)
-            .OrderByDescending(r => r.CreatedAt)
+        var shown = Visible(db, wallId, user.Id).Where(r => !openOnly || r.Status == ReportStatus.Open);
+        var rows = await (oldestFirst ? shown.OrderBy(r => r.CreatedAt) : shown.OrderByDescending(r => r.CreatedAt))
             .Take(ListLimit)
             .ToListAsync(ct);
         return await ViewsAsync(db, rows, withReporter: wallId is null, ct);
@@ -177,11 +183,15 @@ public sealed partial class ContentReportService
     /// whoever was promoted to the wall's admins after being reported, or is an app admin, never reads or handles them
     /// (a report about the only app admin then waits for another one).
     /// </summary>
-    private static IQueryable<ContentReport> Visible(BlocwerkDbContext db, Guid? wallId, Guid viewerId)
+    internal static IQueryable<ContentReport> Visible(BlocwerkDbContext db, Guid? wallId, Guid viewerId)
     {
         var notAboutViewer = db.ContentReports.Where(r => r.TargetUserId == null || r.TargetUserId != viewerId);
         return wallId is { } wall ? notAboutViewer.Where(r => r.WallId == wall && !r.AppAdminsOnly) : notAboutViewer;
     }
+
+    /// <summary>The queues of several walls at once, under the same rule as one wall's.</summary>
+    internal static IQueryable<ContentReport> OnWalls(BlocwerkDbContext db, IQueryable<Guid> wallIds, Guid viewerId) =>
+        Visible(db, null, viewerId).Where(r => r.WallId != null && wallIds.Contains(r.WallId.Value) && !r.AppAdminsOnly);
 
     private static async Task<IReadOnlyList<ContentReportView>> ViewsAsync(
         BlocwerkDbContext db, IReadOnlyList<ContentReport> rows, bool withReporter, CancellationToken ct)

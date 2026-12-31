@@ -223,6 +223,9 @@ public static class Program
         builder.Services.AddScoped<SessionState>();
         builder.Services.AddScoped<PastGymDay>();
         builder.Services.AddScoped<SessionBrowse>();
+        builder.Services.AddSingleton(new AttentionCountCache());
+        builder.Services.AddScoped<AttentionCountState>();
+        builder.Services.AddScoped<Components.Pages.Attention.AttentionAnswering>();
 
         // Per-circuit cache of wall/boulder aggregate reads, so revisits are served from memory and edits
         // live-refresh. Invalidated by the live feed: synchronously by this process's own commits

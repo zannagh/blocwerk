@@ -16,6 +16,9 @@ namespace Blocwerk.Core.Grades;
 /// <summary>Reading the votes for one person, and the setters' decision.</summary>
 public sealed partial class GradeVoteService
 {
+    /// <summary>The refusal to a decision on a grade that is not disputed any more.</summary>
+    public const string DecidedMessage = "Somebody has decided this grade already.";
+
     /// <inheritdoc/>
     public async Task DecideAsync(Guid boulderId, GradeDecision decision, CancellationToken ct = default)
     {
@@ -31,6 +34,11 @@ public sealed partial class GradeVoteService
         {
             logger.LogWarning("Grade decision denied: user {UserId}, boulder {BoulderId}", user.Id, boulderId);
             throw new UserFacingException(BoulderService.GradeDecisionMessage);
+        }
+
+        if (decision.OnlyWhileDisputed && !tally.Votes.Any(v => v.Disagrees))
+        {
+            throw new UserFacingException(DecidedMessage);
         }
 
         EnsureSeen(decision.Seen, tally.SetGrade);

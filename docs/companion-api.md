@@ -988,6 +988,23 @@ A refusal is `{ message }`: 400 for a missing `sectionIds` or `day`, a day that 
 
 At 05:00 gym time on `day` the section is reset. `day` must be after today; today is only accepted before 05:00 for a section whose date is already today.
 
+## Needs your attention
+
+What waits for the signed-in person's answer (contract 1.24.0). Device key only, `no-store`, the key's sync limit. Entries are worked out from what is stored on every call: nothing is marked as read, and an entry goes away for everybody once somebody has dealt with it.
+
+| Route | Answers |
+| --- | --- |
+| `GET /api/v1/me/attention` | `{ count, entries, moreReports }` |
+| `GET /api/v1/me/attention/count` | `{ count }`, for a badge; cheaper than the list |
+
+An entry is `{ kind, group, id, title, text, detail, time, path, wallId, gymId, grade, answers, website }`. At most 200 reports are listed, the oldest first; `moreReports` says how many more wait, and `count` includes them. A hold product has no answers: what it would become is only seen on its page.
+
+The device key of an app administrator reads the administrator's entries too, because the app shows this page. Keys with a narrow scope are refused.
+
+- `kind`: `Report`, `AccessRequest`, `GymSuggestion`, `WallRequest`, `GymClaim`, `WallUpdate`, `DisputedGrade`, `HoldProduct`, `TrainingPhotos`, `NewGym`. `group`: `Reports`, `PeopleAsking`, `WallsAndBoulders`, `Approvals`, `NewGyms`. The list comes in that order, the longest waiting first. Skip a kind you don't know.
+- `path` is the website page that shows the entry. `grade` (`{ lap, setGrade, moveTo }`, Font) is set for a disputed grade.
+- `answers` names what the website offers on the entry. These two routes only read: answer a request to join and a disputed grade with their own routes where the app has them, and open `path` for the rest.
+
 ## Rules
 
 - **Who gets in.** The `/api/v1/me` write routes use the `DeviceApiKey` policy and answer any other caller 404. The sync routes use the `WallSync` policy and the `DenyApiKeyPrincipalsExceptDevices()` filter. Both admit a device key and refuse every other key with the same bare 404 as before: a plain personal key, a wall key, a kiosk key or an installation key. The `/api/v1/me` routes (walls, changes, mine) use the `DeviceApiKey` policy, so a browser cookie does not work there either.

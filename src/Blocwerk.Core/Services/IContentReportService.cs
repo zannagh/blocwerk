@@ -35,6 +35,9 @@ public interface IContentReportService
 
     /// <summary>How many open reports <see cref="ListAsync"/> would show, counted without reading them.</summary>
     /// <exception cref="UnauthorizedAccessException">The caller is not an admin of the wall (or of the installation).</exception>
+    /// <summary>As <see cref="ListAsync"/> for the open ones, the longest waiting first.</summary>
+    Task<IReadOnlyList<ContentReportView>> OldestOpenAsync(Guid? wallId, CancellationToken ct = default);
+
     Task<int> CountOpenAsync(Guid? wallId, CancellationToken ct = default);
 
     /// <summary>Closes a report without action.</summary>
