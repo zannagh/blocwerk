@@ -2,18 +2,75 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
+    margin: 1.25rem 0 0.75rem;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
 }
 
 .own-only > * {
     margin: 0;
 }
 
-.own-only ul {
-    list-style: disc;
-    padding-left: 1.3em;
+.own-only-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
 }
 
-.own-only button {
-    align-self: flex-start;
+.own-only-title {
+    margin: 0;
+}
+
+.own-only-switch {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
     width: auto;
+    min-height: 44px;
+    border: 0;
+    background: none;
+    color: var(--text-heading);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.own-only-switch:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.own-only-switch i {
+    position: relative;
+    width: 46px;
+    height: 28px;
+    border-radius: 14px;
+    background: var(--text-secondary);
+}
+
+.own-only-switch i::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+}
+
+.own-only-switch[aria-checked="true"] i {
+    background: var(--accent-fill);
+}
+
+.own-only-switch[aria-checked="true"] i::after {
+    left: 21px;
+}
+
+.own-only-points {
+    list-style: disc;
+    padding-left: 1.3em;
 }

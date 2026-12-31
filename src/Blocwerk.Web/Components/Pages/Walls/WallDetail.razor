@@ -249,7 +249,7 @@ else
                 {
                     <button class="btn-secondary" @onclick="SuggestColorsAsync">Find colours for uncoloured holds</button>
                 }
-                <LazySettingsCard Title="Wall Shape">
+                <LazySettingsCard Title="Wall Shape" Reveals="wall-3d-runners" Open="SwitchAsked">
                     <div class="form-group">
                         <label>Fallback angle: @_wall.Angle&deg; <span class="segment-angle-word">@WallAngleRange.Label(_wall.Angle)</span></label>
                         <input type="range" min="@WallAngleRange.Min" max="@WallAngleRange.Max" value="@_wall.Angle"
@@ -290,7 +290,7 @@ else
                     @* GPU machines that pull this wall's photo-real training. Admin desk task, never a tablet one. *@
                     @if (_isAdmin && !KioskContext.IsKiosk)
                     {
-                        <details class="segment-settings" id="wall-3d-runners">
+                        <details class="segment-settings" id="wall-3d-runners" open="@SwitchAsked">
                             <summary>Your own runners (3D view, finding holds)</summary>
                             <WallGpuRunnersPanel WallId="_wall.Id" />
                         </details>
@@ -1293,6 +1293,7 @@ else
         // Every render, not just the first: the lease toggles when edit mode is entered or left.
         _editGuardActive = await EditGuardInterop.SyncAsync(JS, "wall-edit", _editLease is not null, _editGuardActive, EditActivity);
         await AfterListRenderAsync();
+        await ShowAskedSwitchAsync();
         if (firstRender)
         {
             await WatchBrowseTierAsync();

@@ -6,12 +6,15 @@
         {
             <strong>Waiting for your runner. </strong>
         }
-        This wall only uses its own runners: this waits for one of them, and is dropped @Dropped.
         @if (Background)
         {
-            <text>A wall that has holds cannot be updated from new photos meanwhile: no runner can find its old holds again. At a
-            first setup the photos are not sorted to their panels (you choose each panel's photo yourself), and no 3D view is
-            built from them.</text>
+            <text>Only your own machines read these photos; the work waits for one, up to 24 hours.<br />
+            Choose each panel's photo yourself; no 3D view is built.</text>
+        }
+        else
+        {
+            <text>This wall only uses its own runners: this waits for one of them, and is dropped after 24 hours too, and can
+            be lost if you close the page.</text>
         }
     </p>
 }
@@ -27,8 +30,6 @@
     /// <summary>Gets or sets a value indicating whether the server goes on with the work when the page is closed.</summary>
     [Parameter]
     public bool Background { get; set; }
-
-    private string Dropped => Background ? "after 24 hours if none has taken it" : "after 24 hours too, and can be lost if you close the page";
 
     [Inject]
     private Blocwerk.Core.Runners.GpuJobQueue Queue { get; set; } = null!;

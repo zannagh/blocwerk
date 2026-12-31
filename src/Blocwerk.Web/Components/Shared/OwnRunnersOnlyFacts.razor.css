@@ -1,0 +1,33 @@
+.own-only-facts summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.own-only-facts summary::before {
+    content: "▸";
+    margin-right: 0.5rem;
+}
+
+.own-only-facts[open] summary::before {
+    content: "▾";
+}
+
+h5 {
+    margin: 0.75rem 0 0.35rem;
+    font-size: 0.9rem;
+}
+
+p {
+    margin: 0.25rem 0 0;
+}
+
+ul {
+    list-style: disc;
+    padding-left: 1.3em;
+    margin: 0;
+    display: grid;
+    gap: 0.25rem;
+}

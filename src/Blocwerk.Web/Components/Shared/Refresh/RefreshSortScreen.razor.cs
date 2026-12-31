@@ -29,6 +29,10 @@ public partial class RefreshSortScreen
     [Parameter]
     public bool Sorted { get; set; } = true;
 
+    /// <summary>Gets or sets a value indicating whether starting the wall over is the only way offered.</summary>
+    [Parameter]
+    public bool OnlyStartOver { get; set; }
+
     [Parameter]
     public EventCallback<IReadOnlyList<PanelChoice>> OnStart { get; set; }
 

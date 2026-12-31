@@ -50,7 +50,7 @@ public sealed partial class SecretUrlPartsGuardTests
         "returnUrl", "redirect_uri",
 
         // What a page shows or says.
-        "apple", "at", "error", "kerror", "kiosk_pin_error", "link", "perror", "reopened", "reset", "saved", "signup", "tab", "terror", "update", "view",
+        "apple", "at", "error", "kerror", "kiosk_pin_error", "link", "perror", "reopened", "reset", "saved", "show", "signup", "tab", "terror", "update", "view",
         "browse", "hold", "mine", "mode", "style", "pendingType", "keep", "correct", "prereleases", "device", "provider", "code_challenge_method", "frame",
 
         // The release the public roadmap shows.

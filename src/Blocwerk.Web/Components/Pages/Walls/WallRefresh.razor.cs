@@ -61,6 +61,8 @@ public partial class WallRefresh : IDisposable
     private IWallPulse Pulse { get; set; } = default!;
 
     private bool ownOnly;
+    private bool hasHolds;
+    private bool startingOver;
 
     [Inject]
     private Blocwerk.Core.Runners.GpuJobQueue Queue { get; set; } = default!;
@@ -78,6 +80,10 @@ public partial class WallRefresh : IDisposable
     private bool OneScreen => view is { Status: WallRefreshStatus.ReadyToApply } && !listView && !StartsOver && blocked is null;
 
     private bool CanDiscard => view is { Status: WallRefreshStatus.Uploading or WallRefreshStatus.ReadyToStart or WallRefreshStatus.ReadyToApply };
+
+    /// <summary>A wall that cannot be updated says so before it takes a photo; only starting over goes on.</summary>
+    private bool AtTheDoor => ownOnly && hasHolds && !startingOver
+        && view is null or { Status: WallRefreshStatus.Uploading or WallRefreshStatus.ReadyToStart };
 
     private string DiscardQuestion => RefreshFlow.DiscardQuestion(view);
 
@@ -98,6 +104,7 @@ public partial class WallRefresh : IDisposable
 
         await ReloadAsync();
         ownOnly = (await Queue.OwnRunnersStatusAsync(WallId, CancellationToken.None)).Applies;
+        hasHolds = ownOnly && await Queue.HasLiveHoldsAsync(WallId, CancellationToken.None);
         loading = false;
         StartPolling();
     }

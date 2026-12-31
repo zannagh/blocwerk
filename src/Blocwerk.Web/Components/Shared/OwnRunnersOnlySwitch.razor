@@ -1,52 +1,39 @@
-@* "Only my own runners", for a wall or a gym: what waits and what is off, said before it is switched on. *@
+@* "Only my own runners": one card for a wall's page, a gym's page and the create form. The switch, what changes a
+   decision, and the rest in a fold. *@
 <div class="own-only">
-    <h4 class="own-only-title">@Title</h4>
-    <p class="hint">
-        No photo is searched, outlined, measured or turned into 3D on this server or on anybody else's runner. While none of
-        your runners is online, the work waits.
-    </p>
-
-    @if (On || asking)
-    {
-        <p class="hint"><strong>Waits for one of your runners:</strong> finding holds (a new photo, re-detect, the search from all photos), reading markers, outlining the holds of a new photo and matching photos to put holds on the 3D model.</p>
-        <p class="hint"><strong>Switched off:</strong></p>
-        <ul class="hint">
-            <li>updating a wall that has holds, from new photos or a phone scan: no runner can find its old holds again (starting the wall over still works)</li>
-            <li>building or re-rendering a 3D view from photos or a video (a phone scan still sets up a wall that has no holds yet)</li>
-            <li>the close-up zoom</li>
-            <li>colour and pull-direction suggestions</li>
-            <li>rating how sharp a photo is</li>
-            <li>improving the outlines and 3D shapes of holds you already have</li>
-            <li>sorting the photos of a wall refresh to their panels</li>
-            <li>the 3D help and the look comparison when a new wall is set up</li>
-            <li>making training photos of the wall</li>
-        </ul>
-        <p class="hint">
-            A re-detect is dropped if you close the page, and other work you started can lose its result then; a restart of
-            the server drops what waits. A search or suggestion nobody takes within 24 hours is dropped too, a phone scan after
-            14 days. The photos stay stored on this server, which still makes smaller sizes of them. A photo waiting for the
-            server when you switch this on is taken back; one it is working on that moment may finish. Switching it off again
-            sends what is waiting to the server. Training photos made of the wall before stay in Wall Training.
-        </p>
-    }
+    <div class="own-only-head">
+        <h4 class="own-only-title">Only my own runners</h4>
+        <button type="button" class="own-only-switch" role="switch" aria-label="Only my own runners"
+                aria-checked="@(On ? "true" : "false")" disabled="@Off" @onclick="ToggleAsync">
+            <span aria-hidden="true">@(On ? "On" : "Off")</span><i></i>
+        </button>
+    </div>
+    <p class="own-only-lead">@Subject are searched and measured only on your own machines, never on this server or on anybody else's.</p>
+    <ul class="own-only-points hint">
+        <li>While none of your machines is online, the work waits, up to 24 hours.</li>
+        <li>@HoldsLine</li>
+        <li>The photos stay stored on this server.</li>
+    </ul>
+    <OwnRunnersOnlyFacts />
 
     @if (Error is not null)
     {
         <p class="field-error" role="alert">@Error</p>
     }
-
-    @if (On)
-    {
-        <p role="status"><strong>On.</strong></p>
-        <button type="button" class="btn-secondary" disabled="@Off" @onclick="() => SetAsync(false)">Switch off</button>
-    }
-    else if (asking)
-    {
-        <button type="button" class="btn-primary" disabled="@Off" @onclick="() => SetAsync(true)">Switch on</button>
-        <button type="button" class="btn-secondary" disabled="@Off" @onclick="() => asking = false">Cancel</button>
-    }
-    else
-    {
-        <button type="button" class="btn-secondary" disabled="@Off" @onclick="() => asking = true">Only use my own runners…</button>
-    }
 </div>
+
+@if (asking is { } question)
+{
+    <Modal Title="@(question.On ? "Switch it on?" : "Switch it off?")" OnClose="Close">
+        @if (question.Text is not null)
+        {
+            <p>@question.Text</p>
+        }
+        <div class="bw-modal-actions">
+            <button type="button" class="apikey-btn" @onclick="Close">Cancel</button>
+            <button type="button" class="apikey-btn primary" disabled="@busy" @onclick="() => SetAsync(question.On)">
+                @(question.On ? "Switch on" : "Switch off")
+            </button>
+        </div>
+    </Modal>
+}

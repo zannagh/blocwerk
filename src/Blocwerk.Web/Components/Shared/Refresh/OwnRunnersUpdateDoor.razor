@@ -1,0 +1,19 @@
+@* The update page of a wall that only uses its own runners and has holds: said before a photo is taken in. *@
+<div class="own-only-door" role="status">
+    <p><strong>This wall cannot be updated from new photos while "Only my own runners" is on.</strong> No machine of yours can find its old holds again.</p>
+    <div class="own-only-ways">
+        <button type="button" class="btn-primary" disabled="@(!RendererInfo.IsInteractive)" @onclick="OnStartOver">Start the wall over</button>
+        <a class="btn-secondary" href="/walls/@WallId?view=settings&show=own-runners">Go to the switch</a>
+    </div>
+</div>
+
+@code {
+    /// <summary>Gets or sets the wall. The page has checked who may see it.</summary>
+    [Parameter]
+    [EditorRequired]
+    public Guid WallId { get; set; }
+
+    /// <summary>Gets or sets what is told that the wall starts over.</summary>
+    [Parameter]
+    public EventCallback OnStartOver { get; set; }
+}
