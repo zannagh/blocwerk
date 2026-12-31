@@ -58,7 +58,7 @@ public sealed class GitHubRoadmapService : IRoadmapService, IDisposable
 
     private async Task<(List<RoadmapItem>?, string?)> ReadItemsAsync(string? etag, CancellationToken cancellationToken)
     {
-        var (entries, next) = await ReadAsync<GitHubIssueDto>("issues?labels=roadmap&state=all", etag, cancellationToken);
+        var (entries, next) = await ReadAsync<GitHubIssueDto>("issues?labels=roadmap&state=all&sort=updated&direction=desc", etag, cancellationToken);
         return (entries is null ? null : reader.Items(entries), next);
     }
 

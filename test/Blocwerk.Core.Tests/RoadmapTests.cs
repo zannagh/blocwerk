@@ -93,6 +93,52 @@ public sealed class RoadmapTests
     }
 
     [Fact]
+    public async Task ACollaboratorCounts_ADuplicateDoesNot_AndAMilestoneOfNeitherLaneLeavesItsIssueOut()
+    {
+        var helper = Issue(9001, "COLLABORATOR");
+        var twice = Issue(9002, "OWNER");
+        twice["state"] = "closed";
+        twice["state_reason"] = "duplicate";
+        twice["milestone"] = Milestone("Website 9.0", "open", null);
+        var elsewhere = Issue(9003, "OWNER");
+        elsewhere["milestone"] = Milestone("Someday", "open", null);
+        var long_ = "Website " + new string('9', 100);
+        var cut = Issue(9004, "OWNER");
+        cut["milestone"] = Milestone(long_, "open", null);
+
+        var view = await ViewAsync([helper, twice, elsewhere, cut], new JsonArray(Milestone(long_, "open", null)));
+
+        // The long title is cut the same way on the milestone and on its issue, so the two still meet.
+        Assert.Equal([9001, 9004], view.Stops.SelectMany(s => s.Items).Select(i => i.Number).Order());
+        Assert.Contains(view.Stops, s => s.FullName.Length == 60 && s.Items.Single().Number == 9004);
+    }
+
+    [Fact]
+    public async Task WhatTheAppBrought_IsOnlyWhatIsDone()
+    {
+        var done = Issue(9001, "OWNER");
+        done["milestone"] = Milestone("App 0.2", "closed", null);
+        done["state"] = "closed";
+        var open = Issue(9002, "OWNER");
+        open["milestone"] = Milestone("App 0.2", "closed", null);
+        open["body"] = Body("_No response_", "xx ").Replace("One sentence.", "Still open.", StringComparison.Ordinal);
+
+        var view = await ViewAsync([done, open], new JsonArray(Milestone("App 0.2", "closed", null)));
+
+        Assert.Equal(["One sentence."], Assert.Single(view.Lanes[1].Stops).Notes);
+    }
+
+    [Fact]
+    public void NotesForOperators_AreNoNewsOfTheWebsite()
+    {
+        var html = ReleaseMarkdown.ToSafeHtml("## Highlights\n* News for climbers\n\n### For people who run Blocwerk\n* Database: no migration\n");
+        var view = RoadmapView.Of(new RoadmapData([], []), [new ReleaseNote("v2.0.0", "2.0.0", null, false, "https://github.com", html)]);
+
+        Assert.Contains("whatsnew-operators", html, StringComparison.Ordinal);
+        Assert.Equal(["News for climbers"], view.Lanes[0].Stops[0].Notes);
+    }
+
+    [Fact]
     public async Task ReleasesStandByNumber_AClosedOneIsNotComing_AndTheAppsLastClosedOneIsOut()
     {
         var milestones = new JsonArray(
@@ -156,7 +202,7 @@ public sealed class RoadmapTests
         await service.GetAsync();
 
         var asked = github.Requests.Select(r => r.RequestUri!.PathAndQuery).Order().ToList();
-        Assert.Equal("/repos/someone/else/issues?labels=roadmap&state=all&per_page=100&page=1", asked[0]);
+        Assert.Equal("/repos/someone/else/issues?labels=roadmap&state=all&sort=updated&direction=desc&per_page=100&page=1", asked[0]);
         Assert.Equal("/repos/someone/else/milestones?state=all&per_page=100&page=1", asked[1]);
     }
 

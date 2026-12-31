@@ -5,7 +5,8 @@ the website.
 
 ## How an issue becomes a line
 
-1. Open an issue with the **Roadmap item** form. It gives the issue the `roadmap` label.
+1. Open an issue with the **Roadmap item** form. A maintainer then adds the `roadmap` label. The form does not add it,
+   on purpose: anybody can open the form, and strangers' issues could otherwise fill the pages that are read.
 2. Fill in Area, Summary and, while something is happening, Now. Summary and Now are read by visitors. Details is not
    shown.
 3. Give it a milestone. Its title decides the row: `Website 1.32.x` or `App 0.3.x`. Without a milestone it stands under

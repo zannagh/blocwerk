@@ -11,7 +11,6 @@ namespace Blocwerk.Core.Roadmap;
 /// <param name="Now">The form's Now, or null when empty.</param>
 /// <param name="Done">How many of the five steps are finished, counted from the first.</param>
 /// <param name="Milestone">The milestone's title, or null without one.</param>
-/// <param name="UpdatedAt">When the issue last changed.</param>
 public sealed record RoadmapItem(
     int Number,
     string Title,
@@ -19,8 +18,7 @@ public sealed record RoadmapItem(
     string Summary,
     string? Now,
     int Done,
-    string? Milestone,
-    DateTimeOffset? UpdatedAt)
+    string? Milestone)
 {
     /// <summary>The number of steps an issue goes through.</summary>
     public const int Steps = 5;

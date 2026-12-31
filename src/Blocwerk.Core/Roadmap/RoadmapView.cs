@@ -90,7 +90,8 @@ public sealed partial record RoadmapView(IReadOnlyList<RoadmapLane> Lanes)
         }
 
         var name = ReleaseVersion.Normalize(release.Tag);
-        var notes = ListEntry().Matches(release.BodyHtml)
+        // What is for people who run a server is no news for a visitor.
+        var notes = ListEntry().Matches(Operators().Replace(release.BodyHtml, string.Empty))
             .Select(m => RoadmapText.Line(WebUtility.HtmlDecode(Tag().Replace(m.Groups["text"].Value, string.Empty)), 300))
             .OfType<string>()
             .Take(8)
@@ -110,7 +111,8 @@ public sealed partial record RoadmapView(IReadOnlyList<RoadmapLane> Lanes)
         }
 
         var name = last.Title[App.Length..].Trim();
-        var notes = Sorted(data.Items.Where(i => i.Milestone == last.Title)).Select(i => i.Summary).ToList();
+        // A milestone can be closed with work still open in it: that did not come out.
+        var notes = Sorted(data.Items.Where(i => i.Milestone == last.Title && i.Done == RoadmapItem.Steps)).Select(i => i.Summary).ToList();
         return new RoadmapStop(IdOf(App, name), name, last.Title, RoadmapStopKind.Out, null, last.Due, [], notes);
     }
 
@@ -123,6 +125,9 @@ public sealed partial record RoadmapView(IReadOnlyList<RoadmapLane> Lanes)
 
     private static string IdOf(string word, string name) =>
         $"{word}-{Unsafe().Replace(name.Trim(), "-")}".ToLowerInvariant();
+
+    [GeneratedRegex("<details class=\"whatsnew-operators\">.*?</details>", RegexOptions.Singleline)]
+    private static partial Regex Operators();
 
     [GeneratedRegex("<li>(?<text>.*?)</li>", RegexOptions.Singleline)]
     private static partial Regex ListEntry();

@@ -24,10 +24,10 @@ for (const width of [320, 360, 390, 1280]) {
         await page.setViewportSize({ width, height: 844 });
         for (const [at, shot] of [['/', 'home'], ['/about/features', 'features'], ['/about/docs', 'docs'], ['/gym-owners', 'gym-owners'], ['/roadmap', 'roadmap']]) {
             await page.goto(official() + at);
-            await expect(page.locator('.lp-tabs a.lp-open')).toBeVisible();
+            await expect(page.locator('.lp-bar a.lp-open')).toBeVisible();
 
             // All in one look: the name and the tabs, as they lie at one moment.
-            const boxes = await page.locator('.lp-mark, .lp-tabs a').evaluateAll(all => all.map(one => {
+            const boxes = await page.locator('.lp-bar a').evaluateAll(all => all.map(one => {
                 const { x, y, width: wide, height } = one.getBoundingClientRect();
                 return { name: one.textContent.trim(), x, y, width: wide, height };
             }));
@@ -54,7 +54,7 @@ for (const width of [320, 360, 390, 1280]) {
 
 test('Open the app leads a signed-in person to the walls list', async ({ page, world }) => {
     await page.goto(official() + '/dev/login?userId=' + world.users.lena.id + '&returnUrl=' + encodeURIComponent('/about/docs'));
-    await page.locator('.lp-tabs').getByRole('link', { name: 'Open the app' }).click();
+    await page.locator('.lp-bar').getByRole('link', { name: 'Open the app' }).click();
     await expect(page).toHaveURL(/\/walls$/);
     await expect(page.locator('.lp')).toHaveCount(0);
 });

@@ -15,5 +15,4 @@ internal sealed record GitHubIssueDto(
     [property: JsonPropertyName("state_reason")] string? StateReason,
     [property: JsonPropertyName("author_association")] string? AuthorAssociation,
     [property: JsonPropertyName("milestone")] GitHubMilestoneDto? Milestone,
-    [property: JsonPropertyName("updated_at")] DateTimeOffset? UpdatedAt,
     [property: JsonPropertyName("pull_request")] JsonElement? PullRequest);

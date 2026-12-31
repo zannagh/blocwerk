@@ -28,6 +28,9 @@ internal sealed class RoadmapReader(ILogger logger)
 
     private static bool OfTheRepository(string? association) => association is "OWNER" or "MEMBER" or "COLLABORATOR";
 
+    // The same for a milestone and for the issues in it, so that the two still match once cut.
+    private static string TitleOf(GitHubMilestoneDto milestone) => RoadmapText.Line(milestone.Title, 60) ?? string.Empty;
+
     private RoadmapItem? Item(GitHubIssueDto issue)
     {
         var closed = string.Equals(issue.State, "closed", StringComparison.OrdinalIgnoreCase);
@@ -51,7 +54,7 @@ internal sealed class RoadmapReader(ILogger logger)
             return null;
         }
 
-        var milestone = issue.Milestone?.Title?.Trim();
+        var milestone = issue.Milestone is null ? null : TitleOf(issue.Milestone);
         if (milestone is not null && RoadmapView.LaneOf(milestone) is null)
         {
             Tell($"issue {issue.Number}", "its milestone is for neither the website nor the app");
@@ -65,13 +68,12 @@ internal sealed class RoadmapReader(ILogger logger)
             answers.Summary,
             answers.Now,
             closed ? RoadmapItem.Steps : answers.Done,
-            milestone,
-            issue.UpdatedAt);
+            milestone);
     }
 
     private RoadmapMilestone? Milestone(GitHubMilestoneDto milestone)
     {
-        var title = milestone.Title?.Trim() ?? string.Empty;
+        var title = TitleOf(milestone);
         if (RoadmapView.LaneOf(title) is null)
         {
             Tell($"milestone {title}", "its title starts with neither 'Website ' nor 'App '");

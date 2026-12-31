@@ -95,6 +95,6 @@
 
     // Only the looks that the items below show.
     private IEnumerable<(string Look, string Words)> Key =>
-        new[] { ("on", "Step finished"), ("now", "Current step"), ("talk", "Still being discussed") }
+        new[] { ("on", "Step finished"), ("now", "Current step"), ("talk", "Still being discussed"), (string.Empty, "Not reached yet") }
             .Where(k => Stop.Items.Any(i => Enumerable.Range(0, RoadmapItem.Steps).Any(n => RoadmapWords.Look(i, n) == k.Item1)));
 }

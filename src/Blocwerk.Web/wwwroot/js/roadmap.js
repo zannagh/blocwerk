@@ -6,7 +6,11 @@
     'use strict';
 
     function edges(strip) {
+        // An enhanced navigation away can leave the watched element behind with nothing in it.
         const view = strip.querySelector('.rm-view');
+        if (!view) {
+            return;
+        }
         const max = view.scrollWidth - view.clientWidth;
         const less = view.scrollLeft > 4;
         const more = view.scrollLeft < max - 4;
@@ -33,6 +37,9 @@
 
     function mount(strip) {
         const view = strip.querySelector('.rm-view');
+        if (!view) {
+            return;
+        }
         if (!view._bwRoadmap) {
             view._bwRoadmap = true;
             view.addEventListener('scroll', () => edges(strip), { passive: true });

@@ -84,8 +84,46 @@ for (const [width, times] of [[320, 1], [390, 2]]) {
         await expect(chosen(page)).toBeVisible();
         await pictures(page, width)('roadmap-text-' + times);
         expect(await sideways(page), 'the page does not scroll sideways').toBeLessThanOrEqual(0);
+        const lines = await page.locator('.rm-steps span').evaluateAll(all => all.map(one => {
+            const text = document.createRange();
+            text.selectNodeContents(one);
+            return text.getClientRects().length;
+        }));
+        expect(lines, 'no step name breaks inside the word').toEqual([1, 1, 1, 1, 1]);
     });
 }
+
+// The bar is the same on every landing page.
+for (const path of ['/roadmap', '/about/features']) {
+    test('the name and Open the app do not lie over each other with double text on ' + path, async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto(official() + path);
+        await enlarge(page, 2);
+        const mark = await page.locator('.lp-mark').boundingBox();
+        const open = await page.locator('.lp-bar a.lp-open').boundingBox();
+        const over = mark.x < open.x + open.width && open.x < mark.x + mark.width && mark.y < open.y + open.height && open.y < mark.y + mark.height;
+        expect(over).toBe(false);
+        expect(await sideways(page)).toBeLessThanOrEqual(0);
+    });
+}
+
+test('coming to the roadmap and leaving it again without a page load throws nothing', async ({ page }) => {
+    const errors = [];
+    // Not the script's: a full run opens more pages from one address than the server lets hold a circuit.
+    page.on('pageerror', error => error.message.includes('Too many open pages') || errors.push(error.message));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(official() + '/about/features');
+    await page.evaluate(() => { window.__bwStayed = true; });
+    for (const tab of ['Roadmap', 'Docs', 'Roadmap', 'Home']) {
+        await page.locator('.lp-tabs').getByRole('link', { name: tab }).click();
+        await expect(page.locator('.lp-tabs a[aria-current="page"]')).toHaveText(tab);
+        // A size change is what wakes the watcher of a strip that is gone.
+        await page.setViewportSize({ width: tab === 'Docs' ? 600 : 390, height: 844 });
+        await page.waitForTimeout(500);
+    }
+    expect(await page.evaluate(() => window.__bwStayed), 'no page was loaded anew').toBe(true);
+    expect(errors).toEqual([]);
+});
 
 test('an instance without the setting has no roadmap', async ({ page }) => {
     await page.goto('/roadmap');

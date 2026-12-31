@@ -1,7 +1,8 @@
 /* The roadmap tab of the landing pages (Components/Pages/Landing/LandingRoadmap.razor). Under .lp like landing.css. */
-.lp { --rm-off: #d5d2c8; --rm-line: #a9a598; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lp { --rm-off: #3b3a4c; --rm-line: #5a5870; } }
-[data-theme="dark"] .lp { --rm-off: #3b3a4c; --rm-line: #5a5870; }
+/* --rm-edge outlines a step not reached: at least 3:1 against the page, the fill alone is not. */
+.lp { --rm-off: #d5d2c8; --rm-line: #a9a598; --rm-edge: #8a877c; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lp { --rm-off: #3b3a4c; --rm-line: #5a5870; --rm-edge: #6e6c84; } }
+[data-theme="dark"] .lp { --rm-off: #3b3a4c; --rm-line: #5a5870; --rm-edge: #6e6c84; }
 .lp [hidden] { display: none !important; }
 
 /* The strip: two lanes of release stops in one sliding frame. */
@@ -36,8 +37,8 @@
 .rm-bar i { display: block; height: 100%; background: var(--accent); }
 
 /* Holds. */
-.rm-hold { display: block; width: 36px; height: 31px; overflow: visible; fill: var(--rm-off); stroke-linejoin: round; }
-.rm-hold.on { fill: var(--accent); }
+.rm-hold { display: block; width: 36px; height: 31px; overflow: visible; fill: var(--rm-off); stroke: var(--rm-edge); stroke-width: 1.5; stroke-linejoin: round; }
+.rm-hold.on { fill: var(--accent); stroke: none; }
 .rm-hold.now { fill: var(--bg); stroke: var(--accent); stroke-width: 3.5; }
 .rm-hold.talk { fill: var(--bg); stroke: var(--text-secondary); stroke-width: 2.5; stroke-dasharray: 4 3.5; }
 
@@ -54,6 +55,9 @@
 .rm-steps { position: sticky; top: 68px; z-index: 2; background: var(--bg); color: var(--text-secondary); font-size: 14px; font-weight: 600; padding: 14px 0 8px; }
 .rm-five { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); justify-items: center; text-align: center; position: relative; overflow-wrap: anywhere; }
 .rm-steps .rm-five { grid-column: 2; }
+/* A step's name never breaks inside the word: with large text the row wraps instead, in its order. */
+.rm-steps .rm-five { display: flex; flex-wrap: wrap; justify-content: center; overflow-wrap: normal; }
+.rm-steps span { flex: 0 0 20%; }
 .rm-row .rm-five::before { content: ""; position: absolute; left: 10%; right: 10%; top: calc(50% - 1px); height: 2px; background: var(--rm-off); }
 .rm-row .rm-hold { position: relative; }
 .rm-list { list-style: none; margin: 0; padding: 0; }
