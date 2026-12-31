@@ -15,8 +15,14 @@ async function shots(page, name, engine) {
         for (const colorScheme of ['light', 'dark']) {
             await page.emulateMedia({ colorScheme });
             await expect(page.getByText('Loading...')).toHaveCount(0);
-            expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
             await page.screenshot({ path: `${SHOTS}/${name}-${engine}-${size.width}-${colorScheme}.png`, fullPage: true });
+            const sticksOut = await page.evaluate(() => {
+                const width = document.documentElement.clientWidth;
+                return document.documentElement.scrollWidth <= width ? [] : [...document.querySelectorAll('body *')]
+                    .filter(e => e.getBoundingClientRect().right > width + 1)
+                    .map(e => `${e.tagName}.${e.className} ${Math.round(e.getBoundingClientRect().right)}`).slice(0, 8);
+            });
+            expect(sticksOut, `${name} at ${size.width}`).toEqual([]);
         }
     }
 }
@@ -58,9 +64,16 @@ test('the wall editor says which one of the set a hold is, and opens the product
     await page.goto(`/walls/${wall.id}`);
     await liveWall(page);
     await startEditing(page, '[data-hold]');
-    await page.locator('.editing svg.hold-overlay > [data-hold]').first().dispatchEvent('click');
     const which = page.getByRole('group', { name: 'Which one of the set' });
-    await expect(which).toBeVisible();
+    await expect(async () => {
+        if (!await which.isVisible()) {
+            const holds = page.locator('.editing svg.hold-overlay > [data-hold]');
+            const lefts = await holds.evaluateAll(all => all.map(h => h.getBoundingClientRect().left));
+            await holds.nth(lefts.indexOf(Math.min(...lefts))).dispatchEvent('click');
+        }
+
+        await expect(which).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 20000 });
     await expect(page.getByRole('group', { name: 'Mounted with' })).toBeVisible();
     await shots(page, 'editor', browserName);
 
