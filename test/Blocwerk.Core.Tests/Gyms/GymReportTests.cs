@@ -91,7 +91,8 @@ public sealed class GymReportTests
 
         await ModerationScenario.Reports(h).FileAsync(About(gymId));
         await ModerationScenario.Reports(h).FileAsync(ModerationScenario.About(await OtherCommentAsync(h, s)));
-        await root.DeleteAsync(gymId);
+        await root.SetHiddenAsync(gymId, true);
+        await root.DeleteAsync(gymId, "Blockhaus");
 
         await using var db = h.CreateContext();
         Assert.Equal(ReportTargetKind.Comment, (await db.ContentReports.SingleAsync()).TargetKind);

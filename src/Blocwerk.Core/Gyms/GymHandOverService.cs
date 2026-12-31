@@ -38,7 +38,7 @@ public sealed class GymHandOverService(
         }
 
         // Past the hidden-accounts filter, as in the list of requests: an app admin reads who runs the gym.
-        var rows = await db.Gyms.IgnoreQueryFilters().AsNoTracking().Include(g => g.Owner)
+        var rows = await db.Gyms.AsNoTracking().Include(g => g.Owner)
             .Where(g => g.Name.ToLower().Contains(term)).OrderBy(g => g.Name).ThenBy(g => g.Id).Take(Limit).ToListAsync(ct);
         var ids = rows.ConvertAll(g => g.Id);
         var helpers = await db.GymMembers.IgnoreQueryFilters().Where(m => ids.Contains(m.GymId) && m.UserId != m.Gym.OwnerId)
@@ -100,6 +100,13 @@ public sealed class GymHandOverService(
 
         return outcome.LostRole.Count;
     }
+
+    /// <inheritdoc />
+    public Task<GymRemovalPreview> PreviewDeleteAsync(Guid gymId, CancellationToken ct = default) => gyms.PreviewDeleteAsync(gymId, ct);
+
+    /// <inheritdoc />
+    public Task DeleteAsync(Guid gymId, string typedName, bool removeNames, CancellationToken ct = default) =>
+        gyms.DeleteAsync(gymId, typedName, ct, removeNames);
 
     /// <inheritdoc />
     public Task SetHiddenAsync(Guid gymId, bool hidden, CancellationToken ct = default) => gyms.SetHiddenAsync(gymId, hidden, ct);

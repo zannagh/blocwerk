@@ -27,6 +27,14 @@ public class Boulder
     /// </summary>
     public List<string>? LapGrades { get; set; }
 
+    /// <summary>
+    /// Only on a boulder of a deleted gym: the points a climb of it counted when the gym went, while its grade was disputed.
+    /// Two entries per number of laps (not flashed, flashed), 0 where the set grade counts. The votes are gone, so this
+    /// is what keeps the ratings where they were.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public List<int>? KeptPoints { get; set; }
+
     public Guid CreatedByUserId { get; set; }
 
     [ForeignKey(nameof(CreatedByUserId))]

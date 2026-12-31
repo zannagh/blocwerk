@@ -23,7 +23,23 @@ internal static class GymRoleLock
     {
         foreach (var id in gymIds.Distinct().Order())
         {
-            await db.Gyms.IgnoreQueryFilters().Where(g => g.Id == id).ExecuteUpdateAsync(s => s.SetProperty(g => g.OwnerId, g => g.OwnerId), ct);
+            await HoldAsync(db, id, ct);
         }
     }
+
+    /// <summary>
+    /// <see cref="TakeAsync"/> for a change that saw the gym before it waited here: refused, as for a gym that does not
+    /// exist, when it was deleted meanwhile.
+    /// </summary>
+    public static async Task TakeLiveAsync(BlocwerkDbContext db, Guid gymId, CancellationToken ct)
+    {
+        if (await HoldAsync(db, gymId, ct) == 0)
+        {
+            throw new InvalidOperationException(GymService.NotFoundMessage);
+        }
+    }
+
+    // A deleted gym is filtered out: then no row is held.
+    private static Task<int> HoldAsync(BlocwerkDbContext db, Guid gymId, CancellationToken ct) =>
+        db.Gyms.Where(g => g.Id == gymId).ExecuteUpdateAsync(s => s.SetProperty(g => g.OwnerId, g => g.OwnerId), ct);
 }

@@ -71,7 +71,7 @@ public sealed partial class GymBarService(
 
         // Beside a change of who runs the gym: nobody who just got a role is barred, and nobody bars who just lost theirs.
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        await GymRoleLock.TakeAsync(db, [gymId], ct);
+        await GymRoleLock.TakeLiveAsync(db, gymId, ct);
         await EnsureAdminAsync(db, gymId, admin, ct);
         if (GhostUser.Is(userId) || !await db.Users.IgnoreQueryFilters().AnyAsync(u => u.Id == userId && u.DeletedAt == null, ct)
             || await db.GymMembers.IgnoreQueryFilters().AnyAsync(m => m.GymId == gymId && m.UserId == userId, ct))

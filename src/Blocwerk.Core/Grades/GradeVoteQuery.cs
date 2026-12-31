@@ -4,6 +4,7 @@
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Gyms.Levels;
 using Blocwerk.Core.Helpers;
 using Microsoft.EntityFrameworkCore;
@@ -60,6 +61,13 @@ internal static class GradeVoteQuery
         if (db.Database.IsNpgsql())
         {
             await db.Database.ExecuteSqlRawAsync("SELECT 1 FROM \"Boulders\" WHERE \"Id\" = {0} FOR NO KEY UPDATE", [boulderId], ct);
+        }
+
+        // Every change of a boulder passes here: one of a deleted gym takes none, also from who waited for the delete.
+        if (await db.Boulders.IgnoreQueryFilters().AnyAsync(
+            b => b.Id == boulderId && db.Gyms.IgnoreQueryFilters().Any(g => g.Id == b.Wall.GymId && g.RemovedAt != null), ct))
+        {
+            throw new UnauthorizedAccessException(SectionBoulderService.NotAllowed);
         }
     }
 

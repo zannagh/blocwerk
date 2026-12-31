@@ -33,7 +33,12 @@ public sealed class GymRevocationTests
         var root = GymKit.ServiceAs(h, await GymKit.AccountAsync(h, "root", appAdmin: true), documents: store);
         var before = await RowsAsync(h, FeedKinds.WallUpdated);
 
-        await (delete ? root.DeleteAsync(gymId) : root.SetHiddenAsync(gymId, true));
+        if (delete)
+        {
+            await GymKit.HideAsync(h, gymId);
+        }
+
+        await (delete ? root.DeleteAsync(gymId, "Blockhaus") : root.SetHiddenAsync(gymId, true));
 
         var row = Assert.Single((await RowsAsync(h, FeedKinds.WallUpdated)).Skip(before.Count));
         Assert.Equal((h.WallId, FeedAudience.Wall), (row.EntityId, row.Audience));

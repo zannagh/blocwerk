@@ -22,6 +22,30 @@ public sealed partial class RecognitionQueue
             s => RunnerCapabilities.Has(s.Runner.Capabilities, kind) && (memoryMb ?? 0) <= (s.Runner.MemoryBudgetMb ?? 0));
     }
 
+    /// <summary>How often a waiting runner looks for work again.</summary>
+    private static readonly TimeSpan RunnerRecheck = TimeSpan.FromSeconds(3);
+
+    /// <summary>Whether no worker of the server's takes jobs: the app's own mode, or the pod is gone and the app may fall back.</summary>
+    public async Task<bool> NoServerWorkerAsync(CancellationToken ct) =>
+        options.Mode == RecognitionMode.InProcess
+        || (options.Mode == RecognitionMode.QueueWithFallback && !await InstanceRunnerAliveAsync(ct));
+
+    /// <summary>
+    /// With no worker of the server's: whether anybody is still going to take the queued job, an own runner or an online
+    /// deployment or shared one.
+    /// </summary>
+    public async Task<bool> SomebodyWillTakeAsync(RecognitionJob job, CancellationToken ct)
+    {
+        if (await OwnRunnerWillTakeAsync(job, ct))
+        {
+            return true;
+        }
+
+        await using var db = dbContextFactory.CreateDbContext();
+        var failed = GpuJobFailedRunners.Parse(job.FailedRunnerIdsJson);
+        return await AnotherRunnerOnlineAsync(db, job, failed, ct, busyToo: true, ownToo: false);
+    }
+
     /// <summary>
     /// Whether an own runner is going to take the queued job: an able one that did not fail it is online, and within the head
     /// start or free.
@@ -75,8 +99,10 @@ public sealed partial class RecognitionQueue
             return options.OwnHeadStartBackground;
         }
 
-        var half = options.InteractiveClaimWait / 2;
-        return options.OwnHeadStartInteractive < half ? options.OwnHeadStartInteractive : half;
+        // The server's runner still has to notice the job after the head start: two of its rounds before the wait ends.
+        var room = options.InteractiveClaimWait - (2 * RunnerRecheck);
+        room = room > TimeSpan.Zero ? room : TimeSpan.Zero;
+        return options.OwnHeadStartInteractive < room ? options.OwnHeadStartInteractive : room;
     }
 
     private Task<List<ServingRunner>> OwnOnlineAsync(BlocwerkDbContext db, List<Guid> walls, CancellationToken ct)

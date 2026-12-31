@@ -88,7 +88,7 @@ public sealed partial class GymService
 
     // The gyms the person runs as their owner, hidden ones too.
     private static Task<int> RunningAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct) =>
-        db.Gyms.IgnoreQueryFilters().CountAsync(g => g.OwnerId == userId, ct);
+        db.Gyms.CountAsync(g => g.OwnerId == userId, ct);
 
     // A listed gym of the same town whose name holds the new one or is held by it; postcodes are left aside. A short name
     // counts only when it is the same, and so does any name where no town is given. A hidden gym is said only to those

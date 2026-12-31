@@ -31,8 +31,10 @@ public sealed partial class GpuRunnerService
                 .Where(a => db.Walls.IgnoreQueryFilters().Any(w => w.Id == a.WallId && w.GymId == gymId))
                 .Select(a => a.RunnerId).Distinct().ToListAsync();
 
+            var noWall = !await db.Walls.IgnoreQueryFilters().AnyAsync(w => w.GymId == gymId);
+
             // On the gym's page "serves" is about the gym: false while the owner or the runner is shut out.
-            return listed.ConvertAll(r => r with { ServesThisWall = serving.Contains(r.Id) });
+            return listed.ConvertAll(r => r with { ServesThisWall = serving.Contains(r.Id), GymHasNoWall = noWall });
         }
     }
 
@@ -47,7 +49,10 @@ public sealed partial class GpuRunnerService
                 throw new UserFacingException("Runner not found");
             }
 
-            var walls = await db.Walls.IgnoreQueryFilters().Where(w => w.GymId == gymId).Select(w => w.Id).ToListAsync();
+            // What it still serves by a wall's own link stays with it.
+            var still = await queue.Assignments(db).Where(a => a.RunnerId == runnerId).Select(a => a.WallId).ToListAsync();
+            var walls = await db.Walls.IgnoreQueryFilters().Where(w => w.GymId == gymId && !still.Contains(w.Id))
+                .Select(w => w.Id).ToListAsync();
             await queue.ReleaseRunnerFromWallsAsync(runnerId, walls, CancellationToken.None);
             await recognition.ReleaseRunnerFromWallsAsync(runnerId, walls, CancellationToken.None);
             logger.LogInformation("3D runner {RunnerId} taken off gym {GymId} by {UserId}", runnerId, gymId, userId);

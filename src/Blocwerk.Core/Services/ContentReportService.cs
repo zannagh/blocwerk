@@ -152,7 +152,7 @@ public sealed partial class ContentReportService(
         if (mail is { IsConfigured: true })
         {
             var place = report.GymId is { } gymId
-                ? await db.Gyms.IgnoreQueryFilters().Where(g => g.Id == gymId).Select(g => g.Name).FirstOrDefaultAsync()
+                ? await db.Gyms.Where(g => g.Id == gymId).Select(g => g.Name).FirstOrDefaultAsync()
                 : await db.Walls.IgnoreQueryFilters().Where(w => w.Id == report.WallId).Select(w => w.Name).FirstOrDefaultAsync();
             await ContentReportMail.SendAsync(mail, report, place ?? string.Empty, reporter.Name, inSection, logger);
         }

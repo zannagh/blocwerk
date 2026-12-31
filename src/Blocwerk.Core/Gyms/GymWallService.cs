@@ -120,7 +120,7 @@ public sealed class GymWallService(
         && (wall.OwnerId == user.Id || await GymWallAccess.RoleAsync(db, wall.Id, user.Id, ct) == GymRole.Admin);
 
     // The wall's tablets and sensors keep working: the keys the gym's people made go to the owner, as a leaving member's do.
-    private static async Task HandOverKeysAsync(BlocwerkDbContext db, Wall wall, CancellationToken ct)
+    internal static async Task HandOverKeysAsync(BlocwerkDbContext db, Wall wall, CancellationToken ct)
     {
         var makers = await db.ApiKeys.IgnoreQueryFilters()
             .Where(k => k.WallId == wall.Id && k.Scope != ApiKeyScope.User && k.UserId != wall.OwnerId

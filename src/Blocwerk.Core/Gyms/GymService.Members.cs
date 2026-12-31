@@ -186,52 +186,27 @@ public sealed partial class GymService
     {
         var (db, gym, admin) = await AsAppAdminAsync(gymId, "Hiding a gym", ct);
         await using var held = db;
-        if (gym.IsHidden != hidden)
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await GymRoleLock.TakeLiveAsync(db, gymId, ct);
+        await db.Entry(gym).ReloadAsync(ct);
+        if (gym.IsHidden == hidden)
         {
-            gym.IsHidden = hidden;
-            Log(db, gym, admin, hidden ? GymLogType.Hidden : GymLogType.Shown, null, null);
-            if (hidden)
-            {
-                await GymWallRevocation.RecordAsync(db, gymId, ct);
-            }
-            else
-            {
-                await Access.PublicWalls.NoteShownGymAsync(db, gymId, ct);
-            }
-
-            await SaveAndCloseWallsAsync(db, gymId, ct);
-            logger.LogWarning("Gym {GymId} {Change} by {AdminId}", gymId, hidden ? "hidden" : "shown", admin);
-        }
-    }
-
-    /// <inheritdoc />
-    public async Task DeleteAsync(Guid gymId, CancellationToken ct = default)
-    {
-        var (db, gym, admin) = await AsAppAdminAsync(gymId, "Deleting a gym", ct);
-        await using var held = db;
-        if (await db.Walls.IgnoreQueryFilters().AnyAsync(w => w.GymId == gymId && w.Kind == WallKind.Section, ct))
-        {
-            throw new UserFacingException(HasSectionsMessage);
+            return;
         }
 
-        if (!gym.IsHidden)
+        gym.IsHidden = hidden;
+        Log(db, gym, admin, hidden ? GymLogType.Hidden : GymLogType.Shown, null, null);
+        if (hidden)
         {
             await GymWallRevocation.RecordAsync(db, gymId, ct);
         }
+        else
+        {
+            await Access.PublicWalls.NoteShownGymAsync(db, gymId, ct);
+        }
 
-        // Its walls stay, as home walls of their owners: the database clears their GymId.
-        Log(db, gym, admin, GymLogType.Deleted, null, gym.Name);
-        db.Gyms.Remove(gym);
-        await SaveAndCloseWallsAsync(db, gymId, ct);
-        logger.LogWarning("Gym {GymId} ({Name}) deleted by {AdminId}", gymId, gym.Name, admin);
-    }
-
-    // Saves a change that takes the gym's walls away from visitors (hidden, deleted) or gives them back (shown), and
-    // tells the walls' viewers in the same transaction, as making a wall private does: wall.updated, so open streams
-    // decide again, and the walls' public documents dropped.
-    private async Task SaveAndCloseWallsAsync(BlocwerkDbContext db, Guid gymId, CancellationToken ct)
-    {
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        // Takes the gym's walls away from visitors or gives them back, and tells their viewers in the same transaction, as
+        // making a wall private does: wall.updated, so open streams decide again, and the walls' public documents dropped.
         var walls = await GymWallRevocation.WallsAsync(db, gymId, ct);
         await db.SaveChangesAsync(ct);
         await HiddenGymHomes.ClearAsync(db, gymId, logger, ct);
@@ -241,6 +216,8 @@ public sealed partial class GymService
         {
             documents.Drop(wall.Id, DocumentAudience.Public);
         }
+
+        logger.LogWarning("Gym {GymId} {Change} by {AdminId}", gymId, hidden ? "hidden" : "shown", admin);
     }
 
     private static void Grant(BlocwerkDbContext db, Gym gym, Guid userId, GymRole role)

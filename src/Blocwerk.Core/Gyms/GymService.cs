@@ -23,7 +23,8 @@ public sealed partial class GymService(
     ILogger<GymService> logger,
     IKioskContext? kiosk = null,
     GymCreationOptions? limits = null,
-    IPushNotificationService? push = null) : IGymService, IGymInvitationService
+    IPushNotificationService? push = null,
+    IBetaVideoStorage? clipStorage = null) : IGymService, IGymInvitationService
 {
     /// <summary>The gyms on one page; a larger limit is cut to this. Also the most a search answers.</summary>
     public const int MaxPageSize = 50;
@@ -55,8 +56,11 @@ public sealed partial class GymService(
     /// <summary>The refusal of anybody but an app admin linking a gym to TopLogger.</summary>
     public const string ExternalGymMessage = "Only the app's admins can link a gym to TopLogger, so send it without externalGymId.";
 
+    /// <summary>The refusal to delete a gym when the typed name is not its name.</summary>
+    public const string NameMismatchMessage = "That isn't the gym's name. Type it as it is now.";
+
     /// <summary>The refusal to delete a gym that has sections: what climbers wrote there would go with it.</summary>
-    public const string HasSectionsMessage = "This gym has sections, so it can't be deleted. Hide it instead.";
+    public const string NotHiddenMessage = "Hide the gym first. Only a hidden gym can be deleted.";
 
     /// <inheritdoc />
     public async Task<GymView?> GetAsync(Guid gymId, CancellationToken ct = default)
@@ -118,6 +122,8 @@ public sealed partial class GymService(
         var (name, address) = Validate(draft);
         var (db, user) = await OpenAsync("Changing a gym", ct);
         await using var held = db;
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await GymRoleLock.TakeLiveAsync(db, gymId, ct);
         var gym = await GymForAsync(db, gymId, user.Id, adminsOnly: true, ct);
         var link = draft.ExternalGymId;
         if (!await AppAdminGuard.IsAppAdminAsync(db, user.Id, ct))
@@ -133,6 +139,7 @@ public sealed partial class GymService(
         (gym.Name, gym.Address, gym.Latitude, gym.Longitude, gym.ExternalGymId, gym.UpdatedAt) =
             (name, address, draft.Latitude, draft.Longitude, link, DateTimeOffset.UtcNow);
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
         return await ViewOfAsync(db, gym, user.Id, gym.Members.FirstOrDefault(m => m.UserId == user.Id)?.Role, ct);
     }
 

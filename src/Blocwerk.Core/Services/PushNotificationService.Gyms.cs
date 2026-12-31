@@ -59,7 +59,7 @@ public sealed partial class PushNotificationService
     public Task NotifyGymRoleEndedAsync(Guid gymId, IReadOnlyCollection<Guid> userIds) =>
         GuardAsync(nameof(NotifyGymRoleEndedAsync), async db =>
         {
-            var gym = await db.Gyms.IgnoreQueryFilters().Where(g => g.Id == gymId).Select(g => g.Name).FirstOrDefaultAsync() ?? "a gym";
+            var gym = await db.Gyms.Where(g => g.Id == gymId).Select(g => g.Name).FirstOrDefaultAsync() ?? "a gym";
             await SendToUsersAsync(
                 userIds,
                 new PushPayload(
@@ -73,7 +73,7 @@ public sealed partial class PushNotificationService
     public Task NotifyGymDemotedAsync(Guid gymId, IReadOnlyCollection<Guid> userIds) =>
         GuardAsync(nameof(NotifyGymDemotedAsync), async db =>
         {
-            var gym = await db.Gyms.IgnoreQueryFilters().Where(g => g.Id == gymId).Select(g => g.Name).FirstOrDefaultAsync() ?? "a gym";
+            var gym = await db.Gyms.Where(g => g.Id == gymId).Select(g => g.Name).FirstOrDefaultAsync() ?? "a gym";
             await SendToUsersAsync(
                 userIds,
                 new PushPayload(
@@ -87,7 +87,7 @@ public sealed partial class PushNotificationService
     public Task NotifyManyArchivedAsync(Guid gymId, Guid boulderId, int boulders, IReadOnlyCollection<Guid> teamIds) =>
         GuardAsync(nameof(NotifyManyArchivedAsync), async db =>
         {
-            var gym = await db.Gyms.IgnoreQueryFilters().Where(g => g.Id == gymId).Select(g => g.Name).FirstOrDefaultAsync() ?? "your gym";
+            var gym = await db.Gyms.Where(g => g.Id == gymId).Select(g => g.Name).FirstOrDefaultAsync() ?? "your gym";
             await SendToUsersAsync(
                 teamIds,
                 new PushPayload(

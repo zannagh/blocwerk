@@ -45,15 +45,8 @@ public sealed class QueuedCaptureHoldDetection(
     /// <summary>The holds per camera name, or null: then the search finds them another way.</summary>
     public async Task<RunnerHoldsFound?> DetectAsync(CaptureFollowUpContext context, CancellationToken ct)
     {
-        var own = await queue.OwnRunnerOnlineAsync(context.WallId, RecognitionKinds.DetectHolds, ct);
-        if ((queue.Options.Mode == RecognitionMode.InProcess && !own) || RecognitionDetectRequest.For(settings.HoldDetection, models) is not { } request)
+        if (!await WorthQueuingAsync(context, memoryMb: null, ct) || RecognitionDetectRequest.For(settings.HoldDetection, models) is not { } request)
         {
-            return null;
-        }
-
-        if (Fallback && !own && !await queue.InstanceRunnerAliveAsync(ct))
-        {
-            logger.LogInformation("Capture {CaptureId}: the recognition pod is gone; the hold search does not queue for it", context.CaptureId);
             return null;
         }
 
@@ -61,6 +54,12 @@ public sealed class QueuedCaptureHoldDetection(
         try
         {
             var chunks = (await PhotosAsync(context.ModelId, ct)).Chunk(PhotosPerJob).ToList();
+            // Once more with what the largest job needs: an own runner may be too small for these photos.
+            if (chunks.Count > 0 && !await WorthQueuingAsync(context, chunks.Max(MemoryOf), ct))
+            {
+                return null;
+            }
+
             for (var i = 0; i < chunks.Count; i++)
             {
                 jobs.Add(await OpenOrQueueAsync(context, i, chunks[i], request, ct));
@@ -95,6 +94,26 @@ public sealed class QueuedCaptureHoldDetection(
     }
 
     private bool Fallback => queue.Options.Mode != RecognitionMode.Queue;
+
+    private static int? MemoryOf((string Camera, string Path)[] chunk) =>
+        RecognitionParts.MemoryMb(chunk.Select(p => RecognitionParts.SizeOf(p.Path)), together: false);
+
+    /// <summary>Whether somebody takes the jobs: an able own runner, or the server's (not in the app's own mode).</summary>
+    private async Task<bool> WorthQueuingAsync(CaptureFollowUpContext context, int? memoryMb, CancellationToken ct)
+    {
+        if (await queue.OwnRunnerOnlineAsync(context.WallId, RecognitionKinds.DetectHolds, ct, memoryMb)
+            || !await queue.NoServerWorkerAsync(ct))
+        {
+            return true;
+        }
+
+        if (queue.Options.Mode == RecognitionMode.QueueWithFallback)
+        {
+            logger.LogInformation("Capture {CaptureId}: the recognition pod is gone; the hold search does not queue for it", context.CaptureId);
+        }
+
+        return false;
+    }
 
     /// <summary>Null in <c>queue+fallback</c>: the search finds the holds another way. In <c>queue</c>: unavailable.</summary>
     private RunnerHoldsFound? GiveUp() =>
@@ -133,7 +152,7 @@ public sealed class QueuedCaptureHoldDetection(
 
         var parts = new List<ComputeJobPart> { RecognitionParts.Request(request) };
         parts.AddRange(chunk.Select((p, j) => ComputeJobPart.FromDisk("photos", names[j].File, p.Path, "image/jpeg")));
-        var memory = RecognitionParts.MemoryMb(chunk.Select(p => RecognitionParts.SizeOf(p.Path)), together: false);
+        var memory = MemoryOf(chunk);
         var job = await queue.EnqueueAsync(
             new RecognitionRequest(RecognitionKinds.DetectHolds, RecognitionLane.Background, context.WallId, parts, memory, key, RequestedBy: context.ActingUserId), ct);
         return (job, names);
@@ -162,7 +181,11 @@ public sealed class QueuedCaptureHoldDetection(
 
             var row = await queue.FindAsync(job.Id, ct);
             var waited = time.GetUtcNow() - job.CreatedAt;
-            var givesUp = Fallback && (waited > options.HoldsMaxWait || (row is { Status: GpuJobStatus.Queued, Attempts: 0 } && waited > options.HoldsClaimWait));
+            // Without a worker of the server's, a job a runner dropped is nobody's: do not wait out the hours for it.
+            var stranded = Fallback && row is { Status: GpuJobStatus.Queued }
+                && await queue.NoServerWorkerAsync(ct) && !await queue.SomebodyWillTakeAsync(row, ct);
+            var givesUp = Fallback && (stranded || waited > options.HoldsMaxWait
+                || (row is { Status: GpuJobStatus.Queued, Attempts: 0 } && waited > options.HoldsClaimWait));
             if (row is null || givesUp)
             {
                 return Unserved(job, $"not served after {waited.TotalMinutes:0} minutes");

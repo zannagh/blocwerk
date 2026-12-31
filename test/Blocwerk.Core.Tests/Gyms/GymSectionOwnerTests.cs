@@ -88,18 +88,21 @@ public sealed class GymSectionOwnerTests
     }
 
     [Fact]
-    public async Task AGymWithSections_IsNotDeleted_AndHidingItWorks()
+    public async Task AShownGym_IsNotDeleted_AndAHiddenOneIs()
     {
         using var h = new WallTestHarness();
         var w = await SectionKit.WorldAsync(h);
         var service = GymKit.ServiceAs(h, await GymKit.AccountAsync(h, "root", appAdmin: true));
 
-        Assert.Equal(GymService.HasSectionsMessage, (await Assert.ThrowsAsync<UserFacingException>(() => service.DeleteAsync(w.GymId))).Message);
+        Assert.Equal(GymService.NotHiddenMessage, (await Assert.ThrowsAsync<UserFacingException>(() => service.DeleteAsync(w.GymId, "Blockhaus"))).Message);
         await service.SetHiddenAsync(w.GymId, true);
 
         await using var db = h.CreateContext();
         Assert.True((await db.Gyms.IgnoreQueryFilters().SingleAsync(g => g.Id == w.GymId)).IsHidden);
         Assert.False(await db.ActivityLog.IgnoreQueryFilters().AnyAsync(a => a.WallId == w.SectionId && a.Type == ActivityType.WallMadePrivate));
+
+        await service.DeleteAsync(w.GymId, "Blockhaus");
+        Assert.False(await db.Gyms.AnyAsync(g => g.Id == w.GymId));
     }
 
     [Fact]

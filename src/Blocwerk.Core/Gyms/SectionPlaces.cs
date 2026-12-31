@@ -50,7 +50,9 @@ internal static class SectionPlaces
         var readable = new HashSet<Guid>();
         foreach (var gymId in climbed.Select(c => c.GymId).Distinct())
         {
-            if (await GymClimberAccess.MayReadAsync(db, gymId, userId, ct))
+            // A deleted gym is nobody's to read, but the person's own log still names what they climbed there.
+            if (await GymClimberAccess.MayReadAsync(db, gymId, userId, ct)
+                || await db.Gyms.IgnoreQueryFilters().AnyAsync(g => g.Id == gymId && g.RemovedAt != null, ct))
             {
                 readable.Add(gymId);
             }

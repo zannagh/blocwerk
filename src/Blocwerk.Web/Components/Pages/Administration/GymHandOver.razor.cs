@@ -21,6 +21,12 @@ public partial class GymHandOver
     /// <summary>Gets the gyms found; null before the first search.</summary>
     internal IReadOnlyList<GymHandOverGym>? Found { get; private set; }
 
+    /// <summary>Gets what deleting the asked gym would touch; null while nothing is asked.</summary>
+    internal GymRemovalPreview? Removal { get; private set; }
+
+    /// <summary>Gets the gym the question to delete is about.</summary>
+    internal Guid RemovalOf { get; private set; }
+
     /// <summary>Gets the gym to hand over; null until one is picked.</summary>
     internal GymHandOverGym? Picked { get; private set; }
 
@@ -87,6 +93,21 @@ public partial class GymHandOver
         Found = await HandOvers.GymsAsync(GymName);
     });
 
+    /// <summary>The second step for a hidden gym: reads what would go, and asks.</summary>
+    internal Task AskDeleteAsync(GymHandOverGym gym) => RunAsync(async () =>
+    {
+        (Removal, Picked) = (null, null);
+        Removal = await HandOvers.PreviewDeleteAsync(gym.Id);
+        RemovalOf = gym.Id;
+    });
+
+    internal Task DeleteAsync(GymHandOverGym gym, string typedName, bool removeNames) => RunAsync(async () =>
+    {
+        await HandOvers.DeleteAsync(gym.Id, typedName, removeNames);
+        (Removal, Done) = (null, $"{gym.Name} is deleted.");
+        Found = await HandOvers.GymsAsync(GymName);
+    });
+
     /// <summary>Who runs the gym, and how many others have a role in it.</summary>
     internal static string RunBy(GymHandOverGym gym)
     {
@@ -113,6 +134,10 @@ public partial class GymHandOver
         try
         {
             await act();
+        }
+        catch (UserFacingException ex)
+        {
+            Error = ex.Message;
         }
         catch (InvalidOperationException ex)
         {

@@ -48,10 +48,36 @@ public sealed class GradeDisputes
     /// <summary>The points of <paramref name="best"/>: the average of the votes while its grade is disputed.</summary>
     /// <param name="boulder">The boulder it was climbed on.</param>
     /// <param name="best">The entry that counts.</param>
-    public int Points(Boulder boulder, BestAttempt best) =>
-        best.Score > 0 && votes.TryGetValue((boulder.Id, LapGrades.LapFor(boulder.LapGrades, best.Laps)), out var given)
-            ? given.Score(best.Type == AttemptType.Flash)
-            : best.Score;
+    public int Points(Boulder boulder, BestAttempt best)
+    {
+        if (best.Score <= 0)
+        {
+            return best.Score;
+        }
+
+        var (lap, flash) = (LapGrades.LapFor(boulder.LapGrades, best.Laps), best.Type == AttemptType.Flash);
+        if (votes.TryGetValue((boulder.Id, lap), out var given))
+        {
+            return given.Score(flash);
+        }
+
+        var at = (2 * (lap - 1)) + (flash ? 1 : 0);
+        return boulder.KeptPoints is { } kept && at < kept.Count && kept[at] > 0 ? kept[at] : best.Score;
+    }
+
+    /// <summary>What <see cref="Boulder.KeptPoints"/> has to hold for the disputed among these boulders, as they stand now.</summary>
+    internal static async Task<IReadOnlyDictionary<Guid, List<int>>> ToKeepAsync(
+        BlocwerkDbContext db, IReadOnlyCollection<Guid> boulderIds, CancellationToken ct)
+    {
+        var disputed = Of(await GradeVoteQuery.CountedAsync(db, boulderIds, undecidedOnly: true, ct)).votes;
+        return disputed.GroupBy(d => d.Key.BoulderId).ToDictionary(
+            boulder => boulder.Key,
+            boulder => Enumerable.Range(1, boulder.Max(d => d.Key.Lap))
+                .SelectMany(lap => disputed.TryGetValue((boulder.Key, lap), out var tally)
+                    ? new[] { tally.Score(isFlash: false), tally.Score(isFlash: true) }
+                    : [0, 0])
+                .ToList());
+    }
 
     /// <summary>Reads the disputes on every boulder of a wall, in one query. The caller checks who may see them.</summary>
     /// <param name="db">Any context.</param>

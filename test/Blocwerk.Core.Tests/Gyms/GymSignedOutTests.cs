@@ -102,7 +102,7 @@ public sealed class GymSignedOutTests
             () => gyms.RemoveMemberAsync(gymId, owner.Id),
             () => gyms.HandOverAsync(gymId, owner.Id),
             () => gyms.SetHiddenAsync(gymId, true),
-            () => gyms.DeleteAsync(gymId),
+            () => gyms.DeleteAsync(gymId, "Blockhaus"),
             () => ascents.LogAsync(gymId, "6B", AttemptType.Send),
             () => ascents.ListMineAsync(gymId, 0, 20),
             () => ascents.DeleteMineAsync(gymId, Guid.NewGuid()),

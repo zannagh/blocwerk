@@ -30,9 +30,9 @@ internal static class GymAccountChanges
         var hidden = new List<Guid>();
         await GymRoleLock.TakeAsync(
             db,
-            await db.Gyms.IgnoreQueryFilters().Where(g => g.OwnerId == userId || g.Members.Any(m => m.UserId == userId)).Select(g => g.Id).ToListAsync(ct),
+            await db.Gyms.Where(g => g.OwnerId == userId || g.Members.Any(m => m.UserId == userId)).Select(g => g.Id).ToListAsync(ct),
             ct);
-        foreach (var gym in await db.Gyms.IgnoreQueryFilters().Where(g => g.OwnerId == userId).ToListAsync(ct))
+        foreach (var gym in await db.Gyms.Where(g => g.OwnerId == userId).ToListAsync(ct))
         {
             // With no heir the gym's sections stay with the erased account, as the gym does.
             var heir = await db.GymMembers.IgnoreQueryFilters()
@@ -70,6 +70,8 @@ internal static class GymAccountChanges
             }
         }
 
+        await db.Gyms.IgnoreQueryFilters().Where(g => g.RemovedByUserId == userId)
+            .ExecuteUpdateAsync(s => s.SetProperty(g => g.RemovedByUserId, (Guid?)null), ct);
         await Allowances.WallRequestAccounts.EraseAsync(db, userId, ct);
         await GymBarAccounts.EraseAsync(db, userId, ct);
         await db.SectionResetPlans.Where(x => x.SetById == userId).ExecuteUpdateAsync(s => s.SetProperty(x => x.SetById, (Guid?)null), ct);
@@ -96,7 +98,7 @@ internal static class GymAccountChanges
     {
         await GymRoleLock.TakeAsync(
             db,
-            await db.Gyms.IgnoreQueryFilters()
+            await db.Gyms
                 .Where(g => g.OwnerId == sourceUserId || g.Members.Any(m => m.UserId == sourceUserId || m.UserId == targetUserId))
                 .Select(g => g.Id).ToListAsync());
         await db.GymLog.Where(e => e.ActorId == sourceUserId).ExecuteUpdateAsync(s => s.SetProperty(e => e.ActorId, targetUserId));
@@ -117,6 +119,8 @@ internal static class GymAccountChanges
             db.GymMembers.Remove(source);
         }
 
+        await db.Gyms.IgnoreQueryFilters().Where(g => g.RemovedByUserId == sourceUserId)
+            .ExecuteUpdateAsync(s => s.SetProperty(g => g.RemovedByUserId, targetUserId));
         await Allowances.WallRequestAccounts.MergeAsync(db, sourceUserId, targetUserId);
         await GymBarAccounts.MergeAsync(db, sourceUserId, targetUserId);
         await GymMapAccounts.MergeAsync(db, sourceUserId, targetUserId);
@@ -145,7 +149,7 @@ internal static class GymAccountChanges
             claim.DecidedByUserId = claim.DecidedByUserId == sourceUserId ? targetUserId : claim.DecidedByUserId;
         }
 
-        foreach (var gym in await db.Gyms.IgnoreQueryFilters().Where(g => g.OwnerId == sourceUserId).ToListAsync())
+        foreach (var gym in await db.Gyms.Where(g => g.OwnerId == sourceUserId).ToListAsync())
         {
             gym.OwnerId = targetUserId;
 

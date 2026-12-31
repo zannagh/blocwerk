@@ -75,9 +75,10 @@ public class OwnRunnerClaimRuleTests
     }
 
     [Theory]
-    [InlineData(1)]
-    [InlineData(20)]
-    public async Task TheHeadStart_EndsBeforeAWaitingPersonGivesUp(int claimSeconds)
+    [InlineData(1, 0)]
+    [InlineData(8, 2)]
+    [InlineData(20, 10)]
+    public async Task TheHeadStart_LeavesTheServersRunnerTimeToLook(int claimSeconds, int headStartSeconds)
     {
         using var h = new WallTestHarness();
         using var f = await RecognitionFixture.CreateAsync(
@@ -86,7 +87,29 @@ public class OwnRunnerClaimRuleTests
         await f.RunnerAsync("own");
         var job = await f.EnqueueAsync(RecognitionLane.Interactive);
 
-        f.Clock.Advance(TimeSpan.FromSeconds(claimSeconds / 2.0));
+        f.Clock.Advance(TimeSpan.FromSeconds(headStartSeconds));
+
+        Assert.Equal(job.Id, (await f.Queue.TryClaimAsync(pod, CancellationToken.None))?.Id);
+    }
+
+    [Fact]
+    public async Task HeldBackJobsOfOneWall_DoNotHideAnotherWallsJob()
+    {
+        using var h = new WallTestHarness();
+        using var f = await RecognitionFixture.CreateAsync(h);
+        var pod = InstanceProcesses.Process(await InstanceProcesses.RunnerAsync(f), "pod");
+        var own = await f.RunnerAsync("own");
+        var other = await f.Runners.AddWallAsync("another");
+        for (var i = 0; i < 55; i++)
+        {
+            await f.EnqueueAsync(RecognitionLane.Background);
+        }
+
+        var job = await f.EnqueueAsync(RecognitionLane.Background, wallId: other);
+
+        // Both seen just now, and every job still inside the background head start.
+        await f.Runners.MarkOnlineAsync(own, f.Clock.GetUtcNow());
+        await f.Runners.MarkOnlineAsync(pod, f.Clock.GetUtcNow());
 
         Assert.Equal(job.Id, (await f.Queue.TryClaimAsync(pod, CancellationToken.None))?.Id);
     }

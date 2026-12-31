@@ -28,6 +28,9 @@ public partial class BlocwerkDbContext
 
     public DbSet<GymAscent> GymAscents => Set<GymAscent>();
 
+    /// <summary>The filter that leaves deleted gyms out.</summary>
+    public const string RemovedGymsFilter = "RemovedGyms";
+
     /// <summary>The check that a session names a wall, a gym or neither, never both.</summary>
     public const string SessionPlaceConstraint = "CK_ClimbingSessions_WallOrGym";
 
@@ -50,6 +53,9 @@ public partial class BlocwerkDbContext
             entity.HasIndex(g => g.Name);
             entity.HasOne(g => g.Owner).WithMany().HasForeignKey(g => g.OwnerId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne(g => g.ExternalGym).WithMany().HasForeignKey(g => g.ExternalGymId).OnDelete(DeleteBehavior.SetNull);
+
+            // A deleted gym is in no list and behind no door; who names it in a climber's own log ignores this.
+            entity.HasQueryFilter(RemovedGymsFilter, g => g.RemovedAt == null);
         });
         modelBuilder.Entity<GymMember>(entity =>
         {

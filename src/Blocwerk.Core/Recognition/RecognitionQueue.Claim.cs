@@ -154,7 +154,7 @@ public sealed partial class RecognitionQueue
     /// The deployment runner counts only while it holds no job: it may train for hours, and still calls all that time.
     /// </summary>
     private async Task<bool> AnotherRunnerOnlineAsync(
-        BlocwerkDbContext db, RecognitionJob job, IReadOnlyList<Guid> failed, CancellationToken ct, bool busyToo = false)
+        BlocwerkDbContext db, RecognitionJob job, IReadOnlyList<Guid> failed, CancellationToken ct, bool busyToo = false, bool ownToo = true)
     {
         var online = Now - gpuQueue.Options.OnlineWindow;
         var own = await gpuQueue.Assignments(db)
@@ -170,7 +170,7 @@ public sealed partial class RecognitionQueue
             .Where(r => r.Scope == RunnerScope.Deployment && !failed.Contains(r.Id)
                         && GpuJobQueue.DeploymentServedWalls(db).Contains(job.WallId))
             .Select(r => new { r.Capabilities, r.MemoryBudgetMb }).ToListAsync(ct);
-        return own.Concat(shared).Concat(instance).Concat(deployment).Any(r => Able(job, r.Capabilities, r.MemoryBudgetMb));
+        return (ownToo ? own : []).Concat(shared).Concat(instance).Concat(deployment).Any(r => Able(job, r.Capabilities, r.MemoryBudgetMb));
     }
 
     /// <summary>Whether a runner that may take the job is online, busy or not: it then only waits its turn.</summary>

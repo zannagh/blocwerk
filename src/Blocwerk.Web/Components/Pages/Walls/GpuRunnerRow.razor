@@ -20,7 +20,7 @@
         }
     </div>
     <div class="hint">
-        @Capabilities() · key @(Runner.KeyPrefix)…@(ForGym ? (Runner.ServesThisWall ? " · every wall of the gym" : " · not serving the gym at the moment") : $" · {Runner.WallCount} wall(s)")
+        @Capabilities() · key @(Runner.KeyPrefix)…@(ForGym ? (Runner.GymHasNoWall ? " · the gym has no wall yet" : Runner.ServesThisWall ? " · every wall of the gym" : " · not serving the gym at the moment") : $" · {Runner.WallCount} wall(s)")
     </div>
     @if (Runner.CurrentJob is { OtherWall: true })
     {
