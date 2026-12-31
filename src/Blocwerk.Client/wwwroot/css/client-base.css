@@ -185,7 +185,6 @@ svg.stat-value { margin-inline: auto; }
 .comments-section h2 { font-size: 1.1rem; font-weight: 600; color: var(--text-heading); margin-bottom: 8px; }
 .comment-row { padding: 10px 12px; background: var(--bg-surface); border-radius: 8px; margin-bottom: 6px; box-shadow: 0 1px 3px var(--shadow-sm); }
 .comment-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 4px; }
-/* Takes what is left, up to its own length: a long name breaks onto lines of its own before time and delete leave. */
 .comment-author { flex: 1 1 0; max-width: max-content; min-width: min-content; font-weight: 600; color: var(--text); font-size: 0.85rem; }
 .comment-time { font-size: 0.75rem; color: var(--text-secondary); }
 .comment-text { font-size: 0.9rem; color: var(--text); margin: 0; }
