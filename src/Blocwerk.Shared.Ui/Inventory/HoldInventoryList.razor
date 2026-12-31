@@ -70,9 +70,13 @@ else
                             {
                                 <span class="hi-mounts">@mounts</span>
                             }
-                            @if (group.Product.Set is { Count: > 0 } set)
+                            @if (group.Product.Set is { Count: > 0 } set && group.Recorded == 0)
                             {
-                                <span class="hi-set">@(set.Count - group.Missing.Count) of @set.Count on this wall</span>
+                                <span class="hi-set">Set of @set.Count, not recorded which ones</span>
+                            }
+                            else if (group.Product.Set is { Count: > 0 } known)
+                            {
+                                <span class="hi-set">@group.Recorded of @known.Count on this wall</span>
                                 @if (group.Missing.Count > 0)
                                 {
                                     <span class="hi-missing">Missing: @string.Join(", ", group.Missing)</span>

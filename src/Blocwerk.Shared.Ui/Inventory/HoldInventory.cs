@@ -63,7 +63,8 @@ public sealed class HoldInventory
                 products[g.Key],
                 g.Count(),
                 HoldInventoryPanels.Count(g, where),
-                g.Where(h => h.SetMember is not null).Select(h => h.SetMember!.Value).ToHashSet()))
+                g.Where(h => h.SetMember is not null).Select(h => h.SetMember!.Value).ToHashSet(),
+                g.Count(h => h.SetMember is null)))
             .OrderByDescending(g => g.Count)
             .ThenBy(g => g.Product.Manufacturer, StringComparer.OrdinalIgnoreCase)
             .ThenBy(g => g.Product.Name, StringComparer.OrdinalIgnoreCase)

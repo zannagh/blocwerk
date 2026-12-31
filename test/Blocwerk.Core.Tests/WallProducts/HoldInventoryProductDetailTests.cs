@@ -31,6 +31,25 @@ public sealed class HoldInventoryProductDetailTests
     }
 
     [Fact]
+    public async Task WithNoHoldSaidToBeWhichOne_NothingIsCalledMissing()
+    {
+        var html = await RenderAsync(mayEdit: false, members: [null, null]);
+
+        Assert.Contains("Set of 2, not recorded which ones", html);
+        Assert.DoesNotContain("on this wall", html);
+        Assert.DoesNotContain("Missing:", html);
+    }
+
+    [Fact]
+    public async Task WithOnlySomeHoldsSaid_TheOthersAreNotCalledMissing()
+    {
+        var html = await RenderAsync(mayEdit: false, members: [First, null]);
+
+        Assert.Contains("1 of 2 on this wall", html);
+        Assert.DoesNotContain("Missing:", html);
+    }
+
+    [Fact]
     public async Task OnlySomeoneWhoMayEdit_GetsEdit()
     {
         Assert.Contains(">Edit</button>", await RenderAsync(mayEdit: true));
@@ -50,7 +69,7 @@ public sealed class HoldInventoryProductDetailTests
         Assert.False(read.CanEditHolds);
     }
 
-    private static Task<string> RenderAsync(bool mayEdit)
+    private static Task<string> RenderAsync(bool mayEdit, Guid?[]? members = null)
     {
         var product = new HoldsDocumentProduct(
             Guid.NewGuid(),
@@ -61,12 +80,12 @@ public sealed class HoldInventoryProductDetailTests
             ["Screw", "Bolt"],
             [new HoldsDocumentSetHold(First, "1/2"), new HoldsDocumentSetHold(Second, "2/2")],
             [new HoldsDocumentPrice("Eu", 89m, "EUR"), new HoldsDocumentPrice("Switzerland", 95m, "CHF")]);
-        var hold = new HoldsDocumentHold(
+        HoldsDocumentHold[] holds = [.. (members ?? [First]).Select(member => new HoldsDocumentHold(
             Guid.NewGuid(), null, 1, 0.5, 0.5, 0.02, null, "Jug", null, false, false, false, null, null, null, null,
-            Product: product.Id, SetMember: First);
+            Product: product.Id, SetMember: member))];
         Dictionary<string, object?> parameters = new()
         {
-            [nameof(HoldInventoryList.Holds)] = new HoldsDocument(1, Guid.NewGuid(), 1, [hold], [product]),
+            [nameof(HoldInventoryList.Holds)] = new HoldsDocument(1, Guid.NewGuid(), 1, holds, [product]),
         };
         if (mayEdit)
         {
