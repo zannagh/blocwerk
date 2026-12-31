@@ -32,8 +32,8 @@
                     }
                 </tbody>
             </table>
-            <button type="button" class="apikey-btn" disabled="@busy" @onclick="() => TakeOverAsync(c, 0)">Take over</button>
-            <button type="button" class="apikey-btn" disabled="@busy" @onclick="() => DeclineAsync(c)">Decline</button>
+            <button type="button" class="apikey-btn" disabled="@busy" aria-label="Take over @c.Shared.Name from @c.WallName" @onclick="() => TakeOverAsync(c, 0)">Take over</button>
+            <button type="button" class="apikey-btn" disabled="@busy" aria-label="Decline @c.Shared.Name from @c.WallName" @onclick="() => DeclineAsync(c)">Decline</button>
             @if (losses is { } lost && lost.Change == c)
             {
                 <span role="alert">
@@ -54,11 +54,22 @@
     private (WallProductChange Change, int Holds)? losses;
     private string? message;
     private bool busy;
+    private int? readAt;
 
     /// <summary>A change was taken over: the shared list is different now.</summary>
     [Parameter] public EventCallback OnChanged { get; set; }
 
-    protected override async Task OnInitializedAsync() => changes = await Admin.WallChangesAsync();
+    /// <summary>Counts the page's reads of the shared list: after each, the walls' changes are read again.</summary>
+    [Parameter] public int Stamp { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (readAt != Stamp)
+        {
+            readAt = Stamp;
+            changes = await Admin.WallChangesAsync();
+        }
+    }
 
     private Task TakeOverAsync(WallProductChange c, int confirmed) => RunAsync(c, async () =>
     {
@@ -105,7 +116,7 @@
             (WallProductFields.BuyUrl, "Buy link", p => p.BuyUrl),
             (WallProductFields.Mounts, "Ways to mount", p => HoldProductText.Mounts(HoldMountNames.Of(p.Mounts))),
             (WallProductFields.SetMembers, "Set", p => string.Join(", ", p.SetMembers.Select(m => m.Name))),
-            (WallProductFields.Prices, "Prices", p => string.Join(", ", p.Prices.Select(x => $"{x.Region}: {x.Amount:0.00} {x.Currency}"))),
+            (WallProductFields.Prices, "Prices", p => string.Join(", ", p.Prices.Select(x => $"{HoldProductText.RegionName(x.Region.ToString())}: {x.Amount:0.00} {x.Currency}"))),
         ];
         return fields.Where(f => c.Changed.HasFlag(f.Field))
             .Select(f => (f.Label, Said(f.Value(c.Shared)), Said(f.Value(c.Wall))));

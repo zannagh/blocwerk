@@ -8,7 +8,7 @@
 @inject ILogger<ProductForm> Logger
 
 <div class="product-form">
-    <label>Name <input class="form-input" maxlength="96" @bind="Draft.Name" /></label>
+    <label>Name <input class="form-input" maxlength="96" @ref="nameField" @bind="Draft.Name" /></label>
     @if (Manufacturers is null)
     {
         <p class="product-form-hint">Manufacturer: @Draft.Loaded.Manufacturer</p>
@@ -94,9 +94,10 @@
     }
     <div class="product-form-actions">
         <button type="button" class="btn-primary" disabled="@(Busy || uploading)" @onclick="OnSave">Save</button>
-        <button type="button" class="btn-secondary" disabled="@Busy" @onclick="OnCancel">Cancel</button>
+        <button type="button" class="btn-secondary" disabled="@Busy" @onclick="CancelAsync">Cancel</button>
         @ChildContent
     </div>
+    <DiscardGuard @ref="guard" Dirty="Draft.IsDirty" />
 </div>
 
 @code {
@@ -104,6 +105,8 @@
     private static readonly string[] Currencies = ["EUR", "CHF", "GBP", "USD"];
     private string? error;
     private bool uploading;
+    private ElementReference nameField;
+    private DiscardGuard guard = default!;
 
     /// <summary>What is being edited.</summary>
     [Parameter, EditorRequired] public ProductDraft Draft { get; set; } = default!;
@@ -128,17 +131,28 @@
         ? $"data:image/webp;base64,{Convert.ToBase64String(added)}"
         : Draft.PictureRemoved ? null : PictureUrl;
 
-    // Switching to own names starts from the ones shown, so a name can be changed rather than all typed.
+    // The form opens where the reader asked for it: the focus goes to its first field.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await nameField.FocusAsync();
+        }
+    }
+
+    private async Task CancelAsync()
+    {
+        if (await guard.AskAsync())
+        {
+            await OnCancel.InvokeAsync();
+        }
+    }
+
     private void Name(string? value)
     {
         if (Enum.TryParse<SetNaming>(value, out var naming))
         {
-            if (naming == SetNaming.Own && string.IsNullOrWhiteSpace(Draft.OwnNames))
-            {
-                Draft.OwnNames = string.Join('\n', Draft.SetNames);
-            }
-
-            Draft.Naming = naming;
+            Draft.UseNaming(naming);
         }
     }
 

@@ -65,6 +65,47 @@ public sealed class ProductDraftTests
         Assert.Throws<UserFacingException>(() => draft.ToWallEdit());
     }
 
+    [Theory]
+    [InlineData("1.299")]
+    [InlineData("1,299")]
+    public void APriceWithMoreThanTwoDecimals_IsRefused_NotRounded(string typed)
+    {
+        var draft = ProductDraft.From(View());
+        draft.AddPrice();
+        draft.Prices[0].Amount = typed;
+
+        Assert.Contains("two decimals", Assert.Throws<UserFacingException>(() => draft.ToWallEdit()).Message);
+    }
+
+    [Fact]
+    public void FortyHoldsWithLetters_AreRefused_NotCutToTwentySix()
+    {
+        var draft = ProductDraft.From(View());
+        (draft.IsSet, draft.Naming, draft.Count) = (true, SetNaming.Letters, 40);
+
+        Assert.Throws<UserFacingException>(() => draft.ToWallEdit());
+    }
+
+    [Fact]
+    public void ASetOfOne_StaysOne_WhenNothingIsTouched()
+    {
+        var draft = ProductDraft.From(View("Hold A"));
+
+        Assert.False(draft.ToWallEdit().SetMembers.HasValue);
+        Assert.False(draft.IsDirty);
+    }
+
+    [Fact]
+    public void OwnNames_StartFromTheNamesShownNow()
+    {
+        var draft = ProductDraft.From(View("1/2", "2/2"));
+        draft.Count = 3;
+
+        draft.UseNaming(SetNaming.Own);
+
+        Assert.Equal("1/3\n2/3\n3/3", draft.OwnNames);
+    }
+
     private static HoldProductView View(params string[] names) =>
         new(Guid.NewGuid(), Guid.NewGuid(), "Euro Holds", "Crimp", null, null)
         {

@@ -18,7 +18,7 @@
                 <span class="hold-product-status">@(p.Approval == Blocwerk.Core.Enums.HoldApproval.Waiting ? "waiting" : "rejected")</span>
             }
             <span class="hold-product-summary">@Summary(p)</span>
-            <button type="button" class="apikey-btn" aria-label="Edit @p.Name" disabled="@Busy" @onclick="() => editing = editing == p.Id ? null : p.Id">Edit</button>
+            <button type="button" class="apikey-btn" aria-label="Edit @p.Name" disabled="@(Busy || editing is not null)" @ref="openers[p.Id]" @onclick="() => editing = p.Id">Edit</button>
             <HoldMergePicker FromName="@p.Name" Busy="Busy" Preview="(id, take) => Preview(p.Id, id, take)"
                              Targets="@([.. Products.Where(o => o.Id != p.Id).Select(o => (o.Id, o.Name))])"
                              OnMerge="r => OnMerge.InvokeAsync((p, Products.First(o => o.Id == r.Into), r))" />
@@ -31,14 +31,26 @@
 </ul>
 
 @code {
+    private readonly Dictionary<Guid, ElementReference> openers = [];
     private Guid? editing;
+    private Guid? focus;
 
     /// <summary>A shared product was saved: read the list again.</summary>
     [Parameter] public EventCallback OnEdited { get; set; }
 
+    // Back to the button the form was opened from, once it is enabled again.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focus is { } id && editing is null && !Busy && openers.TryGetValue(id, out var opener))
+        {
+            focus = null;
+            await opener.FocusAsync();
+        }
+    }
+
     private async Task CloseAsync(bool saved)
     {
-        editing = null;
+        (focus, editing) = (editing, null);
         if (saved)
         {
             await OnEdited.InvokeAsync();

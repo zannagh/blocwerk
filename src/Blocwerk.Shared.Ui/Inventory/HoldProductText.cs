@@ -11,7 +11,10 @@ public static class HoldProductText
 {
     /// <summary>The regions a price can be said for, as the documents name them.</summary>
     public static readonly IReadOnlyList<(string Value, string Label)> Regions =
-        [("Eu", "EU"), ("Switzerland", "Switzerland"), ("UnitedKingdom", "United Kingdom"), ("Usa", "USA")];
+        [("Eu", "EU"), ("Switzerland", "Switzerland"), ("UnitedKingdom", "UK"), ("Usa", "USA")];
+
+    /// <summary>The region as a person says it.</summary>
+    public static string RegionName(string region) => Regions.FirstOrDefault(r => r.Value == region).Label ?? region;
 
     /// <summary>"Screws or bolt", "Screws", "Bolt", or null when nobody said.</summary>
     public static string? Mounts(IReadOnlyList<string>? mounts)

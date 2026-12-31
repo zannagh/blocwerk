@@ -16,6 +16,7 @@ public partial class HoldProductsAdmin
     private IReadOnlyList<HoldProductReview> queue = [];
     private Guid? openManufacturer;
     private int refusedRenames;
+    private int reads;
     private bool busy;
     private string? message;
 
@@ -36,6 +37,7 @@ public partial class HoldProductsAdmin
         duplicates = await Admin.LikelyDuplicatesAsync();
         queue = await Admin.ApprovalQueueAsync();
         products = openManufacturer is { } id ? await Products.ListProductsAsync(id) : [];
+        reads++;
     }
 
     private async Task ShowProductsAsync(HoldManufacturerView m)

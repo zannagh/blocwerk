@@ -34,8 +34,9 @@ internal sealed class ProductPages
             .AddSingleton(Admin)
             .AddSingleton(Substitute.For<IJSRuntime>())
             .AddSingleton<IComponentActivator>(Components)
+            .AddSingleton<NavigationManager, StillNavigation>()
             .BuildServiceProvider();
-        renderer = new LivePageRenderer(services);
+        renderer = new LivePageRenderer(services) { CanFocus = true };
         await renderer.OpenAsync<T>(ParameterView.FromDictionary(parameters));
         return renderer;
     }

@@ -11,6 +11,10 @@ namespace Blocwerk.Web.Components.Shared.HoldProducts;
 /// <summary>The product form's fields, and what of them differs from the product as it was read.</summary>
 public sealed class ProductDraft
 {
+    private const int MaxTyped = 101;
+
+    private string seededNames = string.Empty;
+
     private ProductDraft(HoldProductView loaded)
     {
         Loaded = loaded;
@@ -45,7 +49,25 @@ public sealed class ProductDraft
 
     public HoldMounts Mounts => (Screw ? HoldMounts.Screw : HoldMounts.None) | (Bolt ? HoldMounts.Bolt : HoldMounts.None);
 
-    public IReadOnlyList<string> SetNames => IsSet ? ProductSetNames.Of(Naming, Math.Clamp(Count, 2, 99), OwnNames) : [];
+    public IReadOnlyList<string> SetNames => IsSet ? ProductSetNames.Of(Naming, Math.Clamp(Count, 0, MaxTyped), OwnNames) : [];
+
+    /// <summary>True when something was typed that saving would send, or could not send.</summary>
+    public bool IsDirty
+    {
+        get
+        {
+            try
+            {
+                var edit = ToWallEdit();
+                return edit.Name.HasValue || edit.BuyUrl.HasValue || edit.Image.HasValue || edit.Mounts.HasValue
+                    || edit.SetMembers.HasValue || edit.Prices.HasValue || ManufacturerId != Loaded.ManufacturerId;
+            }
+            catch (UserFacingException)
+            {
+                return true;
+            }
+        }
+    }
 
     public static ProductDraft From(HoldProductView view)
     {
@@ -62,6 +84,7 @@ public sealed class ProductDraft
             Naming = names.Count > 0 ? ProductSetNames.NamingOf(names) : SetNaming.Numbers,
             OwnNames = string.Join('\n', names),
         };
+        draft.seededNames = draft.OwnNames;
         draft.Prices.AddRange(view.Prices.Select(p => new PriceRow
         {
             Region = p.Region,
@@ -69,6 +92,22 @@ public sealed class ProductDraft
             Currency = p.Currency,
         }));
         return draft;
+    }
+
+    /// <summary>
+    /// Changes how the holds are named. Own names start from the ones shown, so a name can be changed rather than all
+    /// typed; names the product already has of its own, and names typed here, are kept.
+    /// </summary>
+    public void UseNaming(SetNaming naming)
+    {
+        var untouched = OwnNames == seededNames;
+        var had = Loaded.SetMembers.Count > 0 && ProductSetNames.NamingOf([.. Loaded.SetMembers.Select(m => m.Name)]) == SetNaming.Own;
+        if (naming == SetNaming.Own && Naming != SetNaming.Own && untouched && !had)
+        {
+            OwnNames = seededNames = string.Join('\n', SetNames);
+        }
+
+        Naming = naming;
     }
 
     public void SetPicture(byte[] scaled) => (NewPicture, PictureRemoved) = (scaled, false);
@@ -125,9 +164,29 @@ public sealed class ProductDraft
     private FieldUpdate<IReadOnlyList<HoldSetMember>?> ChangedSet()
     {
         var names = SetNames;
+        EnsureSetAsTyped();
         return names.SequenceEqual(Loaded.SetMembers.Select(m => m.Name))
             ? FieldUpdate<IReadOnlyList<HoldSetMember>?>.Keep
             : FieldUpdate<IReadOnlyList<HoldSetMember>?>.Set(ProductSetNames.Members(Loaded.SetMembers, Naming, names));
+    }
+
+    // Refused rather than quietly made into something else. A set that was read with one hold stays as it is.
+    private void EnsureSetAsTyped()
+    {
+        if (!IsSet || Naming == SetNaming.Own)
+        {
+            return;
+        }
+
+        if (Count < 2 && Count != Loaded.SetMembers.Count)
+        {
+            throw new UserFacingException("A set has at least two holds. Untick 'A set' for a single hold.");
+        }
+
+        if (Naming == SetNaming.Letters && Count > ProductSetNames.MaxLetters)
+        {
+            throw new UserFacingException($"With letters a set can have at most {ProductSetNames.MaxLetters} holds. Use numbers or own names.");
+        }
     }
 
     private FieldUpdate<IReadOnlyList<HoldPrice>?> ChangedPrices()
@@ -138,8 +197,16 @@ public sealed class ProductDraft
             : FieldUpdate<IReadOnlyList<HoldPrice>?>.Set(prices);
     }
 
-    private static HoldPrice Parse(PriceRow row) =>
-        decimal.TryParse(row.Amount.Trim().Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var amount)
+    private static HoldPrice Parse(PriceRow row)
+    {
+        if (!decimal.TryParse(row.Amount.Trim().Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var amount))
+        {
+            throw new UserFacingException($"'{row.Amount}' is not an amount. Write it like 89.00.");
+        }
+
+        // "1.299" may be a thousand written with a separator: rounding it to 1.30 would be a guess.
+        return decimal.Round(amount, 2) == amount
             ? new HoldPrice(row.Region, amount, row.Currency)
-            : throw new UserFacingException($"'{row.Amount}' is not an amount. Write it like 89.00.");
+            : throw new UserFacingException($"'{row.Amount}' has more than two decimals. Write a thousand without a separator, like 1299.");
+    }
 }

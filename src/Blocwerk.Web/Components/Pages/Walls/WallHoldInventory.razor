@@ -7,6 +7,7 @@
 @using Blocwerk.Web.Components.Shared.HoldProducts
 @inject IWallHoldInventoryReader Reader
 @inject NavigationManager Navigation
+@inject IJSRuntime Js
 @* A wall's hold inventory, from its settings page: the live holds grouped by the shared product they are (HoldInventoryList,
    which the offline client draws from the same documents). Read-only, for everyone who may view the wall; wall editors
    also get a link to the wall, whose Edit sets products on holds. *@
@@ -46,11 +47,11 @@
         {
             <WallProductDialog WallId="WallId" ProductId="product" OnClose="CloseEditAsync" />
         }
-        else
-        {
-            <HoldInventoryList Holds="read.Holds" Panels="read.Panels" ShareToken="@ShareToken" EditorHref="@(read.CanEditHolds ? $"/walls/{WallId}" : null)"
-                               OnEdit="@(read.CanEditHolds ? EventCallback.Factory.Create<Guid>(this, id => editing = id) : default)" />
-        }
+        @* Hidden rather than gone while a product is edited: sort and filters are as they were on return. *@
+        <div hidden="@(editing is not null && read.CanEditHolds)">
+            <HoldInventoryList @ref="list" Holds="read.Holds" Panels="read.Panels" ShareToken="@ShareToken" EditorHref="@(read.CanEditHolds ? $"/walls/{WallId}" : null)"
+                               OnEdit="@(read.CanEditHolds ? EventCallback.Factory.Create<Guid>(this, OpenEditAsync) : default)" />
+        </div>
     }
 </div>
 
@@ -58,6 +59,9 @@
     private WallHoldInventoryRead? read;
     private (Guid Wall, string? Token)? loaded;
     private Guid? editing;
+    private (Guid Product, double Scroll)? back;
+    private double scrolled;
+    private HoldInventoryList? list;
 
     /// <summary>Gets or sets the wall.</summary>
     [Parameter] public Guid WallId { get; set; }
@@ -111,8 +115,25 @@
         read = result;
     }
 
+    private async Task OpenEditAsync(Guid product)
+    {
+        scrolled = await Js.InvokeAsync<double>("bwScrollKeeper.y");
+        editing = product;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (back is { } to && editing is null && list is not null)
+        {
+            back = null;
+            await Js.InvokeVoidAsync("scrollTo", 0, to.Scroll);
+            await list.FocusEditAsync(to.Product);
+        }
+    }
+
     private async Task CloseEditAsync(bool saved)
     {
+        back = editing is { } product ? (product, scrolled) : null;
         editing = null;
         if (saved)
         {

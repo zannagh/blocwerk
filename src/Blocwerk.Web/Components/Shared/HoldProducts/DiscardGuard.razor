@@ -1,0 +1,53 @@
+@* Asks before typed input is thrown away: on leaving the page, and when the form's host asks (AskAsync). *@
+@using Microsoft.AspNetCore.Components.Routing
+
+@if (Dirty)
+{
+    <NavigationLock OnBeforeInternalNavigation="LeavingAsync" />
+}
+@if (question is not null)
+{
+    <Modal AriaLabel="Discard what you typed?" OnClose="() => Answer(false)">
+        <p class="staged-hint">What you typed is not saved. Discard it?</p>
+        <div class="staged-actions">
+            <button type="button" class="btn-primary" @onclick="() => Answer(true)">Discard</button>
+            <button type="button" class="btn-secondary" @onclick="() => Answer(false)">Keep editing</button>
+        </div>
+    </Modal>
+}
+
+@code {
+    private TaskCompletionSource<bool>? question;
+
+    /// <summary>True while there is something to lose.</summary>
+    [Parameter] public bool Dirty { get; set; }
+
+    /// <summary>True when there is nothing to lose, or the reader says to discard it.</summary>
+    public async Task<bool> AskAsync()
+    {
+        if (!Dirty)
+        {
+            return true;
+        }
+
+        question?.TrySetResult(false);
+        var asked = question = new TaskCompletionSource<bool>();
+        StateHasChanged();
+        return await asked.Task;
+    }
+
+    private void Answer(bool discard)
+    {
+        var asked = question;
+        question = null;
+        asked?.TrySetResult(discard);
+    }
+
+    private async Task LeavingAsync(LocationChangingContext context)
+    {
+        if (!await AskAsync())
+        {
+            context.PreventNavigation();
+        }
+    }
+}

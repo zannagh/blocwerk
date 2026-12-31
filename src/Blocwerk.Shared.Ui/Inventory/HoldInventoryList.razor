@@ -90,7 +90,7 @@ else
                             }
                             @if (OnEdit.HasDelegate)
                             {
-                                <button type="button" class="btn-secondary" aria-label="Edit @group.Product.Name" @onclick="() => OnEdit.InvokeAsync(group.Product.Id)">Edit</button>
+                                <button type="button" class="btn-secondary" aria-label="Edit @group.Product.Name" @ref="editButtons[group.Product.Id]" @onclick="() => OnEdit.InvokeAsync(group.Product.Id)">Edit</button>
                             }
                         </div>
                     </li>

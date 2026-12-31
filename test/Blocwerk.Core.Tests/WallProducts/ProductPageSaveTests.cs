@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using System.IO.Pipelines;
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services.HoldProducts;
 using Blocwerk.Web.Components.Pages.Administration;
@@ -37,6 +38,32 @@ public sealed class ProductPageSaveTests
         await pages.PressAsync("Save");
 
         await pages.Products.Received(1).UpdateAsync(Shared.Id, "Crimp", "https://shared.example/");
+    }
+
+    [Fact]
+    public async Task AMountTheProductNoLongerTakes_IsDroppedFromTheHold_AndSaid()
+    {
+        var pages = new ProductPages();
+        var (wall, hold) = (Guid.NewGuid(), Guid.NewGuid());
+        var both = Shared with { Mounts = HoldMounts.Screw | HoldMounts.Bolt };
+        // The picker reads, then the dialog (nothing for it: it is closed by hand here), then the picker again.
+        pages.Walls.GetAsync(wall, Shared.Id).Returns(both, default(HoldProductView), both with { Mounts = HoldMounts.Bolt });
+        (Guid? Member, HoldMounts? Mount)? placed = null;
+        var renderer = await pages.OpenAsync<HoldProductPicker>(new()
+        {
+            ["WallId"] = wall,
+            ["HoldId"] = hold,
+            ["ProductId"] = (Guid?)Shared.Id,
+            ["Mount"] = (HoldMounts?)HoldMounts.Screw,
+            ["OnPlaced"] = EventCallback.Factory.Create<(Guid? Member, HoldMounts? Mount)>(this, p => placed = p),
+        });
+        await pages.PressAsync("Open product data");
+        var dialog = Assert.Single(pages.Components.Made.OfType<WallProductDialog>());
+
+        await renderer.Dispatcher.InvokeAsync(() => dialog.OnClose.InvokeAsync(true));
+
+        Assert.Equal((null, null), placed);
+        Assert.Contains("no longer possible", (await renderer.ReadAsync()).Html);
     }
 
     [Fact]

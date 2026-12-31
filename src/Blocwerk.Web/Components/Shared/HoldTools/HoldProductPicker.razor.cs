@@ -16,6 +16,9 @@ public partial class HoldProductPicker
     private IReadOnlyList<HoldProductView> products = [];
     private HoldProductView? current;
     private HoldProductView? shared;
+    private ElementReference opener;
+    private bool focusOpener;
+    private string? dropped;
     private bool canEdit;
     private bool busy;
     private int detailsGeneration;
@@ -77,6 +80,7 @@ public partial class HoldProductPicker
             return;
         }
 
+        dropped = null;
         var generation = session.Generation;
         var shown = ProductId is { } id ? await SeenAsync(id) : null;
         var editable = shown is not null && await Products.CanEditAsync(shown.Id);
@@ -92,16 +96,43 @@ public partial class HoldProductPicker
     private void OpenDialog()
     {
         detailsGeneration = session.Generation;
-        session.DetailsOpen = !session.DetailsOpen;
+        session.DetailsOpen = true;
+        dropped = null;
     }
 
     private async Task CloseDialogAsync(bool saved)
     {
         var generation = session.Generation;
-        session.DetailsOpen = false;
+        (session.DetailsOpen, focusOpener) = (false, true);
         if (saved && current is not null && await SeenAsync(current.Id) is { } seen && session.IsCurrent(generation))
         {
             current = seen;
+            await DropImpossiblePlaceAsync(seen);
+        }
+    }
+
+    // What was chosen for the hold and not saved yet may be impossible now; left there, the hold could not be saved.
+    private async Task DropImpossiblePlaceAsync(HoldProductView product)
+    {
+        var mount = Mount is { } chosen && product.Mounts != HoldMounts.None && (chosen & ~product.Mounts) != 0;
+        var member = SetMemberId is { } which && product.SetMembers.All(m => m.Id != which);
+        if (!mount && !member)
+        {
+            return;
+        }
+
+        dropped = mount && member ? "The mount and the hold of the set you chose are no longer possible, so they were cleared."
+            : mount ? "The mount you chose is no longer possible for this product, so it was cleared."
+            : "The hold of the set you chose is no longer part of it, so it was cleared.";
+        await OnPlaced.InvokeAsync((member ? null : SetMemberId, mount ? null : Mount));
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusOpener && !session.DetailsOpen)
+        {
+            focusOpener = false;
+            await opener.FocusAsync();
         }
     }
 

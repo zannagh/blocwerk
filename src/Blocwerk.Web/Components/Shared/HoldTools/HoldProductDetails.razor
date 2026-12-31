@@ -6,7 +6,7 @@
     <span class="option-hint">@Product.Manufacturer: this product is shared by every wall that uses it.
         @(Product.Approval == Blocwerk.Core.Enums.HoldApproval.Approved
             ? "A change you save waits for an app admin; until then everyone sees the approved version."
-            : "It waits for an app admin; until then only you see its picture and link.")</span>
+            : "It waits for an app admin; until then other walls don't show its picture and link.")</span>
     <div class="option-group">
         <label for="@($"{idPrefix}-name")">Name:</label>
         <input id="@($"{idPrefix}-name")" class="name-input" maxlength="96" @bind="draft.Name" />

@@ -2,9 +2,12 @@
 // See License in the project root for license information.
 
 using Blocwerk.Contracts.Documents;
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Services.Inventory;
 using Blocwerk.Core.Tests.OverlaySnapshots;
 using Blocwerk.Shared.Ui.Inventory;
 using Microsoft.AspNetCore.Components;
+using NSubstitute;
 
 namespace Blocwerk.Core.Tests.WallProducts;
 
@@ -31,6 +34,20 @@ public sealed class HoldInventoryProductDetailTests
     public async Task OnlySomeoneWhoMayEdit_GetsEdit()
     {
         Assert.Contains(">Edit</button>", await RenderAsync(mayEdit: true));
+    }
+
+    [Fact]
+    public async Task AKiosk_GetsNoEdit_EvenWithAnEditorSignedIn()
+    {
+        using var s = await WallProductScene.CreateAsync();
+        var kiosk = Substitute.For<IKioskContext>();
+        kiosk.IsKiosk.Returns(true);
+        kiosk.KioskWallId.Returns(s.H.WallId);
+
+        var read = await new WallHoldInventoryReader(s.H.DbContextFactory, s.H.CurrentUser, kiosk).ReadAsync(s.H.WallId, null);
+
+        Assert.Equal(WallHoldInventoryStatus.Shown, read.Status);
+        Assert.False(read.CanEditHolds);
     }
 
     private static Task<string> RenderAsync(bool mayEdit)
