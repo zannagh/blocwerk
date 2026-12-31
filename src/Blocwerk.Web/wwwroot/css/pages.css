@@ -1499,7 +1499,8 @@ a.wall3d-link {
     box-shadow: 0 1px 3px var(--shadow-sm);
 }
 .comment-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 4px; }
-.comment-author { font-weight: 600; color: var(--text); font-size: 0.85rem; }
+/* Takes what is left, up to its own length: a long name breaks onto lines of its own before time and delete leave. */
+.comment-author { flex: 1 1 0; max-width: max-content; min-width: min-content; font-weight: 600; color: var(--text); font-size: 0.85rem; }
 .comment-time { font-size: 0.75rem; color: var(--text-secondary); }
 .comment-text { font-size: 0.9rem; color: var(--text); margin: 0; }
 

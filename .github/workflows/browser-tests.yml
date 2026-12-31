@@ -90,11 +90,13 @@ jobs:
         tests/first-html-
         tests/guest-door
         tests/gym-adding
+        tests/gym-boulder-goes-live
         tests/gym-carousel
         tests/gym-map-layers
         tests/gym-map-touchpad
         tests/gym-section-map
         tests/gym-sessions
+        tests/gym-swipe-while-loading
         tests/gym-takeover
         tests/hangboard-
         tests/harness-
@@ -142,6 +144,7 @@ jobs:
         tests/wall-phone-
         tests/wall-save-gone-hold
         tests/wall-shape-
+        tests/wall-swipe-while-loading
         tests/wall-usage
         tests/wall-walk-card
         tests/wall-wide
