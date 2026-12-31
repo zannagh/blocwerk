@@ -2635,6 +2635,9 @@ namespace Blocwerk.Core.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
+                    b.Property<int?>("Mount")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Name")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
@@ -2682,6 +2685,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("Revision")
                         .IsConcurrencyToken()
                         .HasColumnType("integer");
+
+                    b.Property<Guid?>("SetMemberId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("ShapeControlPoints")
                         .HasColumnType("text");
@@ -3061,6 +3067,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<Guid?>("CreatedByUserId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("CreatedOnWallId")
+                        .HasColumnType("uuid");
+
                     b.Property<byte[]>("Image")
                         .HasColumnType("bytea");
 
@@ -3083,10 +3092,16 @@ namespace Blocwerk.Core.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
 
+                    b.Property<int>("Mounts")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(96)
                         .HasColumnType("character varying(96)");
+
+                    b.Property<string>("Prices")
+                        .HasColumnType("text");
 
                     b.Property<int?>("ProposalApproval")
                         .IsConcurrencyToken()
@@ -3109,6 +3124,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<string>("ProposedName")
                         .HasMaxLength(96)
                         .HasColumnType("character varying(96)");
+
+                    b.Property<string>("SetMembers")
+                        .HasColumnType("text");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -4967,6 +4985,73 @@ namespace Blocwerk.Core.Migrations
                         .IsUnique();
 
                     b.ToTable("WallGeometryTextures");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallHoldProduct", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("BuyUrl")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<int>("Changed")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("ChangedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("Image")
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("ImageContentType")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<byte[]>("ImageSha256")
+                        .HasColumnType("bytea");
+
+                    b.Property<bool>("InQueue")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Mounts")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(96)
+                        .HasColumnType("character varying(96)");
+
+                    b.Property<string>("Prices")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SetMembers")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("WallId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChangedByUserId");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("WallId", "ProductId")
+                        .IsUnique();
+
+                    b.ToTable("WallHoldProducts");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallHoldType", b =>
@@ -7907,6 +7992,26 @@ namespace Blocwerk.Core.Migrations
                         .IsRequired();
 
                     b.Navigation("GeometryModel");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallHoldProduct", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ChangedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Blocwerk.Core.Entities.HoldProduct", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.Wall", null)
+                        .WithMany()
+                        .HasForeignKey("WallId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallHoldType", b =>
