@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using System.Net;
+using Blocwerk.Core.Capture.Scan;
 using Blocwerk.Core.Capture.Scan.Processing;
 using Blocwerk.Core.Capture.Scan.Progress;
 using Blocwerk.Core.Runners;
@@ -78,6 +79,29 @@ public sealed class ScanStatusLineTests
         await processing.DidNotReceiveWithAnyArgs().StartAsync(default, default, default, default);
         Assert.Contains("photos/front.jpg", (await renderer.ReadAsync()).Html);
         Assert.NotNull((await renderer.ReadAsync()).Button("Start processing"));
+    }
+
+    [Fact]
+    public async Task ARefusedRetry_ShowsTheRefusalAndKeepsTheScanLine()
+    {
+        const string refusal = "Another update of this wall is open. Finish or discard it first.";
+        var scans = Substitute.For<IScanProgressService>();
+        scans.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(
+            new ScanProgress(Scan, ScanProgressStep.Failed, true, Reason: RunnerFailureWords.NoAnswer, CanStart: true));
+        var processing = Substitute.For<IWallScanProcessService>();
+        processing.StartAsync(Arg.Any<Guid>(), Scan, null, Arg.Any<CancellationToken>()).Returns(
+            Task.FromException<Guid>(new ScanUploadException(ScanUploadException.Conflict, refusal)));
+        await using var services = Services(scans, processing);
+        await using var renderer = new LivePageRenderer(services);
+        await renderer.OpenAsync<ScanStatusLine>(Parameters(true, () => { }));
+
+        await renderer.FireAsync((await renderer.ReadAsync()).Button("Retry")!, "click", new MouseEventArgs());
+
+        var page = await renderer.ReadAsync();
+        Assert.Contains($"<p class=\"error-msg\" role=\"alert\">{refusal}</p>", page.Html);
+        Assert.Contains($"could not be used yet: {RunnerFailureWords.NoAnswer}.", page.Html);
+        var retry = Assert.IsType<LiveElement>(page.Button("Retry"));
+        Assert.False(retry.Attributes.ContainsKey("disabled"));
     }
 
     [Theory]
