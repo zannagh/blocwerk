@@ -349,7 +349,8 @@ h1[tabindex="-1"]:focus { outline: none; }
    a second line instead of ending in "The Atti…". */
 @media (max-width: 480px) {
     .bw-topbar { padding: calc(4px + var(--bw-safe-top, 0px)) 6px 4px 12px; gap: 8px; min-height: var(--topbar-h); }
-    .bw-topbar > .app-title { font-size: 1.1rem; }
+    /* With very large text on a narrow phone the brand gives way, so that the bar does not make the page wider. */
+    .bw-topbar > .app-title { font-size: min(1.1rem, 9vw); }
     .bw-topbar-title {
         font-size: 0.95rem; line-height: 1.15;
         white-space: normal; overflow-wrap: anywhere;
