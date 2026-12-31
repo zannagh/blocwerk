@@ -66,7 +66,7 @@ public sealed class HoldColorProposalService(
             }
 
             await transaction.CommitAsync(ct);
-            logger.LogInformation("Colour proposals on wall {WallId} by {UserId}: {Summary}", wallId, userId, report.Summary());
+            logger.LogInformation("Colour proposals on wall {WallId} by {UserId}: {Summary}", wallId, userId, report.LogSummary());
             return report;
         }
     }

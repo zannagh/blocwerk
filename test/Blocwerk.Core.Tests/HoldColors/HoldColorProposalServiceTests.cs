@@ -17,6 +17,17 @@ namespace Blocwerk.Core.Tests.HoldColors;
 public class HoldColorProposalServiceTests
 {
     [Fact]
+    public void TheColourSummary_UsesPlainWordsForTheOutcome()
+    {
+        var report = new HoldColorProposalReport();
+        Assert.Equal("There are no holds without a colour.", report.Summary());
+
+        report.AddWritten(new HoldColorPlanEntry(Guid.NewGuid(), "blue", true, false, default));
+        report.AddUnset(HoldColorVerdict.LikeSurroundings, 1);
+        Assert.Equal("Found a colour for 1 hold. 1 hold still has no colour.", report.Summary());
+    }
+
+    [Fact]
     public async Task HoldsWithoutAColour_GetAProposal_AndEverythingElseStaysAsItWas()
     {
         using var s = await HoldColorScenario.CreateAsync();

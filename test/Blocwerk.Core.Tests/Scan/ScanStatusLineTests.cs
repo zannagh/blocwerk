@@ -4,6 +4,8 @@
 using System.Net;
 using Blocwerk.Core.Capture.Scan.Processing;
 using Blocwerk.Core.Capture.Scan.Progress;
+using Blocwerk.Core.Runners;
+using Blocwerk.Core.Tests.EditorCopies;
 using Blocwerk.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -56,6 +58,26 @@ public sealed class ScanStatusLineTests
         Assert.Contains("could not be used yet: it broke.", html);
         Assert.DoesNotContain("<button", html);
         Assert.Contains("records and uploads scans", html);
+    }
+
+    [Fact]
+    public async Task RetryAfterAPhotoCouldNotBePlaced_OpensThePhotoChoicesBeforeStarting()
+    {
+        var scans = Substitute.For<IScanProgressService>();
+        scans.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(
+            new ScanProgress(Scan, ScanProgressStep.Failed, true, Reason: RunnerFailureWords.PhotoNotPlaced, CanStart: true));
+        var processing = Substitute.For<IWallScanProcessService>();
+        processing.GetInfoAsync(Arg.Any<Guid>(), Scan, Arg.Any<CancellationToken>()).Returns(
+            new ScanProcessInfo(Scan, [new("photos/front.jpg", 0, 0)], false, false, null, null, null));
+        await using var services = Services(scans, processing);
+        await using var renderer = new LivePageRenderer(services);
+        await renderer.OpenAsync<ScanStatusLine>(Parameters(true, () => { }));
+
+        await renderer.FireAsync((await renderer.ReadAsync()).Button("Retry")!, "click", new MouseEventArgs());
+
+        await processing.DidNotReceiveWithAnyArgs().StartAsync(default, default, default, default);
+        Assert.Contains("photos/front.jpg", (await renderer.ReadAsync()).Html);
+        Assert.NotNull((await renderer.ReadAsync()).Button("Start processing"));
     }
 
     [Theory]
@@ -173,8 +195,8 @@ public sealed class ScanStatusLineTests
             WebUtility.HtmlDecode((await renderer.RenderComponentAsync<ScanStatusLine>(Parameters(admin, () => { }, underWay))).ToHtmlString()));
     }
 
-    private static ServiceProvider Services(IScanProgressService service) =>
-        new ServiceCollection().AddLogging().AddSingleton(service).AddSingleton(Substitute.For<IWallScanProcessService>()).BuildServiceProvider();
+    private static ServiceProvider Services(IScanProgressService service, IWallScanProcessService? processing = null) =>
+        new ServiceCollection().AddLogging().AddSingleton(service).AddSingleton(processing ?? Substitute.For<IWallScanProcessService>()).BuildServiceProvider();
 
     private static ParameterView Parameters(bool admin, Action finished, Action<bool>? underWay = null, int generation = 0) => ParameterView.FromDictionary(new Dictionary<string, object?>
     {

@@ -39,9 +39,28 @@ public sealed class HoldColorProposalReport
     /// <summary>Gets a value indicating whether any hold changed.</summary>
     public bool Any => Proposed + FromLinked > 0;
 
+    /// <summary>What the person who asked to find colours sees.</summary>
+    public string Summary()
+    {
+        var found = Proposed + FromLinked;
+        var result = found switch
+        {
+            0 when Considered == 0 => "There are no holds without a colour.",
+            0 => "No new hold colours were found.",
+            1 => "Found a colour for 1 hold.",
+            _ => $"Found colours for {found} holds.",
+        };
+        return LeftUnset switch
+        {
+            0 => result,
+            1 => result + " 1 hold still has no colour.",
+            _ => result + $" {LeftUnset} holds still have no colour.",
+        };
+    }
+
     /// <summary>A one-line summary for the log.</summary>
     /// <returns>The summary.</returns>
-    public string Summary() =>
+    public string LogSummary() =>
         $"{Considered} holds without a colour: {Proposed} proposed ({Join(proposedByColor)}), {FromLinked} from a linked hold, "
         + $"{LeftUnset} left unset ({Join(unsetByVerdict)}), {ChangedMeanwhile} changed meanwhile";
 
