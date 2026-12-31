@@ -136,14 +136,19 @@ test('the hint stands right under the grip, and tells when letting go opens the 
 });
 
 for (const width of [390, 1280]) {
-    test(`the name is a link that the keyboard opens, and Back shows the map again, at ${width}`, async ({ page, world }) => {
+    test(`the name is a link that the keyboard opens, and Back shows the map again, at ${width}`, async ({ page, world, browserName }) => {
         await open(page, world, width);
         await tapSalmon(page, width);
         await expect(page.locator('.gym-map-drag')).toBeVisible({ visible: width < 900 });
         const link = page.getByRole('link', { name: 'Salmon', exact: true });
+        const close = page.getByRole('button', { name: 'Close Salmon' });
+        await close.press('Shift+Tab');
+        // Option-Tab includes links when WebKit's ordinary Tab skips them.
+        if (browserName === 'webkit' && !await link.evaluate(a => a === document.activeElement)) {
+            await close.press('Alt+Shift+Tab');
+        }
+        await expect(link).toBeFocused();
         // The heading cuts long names, so the ring stands round it and not round the link inside.
-        await page.keyboard.press('Shift');
-        await link.focus();
         await expect(page.locator('.gym-map-title h2')).toHaveCSS('outline-style', 'solid');
         await page.keyboard.press('Enter');
         await expect(page).toHaveURL(/\/boulders\//);
