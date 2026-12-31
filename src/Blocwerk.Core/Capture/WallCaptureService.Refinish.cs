@@ -46,7 +46,7 @@ public sealed partial class WallCaptureService
             capture.Attempts = 0;
             capture.CompletedAt = null;
             await db.SaveChangesAsync();
-            queue.Enqueue(capture.Id);
+            queue.Enqueue(capture.Id, userId);
             logger.LogInformation(
                 "Photo-real view of capture {CaptureId} queued to be finished again from GPU job {JobId} by {UserId}", capture.Id, job.Id, userId);
             return [];

@@ -12,7 +12,7 @@ namespace Blocwerk.Core.Recognition;
 /// (<c>RECOGNITION__MODE</c>, <c>RECOGNITION__INSTANCEKEY</c>, <c>RECOGNITION__INSTANCEKEYFILE</c>,
 /// <c>RECOGNITION__INSTANCEKEYFILEOWNER</c>, <c>RECOGNITION__MODELSDIR</c>,
 /// <c>RECOGNITION__INTERACTIVECLAIMSECONDS</c>, <c>RECOGNITION__INPUTRETENTIONHOURS</c>, <c>RECOGNITION__MAXINPUTMB</c>,
-/// <c>RECOGNITION__OUTLINEMAXCHUNKS</c>, <c>RECOGNITION__OUTLINEMINCHUNKSEEDS</c>).
+/// <c>RECOGNITION__OUTLINEMAXCHUNKS</c>, <c>RECOGNITION__OUTLINEMINCHUNKSEEDS</c>, <c>RECOGNITION__PRIORITYSTEPMINUTES</c>).
 /// The lane values are the protocol's (runner protocol 1.2, §1.4 "Lanes and leases").
 /// </summary>
 public sealed class RecognitionQueueOptions
@@ -49,6 +49,9 @@ public sealed class RecognitionQueueOptions
 
     /// <summary>The directory <c>GET /api/runners/models/{sha256}</c> serves model files from (only files directly in it).</summary>
     public string ModelsDirectory { get; init; } = Path.Combine(AppContext.BaseDirectory, "models");
+
+    /// <summary>How much earlier one priority step sorts a job (<c>RECOGNITION__PRIORITYSTEPMINUTES</c>).</summary>
+    public TimeSpan PriorityStep { get; init; } = TimeSpan.FromMinutes(30);
 
     /// <summary>An interactive job nobody claimed within this is cancelled ("recognition unavailable").</summary>
     public TimeSpan InteractiveClaimWait { get; init; } = TimeSpan.FromSeconds(20);
@@ -171,6 +174,7 @@ public sealed class RecognitionQueueOptions
             InstanceKeyFile = Text(configuration, "InstanceKeyFile") is { Length: > 0 } file ? Path.GetFullPath(file) : null,
             InstanceKeyFileOwner = Int(configuration, "InstanceKeyFileOwner", 1, int.MaxValue),
             ModelsDirectory = Text(configuration, "ModelsDir") is { Length: > 0 } dir ? Path.GetFullPath(dir) : d.ModelsDirectory,
+            PriorityStep = Int(configuration, "PriorityStepMinutes", 1, 24 * 60) is { } step ? TimeSpan.FromMinutes(step) : d.PriorityStep,
             InteractiveClaimWait = Int(configuration, "InteractiveClaimSeconds", 1, 3600) is { } s ? TimeSpan.FromSeconds(s) : d.InteractiveClaimWait,
             InputRetention = Int(configuration, "InputRetentionHours", 1, 24 * 30) is { } h ? TimeSpan.FromHours(h) : d.InputRetention,
             MaxInputBytes = Int(configuration, "MaxInputMb", 1, 16 * 1024) is { } mb ? mb * 1024L * 1024 : d.MaxInputBytes,

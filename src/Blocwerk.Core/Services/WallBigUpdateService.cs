@@ -91,6 +91,7 @@ public partial class WallBigUpdateService : IWallBigUpdateService
         EnsureRecognitionOn();
         using var recognitionWall = RecognitionWallScope.Begin(wallId);
         var user = await currentUserService.GetCurrentUserAsync();
+        RecognitionWallScope.AskedBy(user.Id);
         await using var db = await dbContextFactory.CreateDbContextAsync();
         db.CurrentUserId = user.Id;
         await WallAdminGuard.EnsureWallAdminAsync(db, wallId, user.Id, CancellationToken.None);

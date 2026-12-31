@@ -48,6 +48,9 @@ public class User : IEquatable<User>
 
     public IdentityRole Role { get; set; } = IdentityRole.User;
 
+    /// <summary>How far ahead the account's jobs go (0 to 5, see <c>JobPriority</c>); null: by role. Only site admins see or set it.</summary>
+    public int? JobPriority { get; set; }
+
     /// <summary>
     /// The username the user chose for password login, or null when they have not set one. Unique
     /// (case-insensitively) across users. Only ever set on an existing OAuth-created user — it is

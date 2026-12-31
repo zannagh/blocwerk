@@ -98,7 +98,7 @@ public sealed partial class GpuJobQueue
             .Where(j => j.Status == GpuJobStatus.Queued && j.Kind == GpuJobKind.ProcessScan && !served.Contains(j.WallId)
                         && (anyWall || fallbackFor.Contains(j.WallId))
                         && (creates || j.GeometryModelId != Guid.Empty) && (maxBundleBytes == null || j.BundleBytes <= maxBundleBytes))
-            .OrderBy(j => j.CreatedAt).Take(CandidateWindow).ToListAsync(ct);
+            .OrderBy(j => j.SortAt).Take(CandidateWindow).ToListAsync(ct);
         var mayTake = new List<GpuJob>();
         foreach (var job in jobs)
         {

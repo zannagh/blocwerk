@@ -19,6 +19,7 @@ public partial class BlocwerkDbContext
         ChangeTracker.Tracked += StampDiscovered;
         try
         {
+            StampJobOrder();
             ContentHashStamp.Apply(ChangeTracker, contentHashCarries);
             BoulderVariantPromotion.Apply(this);
             for (var attempt = 1; ; attempt++)
@@ -45,6 +46,7 @@ public partial class BlocwerkDbContext
         ChangeTracker.Tracked += StampDiscovered;
         try
         {
+            StampJobOrder();
             ContentHashStamp.Apply(ChangeTracker, contentHashCarries);
             await BoulderVariantPromotion.ApplyAsync(this, cancellationToken);
             for (var attempt = 1; ; attempt++)

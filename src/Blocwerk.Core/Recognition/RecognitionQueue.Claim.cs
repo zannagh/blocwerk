@@ -12,7 +12,8 @@ namespace Blocwerk.Core.Recognition;
 /// <summary>
 /// Claiming: a runner is offered the queued jobs of the kinds it advertises, whose memory fits its hello's
 /// <c>memoryBudgetMb</c>, of walls it may serve (<see cref="GpuJobQueue.Assignments"/>, <see cref="GpuJobQueue.Approvals"/>);
-/// interactive before background, oldest first. A job this runner already failed (<see cref="GpuJobFailedRunners"/>) is
+/// the walls a runner serves as its own first, then interactive before
+/// background, then by <see cref="RecognitionJob.SortAt"/> (age, moved ahead by priority). A job this runner already failed (<see cref="GpuJobFailedRunners"/>) is
 /// left to another online runner that could take it; with none, it tries again (the attempt budget still ends it). The
 /// deployment runner serves every wall that did not opt out, and comes last (<see cref="TakenBeforeDeploymentAsync"/>). A
 /// runner holds at most one recognition claim at a time; after a restart it gets that one back (<see cref="ReattachAsync"/>).
@@ -133,7 +134,7 @@ public sealed partial class RecognitionQueue
             .Where(j => j.Status == GpuJobStatus.Queued && kinds.Contains(j.Kind) && (j.RequiredMemoryMb ?? 0) <= budget
                         && (anyWall || (last && served.Contains(j.WallId))
                             || own.Any(rw => rw.WallId == j.WallId) || approved.Any(a => a.WallId == j.WallId)))
-            .OrderBy(j => j.Lane).ThenBy(j => j.CreatedAt).Take(CandidateWindow).ToListAsync(ct);
+            .OrderBy(j => own.Any(rw => rw.WallId == j.WallId) ? 0 : 1).ThenBy(j => j.Lane).ThenBy(j => j.SortAt).Take(CandidateWindow).ToListAsync(ct);
         var before = last ? await TakenBeforeDeploymentAsync(db, candidates, ct) : [];
         foreach (var job in candidates.Where(j => !before.Contains(j.Id)))
         {
@@ -151,7 +152,8 @@ public sealed partial class RecognitionQueue
     /// Whether a runner that did not fail <paramref name="job"/>, may serve its wall and could take it is online and not paused.
     /// The deployment runner counts only while it holds no job: it may train for hours, and still calls all that time.
     /// </summary>
-    private async Task<bool> AnotherRunnerOnlineAsync(BlocwerkDbContext db, RecognitionJob job, IReadOnlyList<Guid> failed, CancellationToken ct)
+    private async Task<bool> AnotherRunnerOnlineAsync(
+        BlocwerkDbContext db, RecognitionJob job, IReadOnlyList<Guid> failed, CancellationToken ct, bool busyToo = false)
     {
         var online = Now - gpuQueue.Options.OnlineWindow;
         var own = await gpuQueue.Assignments(db)
@@ -163,11 +165,18 @@ public sealed partial class RecognitionQueue
         var instance = await gpuQueue.ActiveRunners(db)
             .Where(r => r.Scope == RunnerScope.Instance && r.LastSeenAt >= online && r.Paused != true && !failed.Contains(r.Id))
             .Select(r => new { r.Capabilities, r.MemoryBudgetMb }).ToListAsync(ct);
-        var deployment = await IdleRunners(db)
+        var deployment = await (busyToo ? gpuQueue.ActiveRunners(db).Where(r => r.LastSeenAt >= online && r.Paused != true) : IdleRunners(db))
             .Where(r => r.Scope == RunnerScope.Deployment && !failed.Contains(r.Id)
                         && GpuJobQueue.DeploymentServedWalls(db).Contains(job.WallId))
             .Select(r => new { r.Capabilities, r.MemoryBudgetMb }).ToListAsync(ct);
         return own.Concat(shared).Concat(instance).Concat(deployment).Any(r => Able(job, r.Capabilities, r.MemoryBudgetMb));
+    }
+
+    /// <summary>Whether a runner that may take the job is online, busy or not: it then only waits its turn.</summary>
+    public async Task<bool> RunnerOnlineForAsync(RecognitionJob job, CancellationToken ct)
+    {
+        await using var db = dbContextFactory.CreateDbContext();
+        return await AnotherRunnerOnlineAsync(db, job, GpuJobFailedRunners.Parse(job.FailedRunnerIdsJson), ct, busyToo: true);
     }
 
     private async Task<RecognitionJob?> ClaimPickAsync(BlocwerkDbContext db, GpuRunner runner, RecognitionJob pick, CancellationToken ct)

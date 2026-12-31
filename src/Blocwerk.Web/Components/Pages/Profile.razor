@@ -107,4 +107,9 @@
             </div>
         </div>
     }
+
+    @if (!_loading && _viewer?.Role == IdentityRole.Admin && !KioskContext.IsKiosk)
+    {
+        <ProfileJobPriorityCard UserId="UserId ?? _viewer.Id" />
+    }
 </div>

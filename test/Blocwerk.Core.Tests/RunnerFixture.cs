@@ -5,6 +5,7 @@ using System.IO.Compression;
 using System.Text;
 using Blocwerk.Core.Capture;
 using Blocwerk.Core.Entities;
+using Microsoft.EntityFrameworkCore;
 using Blocwerk.Core.Runners;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -156,6 +157,13 @@ internal sealed class RunnerFixture : IDisposable
         db.Walls.Add(wall);
         await db.SaveChangesAsync();
         return wall.Id;
+    }
+
+    /// <summary>Who owns the wall.</summary>
+    public async Task<Guid> OwnerOfAsync(Guid wallId)
+    {
+        await using var db = Harness.CreateContext();
+        return await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId).Select(w => w.OwnerId).SingleAsync();
     }
 
     /// <summary>The wall's admin (the harness owner, or <paramref name="approverId"/>) approves one shared runner.</summary>

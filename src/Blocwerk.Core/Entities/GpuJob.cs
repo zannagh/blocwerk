@@ -55,6 +55,9 @@ public class GpuJob
 
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 
+    /// <summary>Where the job stands in the queue: <see cref="CreatedAt"/> minus priority times a step (see <c>JobPriority</c>).</summary>
+    public DateTimeOffset SortAt { get; set; }
+
     public DateTimeOffset? ClaimedAt { get; set; }
 
     /// <summary>

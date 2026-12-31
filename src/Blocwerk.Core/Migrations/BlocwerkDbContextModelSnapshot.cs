@@ -1536,6 +1536,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("ShutdownCount")
                         .HasColumnType("integer");
 
+                    b.Property<DateTimeOffset>("SortAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int?>("SplatCount")
                         .HasColumnType("integer");
 
@@ -1571,7 +1574,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("WallId");
 
-                    b.HasIndex("Status", "CreatedAt");
+                    b.HasIndex("Status", "SortAt");
 
                     b.ToTable("GpuJobs");
                 });
@@ -3366,6 +3369,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("RunSeconds")
                         .HasColumnType("integer");
 
+                    b.Property<DateTimeOffset>("SortAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Stage")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
@@ -3384,7 +3390,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("WallId");
 
-                    b.HasIndex("Status", "Lane", "CreatedAt");
+                    b.HasIndex("Status", "Lane", "SortAt");
 
                     b.ToTable("RecognitionJobs");
                 });
@@ -3997,6 +4003,9 @@ namespace Blocwerk.Core.Migrations
                         .IsRequired()
                         .HasMaxLength(512)
                         .HasColumnType("character varying(512)");
+
+                    b.Property<int?>("JobPriority")
+                        .HasColumnType("integer");
 
                     b.Property<DateTimeOffset?>("LockoutUntil")
                         .HasColumnType("timestamp with time zone");
@@ -5511,13 +5520,13 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex(new[] { "UserId" }, "IX_WallRequests_UserId_Waiting")
-                        .IsUnique()
-                        .HasFilter("\"Status\" = 0");
-
                     b.HasIndex("Status", "CreatedAt");
 
                     b.HasIndex("UserId", "CreatedAt");
+
+                    b.HasIndex(new[] { "UserId" }, "IX_WallRequests_UserId_Waiting")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 0");
 
                     b.ToTable("WallRequests");
                 });

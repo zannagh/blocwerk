@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Jobs.Priority;
 using System.Threading.Channels;
 
 namespace Blocwerk.Core.Capture;
@@ -14,7 +15,14 @@ public sealed class WallTextureRerenderQueue
 {
     private readonly Channel<Guid> channel = Channel.CreateUnbounded<Guid>(new UnboundedChannelOptions { SingleReader = true });
 
-    public void Enqueue(Guid captureId) => channel.Writer.TryWrite(captureId);
+    /// <summary>When each id was put in line, and by whom.</summary>
+    public WorkTickets Tickets { get; } = new();
+
+    public void Enqueue(Guid captureId, Guid? askedBy = null)
+    {
+        Tickets.Put(captureId, askedBy);
+        channel.Writer.TryWrite(captureId);
+    }
 
     public ValueTask<Guid> DequeueAsync(CancellationToken ct) => channel.Reader.ReadAsync(ct);
 }

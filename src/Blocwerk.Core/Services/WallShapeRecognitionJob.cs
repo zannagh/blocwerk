@@ -101,6 +101,7 @@ internal sealed class WallShapeRecognitionJob
         await db.SaveChangesAsync(ct);
 
         using var recognitionWall = RecognitionWallScope.Begin(session.WallId);
+        RecognitionWallScope.AskedBy(session.LastActiveByUserId ?? session.CreatedByUserId);
         foreach (var panel in targets.GroupBy(t => t.Hold.WallPanelId!.Value))
         {
             if (!await OutlinePanelAsync(db, session, panel.Key, panel.ToList(), ct))

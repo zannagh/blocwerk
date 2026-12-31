@@ -5,6 +5,8 @@ namespace Blocwerk.Core.Services;
 /// row to the target and then deleting the source. Used by OAuth account linking: when a user links a
 /// provider identity that already belongs to a second account, the two accounts are merged into the
 /// one the user is currently signed in as.
+/// <para>Settings both accounts can have stay the staying account's own; where it has none, the other's is taken (the job
+/// priority, the time zone).</para>
 /// </summary>
 public interface IAccountMergeService
 {
