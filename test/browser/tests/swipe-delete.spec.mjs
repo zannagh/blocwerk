@@ -30,7 +30,25 @@ async function openList(page) {
     return row;
 }
 
+// A finger can only take what is on top: the cookie bar and the status pill lie over the foot of the screen, and
+// scrolling "if needed" counts a row under them as in view. So the row is brought to the middle first.
+async function bringUnderTheFinger(row) {
+    await row.evaluate(el => el.scrollIntoView({ block: 'center', inline: 'nearest' }));
+    await expect.poll(() => row.evaluate(el => {
+        const box = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    }), { message: 'nothing lies over the row' }).toBe(true);
+}
+
+/** Scrolls the row's page until the row lies under the cookie bar, where the drag once began (CI, 27 December). */
+const putUnderTheCookieBar = row => row.evaluate(el => {
+    const bar = document.querySelector('.bw-consent').getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    el.closest('.wall-page').scrollTop += box.y + box.height / 2 - (bar.y + bar.height / 2);
+});
+
 async function dragLeft(page, row) {
+    await bringUnderTheFinger(row);
     const box = await row.boundingBox();
     const y = box.y + box.height / 2;
     const cdp = await page.context().newCDPSession(page);
@@ -103,7 +121,8 @@ test('inside a horizontal scroller a leftward drag is the row\'s, and the scroll
     await page.waitForFunction(() => !!document.querySelector('.wall-carousel:not(.carousel-pending)')?._bwCarousel);
     const row = page.locator('.wall-carousel > .wall-page').first().locator('.swipe-delete').first();
     await hearsTheFinger(row);
-    await row.scrollIntoViewIfNeeded();
+    await expect(page.locator('.bw-consent')).toBeVisible();
+    await putUnderTheCookieBar(row);
     const scrollLeft = () => page.locator('.wall-carousel').evaluate(el => el.scrollLeft);
     expect(await scrollLeft()).toBe(0);
     // Safari on iOS pans the carousel unless the row cancels the touch's moves (touch-action alone is not obeyed there),
