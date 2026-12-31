@@ -191,6 +191,7 @@
         window.wallCarousel.watchHand(el);
         // Theirs, as if turned on these: initPage leaves it and the live page starts from it.
         el._bwHand = held !== null;
+        el._bwPage = idx;
         landed(el);
     }
 
@@ -264,13 +265,17 @@
             window.addEventListener('pagehide', flush);
             window.addEventListener('popstate', () => {
                 flush();
+                window.wallCarousel?.forgetHeld();
                 restoreEntry = entryId(false);
                 restoreUntil = Date.now() + RESTORE_WINDOW_MS;
             });
 
             // nav.js (in <head>, so always defined by now) waits for the Blazor API once for every listener.
             if (window.bwNav && window.bwNav.onEnhancedLoad) {
-                window.bwNav.onEnhancedLoad(followLocation);
+                window.bwNav.onEnhancedLoad(() => {
+                    window.wallCarousel?.forgetHeld();
+                    followLocation();
+                });
             }
         } catch (e) {
             /* the carousel still works without any of this */
