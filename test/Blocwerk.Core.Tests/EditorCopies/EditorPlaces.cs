@@ -34,6 +34,7 @@ internal static class EditorPlaces
             [nameof(WallPhotoEditor.ResetToken)] = panel,
             [nameof(WallPhotoEditor.PhotoUrlOverride)] = "/photo-of-the-panel",
             [nameof(WallPhotoEditor.ScanPanelId)] = panel,
+            [nameof(WallPhotoEditor.ScanPhotoSha)] = EditorScans.Shown,
             [nameof(WallPhotoEditor.Holds)] = holds,
             [nameof(WallPhotoEditor.ShowKeptHolds)] = true,
             [nameof(WallPhotoEditor.BorderPoints)] = new List<ShapePoint>(),

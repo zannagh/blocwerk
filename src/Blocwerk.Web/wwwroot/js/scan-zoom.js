@@ -22,6 +22,7 @@
 
     const PAD = 0.2;          // also load this share of the visible size on each side
     const SHARP = 1.15;       // a level serves up to this many device px per its own px
+    const ZOOM_MAX = 12;      // SCROLL_ZOOM_MAX in viewport.js
     const states = new WeakMap();
     let enabled = true;
     let frame = 0;
@@ -63,8 +64,13 @@
         return { left: left, top: top, width: width, height: height };
     }
 
-    function strengthAt(cfg, zoom) {
-        const t = Math.min(1, Math.max(0, (zoom - cfg.fade[0]) / (cfg.fade[1] - cfg.fade[0])));
+    /**
+     * The fade counts from the zoom the photo opens at (`base`, the wall editor's; else 1, the whole photo), so that it
+     * opens as the plain photo. However high that is, the sharp picture is complete by the largest zoom there is.
+     */
+    function strengthAt(cfg, zoom, base) {
+        const end = Math.min(cfg.fade[1] * base, ZOOM_MAX), start = Math.min(cfg.fade[0] * base, (base + end) / 2);
+        const t = Math.min(1, Math.max(0, (zoom - start) / (end - start || 1)));
         return enabled ? t * t * (3 - 2 * t) : 0;
     }
 
@@ -223,7 +229,7 @@
 
         const st = stateOf(layer);
         const model = viewport._bwModel;
-        const strength = strengthAt(st.cfg, model && model.getZoom ? model.getZoom() : 1);
+        const strength = strengthAt(st.cfg, model && model.getZoom ? model.getZoom() : 1, viewport._bwScanBase || 1);
         layer.style.opacity = strength;
         layer.dataset.bwScanStrength = strength.toFixed(2);
         const turned = !!layer.closest('.bw-stage-rot[data-bw-rot="90"]');

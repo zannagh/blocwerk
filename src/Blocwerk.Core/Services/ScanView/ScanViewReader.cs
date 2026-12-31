@@ -36,7 +36,7 @@ internal static class ScanViewReader
     /// (then with the crop rectangle, so the tiles and the camera are read through it). Matched by the photo's hash, not
     /// by the panel row: an undo shows an earlier photo again on a new row, and its tiles come back with it.
     /// </summary>
-    internal static async Task<List<(Guid PanelId, WallScanZoom Zoom, double[]? Crop)>> LiveZoomsAsync(
+    internal static async Task<List<(Guid PanelId, WallScanZoom Zoom, double[]? Crop, byte[] Shown)>> LiveZoomsAsync(
         BlocwerkDbContext db, Guid wallId, CancellationToken ct)
     {
         var shown = await ShownAsync(db, wallId, ct);
@@ -47,7 +47,7 @@ internal static class ScanViewReader
         return shown
             .Select(p => (Panel: p, Exact: Newest(stored, p.Sha), Original: Newest(stored, p.OriginalSha)))
             .Where(p => p.Exact is not null || p.Original is not null)
-            .Select(p => (p.Panel.PanelId, Zoom: (p.Exact ?? p.Original)!, Crop: p.Exact is null ? p.Panel.Crop : null))
+            .Select(p => (p.Panel.PanelId, Zoom: (p.Exact ?? p.Original)!, Crop: p.Exact is null ? p.Panel.Crop : null, Shown: p.Panel.Sha))
             .ToList();
     }
 
@@ -61,7 +61,7 @@ internal static class ScanViewReader
                 .ToListAsync(ct))
             .ToLookup(f => f.ZoomId!.Value);
         return zooms
-            .Select(p => (p.PanelId, p.Zoom, p.Crop, Tiles: tiles[p.Zoom.Id].Where(t => !wholeTilesOnly || PublicScanTiles.Fits(t, p.Zoom, p.Crop)).ToList()))
+            .Select(p => (p.PanelId, p.Zoom, p.Crop, p.Shown, Tiles: tiles[p.Zoom.Id].Where(t => !wholeTilesOnly || PublicScanTiles.Fits(t, p.Zoom, p.Crop)).ToList()))
             .Where(p => p.Tiles.Count > 0)
             .Select(p => new ScanViewPanel(
                 p.PanelId,
@@ -72,7 +72,8 @@ internal static class ScanViewReader
                 [p.Zoom.FadeFrom, p.Zoom.FadeTo],
                 Levels(p.Tiles),
                 modelId is not null && p.Zoom.GeometryModelId == modelId ? Camera(p.Zoom.CameraJson) : null,
-                p.Crop))
+                p.Crop,
+                ContentHash.ToHex(p.Shown)))
             .ToList();
     }
 

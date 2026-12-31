@@ -14,9 +14,11 @@ namespace Blocwerk.Web.Components.Shared;
 /// </summary>
 public partial class WallPhotoEditor
 {
-    private ScanZoomSources scan = ScanZoomSources.None;
-    private (Guid Panel, string Photo)? scanAsked;
-    private (Guid Panel, string Photo)? scanRead;
+    private ScanZoomSources? scan;
+    private (Guid Panel, string Sha)? scanTried;
+    private bool scanFailed;
+    private bool scanReading;
+    private bool scanGone;
     private bool sharpPicture = true;
     private string? shownScan;
 
@@ -27,36 +29,17 @@ public partial class WallPhotoEditor
     [Parameter]
     public Guid? ScanPanelId { get; set; }
 
+    /// <summary>The hash of the photo that panel shows here: tiles of any other photo stay away.</summary>
+    [Parameter]
+    public string? ScanPhotoSha { get; set; }
+
     [Inject]
     private IScanViewService ScanViews { get; set; } = default!;
 
-    /// <summary>What the layer reads; null without tiles for this very photo, so never an earlier photo's after a crop.</summary>
     private string? ScanValue =>
-        ScanPanelId is { } panel && scanRead == (panel, EffectivePhotoUrl) ? scan.Zoom(panel) : null;
+        ScanPanelId is { } panel && ScanPhotoSha is { } sha ? scan?.Zoom(panel, sha) : null;
 
     private bool HasSharpPicture => ScanValue is not null;
-
-    /// <summary>Reads the sources once per panel photo. The editor draws and can be used meanwhile.</summary>
-    protected override async Task OnParametersSetAsync()
-    {
-        if (ScanPanelId is not { } panel || !RendererInfo.IsInteractive)
-        {
-            return;
-        }
-
-        var wanted = (panel, EffectivePhotoUrl);
-        if (scanAsked == wanted)
-        {
-            return;     // read, or being read: a page that draws again meanwhile does not ask twice
-        }
-
-        scanAsked = wanted;
-        var read = await ScanZoomSources.LoadAsync(ScanViews, WallId, Logger);
-        if (scanAsked == wanted)
-        {
-            (scan, scanRead) = (read, wanted);
-        }
-    }
 
     private async Task ToggleSharpPicture()
     {
@@ -64,19 +47,60 @@ public partial class WallPhotoEditor
         await SaveViewPreferenceAsync();
     }
 
-    /// <summary>A layer that has just come up is filled at once: scan-zoom.js would else wait for the next touch.</summary>
+    /// <summary>
+    /// After a render: reads the sources where they are wanted, which the editor never waits to draw for, and fills a layer
+    /// that has just come up, as scan-zoom.js would else wait for the next touch. A wall without any is not drawn again.
+    /// </summary>
     private async Task ShowSharpPictureAsync()
     {
+        // First what is on the page now, also for a layer that has just gone: the next one is filled again.
         var value = sharpPicture ? ScanValue : null;
-        if (value == shownScan)
+        if (value != shownScan)
         {
-            return;
+            shownScan = value;
+            if (value is not null)
+            {
+                await JS.InvokeVoidAsync("bwScanZoom.refresh");
+            }
         }
 
-        shownScan = value;
-        if (value is not null)
+        if (await ReadScanSourcesAsync() && !scanGone && ScanValue is not null)
         {
-            await JS.InvokeVoidAsync("bwScanZoom.refresh");
+            StateHasChanged();      // the render after this one fills the layer
         }
+    }
+
+    /// <summary>Reads until nothing more is wanted, also for a panel stepped to meanwhile; true when it read.</summary>
+    private async Task<bool> ReadScanSourcesAsync()
+    {
+        var read = false;
+        while (!scanGone && !scanReading && WantedScanRead() is { } wanted)
+        {
+            (scanReading, scanTried, read) = (true, wanted, true);
+            var sources = await ScanZoomSources.TryLoadAsync(ScanViews, WallId, Logger);
+            (scanReading, scanFailed, scan) = (false, sources is null, sources ?? scan);
+        }
+
+        return read;
+    }
+
+    /// <summary>
+    /// Once per opened editor, and again for a panel whose tiles are of another photo, as after a crop. A failed read is
+    /// tried again at the next panel.
+    /// </summary>
+    private (Guid Panel, string Sha)? WantedScanRead()
+    {
+        if (ScanPanelId is not { } panel || ScanPhotoSha is not { } sha)
+        {
+            return null;
+        }
+
+        if (scanFailed && scanTried?.Panel != panel)
+        {
+            scanTried = null;
+        }
+
+        var wanted = (panel, sha);
+        return scanTried != wanted && (scan is null || scan.IsStale(WallId, panel, sha)) ? wanted : null;
     }
 }

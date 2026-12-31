@@ -147,6 +147,7 @@ public partial class WallPhotoEditor
 
     public void Dispose()
     {
+        scanGone = true;
         _zoomState.Dispose();
         holdDragRef?.Dispose();
     }
@@ -158,6 +159,7 @@ public partial class WallPhotoEditor
     /// </remarks>
     public async ValueTask DisposeAsync()
     {
+        scanGone = true;
         if (_keys != null)
         {
             await _keys.DisposeAsync();

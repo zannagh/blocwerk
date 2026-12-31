@@ -31,7 +31,15 @@ window.bwWallPhotoWide = (function () {
     }
 
     function open(viewport) {
-        const show = () => toWall(viewport) || window.bwViewport.centerOn(viewport, 0.5, 0.5, 1);
+        const show = () => {
+            const walled = toWall(viewport);
+            if (!walled) {
+                window.bwViewport.centerOn(viewport, 0.5, 0.5, 1);
+            }
+
+            // Where the editor opens: scan-zoom.js counts its fade from it.
+            viewport._bwScanBase = walled && viewport._bwModel ? viewport._bwModel.getZoom() : 1;
+        };
         const img = viewport.querySelector('img.wall-photo');
         if (img && !(img.complete && img.naturalWidth > 0)) {
             // Not when somebody was faster than the photo and has zoomed.

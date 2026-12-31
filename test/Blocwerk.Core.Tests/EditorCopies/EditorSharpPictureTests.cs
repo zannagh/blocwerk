@@ -18,7 +18,7 @@ public sealed class EditorSharpPictureTests
     [Fact]
     public async Task AScannedPanel_HasTheLayer_JustAboveThePhoto_AndASwitch_ThatIsOn()
     {
-        await using var copy = await EditorPlaces.PanelAsync(With(Scans("a")));
+        await using var copy = await EditorPlaces.PanelAsync(With(EditorScans.Of("a")));
 
         var html = copy.Page.Html;
         var (photo, layer, holds) = (
@@ -35,7 +35,7 @@ public sealed class EditorSharpPictureTests
     [Fact]
     public async Task SwitchedOff_TheLayerGoes_AndTheDeviceRemembers_AndItComesBack()
     {
-        await using var copy = await EditorPlaces.PanelAsync(With(Scans("a")));
+        await using var copy = await EditorPlaces.PanelAsync(With(EditorScans.Of("a")));
         await copy.PressAsync("Layers and highlights");
 
         await FlipAsync(copy);
@@ -53,7 +53,7 @@ public sealed class EditorSharpPictureTests
     {
         await using var copy = await EditorPlaces.PanelAsync(services =>
         {
-            With(Scans("a"))(services);
+            With(EditorScans.Of("a"))(services);
             OldFace.SwitchOn(services);
         });
 
@@ -77,7 +77,7 @@ public sealed class EditorSharpPictureTests
     [Fact]
     public async Task TrainingBorderAndOneOutline_NeverAsk_AndHaveNoLayer()
     {
-        var scans = Scans("a");
+        var scans = EditorScans.Of("a");
         foreach (var open in new Func<Task<PageCopy>>[]
         {
             () => EditorPlaces.TrainingAsync(With(scans)),
@@ -93,71 +93,11 @@ public sealed class EditorSharpPictureTests
         Assert.Empty(scans.ReceivedCalls());
     }
 
-    [Fact]
-    public async Task AfterACrop_TheSourcesAreReadAgain()
-    {
-        var scans = Scans("before", "after");
-        Dictionary<string, object?> parameters = [];
-        await using var copy = await PageCopy.OpenAsync<WallPhotoEditor>(
-            page => parameters = EditorPlaces.Panel(page, EditorWall.Panel, EditorWall.Holds()), With(scans));
+    internal static Action<IServiceCollection> With(IScanViewService scans) => services => services.AddSingleton(scans);
 
-        await copy.GiveAsync("the same photo", parameters);
-        parameters[nameof(WallPhotoEditor.PhotoUrlOverride)] = "/photo-of-the-panel?cropped";
-        await copy.GiveAsync("cropped", parameters);
+    internal static LiveElement? Layer(PageCopy copy) => copy.Page.Elements.FirstOrDefault(e => e["class"] == LayerClass);
 
-        Assert.Contains("\"photoSha\":\"after\"", Layer(copy)!["data-bw-scan"], StringComparison.Ordinal);
-        await scans.Received(2).GetAsync(EditorWall.WallId);
-    }
-
-    [Fact]
-    public async Task APageThatDrawsAgainWhileTheReadRuns_DoesNotAskTwice()
-    {
-        var scans = Substitute.For<IScanViewService>();
-        var answer = new TaskCompletionSource<ScanViewDocument?>();
-        scans.GetAsync(default).ReturnsForAnyArgs(answer.Task);
-        Dictionary<string, object?> parameters = [];
-        await using var copy = await PageCopy.OpenAsync<WallPhotoEditor>(
-            page =>
-            {
-                parameters = EditorPlaces.Panel(page, EditorWall.Panel, EditorWall.Holds());
-                return new Dictionary<string, object?>(parameters) { [nameof(WallPhotoEditor.ScanPanelId)] = null };
-            },
-            With(scans));
-
-        var asked = copy.SendAsync(parameters);
-        var drawnAgain = copy.SendAsync(parameters);
-        answer.SetResult(Document("a"));
-        await Task.WhenAll(asked, drawnAgain);
-        await copy.LookAsync("read");
-
-        Assert.NotNull(Layer(copy));
-        await scans.Received(1).GetAsync(EditorWall.WallId);
-    }
-
-    private static Action<IServiceCollection> With(IScanViewService scans) => services => services.AddSingleton(scans);
-
-    /// <summary>A scan of the panel; each read gives the next photo's tiles.</summary>
-    private static IScanViewService Scans(params string[] photos)
-    {
-        var scans = Substitute.For<IScanViewService>();
-        var documents = photos.Select(Document).ToArray();
-        scans.GetAsync(default).ReturnsForAnyArgs(documents[0], documents[1..]);
-        return scans;
-    }
-
-    private static ScanViewDocument? Document(string photo)
-    {
-        var levels = new Dictionary<string, IReadOnlyDictionary<string, string>>
-        {
-            ["1"] = new Dictionary<string, string> { ["0_0"] = "tile" },
-        };
-        var panel = new ScanViewPanel(EditorWall.Panel, photo, 1000, 1000, 1000, [1.5, 3], levels, null);
-        return new ScanViewDocument(1, EditorWall.WallId, [panel], null);
-    }
-
-    private static LiveElement? Layer(PageCopy copy) => copy.Page.Elements.FirstOrDefault(e => e["class"] == LayerClass);
-
-    private static LiveElement? SwitchBox(PageCopy copy)
+    internal static LiveElement? SwitchBox(PageCopy copy)
     {
         var elements = copy.Page.Elements.ToList();
         var label = elements.FindIndex(e => e.Tag == "label" && e.Text == Switch);

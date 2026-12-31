@@ -14,12 +14,13 @@ const middle = page => page.locator('.editing img.wall-photo').evaluate(img => {
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 });
 
-/** The whole photo first, then four times as large: the seeded tile fades in between 1.5 and 3. */
+const viewportOf = page => page.locator('.editing .photo-viewport');
+const zoomOf = page => viewportOf(page).evaluate(v => v._bwModel.getZoom());
+
+/** From the zoom the editor opens at to three times that: the seeded tile fades in between 1.5 and 3 times. */
 async function zoomIn(page) {
-    const viewport = page.locator('.editing .photo-viewport');
-    await viewport.evaluate(v => window.bwViewport.zoomTo(v, 1));
-    await expect(layer(page)).toHaveAttribute('data-bw-scan-strength', '0.00');
-    await viewport.evaluate(v => window.bwViewport.zoomTo(v, 4));
+    const opening = await zoomOf(page);
+    await viewportOf(page).evaluate((v, to) => window.bwViewport.zoomTo(v, to), opening * 3.2);
     await expect(layer(page)).toHaveAttribute('data-bw-scan-strength', '1.00');
     await expect(layer(page).locator('img.loaded')).toHaveCount(1);
 }
@@ -35,6 +36,13 @@ async function shot(page, name) {
         await page.screenshot({ path: path.join(process.env.BW_SHOTS, `${name}-${test.info().project.name}.png`) });
     }
 }
+
+test('the editor opens on the plain photo, although a phone opens it zoomed in', async ({ page, world }) => {
+    await openPhoneEditor(page, world, SIZE, world.users.sid, world.walls.sharp);
+    await expect.poll(() => zoomOf(page)).toBeGreaterThan(1.5);
+    await expect(layer(page)).toHaveAttribute('data-bw-scan-strength', '0.00');
+    await expect(layer(page).locator('img')).toHaveCount(0);
+});
 
 test('the sharp picture lies under the holds, which are still tapped and dragged', async ({ page, world }) => {
     await openPhoneEditor(page, world, SIZE, world.users.sid, world.walls.sharp);
