@@ -115,3 +115,38 @@ test('a climber says a style, finds the boulder by it in the section and on the 
     await expect(rows).toHaveCount(hanging);
     await expect(like).toHaveCount(0);
 });
+
+// Where the gym offers styles the filter has one picker more, and a phone on its side has no height for it to spare.
+test('on a phone on its side every picker of the filter stands clear of the buttons that stay, styles offered', async ({ page, world }) => {
+    const gym = world.mapGyms.floors;
+    const section = `/gyms/${gym.id}/sections/${gym.sections.Mushroom}`;
+    await page.setViewportSize({ width: 360, height: 844 });
+    await signIn(page, world.users.tilda, section);
+    const cookies = page.getByRole('button', { name: 'OK', exact: true });
+    await expect(cookies).toBeVisible();
+    await clickUntil(cookies, () => expect(cookies).toHaveCount(0, { timeout: 1000 }));
+    const boulder = await page.locator('a.section-boulder').last().getAttribute('href');
+
+    await gymSays(page, world, boulder, true);
+    try {
+        await page.setViewportSize({ width: 844, height: 390 });
+        await signIn(page, world.users.tilda, `/gyms/${gym.id}`);
+        await openFilter(page);
+        const sheet = page.locator('.gym-map-sheet');
+        await expect(sheet.getByLabel('Style or holds')).toBeVisible();
+        const done = sheet.locator('.btn-primary');
+        await page.waitForTimeout(1000);
+        for (const name of ['Easiest', 'Hardest', 'Style or holds']) {
+            const picker = sheet.getByLabel(name);
+            await expect.soft.poll(async () => {
+                const [box, buttons] = [await picker.boundingBox(), await done.boundingBox()];
+                return Math.round(box.y + box.height - buttons.y);
+            }, { message: `${name}: px it reaches into the buttons` }).toBeLessThanOrEqual(0);
+        }
+        const [last, bar] = [await done.boundingBox(), await page.locator('.bw-tabbar').boundingBox()];
+        expect(last.y + last.height).toBeLessThanOrEqual(bar.y + 1);
+    } finally {
+        await page.setViewportSize({ width: 360, height: 844 });
+        await gymSays(page, world, boulder, false);
+    }
+});
