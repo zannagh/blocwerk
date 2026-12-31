@@ -62,6 +62,9 @@ public class Gym
     /// <summary>Whether the gym grades in levels of its own (<see cref="GymGradeLevel"/>); off, the levels rest.</summary>
     public bool UsesGradeLevels { get; set; }
 
+    /// <summary>"Only our own runners", for every wall of the gym (<see cref="Wall.OnlyOwnRunners"/>).</summary>
+    public bool OnlyOwnRunners { get; set; }
+
     /// <summary>The IANA name of the gym's time zone, taken with the first date of its setting plan.</summary>
     [MaxLength(64)]
     public string? TimeZoneId { get; set; }

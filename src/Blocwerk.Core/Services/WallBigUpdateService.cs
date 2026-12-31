@@ -1,3 +1,4 @@
+using Blocwerk.Core.OwnRunners;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Capture;
 using Blocwerk.Core.Data;
@@ -137,6 +138,9 @@ public partial class WallBigUpdateService : IWallBigUpdateService
         {
             return await BuildFullRevisionSessionAsync(db, wall, centerPanelId, stagedGen, use3DEvidence);
         }
+
+        // Staged before the switch went on: the old holds must not be carried blind.
+        await OwnRunnersOnlyWalls.EnsureMayUpdateAsync(db, wall.Id);
 
         // Panel-scoped carryover: match only the OLD holds that live on a re-photographed panel against
         // the new centre. A centre-only update therefore never pulls (and never warp-carries) the holds

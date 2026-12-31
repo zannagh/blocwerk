@@ -49,7 +49,7 @@ public sealed partial class CapturePackageService
         try
         {
             MoveIntoStore(importId, report.Files, moved);
-            await ScoreUnscoredPhotosAsync(manifest.Rows.Photos, ct);
+            await ScoreUnscoredPhotosAsync(manifest.Rows.Capture.WallId, manifest.Rows.Photos, ct);
             unmatched = await InsertAsync(manifest, userId, ct);
         }
         catch

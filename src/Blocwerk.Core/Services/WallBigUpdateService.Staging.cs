@@ -1,3 +1,4 @@
+using Blocwerk.Core.OwnRunners;
 using System.Runtime.ExceptionServices;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Capture;
@@ -36,6 +37,11 @@ public partial class WallBigUpdateService
 
         var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId)
             ?? throw new UserFacingException("Wall not found");
+
+        if (!fullRevision)
+        {
+            await OwnRunnersOnlyWalls.EnsureMayUpdateAsync(db, wallId);
+        }
 
         ValidateStagedPhotos(photos);
         await EnsureOldHoldsHaveAPhotoAsync(db, wall);

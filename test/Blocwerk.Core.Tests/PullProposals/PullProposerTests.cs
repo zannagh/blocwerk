@@ -247,6 +247,50 @@ public sealed class PullProposerTests
     }
 
     [Fact]
+    public async Task ASwitchTurnedOnDuringTheDetection_StopsColoursAndDirections()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(0);
+        h.HoldDetection.DetectHoldsAsync(Arg.Any<byte[]>(), Arg.Any<Abstractions.HoldDetectionParameters?>())
+            .Returns(_ => FoundWhileSwitchingOnAsync(h));
+        var enrichment = Substitute.For<IHoldEnrichmentService>();
+        enrichment.EnrichAsync(Arg.Any<BlocwerkDbContext>(), Arg.Any<HoldEnrichmentRequest>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            call.Arg<HoldEnrichmentRequest>().Holds[0].ShapePoints = TrainingLabelSamples.Square(0.03);
+            return HoldEnrichmentSummary.None;
+        });
+        var previews = new RecognitionPreviews();
+        var proposer = new PullProposer(new FakeModel(), NullLogger<PullProposer>.Instance);
+        var worker = new WallService(h.DbContextFactory, h.CurrentUser, h.HoldDetection, h.ActivityLog,
+            NullLogger<WallService>.Instance, holdEnrichment: enrichment, previews: previews, pullProposer: proposer);
+        using var jobs = new HoldSearchJobs();
+        using var provider = new ServiceCollection().AddSingleton<IWallService>(worker).BuildServiceProvider();
+        var service = new WallService(h.DbContextFactory, h.CurrentUser, h.HoldDetection, h.ActivityLog,
+            NullLogger<WallService>.Instance, searchJobs: jobs, scopeFactory: provider.GetRequiredService<IServiceScopeFactory>());
+        var id = Guid.NewGuid();
+
+        await service.CreateFromFormAsync(id, "Photo", null, 0, Photo, "image/jpeg", true, CancellationToken.None);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        while (jobs.Get(id)!.Active)
+        {
+            await Task.Delay(20, timeout.Token);
+        }
+
+        Assert.Equal("succeeded", jobs.Get(id)!.State);
+        await using var db = h.CreateContext();
+        var stored = await db.Holds.AsNoTracking().Where(x => x.WallId == id).OrderBy(x => x.X).ToListAsync();
+        Assert.All(stored, x => Assert.Null(x.ProposedPullCertainty));
+        Assert.Equal(0, previews.Read(id)!.DirectedCount);
+    }
+
+    private static async Task<List<Abstractions.DetectedHold>> FoundWhileSwitchingOnAsync(WallTestHarness h)
+    {
+        await using var db = h.CreateContext();
+        await db.Walls.IgnoreQueryFilters().ExecuteUpdateAsync(s => s.SetProperty(w => w.OnlyOwnRunners, true));
+        return [new Abstractions.DetectedHold(0.3, 0.5, 0.03, null, 0.9), new Abstractions.DetectedHold(0.7, 0.5, 0.03, null, 0.9)];
+    }
+
+    [Fact]
     public void FootholdsVolumesAndCircles_AreNotAsked()
     {
         var shape = TrainingLabelSamples.Square(0.03);

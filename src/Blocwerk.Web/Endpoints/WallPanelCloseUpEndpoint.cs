@@ -2,6 +2,7 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
+using Blocwerk.Core.OwnRunners;
 using System.Globalization;
 using System.Security.Claims;
 using Blocwerk.Authentication.Authorization;
@@ -68,6 +69,15 @@ public static class WallPanelCloseUpEndpoint
         if (!await CloseUpAccess.AllowsAsync(wallId, token, options, currentUserService, dbContextFactory, kioskContext, ct))
         {
             return Results.NotFound();
+        }
+
+        await using (var db = await dbContextFactory.CreateDbContextAsync(ct))
+        {
+            // The close-up is worked out from the photos: not for a wall that only uses its own runners.
+            if (await OwnRunnersOnlyWalls.AppliesAsync(db, wallId, ct))
+            {
+                return Results.NotFound();
+            }
         }
 
         if (Number(query["x"]) is not { } x || Number(query["y"]) is not { } y || Number(query["w"]) is not { } w

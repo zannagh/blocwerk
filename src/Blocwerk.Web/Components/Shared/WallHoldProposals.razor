@@ -16,6 +16,7 @@
         Looks for holds in every photo of the 3D capture and lists the ones seen from several angles that are not on
         any wall photo yet (e.g. under volumes). Nothing is added until you accept it.
     </p>
+    <OwnRunnersHint WallId="WallId" />
     <div class="staged-actions">
         <button class="btn-secondary" @onclick="StartSearchAsync" disabled="@(busy || Searching)">Find holds from all photos</button>
     </div>

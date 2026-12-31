@@ -23,6 +23,9 @@ namespace Blocwerk.Web.Controllers;
 /// that admin; everyone else, other admins included, gets "This wall is currently being updated".
 /// </param>
 /// <param name="InBetweenGrades">True when the wall's boulders can have a grade between two neighbours, such as "6B+/6C".</param>
+/// <param name="OnlyOwnRunners">The wall's own "only my own runners" switch.</param>
+/// <param name="OnlyOwnRunnersByGym">True when the wall's gym has that switch on; the wall's own cannot turn it off.</param>
+/// <param name="WaitsForOwnRunner">True while queued work on the wall's photos waits for one of its own runners to come online.</param>
 public sealed record DeviceWallSettingsResponse(
     string Name,
     string? Description,
@@ -37,4 +40,7 @@ public sealed record DeviceWallSettingsResponse(
     bool ShowScanViewOnKiosk,
     bool UnderMaintenanceByMe,
     bool? DeploymentRunnerOptOut,
-    bool InBetweenGrades);
+    bool InBetweenGrades,
+    bool OnlyOwnRunners,
+    bool OnlyOwnRunnersByGym,
+    bool WaitsForOwnRunner);

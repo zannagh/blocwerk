@@ -1,3 +1,4 @@
+using Blocwerk.Core.OwnRunners;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -50,6 +51,12 @@ public sealed partial class WallCaptureService
     private static async Task<List<string>> StartProblemsAsync(BlocwerkDbContext db, WallCapture capture, bool markerless)
     {
         var errors = new List<string>();
+        if (await OwnRunnersOnlyWalls.AppliesAsync(db, capture.WallId))
+        {
+            errors.Add(OwnRunnersOnlyException.NoCapture);
+            return errors;
+        }
+
         if (await db.WallCapturePhotos.CountAsync(p => p.CaptureId == capture.Id) < 2)
         {
             errors.Add("Upload at least two photos of the wall.");

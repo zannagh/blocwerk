@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.OwnRunners;
 using Blocwerk.Core.Capture.FollowUp;
 using Blocwerk.Core.Compute;
 using Blocwerk.Core.Entities;
@@ -30,6 +31,13 @@ public sealed partial class WallCaptureProcessor
             return;
         }
 
+        if (!target.OnRunner && await ServerMayNotAsync(captureId, ct))
+        {
+            // Queued before the wall was switched to its own runners.
+            await EndRerenderAsync(captureId, target.ModelId, null, OwnRunnersOnlyException.NoCapture, ct);
+            return;
+        }
+
         var rendered = false;
         if (target.OnRunner)
         {
@@ -52,6 +60,12 @@ public sealed partial class WallCaptureProcessor
             await followUps.RerunAsync(captureId, PlaceHoldsFollowUpStep.StepKey, ct);
             await followUps.RunMissingAsync(captureId, ct);
         }
+    }
+
+    private async Task<bool> ServerMayNotAsync(Guid captureId, CancellationToken ct)
+    {
+        await using var db = dbContextFactory.CreateDbContext();
+        return await OwnRunnersOnlyWalls.AppliesToCaptureAsync(db, captureId, ct);
     }
 
     /// <summary>

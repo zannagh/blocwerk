@@ -2,6 +2,7 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
+using Blocwerk.Core.OwnRunners;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
@@ -42,7 +43,17 @@ public sealed partial class PanelRedetectService
         ct.ThrowIfCancellationRequested();
         db.ChangeTracker.Clear();
         var kept = fresh.Except(enrichment.DroppedMarkerHolds).ToList();
-        var colors = await Task.Run(() => ReadColors(photo, kept), ct);
+        var colors = await OwnRunnersOnlyWalls.AppliesAsync(db, wall.Id, ct)
+            ? kept.Select(_ => (string?)null).ToList()
+            : await Task.Run(() => ReadColors(photo, kept), ct);
         return [.. kept.Select((h, i) => new RedetectDetection(h, colors[i] ?? h.Color, colors[i] is not null))];
+    }
+
+    private async Task<List<IReadOnlyList<(double X, double Y)>>> MarkersOfAsync(BlocwerkDbContext db, WallPanel panel, byte[] photo, CancellationToken ct)
+    {
+        // Queued only for a wall with the switch; every other wall reads them in the app, as before.
+        using var queued = await OwnRunnersOnlyWalls.AppliesAsync(db, panel.WallId, ct) ? RecognitionWallScope.Begin(panel.WallId) : null;
+        using var reading = ServerReadScope.Begin(panel.WallId);
+        return await RedetectMarkers.LoadAsync(db, panel, photo, markers, logger, ct);
     }
 }

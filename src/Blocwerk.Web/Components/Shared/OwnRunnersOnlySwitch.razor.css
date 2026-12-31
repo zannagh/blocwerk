@@ -1,0 +1,19 @@
+.own-only {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.own-only > * {
+    margin: 0;
+}
+
+.own-only ul {
+    list-style: disc;
+    padding-left: 1.3em;
+}
+
+.own-only button {
+    align-self: flex-start;
+    width: auto;
+}

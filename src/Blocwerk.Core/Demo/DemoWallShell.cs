@@ -25,11 +25,12 @@ internal static class DemoWallShell
     /// <param name="ownerId">The demo owner.</param>
     /// <param name="live">Whether it gets its share token at once; else it is read by nobody until it gets one.</param>
     /// <param name="lookOver">The app admin's choices.</param>
+    /// <param name="gymSwitch">Whether the source wall's gym only uses its own runners.</param>
     /// <returns>The wall row.</returns>
-    public static Wall Build(Wall source, Guid ownerId, bool live, DemoLookOver lookOver)
+    public static Wall Build(Wall source, Guid ownerId, bool live, DemoLookOver lookOver, bool gymSwitch = false)
     {
         var wall = new Wall { Name = string.Empty, OwnerId = ownerId, IsDemo = true, ShareToken = live ? WallTokens.Create() : null };
-        Apply(source, wall, lookOver);
+        Apply(source, wall, lookOver, gymSwitch);
         return wall;
     }
 
@@ -40,10 +41,12 @@ internal static class DemoWallShell
     /// <param name="source">The wall copied from.</param>
     /// <param name="wall">The demo wall.</param>
     /// <param name="lookOver">The app admin's choices: the wall's name.</param>
-    public static void Apply(Wall source, Wall wall, DemoLookOver lookOver)
+    /// <param name="gymSwitch">Whether the source wall's gym only uses its own runners; a demo is in no gym.</param>
+    public static void Apply(Wall source, Wall wall, DemoLookOver lookOver, bool gymSwitch = false)
     {
         wall.Name = Clip(lookOver.Name(DemoLookOverKind.WallName, source.Name), 256 - NameSuffix.Length) + NameSuffix;
         wall.DemoSourceWallId = source.Id;
+        wall.OnlyOwnRunners = source.OnlyOwnRunners || gymSwitch;
         (wall.Photo, wall.PhotoContentType) = (null, null);
         wall.Angle = source.Angle;
         wall.BorderPoints = source.BorderPoints?.Select(p => new ShapePoint { Dx = p.Dx, Dy = p.Dy }).ToList();

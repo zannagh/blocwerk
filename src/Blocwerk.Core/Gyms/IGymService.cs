@@ -56,6 +56,12 @@ public interface IGymService
     /// </summary>
     Task SetClimbersAddBouldersAsync(Guid gymId, bool allowed, CancellationToken ct = default);
 
+    /// <summary>
+    /// "Only our own runners" for every wall of the gym (<see cref="Entities.Wall.OnlyOwnRunners"/>). Admins of the gym or an
+    /// app admin; with an audit entry.
+    /// </summary>
+    Task SetOnlyOwnRunnersAsync(Guid gymId, bool only, CancellationToken ct = default);
+
     /// <summary>The gym's walls the caller may read: all for its maintainers, otherwise the public ones and those they are a member of.</summary>
     Task<IReadOnlyList<GymWallView>> WallsAsync(Guid gymId, CancellationToken ct = default);
 

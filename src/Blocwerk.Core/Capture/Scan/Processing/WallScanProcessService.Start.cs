@@ -67,6 +67,11 @@ public sealed partial class WallScanProcessService
         BlocwerkDbContext db, Guid wallId, Guid scanId, IReadOnlyList<ScanPanelPhoto>? photos, CancellationToken ct)
     {
         var (capture, manifest) = await LoadAsync(db, wallId, scanId, ct);
+        if (await OwnRunners.OwnRunnersOnlyWalls.HasHoldsToFindAsync(db, wallId, ct))
+        {
+            throw new ScanUploadException(ScanUploadException.Conflict, OwnRunners.OwnRunnersOnlyException.NoPhoneScanStart);
+        }
+
         var model = await db.WallGeometryModels.AsNoTracking().FirstOrDefaultAsync(m => m.WallId == wallId && m.IsActive, ct);
         if (await BlockedAsync(db, capture, model is not null, ct) is { } reason)
         {

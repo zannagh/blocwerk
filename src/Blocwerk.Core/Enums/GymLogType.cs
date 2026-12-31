@@ -77,4 +77,10 @@ public enum GymLogType
 
     /// <summary>The gym switched its own grades off.</summary>
     GradeLevelsOff = 23,
+
+    /// <summary>The gym switched "only our own runners" on.</summary>
+    OnlyOwnRunnersOn = 24,
+
+    /// <summary>The gym switched "only our own runners" off.</summary>
+    OnlyOwnRunnersOff = 25,
 }

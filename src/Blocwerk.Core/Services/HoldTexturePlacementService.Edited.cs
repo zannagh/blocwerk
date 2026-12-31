@@ -23,6 +23,7 @@ public sealed partial class HoldTexturePlacementService
     /// <inheritdoc/>
     public async Task<IReadOnlyList<Guid>> PlaceEditedAsync(Guid wallId, IReadOnlyCollection<Guid> holdIds, CancellationToken ct = default)
     {
+        using var recognitionWall = OwnRunners.OwnRunnersOnlyScope.Open(dbContextFactory, wallId);
         if (!Enabled || holdIds.Count == 0)
         {
             return [];

@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq.Expressions;
 using Blocwerk.Core.Enums;
@@ -134,6 +134,12 @@ public class Wall
     /// the wall's own and approved shared runners. Only a wall admin can change it.
     /// </summary>
     public bool DeploymentRunnerOptOut { get; set; }
+
+    /// <summary>
+    /// "Only my own runners": no photo of the wall is searched, outlined, measured or turned into 3D by this server or by
+    /// anybody else's runner; with none of its own online the work waits. A gym's switch of the same name covers its walls.
+    /// </summary>
+    public bool OnlyOwnRunners { get; set; }
 
     /// <summary>
     /// When the wall's admins were told that the deployment's own runner works on its photos, or null while it never took

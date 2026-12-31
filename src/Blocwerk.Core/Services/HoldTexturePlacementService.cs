@@ -95,6 +95,7 @@ public sealed partial class HoldTexturePlacementService : IHoldTexturePlacementS
     /// <inheritdoc/>
     public async Task<HoldPlacementResult> PlaceAsync(Guid wallId, string trigger = HoldPlacementTrigger.Admin, CancellationToken ct = default)
     {
+        using var recognitionWall = OwnRunners.OwnRunnersOnlyScope.Open(dbContextFactory, wallId);
         if (!Enabled)
         {
             throw new UserFacingException("Placing holds on the 3D model is not available on this server.");
@@ -112,6 +113,7 @@ public sealed partial class HoldTexturePlacementService : IHoldTexturePlacementS
     /// <inheritdoc/>
     public async Task<HoldPlacementResult?> PlaceFromPipelineAsync(Guid wallId, Guid modelId, Guid actingUserId, CancellationToken ct = default)
     {
+        using var recognitionWall = OwnRunners.OwnRunnersOnlyScope.Open(dbContextFactory, wallId);
         using var asked = JobAsker.Begin(actingUserId);
         if (!Enabled)
         {

@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.OwnRunners;
 using System.Collections.Concurrent;
 using System.Text.Json;
 using Blocwerk.Core.Abstractions;
@@ -27,6 +28,9 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
     private readonly ConcurrentDictionary<string, bool> unscopedKinds = new(StringComparer.Ordinal);
     private int podGoneLogged;
 
+    /// <summary>How long a job of a wall that only uses its own runners may wait for one while its caller does.</summary>
+    private static readonly TimeSpan OwnRunnerWait = TimeSpan.FromDays(7);
+
     /// <summary>Gets a value indicating whether the installation's recognition goes through the queue.</summary>
     private bool Installed => queue.Options.Mode != RecognitionMode.InProcess;
 
@@ -35,7 +39,8 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
     /// the wall's own runners is online and offers the kind.
     /// </summary>
     public async Task<bool> QueuesAsync(string kind, CancellationToken ct, int? memoryMb = null) =>
-        Installed || (RecognitionWallScope.Current is { } wallId && await queue.OwnRunnerOnlineAsync(wallId, kind, ct, memoryMb));
+        Installed || (RecognitionWallScope.Current is { } wallId
+            && (await queue.OwnRunnerOnlineAsync(wallId, kind, ct, memoryMb) || await queue.OwnRunnersOnlyAsync(wallId, ct)));
 
     /// <summary>Gets the queue's options (the outline batch reads its chunking limits and run budgets here).</summary>
     internal RecognitionQueueOptions Options => queue.Options;
@@ -94,12 +99,14 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
             return null;
         }
 
-        if (!await PodAliveOrNoFallbackAsync(kind, wallId, memoryMb, ct))
+        var ownOnly = await queue.OwnRunnersOnlyAsync(wallId, ct);
+        if (!ownOnly && !await PodAliveOrNoFallbackAsync(kind, wallId, memoryMb, ct))
         {
             return null;
         }
 
-        var (json, why) = await TryRunAsync(new RecognitionRequest(kind, lane, wallId, parts, memoryMb, callerKey, seeds, claimWait, RecognitionWallScope.RequestedBy), onQueued, ct);
+        var (json, why) = await TryRunAsync(new RecognitionRequest(kind, lane, wallId, parts, memoryMb, callerKey, seeds,
+            ownOnly ? OwnRunnerWait : claimWait, RecognitionWallScope.RequestedBy), onQueued, ct);
         if (json is not null)
         {
             try
@@ -114,7 +121,12 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
             }
         }
 
-        return refusal?.Invoke(why) is { } refused ? throw refused : Unserved<T>(kind, wallId, why);
+        if (refusal?.Invoke(why) is { } refused)
+        {
+            throw refused;
+        }
+
+        return ownOnly || await queue.OwnRunnersOnlyAsync(wallId, ct) ? throw new OwnRunnersOnlyException() : Unserved<T>(kind, wallId, why);
     }
 
     /// <summary>
@@ -239,6 +251,12 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
     /// </summary>
     private async Task<bool> GiveUpAsync(RecognitionJob row, CancellationToken ct)
     {
+        if (await queue.OwnRunnersOnlyAsync(row.WallId, ct))
+        {
+            // It waits for one of the wall's own runners, however long that takes.
+            return false;
+        }
+
         var appOnly = await queue.NoServerWorkerAsync(ct);
         if (appOnly)
         {

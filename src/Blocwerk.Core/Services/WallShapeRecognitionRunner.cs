@@ -2,6 +2,7 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
+using Microsoft.EntityFrameworkCore;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Data;
@@ -83,10 +84,16 @@ public sealed class WallShapeRecognitionRunner
             var task = Task.Run(async () =>
             {
                 var acquired = false;
+                SemaphoreSlim? slot = null;
                 try
                 {
-                    await slots.WaitAsync(cts.Token);
-                    acquired = true;
+                    slot = await SlotForAsync(sessionId, cts.Token);
+                    if (slot is not null)
+                    {
+                        await slot.WaitAsync(cts.Token);
+                        acquired = true;
+                    }
+
                     await job.RunAsync(sessionId, cts.Token);
                 }
                 catch (OperationCanceledException) when (!acquired)
@@ -97,7 +104,7 @@ public sealed class WallShapeRecognitionRunner
                 {
                     if (acquired)
                     {
-                        slots.Release();
+                        slot!.Release();
                     }
 
                     lock (gate)
@@ -110,6 +117,15 @@ public sealed class WallShapeRecognitionRunner
             });
             runs[sessionId] = (task, cts);
         }
+    }
+
+    /// <summary>The slot a run waits for; none for a wall that only uses its own runners, whose run waits for one of those.</summary>
+    internal async Task<SemaphoreSlim?> SlotForAsync(Guid sessionId, CancellationToken ct)
+    {
+        await using var db = factory.CreateDbContext();
+        var waitsOnItsOwn = await db.WallUpdateSessions.IgnoreQueryFilters()
+            .AnyAsync(s => s.Id == sessionId && OwnRunners.OwnRunnersOnlyWalls.In(db).Contains(s.WallId), ct);
+        return waitsOnItsOwn ? null : slots;
     }
 
     /// <summary>Stops a live run (no-op when none). The caller sets the resulting status.</summary>

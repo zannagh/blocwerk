@@ -2,6 +2,8 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
+using Blocwerk.Core.OwnRunners;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Capture;
@@ -38,11 +40,25 @@ public sealed partial class HoldProposalService(
     /// <summary>One run per wall at a time (a run takes minutes).</summary>
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
+    private static readonly ConcurrentDictionary<Guid, SemaphoreSlim> OwnTurns = new();
+
+    /// <summary>
+    /// The server takes one search at a time. A wall with "only my own runners" has its own turn: its search may wait
+    /// days for a runner, and costs the server nothing while it does.
+    /// </summary>
+    private async Task<SemaphoreSlim> TurnAsync(Guid wallId, CancellationToken ct)
+    {
+        await using var db = await dbContextFactory.CreateDbContextAsync(ct);
+        return await OwnRunnersOnlyWalls.AppliesAsync(db, wallId, ct) ? OwnTurns.GetOrAdd(wallId, _ => new SemaphoreSlim(1, 1)) : Gate;
+    }
+
     /// <inheritdoc />
     public async Task<HoldProposalRunResult> FindAsync(Guid wallId, CancellationToken ct = default)
     {
         await EnsureAdminAsync(wallId, ct);
-        if (!await Gate.WaitAsync(0, ct))
+        using var recognitionWall = OwnRunners.OwnRunnersOnlyScope.Open(dbContextFactory, wallId);
+        var turn = await TurnAsync(wallId, ct);
+        if (!await turn.WaitAsync(0, ct))
         {
             throw new UserFacingException("A hold search is already running. Try again in a few minutes.");
         }
@@ -54,7 +70,7 @@ public sealed partial class HoldProposalService(
         }
         finally
         {
-            Gate.Release();
+            turn.Release();
         }
     }
 
@@ -66,7 +82,8 @@ public sealed partial class HoldProposalService(
     public async Task<HoldProposalRunResult?> FindFromPipelineAsync(
         Guid wallId, RunnerHoldsFound? detected, CancellationToken ct = default)
     {
-        await Gate.WaitAsync(ct);
+        var turn = await TurnAsync(wallId, ct);
+        await turn.WaitAsync(ct);
         try
         {
             using var recognitionWall = RecognitionWallScope.Begin(wallId);
@@ -79,7 +96,7 @@ public sealed partial class HoldProposalService(
         }
         finally
         {
-            Gate.Release();
+            turn.Release();
         }
     }
 

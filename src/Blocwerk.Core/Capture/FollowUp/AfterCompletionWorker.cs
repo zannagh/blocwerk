@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.OwnRunners;
 using System.Collections.Concurrent;
 using Blocwerk.Core.Data;
 using Microsoft.EntityFrameworkCore;
@@ -82,9 +83,15 @@ public sealed class AfterCompletionWorker(
             while (!stoppingToken.IsCancellationRequested)
             {
                 var captureId = await queue.DequeueAsync(stoppingToken);
-                await slots.WaitAsync(stoppingToken);
+                // A wall that waits for its own runner may wait for hours and costs nothing: it takes no slot.
+                var slot = await WaitsOnItsOwnAsync(captureId, stoppingToken) ? null : slots;
+                if (slot is not null)
+                {
+                    await slot.WaitAsync(stoppingToken);
+                }
+
                 running.RemoveAll(t => t.IsCompleted);
-                running.Add(RunInSlotAsync(captureId, stoppingToken));
+                running.Add(RunInSlotAsync(captureId, slot, stoppingToken));
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -95,15 +102,30 @@ public sealed class AfterCompletionWorker(
         await Task.WhenAll(running);
     }
 
+    private async Task<bool> WaitsOnItsOwnAsync(Guid captureId, CancellationToken ct)
+    {
+        try
+        {
+            await using var db = dbContextFactory.CreateDbContext();
+            return await OwnRunnersOnlyWalls.AppliesToCaptureAsync(db, captureId, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // As for any other wall: the run itself reports what is wrong with the database.
+            logger.LogWarning(ex, "Could not ask whether {Id} waits for its own runner", captureId);
+            return false;
+        }
+    }
+
     /// <summary>
     /// One capture's run in one of the <see cref="Parallel"/> slots (never the same capture twice at once: a second hand-off
     /// while it runs is dropped, its mark is still read by the run in flight or the next start).
     /// </summary>
-    private async Task RunInSlotAsync(Guid captureId, CancellationToken ct)
+    private async Task RunInSlotAsync(Guid captureId, SemaphoreSlim? slot, CancellationToken ct)
     {
         if (!inFlight.TryAdd(captureId, 0))
         {
-            slots.Release();
+            slot?.Release();
             return;
         }
 
@@ -127,7 +149,7 @@ public sealed class AfterCompletionWorker(
         finally
         {
             inFlight.TryRemove(captureId, out _);
-            slots.Release();
+            slot?.Release();
         }
     }
 }

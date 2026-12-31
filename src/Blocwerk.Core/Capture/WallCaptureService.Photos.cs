@@ -1,3 +1,4 @@
+using Blocwerk.Core.OwnRunners;
 using System.Security.Cryptography;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Helpers;
@@ -61,7 +62,7 @@ public sealed partial class WallCaptureService
                 DeviceGravityX = gravity?.X,
                 DeviceGravityY = gravity?.Y,
                 DeviceGravityZ = gravity?.Z,
-                Sharpness = CapturePhotoSharpness.Stored(
+                Sharpness = await OwnRunnersOnlyWalls.AppliesAsync(db, capture.WallId, ct) ? null : CapturePhotoSharpness.Stored(
                     await Task.Run(() => CaptureFrameSharpness.Score(clean, PipelineOptions.PhotoSharpnessEdge), ct)),
             };
             db.WallCapturePhotos.Add(photo);

@@ -2,6 +2,7 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
+using Blocwerk.Core.OwnRunners;
 using System.Collections.Concurrent;
 using System.Linq.Expressions;
 using Blocwerk.Core.Data;
@@ -65,7 +66,7 @@ internal static class UnchangedLooks
         try
         {
             await using var db = await open();
-            return await MarkAsync(db, wallId, logger, ct, judge);
+            return await OwnRunnersOnlyWalls.AppliesAsync(db, wallId, ct) ? 0 : await MarkAsync(db, wallId, logger, ct, judge);
         }
         finally
         {

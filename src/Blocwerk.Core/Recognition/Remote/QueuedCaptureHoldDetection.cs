@@ -102,7 +102,7 @@ public sealed class QueuedCaptureHoldDetection(
     private async Task<bool> WorthQueuingAsync(CaptureFollowUpContext context, int? memoryMb, CancellationToken ct)
     {
         if (await queue.OwnRunnerOnlineAsync(context.WallId, RecognitionKinds.DetectHolds, ct, memoryMb)
-            || !await queue.NoServerWorkerAsync(ct))
+            || !await queue.NoServerWorkerAsync(ct) || await queue.OwnRunnersOnlyAsync(context.WallId, ct))
         {
             return true;
         }
@@ -182,9 +182,10 @@ public sealed class QueuedCaptureHoldDetection(
             var row = await queue.FindAsync(job.Id, ct);
             var waited = time.GetUtcNow() - job.CreatedAt;
             // Without a worker of the server's, a job a runner dropped is nobody's: do not wait out the hours for it.
-            var stranded = Fallback && row is { Status: GpuJobStatus.Queued }
+            var mayFallBack = Fallback && !await queue.OwnRunnersOnlyAsync(job.WallId, ct);
+            var stranded = mayFallBack && row is { Status: GpuJobStatus.Queued }
                 && await queue.NoServerWorkerAsync(ct) && !await queue.SomebodyWillTakeAsync(row, ct);
-            var givesUp = Fallback && (stranded || waited > options.HoldsMaxWait
+            var givesUp = mayFallBack && (stranded || waited > options.HoldsMaxWait
                 || (row is { Status: GpuJobStatus.Queued, Attempts: 0 } && waited > options.HoldsClaimWait));
             if (row is null || givesUp)
             {

@@ -2,6 +2,7 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
+using Blocwerk.Core.OwnRunners;
 using Blocwerk.Core.Jobs.Priority;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
@@ -50,14 +51,37 @@ public sealed class WallRefreshWorker(
                 break;
             }
 
+            // A wall that waits for its own runner may wait for hours and costs nothing: it gives its slot back.
+            var slot = slots;
+            if (await WaitsOnItsOwnAsync(refreshId, stoppingToken))
+            {
+                slots.Release();
+                slot = null;
+            }
+
             running.RemoveAll(t => t.IsCompleted);
-            running.Add(RunOneAsync(refreshId, slots, stoppingToken));
+            running.Add(RunOneAsync(refreshId, slot, stoppingToken));
         }
 
         await Task.WhenAll(running.Append(sweeping));
     }
 
-    private async Task RunOneAsync(Guid refreshId, SemaphoreSlim slots, CancellationToken ct)
+    private async Task<bool> WaitsOnItsOwnAsync(Guid refreshId, CancellationToken ct)
+    {
+        try
+        {
+            await using var db = dbContextFactory.CreateDbContext();
+            return await OwnRunnersOnlyWalls.AppliesToRefreshAsync(db, refreshId, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // As for any other wall: the run itself reports what is wrong with the database.
+            logger.LogWarning(ex, "Could not ask whether {Id} waits for its own runner", refreshId);
+            return false;
+        }
+    }
+
+    private async Task RunOneAsync(Guid refreshId, SemaphoreSlim? slot, CancellationToken ct)
     {
         try
         {
@@ -75,7 +99,7 @@ public sealed class WallRefreshWorker(
         }
         finally
         {
-            slots.Release();
+            slot?.Release();
         }
     }
 

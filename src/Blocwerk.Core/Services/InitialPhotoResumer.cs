@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.OwnRunners;
 using Blocwerk.Core.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,7 +26,9 @@ internal sealed class InitialPhotoResumer(RootDbContextFactory contexts, IServic
             {
                 stoppingToken.ThrowIfCancellationRequested();
                 service.QueueDetection(wall);
-                while (jobs.Get(wall)?.Active == true)
+                // A wall that waits for its own runner may wait for hours: the next wall does not wait behind it.
+                var waitsOnItsOwn = await OwnRunnersOnlyWalls.AppliesAsync(db, wall, stoppingToken);
+                while (!waitsOnItsOwn && jobs.Get(wall)?.Active == true)
                 {
                     await Task.Delay(TimeSpan.FromSeconds(1), stoppingToken);
                 }

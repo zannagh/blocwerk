@@ -64,6 +64,10 @@ public sealed partial class WallRefreshService
             }
 
             await EnsureNoOtherUpdateOpenAsync(db, refresh, picks);
+            if (!fullRevision)
+            {
+                await OwnRunners.OwnRunnersOnlyWalls.EnsureMayUpdateAsync(db, refresh.WallId);
+            }
 
             refresh.FullRevision = fullRevision;
             if (fullRevision)

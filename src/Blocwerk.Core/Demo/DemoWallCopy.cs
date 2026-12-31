@@ -60,7 +60,7 @@ internal sealed class DemoWallCopy(RootDbContextFactory contexts, IBetaVideoStor
 
             var owner = DemoUsers.Create(DemoUsers.OwnerName);
             db.Users.Add(owner);
-            var wall = DemoWallShell.Build(source, owner.Id, live, DemoLookOver.None);
+            var wall = DemoWallShell.Build(source, owner.Id, live, DemoLookOver.None, await GymSwitchAsync(db, source, ct));
             db.Walls.Add(wall);
             using var feed = FeedScope.Begin(wall.Id, ResyncReason);
             var result = await SaveAsync(db, source, wall, DemoLookOver.None, ct);
@@ -122,7 +122,7 @@ internal sealed class DemoWallCopy(RootDbContextFactory contexts, IBetaVideoStor
             }
 
             var lookOver = await DemoLookOver.LoadAsync(db, wall.Id, ct);
-            DemoWallShell.Apply(source, wall, lookOver);
+            DemoWallShell.Apply(source, wall, lookOver, await GymSwitchAsync(db, source, ct));
             var result = await SaveAsync(db, source, wall, lookOver, ct);
             await transaction.CommitAsync(ct);
             ClipsOfDeletedBoulders.DeleteFiles(clipStorage, clips, logger);
@@ -141,6 +141,9 @@ internal sealed class DemoWallCopy(RootDbContextFactory contexts, IBetaVideoStor
                      ?? throw new UserFacingException("The source wall does not exist.");
         return source.IsDemo ? throw new UserFacingException("A demo wall is not copied into another demo.") : source;
     }
+
+    private static Task<bool> GymSwitchAsync(BlocwerkDbContext db, Wall source, CancellationToken ct) =>
+        db.Gyms.IgnoreQueryFilters().AnyAsync(g => g.Id == source.GymId && g.OnlyOwnRunners, ct);
 
     /// <summary>Adds the content and saves it, under the caller's feed scope so no feed row is written per copied row.</summary>
     private static async Task<DemoCopyResult> SaveAsync(

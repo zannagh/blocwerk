@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.OwnRunners;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Data;
@@ -43,6 +44,13 @@ public sealed class TrainingDetectionRunner(
             return;
         }
 
+        // A photo cut from a wall's photo stays that wall's: "only my own runners" switches this off for it.
+        if (await SourceIsOwnRunnersOnlyAsync(projectId, ct))
+        {
+            await FailAsync(projectId, OwnRunnersOnlyException.Text, CancellationToken.None);
+            return;
+        }
+
         using var live = previews?.Begin(projectId);
         RecognitionPreviewScope.Open(live);
         try
@@ -68,10 +76,19 @@ public sealed class TrainingDetectionRunner(
         }
     }
 
+    private async Task<bool> SourceIsOwnRunnersOnlyAsync(Guid projectId, CancellationToken ct)
+    {
+        await using var db = dbContextFactory.CreateDbContext();
+        return await db.TrainingProjects.IgnoreQueryFilters().Where(p => p.Id == projectId && p.SourcePanelId != null)
+            .Join(db.WallPanels.IgnoreQueryFilters(), p => p.SourcePanelId, w => w.Id, (_, w) => w.WallId)
+            .AnyAsync(wallId => OwnRunnersOnlyWalls.In(db).Contains(wallId), ct);
+    }
+
     private async Task<TrainingLabels> ProposeAsync(byte[] photo, CancellationToken ct)
     {
         using var scope = scopes.CreateScope();
         var detector = scope.ServiceProvider.GetRequiredService<IHoldDetectionService>();
+        using var notAWall = OwnRunners.ServerReadScope.NotAWall();
         var detected = await detector.DetectHoldsAsync(photo);
         RecognitionPreviewScope.Current?.Detected(detected, photo);
         IReadOnlyList<HoldOutlineResult>? outlines = null;

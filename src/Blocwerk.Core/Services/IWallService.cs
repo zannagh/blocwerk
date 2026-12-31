@@ -13,7 +13,7 @@ public interface IWallService
 
     /// <summary>Saves a form once with its optional photo and starts requested detection in the background.</summary>
     Task<Wall> CreateFromFormAsync(Guid key, string name, string? description, int angle, byte[]? photo,
-        string? contentType, bool autoDetect, CancellationToken ct, Gyms.GymWallPlacement? gym = null);
+        string? contentType, bool autoDetect, CancellationToken ct, Gyms.GymWallPlacement? gym = null, bool onlyOwnRunners = false);
 
     Task RetryInitialDetectionAsync(Guid wallId);
 

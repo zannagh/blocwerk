@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.OwnRunners;
 using Blocwerk.Core.Runners;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -135,6 +136,8 @@ public sealed partial class RecognitionQueue
             .Where(j => j.Status == GpuJobStatus.Queued && kinds.Contains(j.Kind) && (j.RequiredMemoryMb ?? 0) <= budget && !held.Contains(j.Id)
                         && (anyWall || (last && served.Contains(j.WallId))
                             || own.Any(rw => rw.WallId == j.WallId) || approved.Any(a => a.WallId == j.WallId)))
+            // A wall that only uses its own runners is nobody else's, whatever else would let them have it.
+            .Where(j => runner.Scope == RunnerScope.Owned || !OwnRunnersOnlyWalls.In(db).Contains(j.WallId))
             .OrderBy(j => own.Any(rw => rw.WallId == j.WallId) ? 0 : 1).ThenBy(j => j.Lane).ThenBy(j => j.SortAt).Take(CandidateWindow).ToListAsync(ct);
         var before = last ? await TakenBeforeDeploymentAsync(db, candidates, ct) : [];
         foreach (var job in candidates.Where(j => !before.Contains(j.Id)))
@@ -164,7 +167,8 @@ public sealed partial class RecognitionQueue
             .Where(a => a.WallId == job.WallId && a.Runner.LastSeenAt >= online && a.Runner.Paused != true && !failed.Contains(a.RunnerId))
             .Select(a => new { a.Runner.Capabilities, a.Runner.MemoryBudgetMb }).ToListAsync(ct);
         var instance = await gpuQueue.ActiveRunners(db)
-            .Where(r => r.Scope == RunnerScope.Instance && r.LastSeenAt >= online && r.Paused != true && !failed.Contains(r.Id))
+            .Where(r => r.Scope == RunnerScope.Instance && r.LastSeenAt >= online && r.Paused != true && !failed.Contains(r.Id)
+                        && !OwnRunnersOnlyWalls.In(db).Contains(job.WallId))
             .Select(r => new { r.Capabilities, r.MemoryBudgetMb }).ToListAsync(ct);
         var deployment = await (busyToo ? gpuQueue.ActiveRunners(db).Where(r => r.LastSeenAt >= online && r.Paused != true) : IdleRunners(db))
             .Where(r => r.Scope == RunnerScope.Deployment && !failed.Contains(r.Id)

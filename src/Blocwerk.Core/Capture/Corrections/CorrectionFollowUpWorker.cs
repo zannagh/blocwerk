@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.OwnRunners;
 using Blocwerk.Core.Capture.FollowUp;
 using Blocwerk.Core.Data;
 using Microsoft.EntityFrameworkCore;
@@ -79,18 +80,45 @@ public sealed class CorrectionFollowUpWorker(
                 return;
             }
 
-            try
+            var run = RunSafelyAsync(captureId, stoppingToken);
+
+            // A wall that waits for its own runner may wait for hours: the next correction does not wait behind it.
+            if (!await WaitsOnItsOwnAsync(captureId, stoppingToken))
             {
-                await RunAsync(captureId, stoppingToken);
+                await run;
             }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                return;
-            }
-            catch (Exception ex)
-            {
-                logger.LogWarning(ex, "Capture {CaptureId}: the follow-up chain after a correction could not run", captureId);
-            }
+        }
+    }
+
+    private async Task<bool> WaitsOnItsOwnAsync(Guid captureId, CancellationToken ct)
+    {
+        try
+        {
+            await using var db = dbContextFactory.CreateDbContext();
+            return await OwnRunnersOnlyWalls.AppliesToCaptureAsync(db, captureId, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // As for any other wall: the run itself reports what is wrong with the database.
+            logger.LogWarning(ex, "Could not ask whether {Id} waits for its own runner", captureId);
+            return false;
+        }
+    }
+
+    private async Task RunSafelyAsync(Guid captureId, CancellationToken ct)
+    {
+        try
+        {
+            await Task.Yield();
+            await RunAsync(captureId, ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // The mark stays for the next start.
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Capture {CaptureId}: the follow-up chain after a correction could not run", captureId);
         }
     }
 }

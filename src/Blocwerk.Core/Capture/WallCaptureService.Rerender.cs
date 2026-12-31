@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.OwnRunners;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services;
@@ -32,6 +33,11 @@ public sealed partial class WallCaptureService
         var (db, userId, capture) = await OpenCaptureAsync(captureId);
         await using (db)
         {
+            if (await OwnRunnersOnlyWalls.AppliesAsync(db, capture.WallId))
+            {
+                return [OwnRunnersOnlyException.Text];
+            }
+
             var problems = await RerenderProblemsAsync(db, capture);
             if (problems.Count > 0)
             {

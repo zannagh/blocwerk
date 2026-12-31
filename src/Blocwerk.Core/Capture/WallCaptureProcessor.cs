@@ -1,3 +1,4 @@
+using Blocwerk.Core.OwnRunners;
 using System.Data.Common;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Capture.FollowUp;
@@ -150,6 +151,11 @@ public sealed partial class WallCaptureProcessor(
         if (!await WallAdminGuard.IsWallAdminAsync(db, capture.WallId, user.Id, ct))
         {
             throw new CaptureFailedException("You are no longer an admin of this wall, so the capture was stopped.");
+        }
+
+        if (await OwnRunnersOnlyWalls.AppliesAsync(db, capture.WallId, ct))
+        {
+            throw new CaptureFailedException(OwnRunnersOnlyException.NoCapture);
         }
 
         capture.StartedAt ??= DateTimeOffset.UtcNow;

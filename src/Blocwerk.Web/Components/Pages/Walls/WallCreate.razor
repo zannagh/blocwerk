@@ -120,6 +120,17 @@ else if (GymId is not null && gym is null)
                 </div>
             }
 
+            <div class="form-group">
+                <label class="checkbox-label">
+                    <input type="checkbox" @bind="onlyOwnRunners" disabled="@_isSubmitting" />
+                    Only my own runners for this wall
+                </label>
+                <p class="hint">
+                    No photo of the wall, the first included, is read by this server or anybody else's runner. Make a runner on
+                    the wall's page afterwards; the search for holds waits for it for 24 hours.
+                </p>
+            </div>
+
             @* Printed markers are no longer offered: a new wall has none (HasMarkers stays false). *@
 
             @if (MissingReason is { } missing)
@@ -163,6 +174,7 @@ else if (GymId is not null && gym is null)
     private string? _photoContentType;
     private string? _photoPreview;
     private bool _autoDetect = true;
+    private bool onlyOwnRunners;
     private bool _isSubmitting;
     private string? _error;
     private bool readingPhoto;
@@ -264,7 +276,7 @@ else if (GymId is not null && gym is null)
         {
             var wall = await WallService.CreateFromFormAsync(formKey, _model.Name, _model.Description,
                 _model.Angle, _photoData, _photoContentType, _autoDetect, deadline.Token,
-                GymId is { } id ? new Blocwerk.Core.Gyms.GymWallPlacement(id, Checklist) : null);
+                GymId is { } id ? new Blocwerk.Core.Gyms.GymWallPlacement(id, Checklist) : null, onlyOwnRunners);
             createdId = wall.Id;
 
             // Drawn at once: the page may be left before the wall's own page is there, and would keep the form.
