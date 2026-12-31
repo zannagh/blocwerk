@@ -4,9 +4,11 @@
 using Blocwerk.Core.DeviceLinks;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Public.AccessRequests;
 using Blocwerk.Core.Runners;
 using Blocwerk.Core.Services;
+using Blocwerk.Core.Tests.Gyms;
 using Blocwerk.Core.Tests.Moderation;
 using Blocwerk.Core.Tests.Public;
 using Blocwerk.Core.Tests.View3DSessions;
@@ -123,6 +125,49 @@ public sealed class PostgresPersonLimitTests
 
         await using var db = h.CreateContext();
         Assert.Equal(2, await db.Walls.IgnoreQueryFilters().CountAsync(w => w.OwnerId == h.Owner.Id));
+    }
+
+    [PostgresFact]
+    public async Task GymsAdded()
+    {
+        using var h = new WallTestHarness(PostgresTestDatabase.Create());
+        var sam = await GymKit.AccountAsync(h, "sam");
+        for (var i = 0; i < 2; i++)
+        {
+            await GymKit.ServiceAs(h, sam).CreateAsync(GymKit.Draft with { Name = $"Own {i}" });
+        }
+
+        await OnlyOneAsync<GymLimitException>(i => GymKit.ServiceAs(h, sam).CreateAsync(GymKit.Draft with { Name = $"Third {i}" }));
+
+        await using var db = h.CreateContext();
+        Assert.Equal(3, await db.Gyms.CountAsync(g => g.OwnerId == sam.Id));
+    }
+
+    [PostgresFact]
+    public async Task OneGymUnderOneName()
+    {
+        using var h = new WallTestHarness(PostgresTestDatabase.Create());
+        var people = new List<User>();
+        for (var i = 0; i < AtOnce; i++)
+        {
+            people.Add(await GymKit.AccountAsync(h, $"climber{i}"));
+        }
+
+        await OnlyOneAsync<GymTwinException>(i => GymKit.ServiceAs(h, people[i]).CreateAsync(GymKit.Draft));
+    }
+
+    [PostgresFact]
+    public async Task RequestsForAWall()
+    {
+        using var h = new WallTestHarness(PostgresTestDatabase.Create());
+        await h.SeedWallAsync(holdCount: 0);
+        var allowances = WallRequestTests.ServiceAs(h, h.Owner, cap: 1);
+
+        await OnlyOneAsync<UserFacingException>(_ => WallRequestTests.ServiceAs(h, h.Owner, cap: 1).AskAsync("A cellar board."));
+
+        Assert.Equal(1, (await allowances.MineAsync()).HomeWalls);
+        await using var db = h.CreateContext();
+        Assert.Equal(1, await db.WallRequests.CountAsync());
     }
 
     [PostgresFact]

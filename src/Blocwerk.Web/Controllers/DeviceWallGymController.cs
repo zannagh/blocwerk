@@ -50,6 +50,10 @@ public sealed class DeviceWallGymController(IGymWallService gymWalls) : Controll
         {
             return DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, GymWallService.NotAllowed);
         }
+        catch (UserFacingException ex)
+        {
+            return DeviceWallRefusal.Refused(StatusCodes.Status409Conflict, ex.Message);
+        }
         catch (InvalidOperationException ex) when (ex.Message == GymWallService.ChangedMessage)
         {
             return DeviceWallRefusal.Refused(StatusCodes.Status409Conflict, ex.Message);

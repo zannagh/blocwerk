@@ -10,12 +10,15 @@ using Microsoft.AspNetCore.Components;
 namespace Blocwerk.Web.Components.Pages.Gyms;
 
 /// <summary>
-/// Adding a gym, for app admins, in two steps: the gyms with a similar name in the same town are shown first
+/// Adding a gym, for whoever may still add one (others are sent on to suggest it), in two steps: the gyms with a similar name in the same town are shown first
 /// (<see cref="IGymService.SearchAsync"/>), and only then is the gym added. Every refusal is the service's own words.
 /// </summary>
 public partial class GymCreate
 {
     private bool busy;
+
+    // The service warned that this gym is listed already, and the person has read it.
+    private bool warned;
 
     /// <summary>Gets or sets the gym's name as typed.</summary>
     internal string Name { get; set; } = string.Empty;
@@ -41,8 +44,17 @@ public partial class GymCreate
     [Inject]
     private NavigationManager Navigation { get; set; } = null!;
 
+    /// <inheritdoc/>
+    protected override async Task OnInitializedAsync()
+    {
+        if (!await Gyms.MayAddAsync())
+        {
+            Navigation.NavigateTo("/gyms/suggest", replace: true);
+        }
+    }
+
     // A changed name or town was not checked yet: the similar gyms are asked for again.
-    private void Changed() => (Similar, Error) = (null, null);
+    private void Changed() => (Similar, Error, warned) = (null, null, false);
 
     /// <summary>Asks for the gyms with a similar name in the town. An answer for a name or town changed meanwhile is dropped.</summary>
     internal Task CheckAsync() => RunAsync(async () =>
@@ -55,8 +67,18 @@ public partial class GymCreate
     /// <summary>Adds the gym and opens its page.</summary>
     internal Task CreateAsync() => RunAsync(async () =>
     {
-        var gym = await Gyms.CreateAsync(new GymDraft(Name, GymKind.Gym, $"{Street.Trim()}, {Town.Trim()}", null, null, null));
-        Navigation.NavigateTo($"/gyms/{gym.Id}");
+        // Similar gyms shown above the button are the warning: pressing it goes on.
+        var draft = new GymDraft(Name, GymKind.Gym, $"{Street.Trim()}, {Town.Trim()}", null, null, null) { AddAnyway = warned || Similar is { Count: > 0 } };
+        try
+        {
+            var gym = await Gyms.CreateAsync(draft);
+            Navigation.NavigateTo($"/gyms/{gym.Id}");
+        }
+        catch (GymTwinException)
+        {
+            warned = true;
+            throw;
+        }
     });
 
     // One at a time: a second tap before the button is shown as disabled does nothing.
@@ -73,6 +95,10 @@ public partial class GymCreate
             await action();
         }
         catch (Exception ex) when (ex is UserFacingException or TermsNotAcceptedException or KioskRestrictedException)
+        {
+            Error = ex.Message;
+        }
+        catch (GymLimitException ex)
         {
             Error = ex.Message;
         }

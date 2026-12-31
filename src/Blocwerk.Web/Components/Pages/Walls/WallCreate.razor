@@ -36,6 +36,7 @@ else if (GymId is not null && gym is null)
     @* The form, kept in the browser when the page is hidden (deploy-drafts.js). *@
     <div hidden aria-hidden="true" data-bw-keep-key="@KeepKey" data-bw-keep-payload="@KeepPayload"></div>
 
+    <HomeWallGate Applies="GymId is null">
     <EditForm Model="_model" OnValidSubmit="Submit" FormName="create-wall">
         <UntilLive>
             <div class="form-group">
@@ -99,8 +100,8 @@ else if (GymId is not null && gym is null)
                 <div class="form-group gym-wall-points">
                     <p class="hint">
                         A gym's wall is always public, and the gym's admins and moderators run it with you. You can take it out of
-                        the gym at any time, and so can the gym's admins. It is then a private home wall again, with its members and
-                        everything logged on it. Confirm each point:
+                        the gym while your account allows one more wall of your own, and the gym's admins can at any time. It is
+                        then a private wall again, with its members and everything logged on it. Confirm each point:
                     </p>
                     <ConfirmPoints>
                         <label class="checkbox-label">
@@ -142,6 +143,7 @@ else if (GymId is not null && gym is null)
             </button>
         </UntilLive>
     </EditForm>
+    </HomeWallGate>
 
     @if (!string.IsNullOrEmpty(_error))
     {

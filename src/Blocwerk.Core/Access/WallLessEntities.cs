@@ -47,6 +47,9 @@ internal static class WallLessEntities
         typeof(Gym), typeof(GymMember), typeof(GymLogEntry), typeof(GymInvitation), typeof(GymBar), typeof(GymRequest), typeof(GymClaim),
         typeof(GymGradeLevel),
 
+        // A person asking for one more home wall: about their account, on no wall. Decided by WallAllowanceService.
+        typeof(WallRequest),
+
         // A gym's map: drawn and published by the gym's people, on no wall. Who may is decided by GymMapService.
         typeof(GymPlan), typeof(GymPlanVersion), typeof(GymPlanPicture),
 

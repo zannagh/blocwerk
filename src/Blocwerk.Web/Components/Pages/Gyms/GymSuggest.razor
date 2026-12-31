@@ -6,6 +6,10 @@
 
 <div class="create-wall gym-form">
     <h1>Suggest a gym</h1>
+    @if (!MayAdd)
+    {
+        <p class="form-hint">Your account can't add another gym itself, so suggest it here.</p>
+    }
     <p class="form-hint">We look at every suggestion before a gym appears. Once it is added, you run it: you can add its walls and choose who helps you.</p>
 
     <UntilLive>

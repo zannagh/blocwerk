@@ -64,6 +64,15 @@ public interface IPushNotificationService
     /// </summary>
     Task NotifyGymRequestAnsweredAsync(Guid userId, Guid? gymId) => Task.CompletedTask;
 
+    /// <summary>Tells the app admins that somebody added a gym, without a name. Opt-out <see cref="NotificationType.GymRequests"/>.</summary>
+    Task NotifyGymAddedAsync(IReadOnlyCollection<Guid> appAdminIds, Guid gymId) => Task.CompletedTask;
+
+    /// <summary>Tells the app admins that somebody asked for another home wall. Opt-out <see cref="NotificationType.GymRequests"/>.</summary>
+    Task NotifyWallRequestedAsync(IReadOnlyCollection<Guid> appAdminIds) => Task.CompletedTask;
+
+    /// <summary>Tells a person the answer to their request for another home wall. Opt-out <see cref="NotificationType.GymRequests"/>.</summary>
+    Task NotifyWallRequestAnsweredAsync(Guid userId, bool approved) => Task.CompletedTask;
+
     /// <summary>Tells the app admins that somebody claimed a gym. Opt-out <see cref="NotificationType.GymRequests"/>.</summary>
     Task NotifyGymClaimedAsync(IReadOnlyCollection<Guid> appAdminIds) => Task.CompletedTask;
 

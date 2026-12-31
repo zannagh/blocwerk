@@ -62,10 +62,10 @@ test('an invite pasted before the page was live is read', async ({ page, world }
 test('a gym searched before the page was live is searched for', async ({ page, world }) => {
     await signIn(page, world.users.alice, '/activity');
     await enterEarly(page, '/gyms', [['.join-input >> nth=0', 'Nowhere to be found']]);
-    await expect(page.getByText('No gym matches. You can suggest it.')).toBeVisible();
+    await expect(page.getByText('No gym matches. You can add it.')).toBeVisible();
     // The page's own list, read at the same time, does not come over it.
     await page.waitForTimeout(500);
-    await expect(page.getByText('No gym matches. You can suggest it.')).toBeVisible();
+    await expect(page.getByText('No gym matches. You can add it.')).toBeVisible();
 });
 
 test('a new gym keeps what was entered before the page was live', async ({ page, world }) => {

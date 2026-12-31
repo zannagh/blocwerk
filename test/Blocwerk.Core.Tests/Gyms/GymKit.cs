@@ -21,7 +21,8 @@ internal static class GymKit
 
     /// <summary>The service as <paramref name="who"/> (nobody when null: the caller is not signed in).</summary>
     public static GymService ServiceAs(
-        WallTestHarness h, User? who, PublicWallsSwitch? publicWalls = null, IKioskContext? kiosk = null, DataDocumentStore? documents = null)
+        WallTestHarness h, User? who, PublicWallsSwitch? publicWalls = null, IKioskContext? kiosk = null, DataDocumentStore? documents = null,
+        GymCreationOptions? limits = null, IPushNotificationService? push = null)
     {
         var current = Substitute.For<ICurrentUserService>();
         if (who is null)
@@ -33,7 +34,7 @@ internal static class GymKit
             current.GetCurrentUserAsync().Returns(who);
         }
 
-        return new GymService(h.DbContextFactory, current, publicWalls ?? PublicWallsSwitch.On, documents ?? new DataDocumentStore(), NullLogger<GymService>.Instance, kiosk);
+        return new GymService(h.DbContextFactory, current, publicWalls ?? PublicWallsSwitch.On, documents ?? new DataDocumentStore(), NullLogger<GymService>.Instance, kiosk, limits, push);
     }
 
     /// <summary>The service over a given current-user service: the real one refuses a suspended account itself.</summary>

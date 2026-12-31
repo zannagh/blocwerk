@@ -102,7 +102,7 @@ public sealed partial class GymSprayWallTests
         var kit = await GymPageKit.RenderAsync<WallCreate>(h, moderator, path, route, walls: walls);
         Assert.Contains("Add a wall to Blockhaus", kit.Html, StringComparison.Ordinal);
         Assert.Contains("wall is always public", kit.Html, StringComparison.Ordinal);
-        Assert.Matches(@"You can take it out of\s+the gym at any time", kit.Html);
+        Assert.Matches(@"You can take it out of\s+the gym while your account", kit.Html);
         var page = kit.The<WallCreate>();
         SetName(page, "Spray");
         foreach (var point in new[] { "visitorsSee", "photosLookedOver", "settersAgreed" })
@@ -182,7 +182,7 @@ public sealed partial class GymSprayWallTests
             "src/Blocwerk.Core/Gyms/Levels/GymGradeLevelService.cs", // a new level of the gym's table, no wall
             "src/Blocwerk.Core/Gyms/GymService.Invitations.cs", // an invitation and a maintainer
             "src/Blocwerk.Core/Gyms/GymService.Members.cs", // a maintainer and a log entry
-            "src/Blocwerk.Core/Gyms/GymService.cs", // a new gym's first maintainer
+            "src/Blocwerk.Core/Gyms/GymService.Create.cs", // a new gym's first maintainer
             "src/Blocwerk.Core/Gyms/GymWallPlacement.cs", // the one place for a wall
             "src/Blocwerk.Core/Gyms/GymWallService.cs", // a log entry
             "src/Blocwerk.Core/Gyms/Map/GymPlanPictureService.cs", // a picture a floor is traced from

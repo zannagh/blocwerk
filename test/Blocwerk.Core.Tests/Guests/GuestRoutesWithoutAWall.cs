@@ -100,6 +100,7 @@ internal static class GuestRoutesWithoutAWall
         ["POST api/v1/me/wall-training/projects/{projectId:guid}/holds/{holdId:guid}/split/preview"] = WallTraining,
         ["POST api/v1/me/wall-training/projects/{projectId:guid}/holds/tools/{batchId:guid}/undo"] = WallTraining,
         ["POST api/v1/walls"] = "Creates the caller's own new wall.",
+        ["POST api/v1/walls/requests"] = "The caller's own request for one more wall of their own; no wall data.",
         ["POST api/v1/gyms"] = Gym,
         ["POST api/v1/gyms/requests"] = Suggestion,
         ["DELETE api/v1/gyms/requests/{requestId:guid}"] = Suggestion,

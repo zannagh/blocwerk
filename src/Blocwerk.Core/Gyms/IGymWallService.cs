@@ -4,8 +4,9 @@
 namespace Blocwerk.Core.Gyms;
 
 /// <summary>
-/// Takes a wall out of its gym: the wall's owner alone and at any time (also while the gym is hidden or public walls are
-/// switched off), or an admin of the gym. It is a private home wall again, with its members and everything logged on it,
+/// Takes a wall out of its gym: an admin of the gym at any time, or the wall's owner (also while the gym is hidden or
+/// public walls are switched off) while their account allows one more wall of their own (app admins have no limit).
+/// It is a private home wall again, with its members and everything logged on it,
 /// and the gym's people have no rights on it any more unless they are its members.
 /// </summary>
 public interface IGymWallService
@@ -15,5 +16,6 @@ public interface IGymWallService
 
     /// <summary>Takes the wall out of its gym. A wall in no gym stays as it is.</summary>
     /// <exception cref="UnauthorizedAccessException">The caller neither owns the wall nor is an admin of its gym, or is suspended.</exception>
+    /// <exception cref="Services.UserFacingException">The caller owns the wall and has no room for one more of their own.</exception>
     Task TakeOutAsync(Guid wallId, CancellationToken ct = default);
 }

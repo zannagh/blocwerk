@@ -165,11 +165,11 @@ public sealed class GymWallOutTests
         Assert.False(await read.ActivityLog.IgnoreQueryFilters().AnyAsync(a => a.Type == ActivityType.WallMadePrivate));
     }
 
-    internal static GymWallService ServiceAs(WallTestHarness h, User who, DataDocumentStore? documents = null, IKioskContext? kiosk = null)
+    internal static GymWallService ServiceAs(WallTestHarness h, User who, DataDocumentStore? documents = null, IKioskContext? kiosk = null, WallCreationOptions? options = null)
     {
         var current = Substitute.For<ICurrentUserService>();
         current.GetCurrentUserAsync().Returns(who);
-        return new GymWallService(h.DbContextFactory, current, documents ?? new DataDocumentStore(), NullLogger<GymWallService>.Instance, kiosk);
+        return new GymWallService(h.DbContextFactory, current, documents ?? new DataDocumentStore(), NullLogger<GymWallService>.Instance, kiosk, options);
     }
 
     private static async Task AssertOneLogEntryAsync(WallTestHarness h, Guid gymId, User who)

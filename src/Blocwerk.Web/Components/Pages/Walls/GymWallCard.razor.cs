@@ -55,7 +55,7 @@ public partial class GymWallCard
             await GymWalls.TakeOutAsync(WallId);
             Navigation.NavigateTo(shown.IsOwner ? $"/walls/{WallId}" : $"/gyms/{shown.GymId}", forceLoad: true);
         }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or KioskRestrictedException)
+        catch (Exception ex) when (ex is UnauthorizedAccessException or KioskRestrictedException or UserFacingException)
         {
             error = ex.Message;
         }

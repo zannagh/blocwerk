@@ -60,6 +60,8 @@ internal static class AccountMergeRules
         ["GymClaim.UserId"] = Moved,
         ["GymRequest.DecidedByUserId"] = Moved,
         ["GymRequest.UserId"] = Moved,
+        ["WallRequest.DecidedByUserId"] = Moved,
+        ["WallRequest.UserId"] = Moved,
         ["HangboardSession.UserId"] = Moved,
         ["HoldDuplicateDismissal.DismissedByUserId"] = "left: the dismissal counts for the wall, whoever made it; nothing reads by whom",
         ["HoldGenerationLink.CreatedByUserId"] = "left: a record of who linked the holds; nothing reads it",

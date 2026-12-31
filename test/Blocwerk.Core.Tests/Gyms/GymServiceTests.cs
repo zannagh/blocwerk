@@ -26,15 +26,15 @@ public sealed class GymServiceTests
     }
 
     [Fact]
-    public async Task OnlyAnAppAdmin_AddsAGym()
+    public async Task WithNoGymsForAccounts_OnlyAnAppAdmin_AddsAGym()
     {
         using var h = new WallTestHarness();
         var (_, gymAdmin) = await GymKit.GymAsync(h);
         var refused = new[] { gymAdmin, await GymKit.AccountAsync(h, "sam"), await GymKit.AccountAsync(h, "suspended", appAdmin: true, suspended: true) };
         foreach (var who in refused)
         {
-            Assert.False(await GymKit.ServiceAs(h, who).MayAddAsync());
-            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, who).CreateAsync(GymKit.Draft));
+            Assert.False(await GymKit.ServiceAs(h, who, limits: new GymCreationOptions { MaxPerUser = 0 }).MayAddAsync());
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, who, limits: new GymCreationOptions { MaxPerUser = 0 }).CreateAsync(GymKit.Draft));
         }
 
         Assert.False(await GymKit.ServiceAs(h, null).MayAddAsync());

@@ -102,6 +102,16 @@ internal static partial class ApiDocsData
             "{\n  \"clientRequestId\": \"<guid>\",\n  \"name\": \"The Attic\",\n  \"description\": null,\n  \"angle\": 40\n}",
             "{\n  \"wallId\": \"<guid>\",\n  \"name\": \"The Attic\",\n  \"description\": null,\n  \"angle\": 40\n}",
             "Device key only. clientRequestId is required; the same one again returns the same wall. Name 1-256, angle 0-90."),
+        new("GET", "/api/v1/walls/allowance", "How many walls of your own you have and may have, and your newest request for one more.",
+            [],
+            null,
+            "{\n  \"homeWalls\": 2,\n  \"allowed\": 2,\n  \"mayAdd\": false,\n  \"request\": null\n}",
+            "Device key only. allowed is null for no limit. A gym's walls do not count."),
+        new("POST", "/api/v1/walls/requests", "Ask for one more wall of your own; an app admin decides.",
+            [],
+            "{\n  \"reason\": \"A second board in the cellar.\"\n}",
+            "{\n  \"id\": \"<guid>\",\n  \"reason\": \"A second board in the cellar.\",\n  \"status\": \"Pending\",\n  \"createdAt\": \"<time>\",\n  \"answer\": null\n}",
+            "Device key only. Only at the limit, one open request at a time, at most 3 a day (400 with the reason)."),
         new("POST", "/api/v1/gyms/{gymId}/walls", "Create a wall in a gym you help run; upload its photo with PUT …/photo next.",
             [GymParam],
             "{\n  \"clientRequestId\": \"<guid>\",\n  \"name\": \"Spray wall\",\n  \"description\": null,\n  \"angle\": 40,\n"
@@ -117,6 +127,6 @@ internal static partial class ApiDocsData
             [WallParam],
             null,
             null,
-            "Device key only. The wall's owner and the gym's admins, else 403. 204, also for a wall in no gym. An existing wall can't be put into a gym."),
+            "Device key only. The wall's owner and the gym's admins, else 403. 204, also for a wall in no gym. An existing wall can't be put into a gym. 409 when its owner asks and has no room for one more wall of their own."),
     ];
 }

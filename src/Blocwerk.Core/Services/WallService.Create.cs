@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
+using Blocwerk.Core.Allowances;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -13,6 +14,7 @@ using Blocwerk.Core.Recognition.Pull;
 using Blocwerk.Core.Recognition.Remote;
 using Blocwerk.Core.Telemetry;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -189,6 +191,29 @@ public partial class WallService
         string name, string? description, int angle, Gyms.GymWallPlacement gym, CancellationToken ct = default) =>
         CreateCoreAsync(name, description, angle, null, null, ct, gym: gym);
 
+    // A person's own walls and those in gyms are counted apart, both under the person's lock, which the create holds
+    // until it has saved. Null when no limit applies: switched off, or an app admin.
+    private async Task<IDbContextTransaction?> HoldWithinWallLimitAsync(BlocwerkDbContext db, Guid userId, bool inGym, CancellationToken ct)
+    {
+        var cap = inGym ? creationOptions.MaxInGymsPerUser : creationOptions.MaxOwnedPerUser;
+        if (cap <= 0 || await AppAdminGuard.IsAppAdminAsync(db, userId, ct))
+        {
+            return null;
+        }
+
+        var held = await LimitLock.HoldPersonAsync(db, userId, ct);
+        var full = inGym
+            ? await WallAllowanceRules.InGymsAsync(db, userId, ct) >= cap
+            : await WallAllowanceRules.OwnedAsync(db, userId, ct) >= await WallAllowanceRules.AllowedAsync(db, userId, cap, ct);
+        if (full)
+        {
+            await held.DisposeAsync();
+            throw new UserFacingException(inGym ? GymWallLimitMessage : WallLimitMessage);
+        }
+
+        return held;
+    }
+
     private async Task<Wall> CreateCoreAsync(
         string name, string? description, int angle, byte[]? photo, string? contentType, CancellationToken ct, Guid? key = null, bool detect = false,
         Gyms.GymWallPlacement? gym = null)
@@ -205,12 +230,7 @@ public partial class WallService
             // acting user owns and cannot see from here — and it is a write outside the kiosk's wall.
             KioskGuard.EnsureNotKiosk(_kioskContext, db, "Creating a wall");
 
-            var cap = creationOptions.MaxOwnedPerUser;
-            await using var held = cap > 0 ? await LimitLock.HoldPersonAsync(db, user.Id, ct) : null;
-            if (cap > 0 && await db.Walls.IgnoreQueryFilters().OnlyBoards().CountAsync(w => w.OwnerId == user.Id, ct) >= cap)
-            {
-                throw new UserFacingException(WallLimitMessage);
-            }
+            await using var held = await HoldWithinWallLimitAsync(db, user.Id, inGym: gym is not null, ct);
 
             ProhibitedWordList.EnsureAllowed(name, description);
             var wall = new Wall
