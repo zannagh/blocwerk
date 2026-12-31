@@ -132,6 +132,12 @@
     .gym-map-sheet .gym-map-body > .gym-map-two :is(select, button) { min-height: 44px; }
     .gym-map-sheet .gym-map-body > .gym-map-two label { gap: 0; }
     .gym-map-sheet .gym-map-body > .gym-map-two:last-child button { padding-inline: 4px; font-size: 0.86rem; white-space: nowrap; }
+    /* With styles offered there is a picker more and no height for its row: it stands beside the grades. */
+    .gym-map-sheet .gym-map-body:has(.gym-map-like):not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); align-content: start; column-gap: 6px; }
+    .gym-map-sheet .gym-map-body:has(.gym-map-like) > :is(.gym-map-pick, .gym-map-two:last-child) { grid-column: 1 / -1; }
+    .gym-map-sheet .gym-map-body:has(.gym-map-like) > .gym-map-two:not(:last-child) { display: contents; }
+    .gym-map-sheet .gym-map-body.gym-map-body:has(.gym-map-like) .gym-map-like { grid-column: auto; }
+    .gym-map-sheet .gym-map-body:has(.gym-map-like) label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 /* A small one: the gym's name and its buttons need the room of the session's words, which are only read out. */
 @media (orientation: landscape) and (min-width: 640px) and (max-width: 800px) and (max-height: 520px) {
