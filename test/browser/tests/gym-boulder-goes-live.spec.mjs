@@ -39,10 +39,17 @@ async function disputeTheGrade(browser, baseURL, world, address) {
     };
 }
 
+// Also after a failure: the specs that follow share the world.
+let settle;
+test.afterEach(async () => {
+    await settle?.();
+    settle = undefined;
+});
+
 test('the names under the comments are the same before and after the page is live', async ({ page, world, browser, baseURL }) => {
     const { gym } = world;
     const address = `/gyms/${gym.id}/boulders/${gym.boulders.climbed}`;
-    const settle = await disputeTheGrade(browser, baseURL, world, address);
+    settle = await disputeTheGrade(browser, baseURL, world, address);
     await signIn(page, world.users.hugo, '/gyms');
     await openFirstHtml(page, address);
     const first = await names(page);
@@ -56,7 +63,5 @@ test('the names under the comments are the same before and after the page is liv
 
     expect.soft(await names(page)).toEqual(first);
     const places = await page.evaluate(() => (cancelAnimationFrame(window.__watch), window.__places));
-    console.log('places below the comments', JSON.stringify(places, null, 1));
-    expect(places.map(place => place.at), 'what is below the comments keeps its place').toHaveLength(1);
-    await settle();
+    expect(places.map(place => place.at), `what is below the comments keeps its place: ${JSON.stringify(places)}`).toHaveLength(1);
 });
