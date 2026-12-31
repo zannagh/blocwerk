@@ -40,6 +40,12 @@ public sealed partial class HoldColorProposer : IHoldColorProposer
                 new HoldColorPlanEntry(h.Id, source.Color, source.HasProposedColor, FromLinked: true, HoldColorVerdict.Proposed)));
         }
 
+        // Reading a colour is reading the photo: not for a wall that only uses its own runners. Linked colours above stay.
+        if (await OwnRunners.OwnRunnersOnlyWalls.AppliesAsync(db, wallId, ct))
+        {
+            open.Clear();
+        }
+
         var estimates = await EstimateAsync(db, wallId, open.SelectMany(g => g).ToList(), live, ct);
         foreach (var group in open)
         {

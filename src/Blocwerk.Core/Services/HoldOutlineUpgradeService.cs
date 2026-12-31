@@ -81,6 +81,7 @@ public sealed partial class HoldOutlineUpgradeService : IHoldOutlineUpgradeServi
     public async Task<HoldOutlineUpgradePreview> PreviewAsync(
         Guid wallId, HoldOutlineUpgradeOptions options, CancellationToken ct = default)
     {
+        using var recognitionWall = OwnRunners.OwnRunnersOnlyScope.Open(dbContextFactory, wallId);
         ArgumentNullException.ThrowIfNull(options);
         EnsureEnabled();
         var (db, _) = await OpenForAdminAsync(wallId, ct);

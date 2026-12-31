@@ -65,6 +65,14 @@ public sealed partial class WallRefreshProcessor
             return;
         }
 
+        if (await IsOwnRunnersOnlyAsync(refresh.WallId, ct))
+        {
+            await StepAsync(
+                refresh, RefreshTimeline.Capture, RefreshStepState.Skipped,
+                "This wall only uses its own runners, so no 3D view is built from the photos. A phone scan still sets up a wall that has no holds yet.", ct);
+            return;
+        }
+
         if (!await CaptureAvailableAsync(actors))
         {
             await StepAsync(

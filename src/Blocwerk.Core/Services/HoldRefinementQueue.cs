@@ -76,7 +76,15 @@ public sealed class HoldRefinementQueue(IServiceScopeFactory scopes, ILogger<Hol
         var footprints = scope.ServiceProvider.GetService<IHoldFootprintService>();
         if (footprints is not null)
         {
-            await footprints.RefineHoldsFromPipelineAsync(wallId, holdIds, ct);
+            try
+            {
+                await footprints.RefineHoldsFromPipelineAsync(wallId, holdIds, ct);
+            }
+            catch (OwnRunners.OwnRunnersOnlyException)
+            {
+                // No photo is measured for this wall; what follows works from the 3D model alone.
+                logger.LogDebug("No 3D shapes for edited holds on wall {WallId}: it only uses its own runners", wallId);
+            }
         }
 
         var protrusion = scope.ServiceProvider.GetService<IHoldProtrusionService>();

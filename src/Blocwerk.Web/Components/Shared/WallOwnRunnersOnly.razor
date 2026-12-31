@@ -1,0 +1,12 @@
+@if (status is not null)
+{
+    @if (status.ByGym)
+    {
+        <p class="hint" role="status">
+            <strong>This wall's gym only uses its own runners.</strong> That covers this wall; an admin of the gym changes it on
+            the gym's settings page.
+        </p>
+    }
+
+    <OwnRunnersOnlySwitch Title="Only my own runners (this wall)" On="status.ByWall" Save="SaveAsync" />
+}

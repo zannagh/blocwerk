@@ -45,6 +45,7 @@ public sealed partial class HoldTexturePlacementService
     /// <inheritdoc/>
     public async Task<SurfaceRegistration> RegisterPanelsAsync(Guid wallId, CancellationToken ct = default)
     {
+        using var recognitionWall = OwnRunners.OwnRunnersOnlyScope.Open(dbContextFactory, wallId);
         var (db, _) = await OpenForAdminAsync(wallId, ct);
         await using (db)
         {

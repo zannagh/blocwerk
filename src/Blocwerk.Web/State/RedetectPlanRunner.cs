@@ -25,8 +25,11 @@ public sealed class RedetectPlanRunner(
     IRedetectPlanner planner,
     ILogger<RedetectPlanRunner> logger,
     int maxConcurrent = RedetectPlanRunner.MaxConcurrent,
-    int maxQueued = RedetectPlanRunner.MaxQueued)
+    int maxQueued = RedetectPlanRunner.MaxQueued,
+    Func<Guid, bool>? ownRunnersOnly = null)
 {
+    // Plans of walls that only use their own runners: they wait for those, outside the server's slots and their count.
+    private readonly HashSet<RedetectPlanEntry> unslotted = [];
     /// <summary>Detector runs at once, server-wide.</summary>
     public const int MaxConcurrent = 2;
 
@@ -61,15 +64,30 @@ public sealed class RedetectPlanRunner(
     public (Guid Id, RedetectPlanEntry Entry)? Start(User user, Guid wallId, Guid panelId)
     {
         (Guid Id, RedetectPlanEntry Entry) added;
+        var waitsOnItsOwn = ownRunnersOnly?.Invoke(wallId) == true; // asked outside the lock: it reads the database
         lock (gate)
         {
-            var takesOver = store.Unfinished(user.Id, panelId)?.ReleaseSlot() == true;
+            var earlier = store.Unfinished(user.Id, panelId);
+            var takesOver = earlier?.ReleaseSlot() == true;
             if (!takesOver && !TryAdmit(user.Id))
             {
                 return null;
             }
 
             added = store.Add(user.Id, wallId, panelId);
+            if (takesOver)
+            {
+                // Whether the slot was counted goes on to the new plan.
+                if (unslotted.Remove(earlier!))
+                {
+                    unslotted.Add(added.Entry);
+                }
+            }
+            else if (waitsOnItsOwn)
+            {
+                unslotted.Add(added.Entry);
+                pending--;
+            }
         }
 
         _ = Task.Run(() => RunAsync(user, added.Entry));
@@ -98,7 +116,11 @@ public sealed class RedetectPlanRunner(
                 return; // a newer plan for the panel took the slot over
             }
 
-            pending--;
+            if (!unslotted.Remove(entry))
+            {
+                pending--;
+            }
+
             if (--perUser[entry.UserId] == 0)
             {
                 perUser.Remove(entry.UserId);
@@ -146,7 +168,12 @@ public sealed class RedetectPlanRunner(
             await own.WaitAsync(ct);
             try
             {
-                await slots.WaitAsync(ct);
+                var slot = ownRunnersOnly?.Invoke(entry.WallId) == true ? null : slots;
+                if (slot is not null)
+                {
+                    await slot.WaitAsync(ct);
+                }
+
                 try
                 {
                     var plan = await planner.PlanAsync(user, entry.WallId, entry.PanelId, ct);
@@ -155,7 +182,7 @@ public sealed class RedetectPlanRunner(
                 }
                 finally
                 {
-                    slots.Release();
+                    slot?.Release();
                 }
             }
             finally

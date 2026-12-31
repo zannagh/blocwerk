@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.OwnRunners;
 using System.Globalization;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
@@ -16,6 +17,8 @@ namespace Blocwerk.Core.Recognition;
 /// </summary>
 public sealed partial class RecognitionQueue
 {
+    private static readonly TimeSpan LongestUsualWait = TimeSpan.FromDays(1);
+
     /// <summary>One sweep round; returns how many leases expired.</summary>
     public async Task<int> SweepAsync(CancellationToken ct)
     {
@@ -32,6 +35,7 @@ public sealed partial class RecognitionQueue
 
         await EndOverrunsAsync(db, now, ct);
         await CancelOrphanedAsync(db, ct);
+        await EndOwnWaitsAsync(db, now, ct);
         var unclaimed = await db.RecognitionJobs.AsNoTracking()
             .Where(j => j.Status == GpuJobStatus.Queued && j.Lane == RecognitionLane.Interactive && j.LeaseExpiresAt < now)
             .ToListAsync(ct);
@@ -61,6 +65,28 @@ public sealed partial class RecognitionQueue
         {
             logger.LogWarning("Recognition job {JobId}: runner {RunnerId} ran longer than {Seconds} s", job.Id, job.ClaimedByRunnerId, job.RunSeconds);
             await ReleaseAsync(db, job, $"the recognition runner took longer than {job.RunSeconds} s", failedBy: job.ClaimedByRunnerId, free: false, ct);
+        }
+    }
+
+    /// <summary>
+    /// A wall or gym whose switch "only my own runners" went off: its jobs that still wait for days get the usual claim wait,
+    /// after which the server does them. Each also waits for the run budgets of the ones queued before it (split outlines).
+    /// Nothing but the switch gives a wait that long, so no other job is touched.
+    /// </summary>
+    private async Task EndOwnWaitsAsync(BlocwerkDbContext db, DateTimeOffset now, CancellationToken ct)
+    {
+        var longWait = now + LongestUsualWait;
+        var waiting = await db.RecognitionJobs.AsNoTracking()
+            .Where(j => j.Status == GpuJobStatus.Queued && j.Lane == RecognitionLane.Interactive && j.LeaseExpiresAt > longWait
+                        && !OwnRunnersOnlyWalls.In(db).Contains(j.WallId))
+            .ToListAsync(ct);
+        var deadline = now + options.InteractiveClaimWait;
+        foreach (var job in waiting.OrderBy(j => j.CreatedAt))
+        {
+            var until = deadline;
+            await db.RecognitionJobs.Where(j => j.Id == job.Id && j.Status == GpuJobStatus.Queued)
+                .ExecuteUpdateAsync(s => s.SetProperty(j => j.LeaseExpiresAt, until), ct);
+            deadline += TimeSpan.FromSeconds(job.RunSeconds);
         }
     }
 

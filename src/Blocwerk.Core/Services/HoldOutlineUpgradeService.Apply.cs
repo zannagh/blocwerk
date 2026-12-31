@@ -16,6 +16,7 @@ public sealed partial class HoldOutlineUpgradeService
     public async Task<HoldOutlineUpgradeResult> ApplyAsync(
         Guid wallId, HoldOutlineUpgradeOptions options, CancellationToken ct = default)
     {
+        using var recognitionWall = OwnRunners.OwnRunnersOnlyScope.Open(dbContextFactory, wallId);
         ArgumentNullException.ThrowIfNull(options);
         EnsureEnabled();
         var (result, outlined) = await WriteInChunksAsync(wallId, options, ct);

@@ -94,7 +94,8 @@ public sealed class DeviceWallSettingsController : ControllerBase
                     patch.AllowAnonymousKiosk,
                     patch.AllowKioskKeyboardShortcuts,
                     patch.ShowScanViewOnKiosk,
-                    patch.DeploymentRunnerOptOut));
+                    patch.DeploymentRunnerOptOut,
+                    patch.OnlyOwnRunners));
             return await reader.ReadAsync(wallId, caller!, ct) is { } settings ? Ok(settings) : NotFound();
         });
     }

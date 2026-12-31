@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.OwnRunners;
 using Blocwerk.Core.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
@@ -75,7 +76,8 @@ public sealed class CapturePhotoSharpnessBackfill(
     {
         await using var db = dbContextFactory.CreateDbContext();
         var photo = await db.WallCapturePhotos.FirstOrDefaultAsync(p => p.Id == id, ct);
-        if (photo is null)
+        if (photo is null || await db.WallCaptures.AnyAsync(
+                c => c.Id == photo.CaptureId && OwnRunnersOnlyWalls.In(db).Contains(c.WallId), ct))
         {
             return false;
         }

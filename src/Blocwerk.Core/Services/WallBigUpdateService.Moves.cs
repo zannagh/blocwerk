@@ -21,6 +21,7 @@ public partial class WallBigUpdateService
     /// <inheritdoc/>
     public async Task<HoldMovePlan> PreviewHoldMovesAsync(Guid wallId, BigUpdateConfirmation confirmation)
     {
+        using var recognitionWall = OwnRunners.OwnRunnersOnlyScope.Open(dbContextFactory, wallId);
         var user = await currentUserService.GetCurrentUserAsync();
         await using var db = await dbContextFactory.CreateDbContextAsync();
         db.CurrentUserId = user.Id;

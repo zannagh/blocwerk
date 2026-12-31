@@ -2,6 +2,7 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
+using Blocwerk.Core.OwnRunners;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Capture;
 using Blocwerk.Core.Data;
@@ -64,7 +65,7 @@ public sealed class HoldFootprintService(
         {
             return await RunAsync(wallId, only, ct);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException and not OwnRunnersOnlyException)
         {
             logger.LogWarning(ex, "Footprint refinement on wall {WallId} failed", wallId);
             return null;
@@ -73,12 +74,18 @@ public sealed class HoldFootprintService(
 
     private async Task<HoldFootprintRunResult?> RunAsync(Guid wallId, IReadOnlySet<Guid>? only, CancellationToken ct)
     {
+        using var recognitionWall = OwnRunners.OwnRunnersOnlyScope.Open(dbContextFactory, wallId);
         if (outlineService is null)
         {
             return null;
         }
 
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
+        if (await OwnRunnersOnlyWalls.AppliesAsync(db, wallId, ct))
+        {
+            throw new OwnRunnersOnlyException();
+        }
+
         var model = await db.WallGeometryModels.AsNoTracking()
             .Where(m => m.WallId == wallId && m.IsActive)
             .Select(m => new { m.Id, m.Json })

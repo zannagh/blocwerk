@@ -48,6 +48,7 @@ public static class WallQueryExtensions
             ShowScanViewOnKiosk = w.ShowScanViewOnKiosk,
             AllowInBetweenGrades = w.AllowInBetweenGrades,
             DeploymentRunnerOptOut = w.DeploymentRunnerOptOut,
+            OnlyOwnRunners = w.OnlyOwnRunners,
             DeploymentRunnerNoticeAt = w.DeploymentRunnerNoticeAt,
             IsDemo = w.IsDemo,
             Kind = w.Kind,

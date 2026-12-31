@@ -35,6 +35,8 @@ internal static class GymLogText
             GymLogType.SectionResetUndone => $"{who} undid the reset of a section: {entry.Details}.",
             GymLogType.ContentTakenDown => $"{who} took down what {whom} had added.",
             GymLogType.ClimbersMayAdd => $"{who} let climbers add boulders and mark them as gone.",
+            GymLogType.OnlyOwnRunnersOn => $"{who} set the gym to only use its own runners.",
+            GymLogType.OnlyOwnRunnersOff => $"{who} no longer limits the gym to its own runners.",
             GymLogType.ClimbersMayNotAdd => $"{who} no longer lets climbers add boulders or mark them as gone.",
             GymLogType.BouldersBroughtBack => $"{who} brought back what {whom} had marked as gone.",
             GymLogType.MapPublished => $"{who} published {entry.Details} of the gym's map.",

@@ -35,6 +35,7 @@ public sealed partial class HoldTexturePlacementService
     /// <inheritdoc/>
     public async Task<HoldPlacementResult> ReplaceOutliersAsync(Guid wallId, CancellationToken ct = default)
     {
+        using var recognitionWall = OwnRunners.OwnRunnersOnlyScope.Open(dbContextFactory, wallId);
         var (db, userId) = await OpenForAdminAsync(wallId, ct);
         await using (db)
         {

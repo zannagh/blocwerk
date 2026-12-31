@@ -1,0 +1,29 @@
+@* "Only our own runners", for every section of the gym. *@
+@using Blocwerk.Core.Gyms
+@inject IGymService Gyms
+@inject ILogger<GymOwnRunnersOnly> Logger
+
+<section class="section" aria-labelledby="gym-own-only">
+    <h2 id="gym-own-only">Where the gym's photos are processed</h2>
+    <Blocwerk.Web.Components.Shared.OwnRunnersOnlySwitch Title="Only our own runners" On="Gym.OnlyOwnRunners" Save="SaveAsync" />
+</section>
+
+@code {
+    /// <summary>Gets or sets the gym as it was read.</summary>
+    [Parameter]
+    [EditorRequired]
+    public GymView Gym { get; set; } = null!;
+
+    private async Task<string?> SaveAsync(bool on)
+    {
+        try
+        {
+            await Gyms.SetOnlyOwnRunnersAsync(Gym.Id, on);
+            return null;
+        }
+        catch (Exception ex)
+        {
+            return Blocwerk.Web.Components.Shared.ActionErrorText.Describe(ex, Logger, "The setting was not saved", wallId: null);
+        }
+    }
+}

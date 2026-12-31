@@ -2,6 +2,7 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
+using Blocwerk.Core.OwnRunners;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Holds.Colors;
@@ -21,6 +22,12 @@ public sealed partial class HoldColorProposer
     private static async Task<Dictionary<Guid, HoldColorEstimate>> EstimateAsync(
         BlocwerkDbContext db, Guid wallId, List<Hold> holds, List<Hold> live, CancellationToken ct)
     {
+        if (await OwnRunnersOnlyWalls.AppliesAsync(db, wallId, ct))
+        {
+            // Reading a colour is looking at the photo: not for a wall that only uses its own runners.
+            return holds.ToDictionary(h => h.Id, _ => HoldColorEstimate.Unset(HoldColorVerdict.NoPhoto));
+        }
+
         var estimates = new Dictionary<Guid, HoldColorEstimate>();
         foreach (var onPhoto in holds.GroupBy(h => h.WallPanelId))
         {

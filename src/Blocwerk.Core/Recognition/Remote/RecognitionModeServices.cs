@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.OwnRunners;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Runners;
@@ -21,6 +22,7 @@ public static class RecognitionModeServices
     /// <summary>Wraps the recognition services; call it after the hold detection services are registered.</summary>
     public static IHostApplicationBuilder UseRecognitionMode(this IHostApplicationBuilder builder)
     {
+        GuardOwnRunnersOnly(builder.Services);
         if (RecognitionQueueOptions.Bind(builder.Configuration).Mode == RecognitionMode.InProcess
             && Runners.GpuRunnerOptions.Bind(builder.Configuration).Mode == Runners.GpuRunnerMode.Off)
         {
@@ -38,6 +40,20 @@ public static class RecognitionModeServices
             inner, sp.GetRequiredService<RecognitionCaller>(), sp.GetRequiredService<ILogger<QueuedHoldOutlineBatch>>(), sp.GetService<RecognitionClaimants>()));
         Decorate<IPhotoTextureMatcher>(services, (sp, inner) => new QueuedPhotoTextureMatcher(inner, sp.GetRequiredService<RecognitionCaller>()));
         return builder;
+    }
+
+    /// <summary>Wraps the in-process services first, so the queued ones fall back through the guard too.</summary>
+    private static void GuardOwnRunnersOnly(IServiceCollection services)
+    {
+        services.AddSingleton<OwnRunnersOnlyGate>();
+        Decorate<IHoldDetectionService>(services, (sp, inner) => new GuardedHoldDetection(inner, sp.GetRequiredService<OwnRunnersOnlyGate>()));
+        Decorate<IMarkerDetectionService>(services, (sp, inner) => new GuardedMarkerDetection(inner, sp.GetRequiredService<OwnRunnersOnlyGate>()));
+        Decorate<IHoldPresenceProbe>(services, (sp, inner) => new GuardedHoldPresenceProbe(inner, sp.GetRequiredService<OwnRunnersOnlyGate>()));
+        Decorate<IHoldOverlapMatcher>(services, (sp, inner) => new GuardedHoldOverlapMatcher(inner, sp.GetRequiredService<OwnRunnersOnlyGate>()));
+        Decorate<IHoldOutlineBatch>(services, (sp, inner) => new GuardedHoldOutlineBatch(inner, sp.GetRequiredService<OwnRunnersOnlyGate>()));
+        Decorate<IPhotoTextureMatcher>(services, (sp, inner) => new GuardedPhotoTextureMatcher(inner, sp.GetRequiredService<OwnRunnersOnlyGate>()));
+        Decorate<IHoldOutlineService>(services, (sp, inner) => new GuardedHoldOutlineService(inner, sp.GetRequiredService<OwnRunnersOnlyGate>()));
+        Decorate<IImageAlignmentService>(services, (sp, inner) => new GuardedImageAlignment(inner, sp.GetRequiredService<OwnRunnersOnlyGate>()));
     }
 
     private static void Decorate<T>(IServiceCollection services, Func<IServiceProvider, T, T> wrap)

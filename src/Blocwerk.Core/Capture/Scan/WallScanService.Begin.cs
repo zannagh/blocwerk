@@ -50,6 +50,12 @@ public sealed partial class WallScanService
         {
             throw new ScanUploadException(ScanUploadException.NotFound, "There is no such wall.");
         }
+
+        // Before a byte is uploaded, so the scan stays on the phone instead of failing on the server.
+        if (await OwnRunners.OwnRunnersOnlyWalls.HasHoldsToFindAsync(db, wallId, ct))
+        {
+            throw new ScanUploadException(ScanUploadException.Conflict, OwnRunners.OwnRunnersOnlyException.NoPhoneScan);
+        }
     }
 
     private async Task<ScanUploadState> BeginLockedAsync(

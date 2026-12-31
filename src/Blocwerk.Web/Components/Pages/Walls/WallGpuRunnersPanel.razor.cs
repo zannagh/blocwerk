@@ -19,6 +19,9 @@ namespace Blocwerk.Web.Components.Pages.Walls;
 /// </summary>
 public partial class WallGpuRunnersPanel : IAsyncDisposable
 {
+    // Whether the wall only uses its own runners, as the switch on this panel says.
+    private bool ownOnly;
+
     /// <summary>The old cadence, kept for what no pulse carries: a runner going online, offline or paused.</summary>
     internal static readonly TimeSpan RunnerStateEvery = TimeSpan.FromSeconds(5);
 

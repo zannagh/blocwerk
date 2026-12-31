@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.OwnRunners;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Allowances;
@@ -25,7 +26,7 @@ public partial class WallService
     private static readonly Capture.Replay.KeyedAsyncLocks<Guid> CreationLocks = new();
 
     public Task<Wall> CreateFromFormAsync(Guid key, string name, string? description, int angle, byte[]? photo,
-        string? contentType, bool autoDetect, CancellationToken ct, Gyms.GymWallPlacement? gym = null) =>
+        string? contentType, bool autoDetect, CancellationToken ct, Gyms.GymWallPlacement? gym = null, bool onlyOwnRunners = false) =>
         CreationLocks.RunAsync(key, async () =>
         {
             var user = await _currentUserService.GetCurrentUserAsync();
@@ -42,7 +43,7 @@ public partial class WallService
                 return existing;
             }
 
-            var wall = await CreateCoreAsync(name, description, angle, photo, contentType, ct, key, autoDetect, gym);
+            var wall = await CreateCoreAsync(name, description, angle, photo, contentType, ct, key, autoDetect, gym, onlyOwnRunners);
             if (photo != null && autoDetect)
             {
                 QueueDetection(wall.Id);
@@ -94,7 +95,9 @@ public partial class WallService
             return null;
         }
 
-        using var live = previews?.Begin(wall.Id);
+        var ownOnly = await OwnRunnersOnlyWalls.AppliesAsync(db, wall.Id, ct);
+        using var live = ownOnly ? null : previews?.Begin(wall.Id);
+        live?.ReadColoursOnlyWhile(() => !OwnRunnersOnly(wall.Id));
         RecognitionPreviewScope.Open(live);
         var (holds, kept) = await DetectPhotoAsync(db, wall, original.Photo!, ct, initial: true);
         live?.Saving();
@@ -102,7 +105,8 @@ public partial class WallService
         // A hold's place in the list is its number in the preview: read before the marker holds go.
         var questions = holds.Select((hold, number) => (hold, Question: PullQuestion.For(hold, number))).ToList();
         holds.RemoveAll(h => db.Entry(h).State == EntityState.Detached);
-        var plan = HoldColorProposer.InitialPlan(original.Photo!, holds, ct);
+        // Asked again before each read: the switch may have been turned on during the detection.
+        var plan = OwnRunnersOnly(wall.Id) ? [] : HoldColorProposer.InitialPlan(original.Photo!, holds, ct);
         using var lease = await WallHoldWriteLock.AcquireAsync(wall.Id, ct: ct);
         var timer = System.Diagnostics.Stopwatch.StartNew();
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
@@ -134,7 +138,7 @@ public partial class WallService
             await _pushNotificationService.NotifyInitialPhotoReadyAsync(wall.Id);
         }
 
-        if (pullProposer is not null)
+        if (pullProposer is not null && !OwnRunnersOnly(wall.Id))
         {
             var saved = holds.Select(h => h.Id).ToHashSet();
             await pullProposer.RunAsync(
@@ -216,7 +220,7 @@ public partial class WallService
 
     private async Task<Wall> CreateCoreAsync(
         string name, string? description, int angle, byte[]? photo, string? contentType, CancellationToken ct, Guid? key = null, bool detect = false,
-        Gyms.GymWallPlacement? gym = null)
+        Gyms.GymWallPlacement? gym = null, bool onlyOwnRunners = false)
     {
         using var op = BlocwerkMetrics.TimeOperation("Wall.Create");
         try
@@ -242,6 +246,9 @@ public partial class WallService
                 Angle = angle,
                 Photo = photo,
                 PhotoContentType = contentType,
+
+                // With the wall, so that its first photo is never read by the server.
+                OnlyOwnRunners = onlyOwnRunners,
             };
 
             if (gym is not null)
@@ -285,5 +292,11 @@ public partial class WallService
             op.Fail(ex);
             throw;
         }
+    }
+
+    private bool OwnRunnersOnly(Guid wallId)
+    {
+        using var db = _dbContextFactory.CreateDbContext();
+        return OwnRunnersOnlyWalls.In(db).Any(id => id == wallId);
     }
 }

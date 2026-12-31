@@ -1,6 +1,8 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.OwnRunners;
+using Blocwerk.Core.Runners;
 using Blocwerk.Core.Assets;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Services;
@@ -16,7 +18,8 @@ namespace Blocwerk.Web.Controllers;
 public sealed class DeviceWallSettingsReader(
     IDbContextFactory<BlocwerkDbContext> contexts,
     IAssetHashReader hashes,
-    IWallPanelService panels)
+    IWallPanelService panels,
+    GpuJobQueue? gpuQueue = null)
 {
     /// <summary>The settings of <paramref name="wallId"/> as <paramref name="caller"/> sees them, or null when it is gone.</summary>
     public async Task<DeviceWallSettingsResponse?> ReadAsync(Guid wallId, WallCaller caller, CancellationToken ct)
@@ -45,6 +48,7 @@ public sealed class DeviceWallSettingsReader(
             return null;
         }
 
+        var ownOnly = gpuQueue is null ? new OwnRunnersOnlyStatus(false, false, false) : await gpuQueue.OwnRunnersStatusAsync(wallId, ct);
         var photos = await hashes.WallPhotosAsync([wallId], ct);
         var livePanels = (await panels.GetPanelsAsync(wallId)).Count(p => p.IsLive);
         return new DeviceWallSettingsResponse(
@@ -61,6 +65,9 @@ public sealed class DeviceWallSettingsReader(
             wall.ShowScanViewOnKiosk,
             wall.UnderMaintenance && wall.MaintenanceByUserId == caller.UserId,
             caller.IsAdmin ? wall.DeploymentRunnerOptOut : null,
-            wall.AllowInBetweenGrades);
+            wall.AllowInBetweenGrades,
+            ownOnly.ByWall,
+            ownOnly.ByGym,
+            ownOnly.Waiting);
     }
 }

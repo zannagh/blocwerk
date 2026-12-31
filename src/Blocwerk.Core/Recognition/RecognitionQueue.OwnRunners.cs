@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.OwnRunners;
 using Blocwerk.Core.Runners;
 using Microsoft.EntityFrameworkCore;
 
@@ -44,6 +45,13 @@ public sealed partial class RecognitionQueue
         await using var db = dbContextFactory.CreateDbContext();
         var failed = GpuJobFailedRunners.Parse(job.FailedRunnerIdsJson);
         return await AnotherRunnerOnlineAsync(db, job, failed, ct, busyToo: true, ownToo: false);
+    }
+
+    /// <summary>Whether the wall only uses its own runners.</summary>
+    public async Task<bool> OwnRunnersOnlyAsync(Guid wallId, CancellationToken ct)
+    {
+        await using var db = dbContextFactory.CreateDbContext();
+        return await OwnRunnersOnlyWalls.In(db).AnyAsync(id => id == wallId, ct);
     }
 
     /// <summary>

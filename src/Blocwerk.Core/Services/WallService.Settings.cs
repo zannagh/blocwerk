@@ -124,5 +124,10 @@ public partial class WallService
         {
             wall.DeploymentRunnerOptOut = optOut;
         }
+
+        if (update.OnlyOwnRunners is { } ownOnly)
+        {
+            wall.OnlyOwnRunners = ownOnly;
+        }
     }
 }

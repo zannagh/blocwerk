@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.OwnRunners;
 using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -32,7 +33,8 @@ public sealed partial class GpuJobQueue
     internal IQueryable<GpuRunner> ScanFallbackRunners(BlocwerkDbContext db, Guid wallId)
     {
         var served = DeploymentServedWalls(db);
-        return InstallationRunners(db).Where(r => r.Scope != RunnerScope.Deployment || served.Contains(wallId));
+        return InstallationRunners(db).Where(r => (r.Scope != RunnerScope.Deployment || served.Contains(wallId))
+                                          && !OwnRunnersOnlyWalls.In(db).Contains(wallId));
     }
 
     /// <summary>The runner's role for <paramref name="wallId"/>'s scans.</summary>
@@ -51,10 +53,16 @@ public sealed partial class GpuJobQueue
             return await ScanFallbackRunners(db, wallId).AnyAsync(r => r.Id == runnerId, ct) ? ScanRunnerRole.Fallback : ScanRunnerRole.None;
         }
 
-        return facts is null
-            ? ScanRunnerRole.None
-            : ScanRunnerRule.RoleOf(
-                await Assignments(db).AnyAsync(rw => rw.RunnerId == runnerId && rw.WallId == wallId, ct), facts.SharedWithOtherWalls, facts.OwnerIsSiteAdmin);
+        if (facts is null)
+        {
+            return ScanRunnerRole.None;
+        }
+
+        var role = ScanRunnerRule.RoleOf(
+            await Assignments(db).AnyAsync(rw => rw.RunnerId == runnerId && rw.WallId == wallId, ct), facts.SharedWithOtherWalls, facts.OwnerIsSiteAdmin);
+
+        // A fallback is somebody else's runner: none for a wall that only uses its own.
+        return role == ScanRunnerRole.Fallback && await OwnRunnersOnlyWalls.AppliesAsync(db, wallId, ct) ? ScanRunnerRole.None : role;
     }
 
     /// <summary>
@@ -96,7 +104,7 @@ public sealed partial class GpuJobQueue
         var fallbackFor = DeploymentServedWalls(db);
         var jobs = await db.GpuJobs.AsNoTracking()
             .Where(j => j.Status == GpuJobStatus.Queued && j.Kind == GpuJobKind.ProcessScan && !served.Contains(j.WallId)
-                        && (anyWall || fallbackFor.Contains(j.WallId))
+                        && (anyWall || fallbackFor.Contains(j.WallId)) && !OwnRunnersOnlyWalls.In(db).Contains(j.WallId)
                         && (creates || j.GeometryModelId != Guid.Empty) && (maxBundleBytes == null || j.BundleBytes <= maxBundleBytes))
             .OrderBy(j => j.SortAt).Take(CandidateWindow).ToListAsync(ct);
         var mayTake = new List<GpuJob>();

@@ -4,6 +4,7 @@
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.OwnRunners;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
 using Microsoft.EntityFrameworkCore;
@@ -40,7 +41,7 @@ public sealed partial class GpuJobQueue
     internal IQueryable<GpuRunnerApproval> Approvals(BlocwerkDbContext db)
     {
         var active = ActiveRunners(db);
-        return db.GpuRunnerApprovals.Where(a => a.Runner.SharedWithOtherWalls && active.Any(r => r.Id == a.RunnerId)
+        return db.GpuRunnerApprovals.Where(a => a.Runner.SharedWithOtherWalls && !OwnRunnersOnlyWalls.In(db).Contains(a.WallId) && active.Any(r => r.Id == a.RunnerId)
             && (db.Walls.IgnoreQueryFilters().Any(w => w.Id == a.WallId && w.Kind == WallKind.Board && (w.OwnerId == a.ApprovedByUserId
                     || db.GymMembers.IgnoreQueryFilters().Any(g => g.GymId == w.GymId && g.UserId == a.ApprovedByUserId && g.Role == GymRole.Admin)))
                 || db.WallMembers.Any(m => m.WallId == a.WallId && m.UserId == a.ApprovedByUserId && m.Role == WallRole.Admin)));
@@ -48,7 +49,8 @@ public sealed partial class GpuJobQueue
 
     /// <summary>The walls the deployment runner serves: every wall whose admins did not opt it out.</summary>
     internal static IQueryable<Guid> DeploymentServedWalls(BlocwerkDbContext db) =>
-        db.Walls.IgnoreQueryFilters().OnlyBoards().Where(w => !w.DeploymentRunnerOptOut).Select(w => w.Id);
+        db.Walls.IgnoreQueryFilters().OnlyBoards()
+            .Where(w => !w.DeploymentRunnerOptOut && !OwnRunnersOnlyWalls.In(db).Contains(w.Id)).Select(w => w.Id);
 
     /// <summary>
     /// Every runner that serves a wall, one row per (wall, runner): the wall's own runners (<see cref="Assignments"/>),
@@ -65,6 +67,7 @@ public sealed partial class GpuJobQueue
                where assignments.Any(rw => rw.RunnerId == r.Id && rw.WallId == w.Id)
                      || (w.Kind == WallKind.Board && (approvals.Any(a => a.RunnerId == r.Id && a.WallId == w.Id)
                          || (r.Scope == RunnerScope.Deployment && !w.DeploymentRunnerOptOut)))
+                     && (r.Scope == RunnerScope.Owned || !OwnRunnersOnlyWalls.In(db).Contains(w.Id))
                select new ServingRunner { WallId = w.Id, RunnerId = r.Id, Runner = r };
     }
 

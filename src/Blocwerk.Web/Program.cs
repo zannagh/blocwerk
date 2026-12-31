@@ -293,7 +293,8 @@ public static class Program
         builder.Services.AddSingleton(_ => new RedetectPlanStore());
         builder.Services.AddSingleton<IRedetectPlanner, ScopedRedetectPlanner>();
         builder.Services.AddSingleton(sp => new RedetectPlanRunner(
-            sp.GetRequiredService<RedetectPlanStore>(), sp.GetRequiredService<IRedetectPlanner>(), sp.GetRequiredService<ILogger<RedetectPlanRunner>>()));
+            sp.GetRequiredService<RedetectPlanStore>(), sp.GetRequiredService<IRedetectPlanner>(), sp.GetRequiredService<ILogger<RedetectPlanRunner>>(),
+            ownRunnersOnly: sp.GetService<Blocwerk.Core.OwnRunners.OwnRunnersOnlyGate>() is { } gate ? gate.Applies : null));
 
         // The one routine both approval entry points go through. Scoped, because it resolves the
         // acting user from the ambient session rather than being handed a user id.

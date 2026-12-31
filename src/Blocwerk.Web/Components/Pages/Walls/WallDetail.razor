@@ -157,6 +157,7 @@ else
 
                     @* Anchor for "where panel photos are managed" (linked from the capture section). *@
                     <div id="wall-panels">
+                    <OwnRunnersHint WallId="WallId" />
                     @if (_showBigUpdate)
                     {
                         <BigWallUpdate WallId="WallId" Prefill="_bigUpdatePrefill"
@@ -2232,8 +2233,7 @@ else
         }
         catch (Exception ex)
         {
-            Logger.LogWarning(ex, "Colour detection failed for wall {WallId}", WallId);
-            await ShowToast("Could not find hold colours. Try again.");
+            await ShowToast(Blocwerk.Web.Components.Shared.ActionErrorText.Sentence(ex, Logger, "Could not find hold colours. Try again.", WallId));
         }
     }
 

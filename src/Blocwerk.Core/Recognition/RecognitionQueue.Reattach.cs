@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.OwnRunners;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Runners;
@@ -69,6 +70,13 @@ public sealed partial class RecognitionQueue
         job.LeaseExpiresAt is { } lease && lease - TimeSpan.FromSeconds(job.LeaseSeconds / 2.0) <= now && !(job.RunDeadlineAt <= now);
 
     /// <summary>Whether the runner may (still) serve a job of this wall: the instance runner always, any other by the GPU queue's rule.</summary>
-    private async Task<bool> MayServeAsync(BlocwerkDbContext db, GpuRunner runner, Guid wallId, CancellationToken ct) =>
-        runner.Scope == RunnerScope.Instance || await gpuQueue.MayServeAsync(db, runner.Id, wallId, ct);
+    private async Task<bool> MayServeAsync(BlocwerkDbContext db, GpuRunner runner, Guid wallId, CancellationToken ct)
+    {
+        if (runner.Scope != RunnerScope.Owned && await OwnRunnersOnlyWalls.In(db).AnyAsync(id => id == wallId, ct))
+        {
+            return false;
+        }
+
+        return runner.Scope == RunnerScope.Instance || await gpuQueue.MayServeAsync(db, runner.Id, wallId, ct);
+    }
 }

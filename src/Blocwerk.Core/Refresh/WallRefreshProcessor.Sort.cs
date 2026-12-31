@@ -2,6 +2,7 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
+using Blocwerk.Core.OwnRunners;
 using Blocwerk.Core.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,6 +16,13 @@ public sealed partial class WallRefreshProcessor
     private async Task SortAsync(WallRefresh refresh, CancellationToken ct)
     {
         var (panels, photos) = await LoadSortInputAsync(refresh, ct);
+        if (await IsOwnRunnersOnlyAsync(refresh.WallId, ct))
+        {
+            var none = panels.Select(p => new PanelPick(p.Col, p.Row, null, PanelPickConfidence.None, [], p.PanelId)).ToList();
+            await SaveSortAsync(refresh, none, NotSorted, ct);
+            return;
+        }
+
         await StepAsync(refresh, RefreshTimeline.Sort, RefreshStepState.Running, $"Comparing {photos.Count} photos with {panels.Count} panels", ct);
         var paths = photos.ToDictionary(p => p.Id, p => p.StoredPath);
         var reported = 0;
@@ -29,19 +37,32 @@ public sealed partial class WallRefreshProcessor
             return await files.ReadAsync(paths[id], token);
         }
 
+        using var reading = OwnRunners.ServerReadScope.Begin(refresh.WallId);
         var picks = await picker.PickAsync(
             panels, photos.Select(p => new PhotoToSort(p.Id, p.Sharpness)).ToList(), ReadAsync, null, ct);
         var assigned = picks.Count(p => p.PhotoId is not null);
-        await SaveAsync(
+        await SaveSortAsync(refresh, picks, SortDetail(assigned, panels.Count, photos.Count), ct);
+    }
+
+    private Task SaveSortAsync(WallRefresh refresh, IReadOnlyList<PanelPick> picks, string detail, CancellationToken ct) =>
+        SaveAsync(
             refresh,
             r =>
             {
                 r.PanelPicksJson = RefreshTimeline.Write(picks);
                 r.Status = WallRefreshStatus.ReadyToStart;
-                RefreshTimeline.Set(r, RefreshTimeline.Sort, RefreshStepState.Done, SortDetail(assigned, panels.Count, photos.Count));
+                RefreshTimeline.Set(r, RefreshTimeline.Sort, RefreshStepState.Done, detail);
             },
             ct);
+
+    private async Task<bool> IsOwnRunnersOnlyAsync(Guid wallId, CancellationToken ct)
+    {
+        await using var db = dbContextFactory.CreateDbContext();
+        return await OwnRunnersOnlyWalls.AppliesAsync(db, wallId, ct);
     }
+
+    /// <summary>The sort step's note on a wall that only uses its own runners.</summary>
+    public const string NotSorted = "Not sorted: this wall only uses its own runners. Choose each panel's photo yourself.";
 
     private static string SortDetail(int assigned, int panels, int photos) =>
         $"{assigned} of {panels} {(panels == 1 ? "panel" : "panels")} got a new photo; {photos - assigned} {(photos - assigned == 1 ? "photo goes" : "photos go")} to the 3D model only";

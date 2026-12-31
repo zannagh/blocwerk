@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.OwnRunners;
 using Blocwerk.Core.Capture.FollowUp;
 using Blocwerk.Core.Compute;
 using Blocwerk.Core.Entities;
@@ -101,6 +102,13 @@ public sealed partial class WallCaptureService
             or WallCaptureStatus.SucceededWithoutTextures))
         {
             errors.Add("Only a finished capture can be retrained.");
+            return errors;
+        }
+
+        // Refused here, before the finished capture is touched: the pipeline would end it as failed.
+        if (await OwnRunnersOnlyWalls.AppliesAsync(db, capture.WallId))
+        {
+            errors.Add(OwnRunnersOnlyException.NoCapture);
             return errors;
         }
 

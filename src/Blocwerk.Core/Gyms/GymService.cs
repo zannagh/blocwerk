@@ -175,7 +175,7 @@ public sealed partial class GymService(
 
     private static async Task<GymView> ViewOfAsync(BlocwerkDbContext db, Gym g, Guid userId, GymRole? role, CancellationToken ct) =>
         new(g.Id, g.Name, g.Kind, g.Address, g.Latitude, g.Longitude, g.ExternalGymId, g.IsHidden, g.OwnerId == userId, role,
-            g.ExternalGymId is { } linked && await db.ExternalAscents.AnyAsync(a => a.UserId == userId && a.ExternalGymId == linked, ct), g.ClimbersAddBoulders);
+            g.ExternalGymId is { } linked && await db.ExternalAscents.AnyAsync(a => a.UserId == userId && a.ExternalGymId == linked, ct), g.ClimbersAddBoulders, g.OnlyOwnRunners);
 
     /// <summary>The name and address trimmed and allowed, or the refusal; a request for a gym is held to the same.</summary>
     internal static (string Name, string Address) Validate(GymDraft draft)

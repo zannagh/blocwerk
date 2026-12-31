@@ -3,6 +3,7 @@
 // </copyright>
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.OwnRunners;
 
 namespace Blocwerk.Core.Capture.FollowUp;
 
@@ -28,7 +29,16 @@ public sealed class RefineFootprintsFollowUpStep(IHoldFootprintService footprint
     /// <inheritdoc />
     public async Task<CaptureFollowUpStepResult> RunAsync(CaptureFollowUpContext context, CancellationToken ct)
     {
-        var result = await footprints.RefineFromPipelineAsync(context.WallId, ct);
+        HoldFootprintRunResult? result;
+        try
+        {
+            result = await footprints.RefineFromPipelineAsync(context.WallId, ct);
+        }
+        catch (OwnRunnersOnlyException)
+        {
+            return CaptureFollowUpStepResult.Skipped("switched off: this wall only uses its own runners");
+        }
+
         if (result is null)
         {
             return CaptureFollowUpStepResult.Skipped("footprint refinement could not run (no outlines or no model)");

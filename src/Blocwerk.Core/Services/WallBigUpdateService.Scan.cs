@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.OwnRunners;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -54,7 +55,8 @@ public partial class WallBigUpdateService
     /// </summary>
     private async Task<BigUpdateSession> WithScanObjectionsAsync(BlocwerkDbContext db, Wall wall, BigUpdateSession session)
     {
-        if (await ScanModelIdAsync(db, wall.Id) is not { } modelId || session.Carryover.Count == 0)
+        if (await OwnRunnersOnlyWalls.AppliesAsync(db, wall.Id)
+            || await ScanModelIdAsync(db, wall.Id) is not { } modelId || session.Carryover.Count == 0)
         {
             return session;
         }

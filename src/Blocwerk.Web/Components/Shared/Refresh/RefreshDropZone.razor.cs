@@ -27,6 +27,10 @@ public partial class RefreshDropZone : IDisposable
     [Parameter]
     public WallRefreshView? View { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether the server sorts the photos to their panels; not with "only my own runners".</summary>
+    [Parameter]
+    public bool Sorts { get; set; } = true;
+
     /// <summary>Opens the run if there is none yet; returns it (null when it could not be opened).</summary>
     [Parameter]
     public Func<Task<WallRefreshView?>> EnsureRefreshAsync { get; set; } = default!;

@@ -7,8 +7,12 @@
         Optional. The photo-real view needs a GPU. A <strong>3D runner</strong> is a machine with one (a gaming PC, a
         rented GPU box, a Mac) that connects <em>out</em> to Blocwerk with a runner key, fetches the photos or the
         scan it needs, does the work and sends back the result; no open ports needed. It can also find holds and make
-        wall textures. Without a runner nothing changes: captures finish as before, and a photo-real view that
-        waits for a runner is added whenever one picks it up.
+        wall textures.
+        @if (!ownOnly)
+        {
+            <text>Without a runner nothing changes: captures finish as before, and a photo-real view that
+            waits for a runner is added whenever one picks it up.</text>
+        }
     </p>
     <p class="apikey-blurb">
         A runner of yours can also find holds, trace their outlines, read markers and match photos, with or without a GPU.
@@ -74,6 +78,15 @@
         }
     }
 
+    <WallOwnRunnersOnly WallId="WallId" Changed="on => ownOnly = on" />
+
+    @if (ownOnly)
+    {
+        <p class="hint">While this is on, neither the server's runner nor a shared runner gets this wall's photos, ticked or not.
+            <a href="/privacy">What runners get and keep</a></p>
+    }
+    else
+    {
     <DeploymentRunnerCard WallId="WallId" />
 
     <p class="hint">
@@ -83,6 +96,7 @@
         wall's scans without the tick, while none of this wall's own runners is free.
         <a href="/privacy">What runners get and keep</a>
     </p>
+    }
 
     @if (Runners.Enabled && !Runners.CanChangeRunners)
     {

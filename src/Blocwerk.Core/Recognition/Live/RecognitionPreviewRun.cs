@@ -63,12 +63,21 @@ public sealed class RecognitionPreviewRun : IDisposable
         colors?.Dispose();
     }
 
+    private Func<bool>? mayReadColours;
+
+    /// <summary>Colours are read from the photo only while <paramref name="may"/> says so, asked before each read.</summary>
+    internal void ReadColoursOnlyWhile(Func<bool> may) => mayReadColours = may;
+
     /// <summary>The holds were found.</summary>
     /// <param name="detected">The detector's holds; their order is their number.</param>
     /// <param name="photo">The photo, for the boxes the detector left out and for the colours.</param>
     internal void Detected(IReadOnlyList<DetectedHold> detected, byte[] photo)
     {
-        colors ??= new LiveHoldColors(photo, logger);
+        if (mayReadColours?.Invoke() != false)
+        {
+            colors ??= new LiveHoldColors(photo, logger);
+        }
+
         var (width, height) = ImagePixelLimit.ReadSize(photo) is { Width: > 0, Height: > 0 } size ? size : (1, 1);
         double side = Math.Max(width, height);
         lock (gate)
@@ -114,7 +123,9 @@ public sealed class RecognitionPreviewRun : IDisposable
     internal void Outlined(IReadOnlyList<int> part, IReadOnlyList<HoldOutlineResult> outlines)
     {
         // The colours are read before the lock: readers do not wait for them.
-        var seen = part.Count == outlines.Count ? outlines.Select(o => colors?.Of(o)).ToList() : [];
+        // Asked once for the batch, not once per outline.
+        var mayRead = part.Count == outlines.Count && mayReadColours?.Invoke() != false;
+        var seen = part.Count != outlines.Count ? [] : outlines.Select(o => mayRead ? colors?.Of(o) : null).ToList();
         lock (gate)
         {
             if (endedAt is not null || part.Count != outlines.Count || part.Any(i => i >= holds.Length))

@@ -2,6 +2,7 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
+using Blocwerk.Core.OwnRunners;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Enums;
@@ -53,6 +54,11 @@ public sealed class HoldColorProposalService(
         {
             // Reading the photos takes seconds and changes nothing, so it runs without the wall's hold lock: a panel
             // update that starts meanwhile is not held up. Only the write takes the lock, and it looks at each hold again.
+            if (await OwnRunnersOnlyWalls.AppliesAsync(db, wallId, ct))
+            {
+                throw new OwnRunnersOnlyException();
+            }
+
             var plan = await proposer.PlanAsync(db, wallId, ct: ct);
             using var wallLock = WallHoldWriteLock.TryAcquire(
                 wallId, "Another update of this wall's holds is running. Try again in a moment.");

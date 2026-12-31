@@ -66,6 +66,8 @@
             }
         </header>
 
+        <Blocwerk.Web.Components.Shared.OwnRunnersHint WallId="WallId" Background="true" />
+
         @if (error is not null)
         {
             <p class="field-error" role="alert">@error</p>
@@ -87,7 +89,7 @@
 
         @if (view is null || view.Status == WallRefreshStatus.Uploading)
         {
-            <RefreshDropZone View="view" EnsureRefreshAsync="EnsureRefreshAsync" OnFilesChanged="ReloadAsync" OnContinue="SortAsync" />
+            <RefreshDropZone View="view" Sorts="!ownOnly" EnsureRefreshAsync="EnsureRefreshAsync" OnFilesChanged="ReloadAsync" OnContinue="SortAsync" />
             <LeftOutDetectionsLink WallId="WallId" />
         }
         else if (view.Status == WallRefreshStatus.ReadyToStart)

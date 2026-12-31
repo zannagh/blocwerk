@@ -26,6 +26,7 @@ public partial class WallBigUpdateService
     public async Task PromoteAsync(
         Guid wallId, BigUpdateConfirmation confirmation, Guid? expectedSessionId = null, bool onlyFirstSetup = false)
     {
+        using var recognitionWall = OwnRunners.OwnRunnersOnlyScope.Open(dbContextFactory, wallId);
         using var holdWrite = await WallHoldWriteLock.AcquireAsync(wallId);
         var user = await currentUserService.GetCurrentUserAsync();
         await using var db = await dbContextFactory.CreateDbContextAsync();

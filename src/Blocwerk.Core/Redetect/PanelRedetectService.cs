@@ -255,7 +255,7 @@ public sealed partial class PanelRedetectService : IPanelRedetectService
         {
             TurnedDown = await RedetectHistory.TurnedDownAsync(db, panel, ct),
             HandEdited = await RedetectHistory.HandEditedAsync(db, panel, ct),
-            Markers = panel.Photo is { } photo ? await RedetectMarkers.LoadAsync(db, panel, photo, markers, logger, ct) : [],
+            Markers = panel.Photo is { } photo ? await MarkersOfAsync(db, panel, photo, ct) : [],
         };
     }
 

@@ -60,6 +60,11 @@ public partial class WallRefresh : IDisposable
     [Inject]
     private IWallPulse Pulse { get; set; } = default!;
 
+    private bool ownOnly;
+
+    [Inject]
+    private Blocwerk.Core.Runners.GpuJobQueue Queue { get; set; } = default!;
+
     [Inject]
     private ILogger<WallRefresh> Logger { get; set; } = default!;
 
@@ -92,6 +97,7 @@ public partial class WallRefresh : IDisposable
         }
 
         await ReloadAsync();
+        ownOnly = (await Queue.OwnRunnersStatusAsync(WallId, CancellationToken.None)).Applies;
         loading = false;
         StartPolling();
     }

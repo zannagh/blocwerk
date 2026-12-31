@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.OwnRunners;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -114,6 +115,11 @@ public sealed class TrainingWallPhotoService(
     /// <summary>The wall as it is now, or why it gives no training photos.</summary>
     private static async Task<(string? Refusal, TrainingWallNow? Wall)> ReadAsync(BlocwerkDbContext db, Guid wallId, Guid userId, CancellationToken ct)
     {
+        if (await OwnRunnersOnlyWalls.AppliesAsync(db, wallId, ct))
+        {
+            return (OwnRunnersOnlyException.Text, null);
+        }
+
         var agreed = await TrainingWallConsents.Standing(db, wallId, userId).AnyAsync(c => c.TextVersion == TrainingWallStatement.Version, ct);
         var wall = await db.Walls.IgnoreQueryFilters().AsNoTracking()
             .Where(w => w.Id == wallId && w.Kind == WallKind.Board && !w.IsDemo)
