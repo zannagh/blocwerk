@@ -151,7 +151,8 @@ public sealed class WallFeedHub : BackgroundService, IWallFeedHub
             {
                 await using var db = createContext();
                 var kiosk = FeedKioskNeeds.Of(wall.Subscribers.Select(s => s.Viewer)); // a tablet subscribing now reads fail-closed
-                var hydrated = await FeedHydration.LoadAsync(db, page.Changes, cancellationToken, kiosk);
+                var sections = wall.Subscribers.Any(s => s.Viewer.IsSectionReader);
+                var hydrated = await FeedHydration.LoadAsync(db, page.Changes, cancellationToken, kiosk, sections);
                 FeedFanOut.Deliver(wall, page.Changes, hydrated, page.Next, logger);
             }
 

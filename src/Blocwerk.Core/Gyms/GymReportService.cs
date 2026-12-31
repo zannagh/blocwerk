@@ -6,6 +6,7 @@ using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Grades;
 using Blocwerk.Core.Public;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
@@ -135,7 +136,7 @@ public sealed class GymReportService(
     private async Task RemoveDisputeMessageAsync(Guid messageId, CancellationToken ct)
     {
         await using var db = await contexts.CreateDbContextAsync(ct);
-        await db.GradeDiscussionMessages.IgnoreQueryFilters().Where(m => m.Id == messageId).ExecuteDeleteAsync(ct);
+        await GradeDisputeRemoval.RemoveAsync(db, messageId, logger, ct);
     }
 
     private async Task TakeDownAsync(Guid boulderId, Guid sectionId, Guid userId, CancellationToken ct)

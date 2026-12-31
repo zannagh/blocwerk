@@ -9,7 +9,7 @@
 {
     @if (thread.IsOpen)
     {
-        <section class="grade-talk" aria-label="Grade discussion">
+        <section class="grade-talk" aria-label="Grade discussion" @key="thread.Lap">
             <div class="grade-talk-head">
                 <h2>@(thread.Lap == 1 ? "Grade discussion" : $"Grade discussion, {thread.Lap} laps")</h2>
                 <span class="grade-talk-pill">Open@(OpenGrade(thread) is { } open ? $" · {open}" : "")</span>
@@ -70,6 +70,11 @@
             </div>
         </section>
     }
+}
+@if (Stranded)
+{
+    <p class="grade-talk-note">Not sent: you can't post in this discussion any more. Your text:</p>
+    <input class="comment-input" readonly value="@_draft" aria-label="What you had typed" />
 }
 @if (_error is not null)
 {
@@ -144,28 +149,8 @@
         if (!ReferenceEquals(_read, Blocks))
         {
             _read = Blocks;
+            Follow();
             await LoadAsync();
-        }
-    }
-
-    private async Task LoadAsync()
-    {
-        var found = new List<GradeDisputeThread>();
-        try
-        {
-            foreach (var block in Blocks ?? [])
-            {
-                if (await Threads.GetAsync(BoulderId, block.Lap, _history.Contains(block.Lap)) is { } thread)
-                {
-                    found.Add(thread);
-                }
-            }
-
-            _threads = found;
-        }
-        catch (Exception ex)
-        {
-            Logger.LogWarning(ex, "The grade discussion of boulder {BoulderId} could not be read", BoulderId);
         }
     }
 

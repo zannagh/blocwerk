@@ -32,11 +32,12 @@ internal static class FeedRequestAccess
         http.RequestServices.GetService<IKioskKeyValidator>(),
         http.RequestServices.GetService<IDeviceKeyValidator>());
 
-    public static async Task<FeedAccess> ForWallAsync(HttpContext http, Guid wallId, string? shareToken, CancellationToken ct)
+    public static async Task<FeedAccess> ForWallAsync(
+        HttpContext http, Guid wallId, string? shareToken, CancellationToken ct, bool sections = false)
     {
         await using var db = http.RequestServices.GetRequiredService<RootDbContextFactory>().CreateDbContext();
         return await FeedAccessGate.ForWallAsync(
-            db, wallId, shareToken, SessionOf(http), ct, http.RequestServices.GetService<PublicOnlyDbContextFactory>());
+            db, wallId, shareToken, SessionOf(http), ct, http.RequestServices.GetService<PublicOnlyDbContextFactory>(), sections);
     }
 
     /// <summary>
@@ -53,7 +54,7 @@ internal static class FeedRequestAccess
             return null;
         }
 
-        return (await ForWallAsync(http, wallId, shareToken, ct)).Viewer;
+        return (await ForWallAsync(http, wallId, shareToken, ct, sections: true)).Viewer;
     }
 
     public static Task<FeedAccess> ForSelfAsync(HttpContext http) =>

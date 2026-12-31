@@ -28,7 +28,7 @@ public static class PublicFeedKinds
         FeedKinds.CommentAdded, FeedKinds.CommentDeleted, FeedKinds.VideoAdded, FeedKinds.VideoStatus, FeedKinds.VideoDeleted,
         FeedKinds.GalleryChanged, FeedKinds.GalleryDeleted, FeedKinds.View3DChanged, FeedKinds.ActivityAdded,
         FeedKinds.ActivityRemoved, FeedKinds.FavoriteChanged, FeedKinds.ProjectChanged, FeedKinds.RatingMine, FeedKinds.TickMine,
-        FeedKinds.UserProfile, FeedKinds.TicksResync, FeedKinds.UserResync, FeedKinds.WallsChanged,
+        FeedKinds.UserProfile, FeedKinds.TicksResync, FeedKinds.UserResync, FeedKinds.WallsChanged, FeedKinds.DiscussionChanged,
     };
 
     /// <summary>True when a public reader receives rows of <paramref name="kind"/>. An unknown kind is withheld.</summary>

@@ -130,6 +130,8 @@ public partial class SectionBoulderPage : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         GC.SuppressFinalize(this);
+        disposed = true;
+        feed?.Dispose();
         if (self is null)
         {
             return;
@@ -153,9 +155,11 @@ public partial class SectionBoulderPage : IAsyncDisposable
     {
         var asked = (GymId, BoulderId);
         (detail, error, loading) = (null, null, true);
+        Unfollow();
         try
         {
             await ReloadAsync();
+            await FollowAsync();
         }
         catch (UnauthorizedAccessException)
         {
@@ -187,29 +191,6 @@ public partial class SectionBoulderPage : IAsyncDisposable
         {
             // Without it a log still arrives; the page shows it after a reload.
             Logger.LogDebug(ex, "The refresh of boulder {BoulderId} was not registered", BoulderId);
-        }
-    }
-
-    private async Task ReloadAsync()
-    {
-        var asked = (GymId, BoulderId);
-        var found = await Boulders.GetAsync(BoulderId);
-        if (asked != (GymId, BoulderId))
-        {
-            return;
-        }
-
-        if (found?.GymId != GymId)
-        {
-            detail = null;
-            return;
-        }
-
-        var reader = await CurrentUser.GetCurrentUserAsync();
-        var stars = await Feedback.GetRatingAsync(found.Boulder.Id);
-        if (asked == (GymId, BoulderId))
-        {
-            (readerId, reads, rating, detail) = (reader.Id, GradeReader.For(reader), stars, found);
         }
     }
 

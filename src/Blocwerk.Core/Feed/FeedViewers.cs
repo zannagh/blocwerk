@@ -20,7 +20,7 @@ public static class FeedViewers
     public static async Task<FeedViewer?> ForUserAsync(
         BlocwerkDbContext db, Guid wallId, Guid userId, CancellationToken cancellationToken = default)
     {
-        // A gym's section has no feed of its own yet: its owner's row is the gym's, and gives nothing here.
+        // Not a gym's section: its owner's row is the gym's, and gives nothing here (FeedSectionReaders decides there).
         var wall = await db.Walls.IgnoreQueryFilters().AsNoTracking().OnlyBoards()
             .Where(w => w.Id == wallId)
             .Select(w => new
@@ -62,5 +62,6 @@ public static class FeedViewers
     /// now holds the other.</summary>
     public static bool SameAs(this FeedViewer viewer, FeedViewer other) =>
         viewer.UserId == other.UserId && viewer.Audiences.SetEquals(other.Audiences) && viewer.MemberKinds.SetEquals(other.MemberKinds)
-        && viewer.IsRestingKiosk == other.IsRestingKiosk && viewer.IsPublicReader == other.IsPublicReader;
+        && viewer.IsRestingKiosk == other.IsRestingKiosk && viewer.IsPublicReader == other.IsPublicReader
+        && viewer.IsSectionReader == other.IsSectionReader && viewer.RunsGym == other.RunsGym;
 }

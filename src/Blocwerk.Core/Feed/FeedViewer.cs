@@ -51,6 +51,23 @@ public sealed class FeedViewer
     /// </summary>
     public bool IsPublicReader { get; private init; }
 
+    /// <summary>
+    /// Gets a value indicating whether this reads a gym's section. Its rows are signals, like a public reader's: names there
+    /// are made up per reader and boulder, so what changed is read again through the pages' own rules
+    /// (<see cref="FeedSectionReaders"/>).
+    /// </summary>
+    public bool IsSectionReader { get; private init; }
+
+    /// <summary>Gets a value indicating whether a section reader is one of the gym's people, who see drafts.</summary>
+    public bool RunsGym { get; private init; }
+
+    /// <summary>Gets a value indicating whether this viewer's envelopes name nobody and carry no content.</summary>
+    public bool IsSignalOnly => IsPublicReader || IsSectionReader;
+
+    /// <summary>Whoever may read a gym's section.</summary>
+    public static FeedViewer Section(Guid userId, bool runsGym) =>
+        new([FeedAudience.Wall], userId) { IsSectionReader = true, RunsGym = runsGym };
+
     /// <summary>A reader of a public wall: the wall audience, narrowed to the public kinds, and never a user id.</summary>
     public static FeedViewer Public() => new([FeedAudience.Wall], null) { IsPublicReader = true };
 
@@ -78,7 +95,9 @@ public sealed class FeedViewer
     public static FeedViewer Setter(Guid userId) => new([FeedAudience.Wall, FeedAudience.Members, FeedAudience.Setters], userId);
 
     /// <summary>True when <paramref name="row"/> may reach this viewer.</summary>
-    public bool Allows(WallChange row) => row.Audience == FeedAudience.User
+    public bool Allows(WallChange row) => IsSectionReader
+        ? FeedSectionReaders.Allows(this, row)
+        : row.Audience == FeedAudience.User
         ? UserId is { } user && row.AudienceUserId == user
         : Audiences.Contains(row.Audience) && (!IsPublicReader || PublicFeedKinds.Lists(row.Kind));
 }

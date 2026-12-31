@@ -1,10 +1,15 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Contracts.Feed;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.Feed;
 using Blocwerk.Core.Helpers;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.Grades;
 
@@ -96,15 +101,36 @@ internal static class GradeDisputeThreads
             var votes = counted.Where(v => v.BoulderId == discussion.BoulderId && v.Lap == discussion.Lap).ToList();
             if (!new GradeVoteTally(setGrade, votes).IsDisputed)
             {
-                // A system write, past the guard of a section: it is housekeeping, no change of the person acting, and it neither
-                // flushes what that person has pending nor needs a save of its own.
-                await db.GradeDiscussions.Where(d => d.Id == discussion.Id && d.ResolvedAt == null)
-                    .ExecuteUpdateAsync(s => s.SetProperty(d => d.ResolvedAt, now).SetProperty(d => d.ResolvedGrade, setGrade), ct);
+                await CloseLapsedAsync(db, discussion, boulder.WallId, setGrade, now, ct);
             }
         }
     }
 
-    /// <summary>As <see cref="LapseAsync(BlocwerkDbContext, IReadOnlyCollection{Guid}, CancellationToken)"/>, in a context of its own that has no person, for a caller whose own context is not at hand or whose person may be barred from the section.</summary>
+    // A system write, past the guard of a section: it is housekeeping, no change of the person acting, and it neither
+    // flushes what that person has pending nor needs a save of its own. It tells the feed itself, naming nobody.
+    private static Task<int> CloseLapsedAsync(
+        BlocwerkDbContext db, GradeDiscussion discussion, Guid wallId, string? setGrade, DateTimeOffset now, CancellationToken ct)
+    {
+        var row = new WallChange
+        {
+            WallId = wallId,
+            BoulderId = discussion.BoulderId,
+            Kind = FeedKinds.DiscussionChanged,
+            EntityId = discussion.Id,
+            Audience = FeedAudience.Members,
+            SchemaVersion = FeedSchema.PayloadVersion,
+        };
+        return FeedBulkWrite.RunAsync(
+            db,
+            "grade discussion lapse",
+            () => db.GradeDiscussions.Where(d => d.Id == discussion.Id && d.ResolvedAt == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(d => d.ResolvedAt, now).SetProperty(d => d.ResolvedGrade, setGrade), ct),
+            closed => closed > 0 ? [row] : [],
+            db.GetService<ILoggerFactory>().CreateLogger(typeof(GradeDisputeThreads)),
+            ct);
+    }
+
+    /// <summary>As <see cref="LapseAsync(BlocwerkDbContext,IReadOnlyCollection{Guid}, CancellationToken)"/>, in a context of its own that has no person, for a caller whose own context is not at hand or whose person may be barred from the section.</summary>
     /// <param name="contexts">The database.</param>
     /// <param name="boulderIds">The boulders.</param>
     /// <param name="ct">Cancels the work.</param>

@@ -46,6 +46,15 @@ public sealed class FeedFilter
             return new FeedFilter(c => c.WallId == wallId && c.Audience == FeedAudience.Wall && listed.Contains(c.Kind));
         }
 
+        if (viewer.IsSectionReader)
+        {
+            var open = FeedSectionReaders.KindsOf(viewer, FeedAudience.Wall);
+            var members = FeedSectionReaders.KindsOf(viewer, FeedAudience.Members);
+            return new FeedFilter(c => c.WallId == wallId
+                && ((c.Audience == FeedAudience.Wall && open.Contains(c.Kind))
+                    || (c.Audience == FeedAudience.Members && members.Contains(c.Kind))));
+        }
+
         return new FeedFilter(c => c.WallId == wallId
             && (shared.Contains(c.Audience)
                 || (c.Audience == FeedAudience.User && userId != null && c.AudienceUserId == userId)
