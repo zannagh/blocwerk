@@ -1,0 +1,57 @@
+@using Blocwerk.Core.Roadmap
+@* The two lanes of releases in one sliding frame. Every stop is a link, so it works without a script; js/roadmap.js adds the
+   arrows and the faded edges. A link is a whole page load: the browser then goes to what was chosen. *@
+
+<div class="rm-strip">
+    <div class="rm-slide" hidden>
+        <span>Slide for more releases</span>
+        <button type="button" data-slide="-1" aria-label="Slide to earlier releases"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M11 3 5 9l6 6" /></svg></button>
+        <button type="button" data-slide="1" aria-label="Slide to later releases"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="m7 3 6 6-6 6" /></svg></button>
+    </div>
+    <div class="rm-view">
+        @for (var n = 0; n < View.Lanes.Count; n++)
+        {
+            var lane = View.Lanes[n];
+            var heading = $"rm-lane-{n}";
+            <div class="rm-lane" style="--n:@Columns">
+                <h2 id="@heading">@lane.Title</h2>
+                <ol aria-labelledby="@heading">
+                    @for (var i = 0; i < lane.Stops.Count; i++)
+                    {
+                        var stop = lane.Stops[i];
+                        var next = i + 1 < lane.Stops.Count ? lane.Stops[i + 1] : null;
+                        <li class="@(next is null || next.Talk || next.Kind == RoadmapStopKind.Later || stop.Talk ? "loose" : null)">
+                            <a class="rm-stop @(stop.Talk ? "talk" : null)" href="/roadmap?release=@stop.Id#release" data-enhance-nav="false"
+                               aria-current="@(stop.Id == Chosen ? "true" : null)">
+                                <RoadmapHold Look="@RoadmapWords.Look(stop)" Shape="i" />
+                                <b>@stop.Name</b>
+                                <span>@RoadmapWords.When(stop, Today)</span>
+                                @if (stop.Kind == RoadmapStopKind.Coming && !stop.Talk && stop.Items.Count > 0)
+                                {
+                                    <span class="rm-bar" aria-hidden="true"><i style="width:@(100 * stop.Ready / stop.Items.Count)%"></i></span>
+                                }
+                                @if (stop.Kind != RoadmapStopKind.Out)
+                                {
+                                    <span>@RoadmapWords.Count(stop)</span>
+                                }
+                            </a>
+                        </li>
+                    }
+                </ol>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public RoadmapView View { get; set; } = null!;
+
+    [Parameter]
+    public string? Chosen { get; set; }
+
+    [Parameter]
+    public DateOnly Today { get; set; }
+
+    private int Columns => Math.Max(1, View.Lanes.Max(l => l.Stops.Count));
+}

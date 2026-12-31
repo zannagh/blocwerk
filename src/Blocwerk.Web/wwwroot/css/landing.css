@@ -28,19 +28,24 @@
 .lp .lp-mark span { color: var(--accent); }
 .lp-tabs { display: flex; gap: 4px; flex: 1; overflow-x: auto; scrollbar-width: none; }
 .lp-tabs::-webkit-scrollbar { display: none; }
-.lp .lp-tabs a { color: var(--text-secondary); text-decoration: none; padding: 9px 14px; border-radius: var(--r-pill); white-space: nowrap; font-weight: 600; font-size: 16px; }
+.lp .lp-tabs a, .lp .lp-bar a.lp-open { color: var(--text-secondary); text-decoration: none; padding: 9px 14px; border-radius: var(--r-pill); white-space: nowrap; font-weight: 600; font-size: 16px; }
 .lp .lp-tabs a[aria-current="page"] { color: var(--text-heading); background: var(--bg-surface); box-shadow: 0 0 0 1px var(--border); }
-.lp .lp-tabs a.lp-open { margin-left: auto; background: var(--lp-fill); color: var(--on-accent); box-shadow: none; }
-.lp .lp-tabs a.lp-open:hover { filter: brightness(1.08); }
+.lp .lp-bar a.lp-open { margin-left: auto; background: var(--lp-fill); color: var(--on-accent); box-shadow: none; }
+.lp .lp-bar a.lp-open:hover { filter: brightness(1.08); }
 @media (max-width: 700px) {
-    .lp-bar .lp-wrap { flex-direction: column; align-items: stretch; gap: 2px; height: auto; padding-top: 10px; padding-bottom: 10px; }
+    .lp-bar .lp-wrap { flex-wrap: wrap; gap: 2px 12px; height: auto; padding-top: 10px; padding-bottom: 10px; }
     .lp-wrap { padding: 0 18px; }
     .lp .lp-tabs a { padding: 7px 9px; font-size: 14px; }
-    .lp-tabs { gap: 0; }
-    .lp .lp-mark { line-height: 36px; align-self: flex-start; }
-    .lp .lp-tabs a.lp-open { position: absolute; top: 11px; right: 18px; margin: 0; padding: 7px 14px; }
+    .lp-tabs { gap: 0; order: 1; flex: 1 0 100%; }
+    .lp .lp-mark { line-height: 36px; }
+    .lp .lp-bar a.lp-open { padding: 7px 14px; font-size: 14px; }
 }
-@media (max-width: 480px) { .lp .lp-tabs a { padding: 7px 6px; font-size: 13px; } }
+@media (max-width: 480px) {
+    /* Five tabs are more than the narrowest phones hold in one row. */
+    .lp-tabs { flex-wrap: wrap; }
+    .lp .lp-tabs a { padding: 7px 6px; font-size: 13px; }
+    .lp .lp-bar a.lp-open { font-size: 13px; }
+}
 
 /* buttons, badge */
 .lp-cta { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }

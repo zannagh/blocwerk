@@ -3,7 +3,15 @@
  * browser tests never reach the real GitHub. Serves one fixed release list for any repository. The notes carry a
  * <script> on purpose: the page must show it as text, never run it.
  */
+import fs from 'node:fs';
 import http from 'node:http';
+
+// The roadmap's issues and milestones: the answers the unit tests read, and one title that would run if it were not text.
+const roadmap = name => JSON.parse(fs.readFileSync(new URL('../../Blocwerk.Core.Tests/Fixtures/Roadmap/' + name + '.json', import.meta.url)));
+const scripted = issues => [...issues, {
+    ...issues.find(issue => issue.milestone?.title === 'Website 1.32.x'),
+    number: 9001, title: '[ROADMAP] <script>window.__bwRoadmapPwned = true</script>'
+}];
 
 export const stubReleases = [
     {
@@ -22,12 +30,14 @@ export function startGitHubStub() {
     const server = http.createServer((req, res) => {
         const url = new URL(req.url, 'http://stub');
         const page = Number(url.searchParams.get('page') || 1);
-        if (!/^\/repos\/[^/]+\/[^/]+\/releases$/.test(url.pathname)) {
+        const asked = /^\/repos\/[^/]+\/[^/]+\/(releases|issues|milestones)$/.exec(url.pathname)?.[1];
+        if (!asked) {
             res.writeHead(404).end();
             return;
         }
         res.writeHead(200, { 'content-type': 'application/json', etag: '"stub-1"' });
-        res.end(JSON.stringify(page === 1 ? stubReleases : []));
+        const answer = { releases: () => stubReleases, issues: () => scripted(roadmap('roadmap')), milestones: () => roadmap('milestones') }[asked];
+        res.end(JSON.stringify(page === 1 ? answer() : []));
     });
     return new Promise((resolve, reject) => {
         server.on('error', reject);

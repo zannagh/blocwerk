@@ -26,6 +26,9 @@ public static class ReleaseNotesServices
             client.DefaultRequestHeaders.TryAddWithoutValidation("X-GitHub-Api-Version", "2022-11-28");
         });
         services.AddSingleton<IReleaseNotesService, GitHubReleaseNotesService>();
+
+        // The /roadmap page reads the same repository the same way, over the same client.
+        services.AddSingleton<Roadmap.IRoadmapService, Roadmap.GitHubRoadmapService>();
         return services;
     }
 }

@@ -1,0 +1,90 @@
+/* The roadmap tab of the landing pages (Components/Pages/Landing/LandingRoadmap.razor). Under .lp like landing.css. */
+/* --rm-edge outlines a step not reached: at least 3:1 against the page, the fill alone is not. */
+.lp { --rm-off: #d5d2c8; --rm-line: #a9a598; --rm-edge: #8a877c; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lp { --rm-off: #3b3a4c; --rm-line: #5a5870; --rm-edge: #6e6c84; } }
+[data-theme="dark"] .lp { --rm-off: #3b3a4c; --rm-line: #5a5870; --rm-edge: #6e6c84; }
+.lp [hidden] { display: none !important; }
+
+/* The strip: two lanes of release stops in one sliding frame. */
+.rm-strip { position: relative; margin-top: 22px; }
+.rm-slide { display: flex; gap: 8px; justify-content: flex-end; margin-bottom: 4px; }
+.rm-slide span { margin-right: auto; align-self: center; color: var(--text-secondary); font-size: 15px; }
+.rm-slide button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--text-secondary); background: var(--bg-surface); color: var(--text-heading); cursor: pointer; padding: 0; }
+.rm-slide button[aria-disabled="true"] { opacity: 0.35; cursor: default; }
+.rm-slide svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.rm-view { position: relative; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; margin: 0 -28px; padding: 4px 28px; scroll-padding: 0 28px; }
+.rm-view::-webkit-scrollbar { display: none; }
+.rm-strip::before, .rm-strip::after { content: ""; position: absolute; z-index: 3; bottom: 0; height: calc(100% - 52px); width: 56px; pointer-events: none; opacity: 0; transition: opacity 0.15s; }
+.rm-strip::before { left: -28px; background: linear-gradient(90deg, var(--bg), transparent); }
+.rm-strip::after { right: -28px; background: linear-gradient(270deg, var(--bg), transparent); }
+.rm-strip.less::before, .rm-strip.more::after { opacity: 1; }
+.rm-lane { width: max-content; min-width: 100%; }
+.rm-lane + .rm-lane { margin-top: 22px; }
+.lp .rm-lane h2 { position: sticky; left: 0; z-index: 4; width: max-content; font-size: 21px; margin-bottom: 6px; }
+.rm-lane ol { display: grid; grid-template-columns: repeat(var(--n), minmax(10.5rem, 1fr)); margin: 0; padding: 0; list-style: none; }
+.rm-lane li { position: relative; scroll-snap-align: start; }
+.rm-lane li:not(:last-child)::after { content: ""; position: absolute; left: 54px; right: 0; top: 26px; border-top: 2px solid var(--rm-line); pointer-events: none; }
+.rm-lane li:not(:last-child):has([aria-current])::after { right: 2px; }
+.rm-lane li.loose:not(:last-child)::after { border-top-style: dashed; }
+.lp .rm-stop { display: block; height: 100%; padding: 11px 10px 12px; border-radius: 14px; text-decoration: none; color: var(--text-secondary); font-size: 14px; line-height: 1.4; }
+.rm-stop b { display: block; font: 700 24px/1.15 var(--font-display); letter-spacing: -0.02em; color: var(--text-heading); margin: 8px 0 2px; }
+.rm-stop:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.lp .rm-stop:focus-visible { border-radius: 14px; outline: 2px solid var(--accent); outline-offset: -1px; }
+.rm-stop[aria-current] { background: var(--bg-surface); box-shadow: inset 0 0 0 2px var(--text-heading); }
+.rm-stop span { display: block; }
+.rm-stop.talk b { color: var(--text-secondary); font-weight: 500; }
+.rm-bar { height: 5px; border-radius: 3px; background: var(--rm-off); margin: 9px 0 4px; max-width: 150px; overflow: hidden; }
+.rm-bar i { display: block; height: 100%; background: var(--accent); }
+
+/* Holds. */
+.rm-hold { display: block; width: 36px; height: 31px; overflow: visible; fill: var(--rm-off); stroke: var(--rm-edge); stroke-width: 1.5; stroke-linejoin: round; }
+.rm-hold.on { fill: var(--accent); stroke: none; }
+.rm-hold.now { fill: var(--bg); stroke: var(--accent); stroke-width: 3.5; }
+.rm-hold.talk { fill: var(--bg); stroke: var(--text-secondary); stroke-width: 2.5; stroke-dasharray: 4 3.5; }
+
+/* The chosen release. */
+.rm-block { padding-top: 44px; scroll-margin-top: 80px; }
+.rm-head { display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: baseline; justify-content: space-between; }
+.lp .rm-head h2 { margin: 0; overflow-wrap: anywhere; }
+.rm-head span { font-weight: 700; color: var(--text-heading); }
+.lp .rm-block > p { color: var(--text-secondary); margin: 6px 0 0; max-width: 640px; }
+.rm-key { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 18px 0 0; padding: 0; list-style: none; color: var(--text-secondary); font-size: 15px; }
+.rm-key li { display: flex; align-items: center; gap: 8px; }
+.rm-key .rm-hold { width: 22px; height: 19px; }
+.rm-steps, .rm-row { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 4px 48px; align-items: center; }
+.rm-steps { position: sticky; top: 68px; z-index: 2; background: var(--bg); color: var(--text-secondary); font-size: 14px; font-weight: 600; padding: 14px 0 8px; }
+.rm-five { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); justify-items: center; text-align: center; position: relative; overflow-wrap: anywhere; }
+.rm-steps .rm-five { grid-column: 2; }
+/* A step's name never breaks inside the word: with large text the row wraps instead, in its order. */
+.rm-steps .rm-five { display: flex; flex-wrap: wrap; justify-content: center; overflow-wrap: normal; }
+.rm-steps span { flex: 0 0 20%; }
+.rm-row .rm-five::before { content: ""; position: absolute; left: 10%; right: 10%; top: calc(50% - 1px); height: 2px; background: var(--rm-off); }
+.rm-row .rm-hold { position: relative; }
+.rm-list { list-style: none; margin: 0; padding: 0; }
+.rm-row { border-top: 1px solid var(--border); padding: 18px 0; overflow-wrap: anywhere; }
+.lp .rm-row h3 { font-size: 21px; line-height: 1.25; margin: 0; }
+.lp .rm-row p { margin: 4px 0 0; max-width: 62ch; }
+.rm-now { color: var(--text-heading); }
+.rm-now b { color: var(--accent); }
+.rm-meta { display: flex; flex-wrap: wrap; gap: 0 18px; align-items: baseline; margin-top: 4px; font-size: 15px; color: var(--text-secondary); }
+.rm-meta a { padding: 2px 0; }
+.lp p.rm-none { border-top: 1px solid var(--border); margin-top: 16px; padding-top: 16px; color: var(--text-secondary); }
+.rm-notes { margin: 20px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--border); }
+.rm-notes li { border-bottom: 1px solid var(--border); padding: 14px 0; max-width: 72ch; overflow-wrap: anywhere; }
+.lp p.rm-all { margin-top: 16px; }
+.lp p.rm-end { color: var(--text-secondary); margin: 40px 0 0; font-size: 15px; }
+
+@media (max-width: 860px) {
+    .rm-steps, .rm-row { grid-template-columns: minmax(0, 1fr); }
+    .rm-steps .rm-five { grid-column: 1; }
+    .rm-row .rm-five { margin-top: 12px; }
+}
+@media (max-width: 700px) {
+    .rm-view { margin: 0 -18px; padding-inline: 18px; scroll-padding: 0 18px; }
+    .rm-strip::before { left: -18px; width: 26px; }
+    .rm-strip::after { right: -18px; width: 40px; }
+    /* The bar is two or three rows high here, by the width and the text size: the step names scroll with their list. */
+    .rm-steps { position: static; }
+    .rm-block { scroll-margin-top: 100px; }
+}
+@media (prefers-reduced-motion: no-preference) { .rm-view { scroll-behavior: smooth; } }

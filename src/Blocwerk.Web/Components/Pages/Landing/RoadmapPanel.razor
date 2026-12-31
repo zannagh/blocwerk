@@ -1,0 +1,100 @@
+@using Blocwerk.Core.Roadmap
+@* The chosen release. Every text from GitHub goes through Razor, so it is shown as text; the one link built from an issue is
+   made of its number. *@
+
+<section class="rm-block" id="release" aria-labelledby="rm-chosen">
+    <div class="rm-head">
+        <h2 id="rm-chosen">@Stop.FullName</h2>
+        @if (Stop.Kind != RoadmapStopKind.Out)
+        {
+            <span>@(Stop.Talk ? "Still being discussed" : RoadmapWords.Count(Stop))</span>
+        }
+    </div>
+    @if (Stop.Kind == RoadmapStopKind.Out)
+    {
+        <p>@(Stop.Day is { } day ? $"Out since {RoadmapWords.Date(day, year: true)}. What it brought:" : "Out now. What it brought:")</p>
+        @if (Stop.Notes.Count == 0)
+        {
+            <p class="rm-none">What it brought is not listed here yet.</p>
+        }
+        else
+        {
+            <ul class="rm-notes">
+                @foreach (var note in Stop.Notes)
+                {
+                    <li>@note</li>
+                }
+            </ul>
+        }
+        @if (Stop.Id.StartsWith("website-", StringComparison.Ordinal))
+        {
+            <p class="rm-all"><a href="/whats-new">All release notes in What's new</a></p>
+        }
+    }
+    else
+    {
+        <p>@RoadmapWords.About(Stop, Today)</p>
+        @if (Stop.Items.Count == 0)
+        {
+            <p class="rm-none">Nothing is listed for this release yet.</p>
+        }
+        else
+        {
+            <ul class="rm-key">
+                @foreach (var (look, words) in Key)
+                {
+                    <li><RoadmapHold Look="@look" />@words</li>
+                }
+            </ul>
+            <div class="rm-steps" aria-hidden="true">
+                <div class="rm-five">
+                    @foreach (var step in RoadmapWords.Steps)
+                    {
+                        <span>@step</span>
+                    }
+                </div>
+            </div>
+            <ul class="rm-list">
+                @foreach (var item in Stop.Items)
+                {
+                    <li class="rm-row">
+                        <div>
+                            <h3>@item.Title</h3>
+                            <p>@item.Summary</p>
+                            @if (item.Now is not null)
+                            {
+                                <p class="rm-now"><b>Now:</b> @item.Now</p>
+                            }
+                            <div class="rm-meta">
+                                <span>@item.Area</span>
+                                <a href="https://github.com/@Repository/issues/@item.Number" rel="noopener">Issue @item.Number on GitHub</a>
+                            </div>
+                        </div>
+                        <div class="rm-five" role="img" aria-label="@RoadmapWords.Progress(item)">
+                            @for (var step = 0; step < RoadmapItem.Steps; step++)
+                            {
+                                <RoadmapHold Look="@RoadmapWords.Look(item, step)" Shape="step" />
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public RoadmapStop Stop { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public string Repository { get; set; } = string.Empty;
+
+    [Parameter]
+    public DateOnly Today { get; set; }
+
+    // Only the looks that the items below show.
+    private IEnumerable<(string Look, string Words)> Key =>
+        new[] { ("on", "Step finished"), ("now", "Current step"), ("talk", "Still being discussed"), (string.Empty, "Not reached yet") }
+            .Where(k => Stop.Items.Any(i => Enumerable.Range(0, RoadmapItem.Steps).Any(n => RoadmapWords.Look(i, n) == k.Item1)));
+}

@@ -1,0 +1,32 @@
+[
+ {
+  "title": "Website 1.33.x",
+  "description": "Calmer pages and more from scans and photos",
+  "state": "open",
+  "due_on": null
+ },
+ {
+  "title": "Website 1.34.x",
+  "description": "Two big topics, still being discussed: encryption and a planner for spray walls",
+  "state": "open",
+  "due_on": null
+ },
+ {
+  "title": "App 0.4.x",
+  "description": "The iPhone app after 0.3",
+  "state": "open",
+  "due_on": null
+ },
+ {
+  "title": "Website 1.32.x",
+  "description": "The next release of the website and server",
+  "state": "open",
+  "due_on": "2027-01-02T00:00:00Z"
+ },
+ {
+  "title": "App 0.3.x",
+  "description": "The next version of the iPhone app",
+  "state": "open",
+  "due_on": "2027-01-06T00:00:00Z"
+ }
+]

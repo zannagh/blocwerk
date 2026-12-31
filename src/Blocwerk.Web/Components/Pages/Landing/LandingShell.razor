@@ -15,8 +15,10 @@
                     <a href="/about/features" aria-current="@Current("features")">Features</a>
                     <a href="/about/docs" aria-current="@Current("docs")">Docs</a>
                     <a href="/gym-owners" aria-current="@Current("gyms")">For gym owners</a>
-                    <OpenAppLink Class="lp-open" />
+                    <a href="/roadmap" aria-current="@Current("roadmap")">Roadmap</a>
                 </nav>
+                @* Beside the tabs, not in them: on a phone it takes the name's row, or one of its own when the text is large. *@
+                <OpenAppLink Class="lp-open" />
             </div>
         </header>
         <main>
@@ -38,7 +40,7 @@
 }
 
 @code {
-    /// <summary>Which tab is open: home, features, docs or gyms.</summary>
+    /// <summary>Which tab is open: home, features, docs, gyms or roadmap.</summary>
     [Parameter, EditorRequired]
     public string Active { get; set; } = "home";
 

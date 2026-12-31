@@ -1,0 +1,75 @@
+@page "/roadmap"
+@attribute [AllowAnonymous]
+@layout EmptyLayout
+@using Blocwerk.Core.Roadmap
+@using Blocwerk.Core.WhatsNew
+@inject BlocwerkSettings Settings
+@inject IRoadmapService Roadmap
+@inject IReleaseNotesService Releases
+@inject TimeProvider Clock
+@* The roadmap tab of the official instance's landing page, made from the repository's public issues and milestones
+   (docs/roadmap.md). Static markup; js/roadmap.js only helps to slide the releases. *@
+
+<PageTitle>Roadmap - Blocwerk</PageTitle>
+<HeadContent>
+    <link rel="canonical" href="/roadmap" />
+    <meta name="description" content="What is out now, what comes next in Blocwerk and how far it is." />
+</HeadContent>
+
+<LandingShell Active="roadmap">
+    <div class="lp-wrap">
+        <div class="lp-pagehead"><h1>Roadmap</h1><p>What is out now, what comes next and how far it is. Choose a release to see what is in it.</p></div>
+
+        @if (view is null)
+        {
+            <p class="rm-none">The roadmap could not be loaded from GitHub right now. You can <a href="@IssuesUrl" rel="noopener">read it on GitHub</a> instead.</p>
+        }
+        else
+        {
+            <RoadmapShapes />
+            @if (chosen is not null)
+            {
+                <RoadmapStrip View="view" Chosen="@chosen.Id" Today="today" />
+            }
+            @if (view.NothingPlanned)
+            {
+                <p class="rm-none">Nothing is planned here right now.</p>
+            }
+            @if (chosen is not null)
+            {
+                <RoadmapPanel Stop="chosen" Repository="@Roadmap.Repository" Today="today" />
+            }
+        }
+
+        <p class="rm-end">Blocwerk is a hobby project. Dates are plans, not promises.</p>
+    </div>
+</LandingShell>
+
+@code {
+    private RoadmapView? view;
+    private RoadmapStop? chosen;
+    private DateOnly today;
+
+    /// <summary>The stop to show, by its id; anything unknown shows the next website release.</summary>
+    [SupplyParameterFromQuery(Name = "release")]
+    public string? Release { get; set; }
+
+    private string IssuesUrl => $"https://github.com/{Roadmap.Repository}/issues?q=label%3Aroadmap";
+
+    protected override async Task OnInitializedAsync()
+    {
+        // LandingShell sends every other instance to "/": such a one never asks GitHub for this.
+        if (!Settings.OfficialInstance)
+        {
+            return;
+        }
+
+        today = DateOnly.FromDateTime(Clock.GetUtcNow().UtcDateTime);
+        var releases = Releases.GetAsync();
+        if (await Roadmap.GetAsync() is { } data)
+        {
+            view = RoadmapView.Of(data, (await releases).Releases);
+            chosen = view.Chosen(Release);
+        }
+    }
+}
