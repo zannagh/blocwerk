@@ -8,16 +8,26 @@
     @foreach (var p in Products)
     {
         <li @key="p.Id">
-            <span>@p.Name</span>
-            @if (p.BuyUrl is { } url && p.Approval == Blocwerk.Core.Enums.HoldApproval.Approved)
+            @if (p.ImageSha is { } sha)
             {
-                <a href="@url" target="_blank" rel="noopener noreferrer nofollow" title="@url">@HoldProductText.ShortLink(url)</a>
+                <img class="hold-product-thumb" alt="" src="@($"/api/hold-products/{p.Id}/image?v={sha}")" />
             }
-            else if (p.Approval != Blocwerk.Core.Enums.HoldApproval.Approved)
+            else
             {
-                <span class="hold-product-status">@(p.Approval == Blocwerk.Core.Enums.HoldApproval.Waiting ? "waiting" : "rejected")</span>
+                <span class="hold-product-no-picture" aria-hidden="true"></span>
             }
-            <span class="hold-product-summary">@Summary(p)</span>
+            <span class="hold-product-row-words">
+                <strong>@p.Name</strong>
+                <span class="hold-product-summary">@Summary(p)</span>
+                @if (p.BuyUrl is { } url && p.Approval == Blocwerk.Core.Enums.HoldApproval.Approved)
+                {
+                    <a href="@url" target="_blank" rel="noopener noreferrer nofollow" title="@url">@HoldProductText.ShortLink(url)</a>
+                }
+                else if (p.Approval != Blocwerk.Core.Enums.HoldApproval.Approved)
+                {
+                    <span class="hold-product-status">@(p.Approval == Blocwerk.Core.Enums.HoldApproval.Waiting ? "waiting" : "rejected")</span>
+                }
+            </span>
             <button type="button" class="apikey-btn" aria-label="Edit @p.Name" disabled="@(Busy || editing is not null)" @ref="openers[p.Id]" @onclick="() => editing = p.Id">Edit</button>
             <HoldMergePicker FromName="@p.Name" Busy="Busy" Preview="(id, take) => Preview(p.Id, id, take)"
                              Targets="@([.. Products.Where(o => o.Id != p.Id).Select(o => (o.Id, o.Name))])"

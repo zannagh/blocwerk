@@ -177,7 +177,7 @@
 .hold-inventory .hi-price { font-weight: 700; color: var(--text-heading); }
 .hold-inventory .hi-no-price { font-weight: 400; color: var(--text-secondary); font-size: 0.9em; }
 .hold-inventory .hi-actions { display: flex; gap: 0.5rem; }
-.hold-inventory :is(.hi-buy, .hi-button) {
+.hold-inventory :is(.hi-buy, .hi-button, .hi-edit) {
     display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 3.5rem; padding: 0 0.9rem;
     border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-surface); color: var(--text-heading);
     font: 600 0.9rem var(--font-body); text-decoration: none; cursor: pointer;
