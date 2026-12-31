@@ -61,7 +61,7 @@
         }
         <SectionBoulderStyles @key="@($"style-{BoulderId}")" Detail="detail" OnChanged="ReloadAsync" />
         <GradeVotes @ref="votes" BoulderId="BoulderId" InBetween="true" SeesLevels="reads.SeesLevels" OffersTakeBack="true" OnDecided="ReloadAsync" OnRead="read => readVotes = read" />
-        <GradeDiscussion BoulderId="BoulderId" Blocks="readVotes?.Blocks" SeesLevels="reads.SeesLevels" InSection="true" BarGymId="BarGymId" />
+        <GradeDiscussion BoulderId="BoulderId" Blocks="readVotes?.Blocks" SeesLevels="reads.SeesLevels" InSection="true" BarGymId="BarGymId" LiveWallId="detail.SectionId" />
         <div class="rating-section">
             <div class="rating-summary">
                 @if (rating.Count > 0)
@@ -108,9 +108,9 @@
             <SectionNamingHint Naming="detail.ReaderNaming" />
         }
 
-        @* No WallId: a section has no live feed, so both read again after an action and not while the page is open. *@
+        @* No WallId (a report names none here); the comments follow the section's feed. The clips are not live. *@
         <BoulderComments @ref="comments" BoulderId="BoulderId" CurrentUserId="readerId" CanModerate="detail.MayModerate" BarGymId="BarGymId"
-                         InSection="true" MayWrite="detail.MayTakePart" />
+                         InSection="true" MayWrite="detail.MayTakePart" LiveWallId="detail.SectionId" />
         <BoulderBetaVideos @ref="clips" BoulderId="BoulderId" CurrentUserId="readerId" CanModerate="detail.MayModerate" BarGymId="BarGymId"
                            InSection="true" MayWrite="detail.MayTakePart" />
     }

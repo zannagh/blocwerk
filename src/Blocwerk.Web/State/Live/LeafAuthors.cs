@@ -16,11 +16,13 @@ public static class LeafAuthors
 {
     /// <summary>
     /// The author as <paramref name="viewer"/> sees them; a circuit without a subscription to the wall (a share link) is
-    /// an outsider.
+    /// an outsider. So is a gym section's reader: there the query has already given each author the name this reader may
+    /// read, which the signal-only rule of its feed must not take away again.
     /// </summary>
     public static FeedActor Describe(User? user, FeedViewer? viewer)
     {
         var author = user is null ? null : new FeedAuthor(user.Id, user.Name, user.HasAvatar, user.IsDeleted);
-        return AuthorVisibility.For(viewer ?? FeedViewer.Anonymous()).Describe(author);
+        var reader = viewer is null or { IsSectionReader: true } ? FeedViewer.Anonymous() : viewer;
+        return AuthorVisibility.For(reader).Describe(author);
     }
 }

@@ -18,7 +18,7 @@ public static class FeedHiddenAccounts
     private static readonly HashSet<string> Personal = new(StringComparer.Ordinal)
     {
         FeedKinds.ActivityAdded, FeedKinds.ActivityRemoved, FeedKinds.CommentAdded, FeedKinds.VideoAdded,
-        FeedKinds.MemberChanged,
+        FeedKinds.MemberChanged, FeedKinds.DiscussionChanged,
     };
 
     /// <summary>The hidden accounts among the people of <paramref name="rows"/>.</summary>

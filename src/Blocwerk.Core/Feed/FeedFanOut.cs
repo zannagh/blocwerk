@@ -34,6 +34,7 @@ internal static class FeedFanOut
             {
                 if (FeedKioskActivity.Allows(subscriber.Viewer, rows[i], hydrated)
                     && FeedOutsideComments.Allows(subscriber.Viewer, rows[i], hydrated)
+                    && FeedSectionReaders.AllowsNow(subscriber.Viewer, rows[i], hydrated)
                     && FeedHiddenAccounts.Allows(subscriber.Viewer, rows[i], hydrated)
                     && FeedBlocks.Allows(subscriber.Viewer, rows[i], hydrated))
                 {

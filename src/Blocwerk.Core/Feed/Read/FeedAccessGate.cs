@@ -29,16 +29,20 @@ namespace Blocwerk.Core.Feed;
 /// </summary>
 public static class FeedAccessGate
 {
-    /// <summary>The viewer for one wall's feed, or why there is none.</summary>
+    /// <summary>
+    /// The viewer for one wall's feed, or why there is none. Only the feed's own routes pass <paramref name="sections"/>: a
+    /// gym section's feed is signals, and gives no right to the documents or share reads this gate also answers for.
+    /// </summary>
     public static async Task<FeedAccess> ForWallAsync(
         BlocwerkDbContext db,
         Guid wallId,
         string? shareToken,
         FeedSession session,
         CancellationToken cancellationToken,
-        PublicOnlyDbContextFactory? publicReads = null)
+        PublicOnlyDbContextFactory? publicReads = null,
+        bool sections = false)
     {
-        var access = await DecideAsync(db, wallId, shareToken, session, cancellationToken, publicReads);
+        var access = await DecideAsync(db, wallId, shareToken, session, cancellationToken, publicReads, sections);
         return access.Viewer is null && await PublicReadAsync(publicReads, access, wallId, session, cancellationToken)
             ? FeedAccess.Grant(FeedViewer.Public(), null)
             : access;
@@ -68,7 +72,8 @@ public static class FeedAccessGate
         string? shareToken,
         FeedSession session,
         CancellationToken cancellationToken,
-        PublicOnlyDbContextFactory? publicReads)
+        PublicOnlyDbContextFactory? publicReads,
+        bool sections)
     {
         if (session.Caller.IsRefusedKey || !await DeviceKeyMayReadAsync(session, cancellationToken))
         {
@@ -89,7 +94,9 @@ public static class FeedAccessGate
             return FeedAccess.Refuse(FeedAccessRefusal.AccountGone);
         }
 
-        if (user is not null && await FeedViewers.ForUserAsync(db, wallId, user.Id, cancellationToken) is { } viewer)
+        if (user is not null
+            && (await FeedViewers.ForUserAsync(db, wallId, user.Id, cancellationToken)
+                ?? (sections ? await FeedSectionReaders.ForUserAsync(db, wallId, user.Id, cancellationToken) : null)) is { } viewer)
         {
             return FeedAccess.Grant(viewer, user.Id);
         }

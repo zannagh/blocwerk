@@ -27,7 +27,7 @@ internal static class FeedStreamEndpoint
         [FromServices] FeedStreamHost host,
         CancellationToken ct)
     {
-        var access = await FeedRequestAccess.ForWallAsync(http, wallId, token, ct);
+        var access = await FeedRequestAccess.ForWallAsync(http, wallId, token, ct, sections: true);
         if (access.Viewer is not { } viewer)
         {
             return FeedRequestAccess.Refused(http, access.Refusal);

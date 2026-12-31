@@ -222,7 +222,8 @@ public sealed class PublicFeedTests
         var compared = new[]
         {
             nameof(FeedViewer.Audiences), nameof(FeedViewer.UserId), nameof(FeedViewer.MemberKinds),
-            nameof(FeedViewer.IsRestingKiosk), nameof(FeedViewer.IsPublicReader),
+            nameof(FeedViewer.IsRestingKiosk), nameof(FeedViewer.IsPublicReader), nameof(FeedViewer.IsSectionReader),
+            nameof(FeedViewer.RunsGym), nameof(FeedViewer.IsSignalOnly), // the last follows from the two readers
         };
 
         var properties = typeof(FeedViewer).GetProperties(BindingFlags.Public | BindingFlags.Instance).Select(p => p.Name);
@@ -237,6 +238,9 @@ public sealed class PublicFeedTests
         Assert.Empty(FeedViewer.Anonymous().MemberKinds);
         Assert.NotEmpty(FeedViewer.KioskActing().MemberKinds);
         Assert.False(FeedViewer.Anonymous().SameAs(FeedViewer.Public()));
+        var reader = Guid.NewGuid();
+        Assert.False(FeedViewer.Section(reader, runsGym: false).SameAs(FeedViewer.Section(reader, runsGym: true)));
+        Assert.False(FeedViewer.Section(reader, runsGym: false).SameAs(new FeedViewer([FeedAudience.Wall], reader)));
         Assert.True(FeedViewer.Public().IsPublicReader);
         Assert.False(FeedViewer.Anonymous().IsPublicReader);
         Assert.True(FeedViewer.Anonymous().Audiences.SetEquals(FeedViewer.Public().Audiences));

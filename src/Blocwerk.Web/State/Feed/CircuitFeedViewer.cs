@@ -43,6 +43,7 @@ public sealed class CircuitFeedViewer(
         }
 
         await using var db = contexts.CreateDbContext();
-        return await FeedViewers.ForUserAsync(db, wallId, userId.Value);
+        return await FeedViewers.ForUserAsync(db, wallId, userId.Value)
+            ?? await FeedSectionReaders.ForUserAsync(db, wallId, userId.Value);
     }
 }

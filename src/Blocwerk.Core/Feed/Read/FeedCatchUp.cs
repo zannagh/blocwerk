@@ -57,9 +57,10 @@ public sealed class FeedCatchUp(IWallFeed feed, Func<BlocwerkDbContext> createCo
         }
 
         await using var db = createContext();
-        var hydrated = await FeedHydration.LoadAsync(db, page.Changes, cancellationToken, FeedKioskNeeds.Of([viewer]));
+        var hydrated = await FeedHydration.LoadAsync(db, page.Changes, cancellationToken, FeedKioskNeeds.Of([viewer]), viewer.IsSectionReader);
         var visibility = AuthorVisibility.For(viewer);
         return page.Changes.Where(r => FeedKioskActivity.Allows(viewer, r, hydrated) && FeedOutsideComments.Allows(viewer, r, hydrated)
+                && FeedSectionReaders.AllowsNow(viewer, r, hydrated)
                 && FeedHiddenAccounts.Allows(viewer, r, hydrated) && FeedBlocks.Allows(viewer, r, hydrated))
             .Select(r => FeedEnvelopes.Build(r, page.Next.Epoch, hydrated, visibility))
             .ToArray();

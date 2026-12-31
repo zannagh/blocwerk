@@ -67,6 +67,12 @@ public static class FeedKinds
     /// </summary>
     public const string WallsChanged = "walls.changed";
 
+    /// <summary>
+    /// The grade discussion of a boulder changed: a message was written or removed, or a round opened or closed. No
+    /// payload and no content; read the discussion again by the row's boulder.
+    /// </summary>
+    public const string DiscussionChanged = "discussion.changed";
+
     /// <summary>Gets every known kind.</summary>
     public static IReadOnlySet<string> All { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -74,6 +80,7 @@ public static class FeedKinds
         VolumeChanged, HoldChanged, HoldDeleted, BoulderChanged, BoulderDeleted, BoulderStats, CommentAdded, CommentDeleted,
         VideoAdded, VideoStatus, VideoDeleted, GalleryChanged, GalleryDeleted, View3DChanged, ActivityAdded, ActivityRemoved,
         FavoriteChanged, ProjectChanged, RatingMine, TickMine, UserProfile, TicksResync, UserResync, PanelStaged, WallsChanged,
+        DiscussionChanged,
     };
 
     /// <summary>True for a kind this assembly knows; a client ignores the rest.</summary>

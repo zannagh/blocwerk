@@ -20,10 +20,15 @@ public static class FeedHydration
 
     /// <summary>
     /// Hydrates <paramref name="rows"/>; the kiosk facts only as far as <paramref name="kiosk"/> says a viewer needs them
-    /// (none by default: a kiosk viewer then reads no activity row and names nobody, fail-closed).
+    /// (none by default: a kiosk viewer then reads no activity row and names nobody, fail-closed). <paramref name="sections"/>
+    /// says a gym section's reader is among the viewers, whose other rows about a boulder need its state too.
     /// </summary>
     public static async Task<FeedHydrated> LoadAsync(
-        BlocwerkDbContext db, IReadOnlyList<WallChange> rows, CancellationToken cancellationToken, FeedKioskNeeds kiosk = default)
+        BlocwerkDbContext db,
+        IReadOnlyList<WallChange> rows,
+        CancellationToken cancellationToken,
+        FeedKioskNeeds kiosk = default,
+        bool sections = false)
     {
         if (rows.Count == 0)
         {
@@ -32,7 +37,7 @@ public static class FeedHydration
 
         var authors = await AuthorsAsync(db, rows, cancellationToken);
         var content = await CommentsAsync(db, rows, cancellationToken);
-        var boulders = await CommentBouldersAsync(db, rows, cancellationToken);
+        var boulders = await CommentBouldersAsync(db, rows, sections, cancellationToken);
         var facts = await FeedKioskFacts.LoadAsync(db, rows, kiosk, cancellationToken);
         var hidden = await FeedHiddenAccounts.LoadAsync(db, rows, cancellationToken);
         var blocks = await FeedBlocks.LoadAsync(db, rows, cancellationToken);
@@ -67,9 +72,12 @@ public static class FeedHydration
 
     // The comment rows' boulders as they are now, for FeedOutsideComments: one query, filters ignored (the gate decided).
     private static async Task<IReadOnlyDictionary<Guid, FeedBoulderState>> CommentBouldersAsync(
-        BlocwerkDbContext db, IReadOnlyList<WallChange> rows, CancellationToken cancellationToken)
+        BlocwerkDbContext db, IReadOnlyList<WallChange> rows, bool sections, CancellationToken cancellationToken)
     {
-        var ids = rows.Where(r => FeedOutsideComments.IsComment(r.Kind) && r.BoulderId is not null)
+        var ids = rows
+            .Where(r => (FeedOutsideComments.IsComment(r.Kind)
+                    || (sections && r.Kind is FeedKinds.DiscussionChanged or FeedKinds.BoulderStats))
+                && r.BoulderId is not null)
             .Select(r => r.BoulderId!.Value).Distinct().ToList();
         if (ids.Count == 0)
         {
@@ -78,9 +86,9 @@ public static class FeedHydration
 
         var boulders = await db.Boulders.IgnoreQueryFilters().AsNoTracking()
             .Where(b => ids.Contains(b.Id))
-            .Select(b => new { b.Id, b.IsDraft, b.IsArchived })
+            .Select(b => new { b.Id, b.IsDraft, b.IsArchived, b.CreatedByUserId, IsTakenDown = b.TakenDown != null })
             .ToListAsync(cancellationToken);
-        return boulders.ToDictionary(b => b.Id, b => new FeedBoulderState(b.IsDraft, b.IsArchived));
+        return boulders.ToDictionary(b => b.Id, b => new FeedBoulderState(b.IsDraft, b.IsArchived, b.CreatedByUserId, b.IsTakenDown));
     }
 
     private static async Task<IReadOnlyDictionary<Guid, FeedContent>> CommentsAsync(

@@ -73,6 +73,9 @@
     /// <summary>The boulder's wall, whose feed keeps the list live.</summary>
     [Parameter] public Guid WallId { get; set; }
 
+    /// <summary>The wall whose feed to follow where <see cref="WallId"/> is not given: a gym's section.</summary>
+    [Parameter] public Guid LiveWallId { get; set; }
+
     [Parameter] public Guid CurrentUserId { get; set; }
 
     [Parameter] public bool IsAnonymous { get; set; }
@@ -107,17 +110,18 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        if (_key == (WallId, BoulderId, ShareToken))
+        var live = LiveWallId == Guid.Empty ? WallId : LiveWallId;
+        if (_key == (live, BoulderId, ShareToken))
         {
             return;
         }
 
-        _key = (WallId, BoulderId, ShareToken);
+        _key = (live, BoulderId, ShareToken);
         _list = new CommentList();
         _feed?.Dispose();
-        _feed = WallId == Guid.Empty || !string.IsNullOrEmpty(ShareToken)
+        _feed = live == Guid.Empty || !string.IsNullOrEmpty(ShareToken)
             ? null
-            : LeafFeed.Open(Cache, new LeafScope(WallId, BoulderId, CommentList.Kinds), InvokeAsync, ApplyAsync, logger: Logger);
+            : LeafFeed.Open(Cache, new LeafScope(live, BoulderId, CommentList.Kinds), InvokeAsync, ApplyAsync, logger: Logger);
         if (First is { } first && first.BoulderId == BoulderId)
         {
             _list.Load(first.Items, first.Total, _feed?.Viewer);
