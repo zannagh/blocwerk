@@ -25,6 +25,10 @@ public partial class RefreshSortScreen
     [Parameter]
     public WallRefreshView View { get; set; } = default!;
 
+    /// <summary>Gets or sets a value indicating whether the photos were sorted to their panels.</summary>
+    [Parameter]
+    public bool Sorted { get; set; } = true;
+
     [Parameter]
     public EventCallback<IReadOnlyList<PanelChoice>> OnStart { get; set; }
 

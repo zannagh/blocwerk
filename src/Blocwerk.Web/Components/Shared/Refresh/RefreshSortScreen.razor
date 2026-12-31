@@ -7,7 +7,7 @@
 
 <div class="refresh-sort">
     <p class="hint refresh-sort-intro">
-        Each panel shows the uploaded photo that matches it best. Change any that is wrong, then start.
+        @(Sorted ? "Each panel shows the uploaded photo that matches it best. Change any that is wrong, then start. " : "Choose each panel's photo, then start. ")
         @if (View.CaptureAvailable)
         {
             <span>All @View.Photos.Count photos@(VideoText) also go to the 3D model.</span>
