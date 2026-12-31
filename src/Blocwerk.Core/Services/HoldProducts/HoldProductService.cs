@@ -93,6 +93,7 @@ public sealed partial class HoldProductService(
             product = new HoldProduct
             {
                 ManufacturerId = maker.Id, Name = productName, CreatedByUserId = user.Id, Approval = HoldProductEdits.ForNew(admin),
+                CreatedOnWallId = wallId,
             };
             db.HoldProducts.Add(product);
             await db.SaveChangesAsync();

@@ -327,6 +327,8 @@ public partial class Hold
         SqueezeDx = SqueezeDx,
         SqueezeDy = SqueezeDy,
         HoldProductId = HoldProductId,
+        SetMemberId = SetMemberId,
+        Mount = Mount,
         WidthMm = WidthMm,
         HeightMm = HeightMm,
         AreaMm2 = AreaMm2,

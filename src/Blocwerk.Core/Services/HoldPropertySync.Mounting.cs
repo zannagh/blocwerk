@@ -27,7 +27,22 @@ public static partial class HoldPropertySync
             target.HoldProductId = edited.HoldProductId;
         }
 
+        product |= CopyPlaceInProduct(before, edited, target);
+
         return CopyChangedPull(before, edited, target, photoSizes) | CopyChangedSqueeze(before, edited, target, photoSizes) | product;
+    }
+
+    private static bool CopyPlaceInProduct(Hold before, Hold edited, Hold target)
+    {
+        var changed = before.HoldProductId != edited.HoldProductId
+            || before.SetMemberId != edited.SetMemberId || before.Mount != edited.Mount;
+        if (!changed || target.HoldProductId != edited.HoldProductId || (target.SetMemberId == edited.SetMemberId && target.Mount == edited.Mount))
+        {
+            return false;
+        }
+
+        (target.SetMemberId, target.Mount) = (edited.SetMemberId, edited.Mount);
+        return true;
     }
 
     private static bool CopyChangedSqueeze(

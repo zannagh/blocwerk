@@ -109,6 +109,7 @@ public sealed partial class HoldMergeSplitService
         SqueezeDx = source.SqueezeDx,
         SqueezeDy = source.SqueezeDy,
         HoldProductId = source.HoldProductId,
+        Mount = source.Mount,
         IsOnKickboard = source.IsOnKickboard,
         IsAutoDetected = false,
         Confidence = source.Confidence,

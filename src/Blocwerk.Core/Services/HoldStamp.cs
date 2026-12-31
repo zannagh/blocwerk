@@ -119,7 +119,11 @@ public sealed record HoldStamp
         target.HandType = edit.HandType.Or(target.HandType);
         target.Category = edit.Category.Or(target.Category);
         target.IsOnKickboard = edit.IsOnKickboard.Or(target.IsOnKickboard);
-        target.HoldProductId = edit.Product.Or(target.HoldProductId);
+        var product = edit.Product.Or(target.HoldProductId);
+        if (product != target.HoldProductId)
+        {
+            (target.HoldProductId, target.SetMemberId, target.Mount) = (product, null, null);
+        }
         return true;
     }
 }

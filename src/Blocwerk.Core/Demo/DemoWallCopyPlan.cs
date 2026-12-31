@@ -38,6 +38,9 @@ public static class DemoWallCopyPlan
         // People and what they write, film or upload: free text names people, clips and photos show them.
         typeof(BoulderComment), typeof(BetaVideo), typeof(WallImage), typeof(GradeProposal), typeof(GradeVote), typeof(GradeDiscussion), typeof(GradeDiscussionMessage), typeof(BoulderStyleVote),
         typeof(BoulderFavorite), typeof(SectionResetPlan),
+
+        // Names and links a wall's editors typed for products: the demo shows the shared ones.
+        typeof(WallHoldProduct),
         typeof(BoulderProject), typeof(ClimbingSession), typeof(ActivityLogEntry), typeof(WallFormerGuest), typeof(WallAccessRequest),
         typeof(ContentReport),
 

@@ -9,4 +9,5 @@ namespace Blocwerk.Core.Services.HoldProducts;
 /// <param name="ContentType">Its content type.</param>
 /// <param name="Sha256">Its hash: the ETag.</param>
 /// <param name="Proposed">True for the picture of a proposed change.</param>
-public sealed record HoldProductPicture(Guid ProductId, int Length, string? ContentType, byte[] Sha256, bool Proposed);
+/// <param name="WallId">The wall whose own picture it is, or null for the shared one.</param>
+public sealed record HoldProductPicture(Guid ProductId, int Length, string? ContentType, byte[] Sha256, bool Proposed, Guid? WallId = null);

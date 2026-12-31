@@ -90,25 +90,31 @@ internal static class HoldProductQueries
         BlocwerkDbContext db,
         Func<IQueryable<HoldProduct>, IQueryable<HoldProduct>> filter,
         HoldProductViewer viewer,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        Guid? wallId = null)
     {
         var rows = await filter(db.HoldProducts.AsNoTracking().Where(p => p.MergedIntoId == null))
             .Join(db.HoldManufacturers, p => p.ManufacturerId, m => m.Id, (p, m) => new HoldProductRow(
                 p.Id, p.ManufacturerId, m.Name, p.Name, p.BuyUrl, p.ImageSha256, p.Approval, p.CreatedByUserId,
-                p.ProposalApproval, p.ProposedName, p.ProposedBuyUrl, p.ProposedImageSha256))
+                p.ProposalApproval, p.ProposedName, p.ProposedBuyUrl, p.ProposedImageSha256)
+            {
+                Mounts = p.Mounts, SetMembers = p.SetMembers, Prices = p.Prices, CreatedOnWallId = p.CreatedOnWallId,
+            })
             .ToListAsync(ct);
-        return
-        [
-            .. rows.OrderBy(r => r.Manufacturer, StringComparer.OrdinalIgnoreCase).ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
-                .Select(r => r.ViewFor(viewer)),
-        ];
+        List<HoldProductView> views = [.. rows.Select(r => r.ViewFor(viewer, wallId))];
+        if (wallId is { } wall)
+        {
+            views = await HoldProductOverlay.ApplyAsync(db, wall, views, ct);
+        }
+
+        return [.. views.OrderBy(v => v.Manufacturer, StringComparer.OrdinalIgnoreCase).ThenBy(v => v.Name, StringComparer.OrdinalIgnoreCase)];
     }
 
     /// <summary>One current product's view, following a merge; null when there is none.</summary>
     public static async Task<HoldProductView?> ViewAsync(
-        BlocwerkDbContext db, Guid productId, HoldProductViewer viewer, CancellationToken ct = default) =>
+        BlocwerkDbContext db, Guid productId, HoldProductViewer viewer, CancellationToken ct = default, Guid? wallId = null) =>
         await ResolveAsync(db, productId, ct) is { } id
-            ? (await ViewsAsync(db, q => q.Where(p => p.Id == id), viewer, ct)).FirstOrDefault()
+            ? (await ViewsAsync(db, q => q.Where(p => p.Id == id), viewer, ct, wallId)).FirstOrDefault()
             : null;
 
     /// <summary>The walls where a live hold is one of <paramref name="productIds"/>: the walls a change of them shows on.</summary>

@@ -40,6 +40,8 @@ internal static class HoldRevision
         nameof(Hold.SqueezeDx),
         nameof(Hold.SqueezeDy),
         nameof(Hold.HoldProductId),
+        nameof(Hold.SetMemberId),
+        nameof(Hold.Mount),
     ];
 
     /// <summary>The message of <see cref="HoldGoneException"/>.</summary>

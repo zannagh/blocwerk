@@ -107,7 +107,7 @@ public sealed class WallHoldInventoryReaderTests
     }
 
     [Fact]
-    public async Task AWaitingProduct_ShowsByItsNameOnly_EvenToItsCreator_UntilApproved()
+    public async Task AWaitingProduct_ShowsLinkAndPicture_OnTheWallItWasAddedOn()
     {
         using var h = new WallTestHarness();
         var hold = (await h.SeedWallAsync(holdCount: 1))[0];
@@ -120,7 +120,8 @@ public sealed class WallHoldInventoryReaderTests
         await h.WallService.UpdateHoldAsync(hold.Id, new HoldEdit { X = hold.X, Y = hold.Y, Radius = hold.Radius, Product = FieldUpdate<Guid?>.Set(product.Id) });
 
         var listed = Assert.Single((await Reader(h).ReadAsync(h.WallId, null)).Holds!.Products!);
-        Assert.Equal(("Jug", (string?)null, (string?)null), (listed.Name, listed.BuyUrl, listed.ImageSha));
+        Assert.Equal(("Jug", "https://example.com/jug"), (listed.Name, listed.BuyUrl));
+        Assert.NotNull(listed.WallImageSha);
         Assert.Equal(product.Id, Assert.Single((await Reader(h).ReadAsync(h.WallId, null)).Holds!.Holds).Product);
     }
 

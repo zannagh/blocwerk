@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 
 namespace Blocwerk.Core.Services.HoldProducts;
@@ -22,4 +23,24 @@ public sealed record HoldProductView(
     string? BuyUrl,
     string? ImageSha,
     HoldApproval Approval = HoldApproval.Approved,
-    HoldProductProposalView? Proposal = null);
+    HoldProductProposalView? Proposal = null)
+{
+    public HoldMounts Mounts { get; init; }
+
+    /// <summary>The holds of the set in order; empty: not a set.</summary>
+    public IReadOnlyList<HoldSetMember> SetMembers { get; init; } = [];
+
+    public IReadOnlyList<HoldPrice> Prices { get; init; } = [];
+
+    /// <summary>What the wall it was read for changed for itself.</summary>
+    public WallProductFields Own { get; init; }
+
+    /// <summary>The wall's own version as read, to send back with a change; null when the wall has none.</summary>
+    public WallProductVersion? OwnVersion { get; init; }
+
+    /// <summary>
+    /// The picture the wall it was read for shows, or null for none; read it from that wall's address. <see cref="ImageSha"/>
+    /// stays what the product's plain address serves.
+    /// </summary>
+    public string? WallImageSha { get; init; }
+}

@@ -72,6 +72,7 @@ internal static class AccountMergeRules
         ["HoldOutlineUpgradeRun.CreatedByUserId"] = "left: a finished run, stored for its numbers; nothing acts as this person",
         ["HoldPlacementRun.CreatedByUserId"] = "left: a finished run, stored for its numbers; nothing acts as this person",
         ["HoldProduct.CreatedByUserId"] = Moved,
+        ["WallHoldProduct.ChangedByUserId"] = Moved,
         ["HoldProposal.ReviewedByUserId"] = "left: a record of who answered; the answer counts for the wall",
         ["PullupSession.UserId"] = Moved,
         ["PushSubscription.UserId"] = Moved,

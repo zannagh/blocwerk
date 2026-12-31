@@ -79,6 +79,8 @@ public partial class AccountMergeService
         // An approval counts only while the admin who gave it still administers the wall.
         await db.GpuRunnerApprovals.Where(a => a.ApprovedByUserId == sourceUserId)
             .ExecuteUpdateAsync(s => s.SetProperty(a => a.ApprovedByUserId, targetUserId));
+        await db.WallHoldProducts.Where(o => o.ChangedByUserId == sourceUserId)
+            .ExecuteUpdateAsync(s => s.SetProperty(o => o.ChangedByUserId, (Guid?)targetUserId));
         await db.HoldProducts.Where(p => p.CreatedByUserId == sourceUserId)
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.CreatedByUserId, (Guid?)targetUserId));
         await db.HoldManufacturers.Where(m => m.CreatedByUserId == sourceUserId)

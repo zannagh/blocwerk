@@ -29,6 +29,7 @@ namespace Blocwerk.Web.Controllers;
 [Produces("application/json")]
 public sealed class DeviceHoldProductsController(
     IHoldProductService products,
+    IWallHoldProductService wallProducts,
     IDbContextFactory<BlocwerkDbContext> contexts,
     ICurrentUserService currentUser,
     ApiWriteAudit audit) : ControllerBase
@@ -63,6 +64,16 @@ public sealed class DeviceHoldProductsController(
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Get(Guid productId) =>
         await products.GetAsync(productId) is { } view ? Ok(DeviceHoldProduct.Of(view)) : NotFound();
+
+    /// <summary>
+    /// The product as a wall shows it, with the wall's own changes. A 404 for none, and for a wall the caller may not read.
+    /// </summary>
+    [HttpGet("walls/{wallId:guid}/hold-products/{productId:guid}")]
+    [DeviceKeySyncRateLimit]
+    [ProducesResponseType<DeviceHoldProduct>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetForWall(Guid wallId, Guid productId) =>
+        await wallProducts.GetAsync(wallId, productId) is { } view ? Ok(DeviceHoldProduct.Of(view)) : NotFound();
 
     /// <summary>The product of these names, made when there is none yet (names match by their letters and digits).</summary>
     [HttpPost("walls/{wallId:guid}/hold-products")]

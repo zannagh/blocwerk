@@ -238,6 +238,7 @@ public partial class BlocwerkDbContext : DbContext
         ConfigureWallStyles(modelBuilder);
         ConfigureWallHoldTypes(modelBuilder);
         ConfigureHoldProducts(modelBuilder);
+        ConfigureWallHoldProducts(modelBuilder);
         ConfigureRecognitionJobs(modelBuilder);
         ConfigureHoldOutlineUpgrade(modelBuilder);
         ConfigureHoldDuplicates(modelBuilder);

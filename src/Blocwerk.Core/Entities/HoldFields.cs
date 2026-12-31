@@ -46,6 +46,8 @@ public static class HoldFields
         Field(nameof(Hold.SqueezeDx), h => h.SqueezeDx, (h, v) => h.SqueezeDx = v),
         Field(nameof(Hold.SqueezeDy), h => h.SqueezeDy, (h, v) => h.SqueezeDy = v),
         Field(nameof(Hold.HoldProductId), h => h.HoldProductId, (h, v) => h.HoldProductId = v),
+        Field(nameof(Hold.SetMemberId), h => h.SetMemberId, (h, v) => h.SetMemberId = v),
+        Field(nameof(Hold.Mount), h => h.Mount, (h, v) => h.Mount = v),
         Field(nameof(Hold.WidthMm), h => h.WidthMm, (h, v) => h.WidthMm = v),
         Field(nameof(Hold.HeightMm), h => h.HeightMm, (h, v) => h.HeightMm = v),
         Field(nameof(Hold.AreaMm2), h => h.AreaMm2, (h, v) => h.AreaMm2 = v),

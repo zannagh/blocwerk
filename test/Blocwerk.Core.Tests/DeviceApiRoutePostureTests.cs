@@ -106,6 +106,7 @@ public sealed class DeviceApiRoutePostureTests
         ("GET", "api/v1/hold-products/manufacturers"),
         ("GET", "api/v1/hold-products"),
         ("GET", "api/v1/hold-products/{productId:guid}"),
+        ("GET", "api/v1/walls/{wallId:guid}/hold-products/{productId:guid}"),
         ("POST", "api/v1/walls/{wallId:guid}/hold-products"),
         ("POST", "api/v1/walls/{wallId:guid}/boulders"),
         ("PUT", "api/v1/walls/{wallId:guid}/boulders/{boulderId:guid}"),

@@ -34,7 +34,8 @@ public partial class WallPanelService
         List<ShapePoint>? shapeControlPoints = null,
         string? name = null,
         bool isOnKickboard = false,
-        Guid? stackedOnHoldId = null)
+        Guid? stackedOnHoldId = null,
+        HoldProducts.HoldSetPlace place = default)
     {
         HoldNameTooLongException.ThrowIfTooLong(name);
         var user = await currentUserService.GetCurrentUserAsync();
@@ -95,6 +96,8 @@ public partial class WallPanelService
         hold.SetPull(pull);
         hold.SetSqueeze(squeeze);
         hold.HoldProductId = await HoldProducts.HoldProductQueries.CurrentForHoldAsync(db, productId);
+        await HoldProducts.HoldPlaceInProduct.WriteAsync(
+            db, hold, false, FieldUpdate<Guid?>.Set(place.SetMemberId), FieldUpdate<HoldMounts?>.Set(place.Mount));
         if (category is not null)
         {
             hold.Category = category.Value;

@@ -11,4 +11,10 @@ public partial class Hold
     /// a re-found hold keeps it, and a hold marked "changed" loses it (<see cref="ForgetMountedHold"/>).
     /// </summary>
     public Guid? HoldProductId { get; set; }
+
+    /// <summary>Which hold of the product's set this is (<see cref="HoldSetMember.Id"/>), or null. An id the set no longer has reads as null.</summary>
+    public Guid? SetMemberId { get; set; }
+
+    /// <summary>How this hold is mounted; null when nobody said, or the product takes only one way.</summary>
+    public HoldMounts? Mount { get; set; }
 }

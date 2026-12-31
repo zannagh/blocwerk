@@ -430,7 +430,10 @@ public sealed class DevicePanelHoldsControllerTests
             h.CurrentUser,
             AutomationApiFixture.Audit(h, journal),
             new DeviceWriteReceiptService(receiptContexts ?? h.DbContextFactory),
-            NullLogger<DevicePanelHoldsController>.Instance)
+            NullLogger<DevicePanelHoldsController>.Instance,
+            new Blocwerk.Core.Services.HoldProducts.WallHoldProductService(
+                h.DbContextFactory, h.CurrentUser, Substitute.For<Blocwerk.Core.Abstractions.IKioskContext>(),
+                NullLogger<Blocwerk.Core.Services.HoldProducts.WallHoldProductService>.Instance))
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = DeviceKeyTestPrincipals.Device() } },
         };

@@ -3,10 +3,12 @@
 
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Tests.Automation;
+using Blocwerk.Core.Services.HoldProducts;
 using Blocwerk.Web.Controllers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using NSubstitute;
 using static Blocwerk.Core.Tests.VirtualHoldKit;
 
 namespace Blocwerk.Core.Tests;
@@ -126,6 +128,7 @@ public sealed class HoldProductRoutesTests
 
     private static DeviceHoldProductsController Api(WallTestHarness h) => new(
         HoldProductServiceTests.Service(h),
+        Substitute.For<IWallHoldProductService>(),
         h.DbContextFactory,
         h.CurrentUser,
         AutomationApiFixture.Audit(h, AutomationApiFixture.Journal(h)))

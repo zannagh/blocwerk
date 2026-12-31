@@ -36,7 +36,7 @@ internal static class HoldsDocumentBuilder
             {
                 h.Id, h.WallPanelId, h.Generation, h.X, h.Y, h.Radius, h.Color, h.Category, h.HandType, h.IsOnKickboard,
                 h.IsVirtual, Kept = h.KeptUnconfirmedGeneration != null, h.StackedOnHoldId, h.ShapePoints,
-                h.ShapeControlPoints, h.ShapeHoles, h.PullDx, h.PullDy, h.HoldProductId, h.SqueezeDx, h.SqueezeDy,
+                h.ShapeControlPoints, h.ShapeHoles, h.PullDx, h.PullDy, h.HoldProductId, h.SetMemberId, h.Mount, h.SqueezeDx, h.SqueezeDy,
                 h.ProposedPullDx, h.ProposedPullDy, h.ProposedPullCertainty,
             })
             .ToListAsync(ct);
@@ -71,7 +71,9 @@ internal static class HoldsDocumentBuilder
             Live(h.HoldProductId),
             DocumentPoint.Of(h.SqueezeDx, h.SqueezeDy),
             suggestions && h.PullDx is null ? ProposedPull.Of(h.ProposedPullDx, h.ProposedPullDy, h.ProposedPullCertainty) : null)).ToList();
-        var products = await HoldsDocumentProducts.ForAsync(db, documented.Select(h => h.Product), ct);
-        return new HoldsDocument(DataDocumentSchema.Version, wallId, generation.Value, documented, products);
+        var products = await HoldsDocumentProducts.ViewsAsync(db, wallId, documented.Select(h => h.Product), ct);
+        var places = holds.ToDictionary(h => h.Id, h => (h.SetMemberId, h.Mount));
+        var placed = documented.ConvertAll(h => HoldsDocumentProducts.Place(h, places[h.Id].SetMemberId, places[h.Id].Mount, products));
+        return new HoldsDocument(DataDocumentSchema.Version, wallId, generation.Value, placed, HoldsDocumentProducts.Map(products));
     }
 }

@@ -70,6 +70,12 @@ public sealed class DevicePanelHoldAdd
     /// </summary>
     public Guid? ProductId { get; set; }
 
+    /// <summary>Which hold of the product's set it is, by the set member's id; null or left out, not said.</summary>
+    public Guid? SetMemberId { get; set; }
+
+    /// <summary>How it is mounted, "Screw" and "Bolt"; null or left out, not said.</summary>
+    public IReadOnlyList<string>? Mount { get; set; }
+
     /// <summary>
     /// The hold this one is screwed onto: a saved id, or the clientId of another added hold. Left out, the server decides:
     /// a hold that lies on a clearly larger one is put on it. A base deleted since counts as left out.

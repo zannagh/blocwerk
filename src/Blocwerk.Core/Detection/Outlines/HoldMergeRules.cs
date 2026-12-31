@@ -105,6 +105,13 @@ public static class HoldMergeRules
         }
 
         kept.HoldProductId ??= removed.HoldProductId;
+        if (kept.HoldProductId == removed.HoldProductId)
+        {
+            // Only of the same product: a member of another one's set would name nothing.
+            kept.SetMemberId ??= removed.SetMemberId;
+            kept.Mount ??= removed.Mount;
+        }
+
         kept.IsOnKickboard |= removed.IsOnKickboard;
         kept.MarkedChanged = kept.IsMarkedChanged || removed.IsMarkedChanged;
         kept.NeedsReview |= removed.NeedsReview;

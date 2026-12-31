@@ -28,6 +28,7 @@ public sealed record ContentHashColumn(Type Entity, string Bytes, string Hash)
         new(typeof(BetaVideo), nameof(BetaVideo.Thumbnail), nameof(BetaVideo.ThumbnailSha256)),
         new(typeof(HoldProduct), nameof(HoldProduct.Image), nameof(HoldProduct.ImageSha256)),
         new(typeof(HoldProduct), nameof(HoldProduct.ProposedImage), nameof(HoldProduct.ProposedImageSha256)),
+        new(typeof(WallHoldProduct), nameof(WallHoldProduct.Image), nameof(WallHoldProduct.ImageSha256)),
     ];
 
     /// <summary>Whether <paramref name="property"/> of <paramref name="entity"/> is one of the stamped hash columns.</summary>

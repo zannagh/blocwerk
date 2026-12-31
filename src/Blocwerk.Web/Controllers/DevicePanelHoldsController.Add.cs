@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Services.DeviceWrites;
+using Blocwerk.Core.Services.HoldProducts;
 
 namespace Blocwerk.Web.Controllers;
 
@@ -108,6 +109,7 @@ public sealed partial class DevicePanelHoldsController
                 wallId, panelId, hold.X, hold.Y, hold.Radius, hold.Color, hold.Category, hold.ShapePoints, hold.Material, hold.HandType,
                 pull: hold.Pull,
                 productId: hold.ProductId,
+                place: new HoldSetPlace(hold.SetMemberId, HoldMountNames.Parse(hold.Mount)),
                 squeeze: hold.Squeeze,
                 shapeControlPoints: hold.ShapeControlPoints,
                 name: hold.Name,
