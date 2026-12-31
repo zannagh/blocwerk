@@ -111,7 +111,7 @@ public sealed class TrainingDetectionTests : IDisposable
         Assert.True(await s.Drafts(queue).RetryDetectionAsync(id));
         queue.Received(1).Enqueue(id, s.Trainer.Id);
         Assert.Equal(TrainingDetectionState.Pending, (await s.Drafts().GetAsync(id))!.Detection);
-        Assert.Equal([(id, s.Trainer.Id)], await s.Runner(detector).WaitingAsync(CancellationToken.None));
+        Assert.Equal([(id, s.Trainer.Id, false)], await s.Runner(detector).WaitingAsync(CancellationToken.None));
     }
 
     [Fact]
@@ -126,7 +126,7 @@ public sealed class TrainingDetectionTests : IDisposable
             using var shutdown = new CancellationTokenSource();
             var running = s.Runner(new StoppingDetector(shutdown)).RunAsync(id, shutdown.Token);
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => running);
-            Assert.Equal([(id, s.Trainer.Id)], await s.Runner(Detector()).WaitingAsync(CancellationToken.None));
+            Assert.Equal([(id, s.Trainer.Id, false)], await s.Runner(Detector()).WaitingAsync(CancellationToken.None));
         }
 
         var detector = Detector(new DetectedHold(0.3, 0.4, 0.05, null, 0.9));

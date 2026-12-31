@@ -18,11 +18,12 @@ namespace Blocwerk.Core.WallTraining;
 /// (or the instance not limited to named people and nobody having switched it off) and the current <see cref="TrainingNotice"/> read;
 /// seeing, withdrawing and deleting one's own projects does not, so a switched-off user can still take their photos back.
 /// </summary>
-public sealed class TrainingGate(
+public sealed partial class TrainingGate(
     ICurrentUserService currentUser,
     IKioskContext? kioskContext = null,
     IApiKeySessionContext? apiKeySession = null,
-    BlocwerkSettings? settings = null)
+    BlocwerkSettings? settings = null,
+    ITrainingVisitor? visitor = null)
 {
     public const string NotEnabledMessage = "Wall Training is not switched on for this account.";
 
@@ -33,8 +34,8 @@ public sealed class TrainingGate(
         await db.TrainingInstanceSettings.Select(s => (TrainingAccessLevel?)s.Access).FirstOrDefaultAsync(ct)
             ?? settings?.Training.DefaultAccess ?? TrainingAccessLevel.Named;
 
-    /// <summary>The signed-in person, for looking at and removing their own projects.</summary>
-    public async Task<User> OwnerAsync(BlocwerkDbContext db)
+    /// <summary>The signed-in person, for what only an account can do (a wall's photos, administration).</summary>
+    public async Task<User> UserAsync(BlocwerkDbContext db)
     {
         EnsurePersonalSession(db);
         var user = await currentUser.GetCurrentUserAsync();
@@ -47,30 +48,20 @@ public sealed class TrainingGate(
         return user;
     }
 
-    /// <summary>The signed-in person, switched on: for anything that adds or changes work.</summary>
-    public async Task<User> EnabledOwnerAsync(BlocwerkDbContext db, CancellationToken ct)
+    /// <summary>The signed-in person, switched on: for anything only an account can add or change.</summary>
+    public async Task<User> EnabledUserAsync(BlocwerkDbContext db, CancellationToken ct)
     {
-        var user = await OwnerAsync(db);
+        var user = await UserAsync(db);
         await EnsureEnabledAsync(db, user, ct);
         return user;
     }
 
     /// <summary>
-    /// The second half of <see cref="EnabledOwnerAsync"/>, for a transaction: who is signed in may be read on a connection of
-    /// its own, so <see cref="OwnerAsync"/> comes before it begins; that the account is switched on and read the notice is part of it.
+    /// The second half of <see cref="EnabledUserAsync"/>, for a transaction: who is signed in may be read on a connection of
+    /// its own, so <see cref="UserAsync"/> comes before it begins; that the account is switched on and read the notice is part of it.
     /// </summary>
-    public async Task EnsureEnabledAsync(BlocwerkDbContext db, User user, CancellationToken ct)
-    {
-        if (!await IsEnabledAsync(db, user.Id, ct))
-        {
-            throw new UnauthorizedAccessException(NotEnabledMessage);
-        }
-
-        if (!await HasReadNoticeAsync(db, user.Id, ct))
-        {
-            throw new UnauthorizedAccessException(NoticeUnreadMessage);
-        }
-    }
+    public Task EnsureEnabledAsync(BlocwerkDbContext db, User user, CancellationToken ct) =>
+        EnsureEnabledAsync(db, TrainingOwner.ForUser(user.Id), ct);
 
     /// <summary>Whether Wall Training is on for the account, the notice aside: the administrator's answer, else the instance's.</summary>
     public async Task<bool> IsEnabledAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct) =>
@@ -86,7 +77,7 @@ public sealed class TrainingGate(
     /// <summary>An instance administrator in their own browser session.</summary>
     public async Task<User> AdminAsync(BlocwerkDbContext db, CancellationToken ct)
     {
-        var user = await OwnerAsync(db);
+        var user = await UserAsync(db);
         await AppAdminGuard.EnsureAppAdminAsync(db, user.Id, ct);
         return user;
     }

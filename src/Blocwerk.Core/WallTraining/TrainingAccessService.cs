@@ -28,12 +28,13 @@ public sealed partial class TrainingAccessService(
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         try
         {
-            var user = await gate.OwnerAsync(db);
-            var enabled = await gate.IsEnabledAsync(db, user.Id, ct);
+            var owner = await gate.OwnerAsync(db, ct);
+            var enabled = await gate.MayWorkAsync(db, owner, ct);
             return new TrainingEntry(
                 enabled,
-                await db.TrainingProjects.AnyAsync(p => p.OwnerUserId == user.Id, ct),
-                enabled && !await TrainingGate.HasReadNoticeAsync(db, user.Id, ct));
+                await db.TrainingProjects.OwnedBy(owner).AnyAsync(ct),
+                enabled && !await gate.HasReadNoticeAsync(db, owner, ct),
+                owner.IsGuest);
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or InvalidOperationException or KioskRestrictedException
             or ApiKeySessionRestrictedException or UserFacingException)
@@ -61,8 +62,8 @@ public sealed partial class TrainingAccessService(
         users.AddRange(await MatchesAsync(db, search, answered, ct));
         var open = await gate.LevelAsync(db, ct) != TrainingAccessLevel.Named;
         var ids = users.Select(u => u.Id).ToList();
-        var counts = await db.TrainingProjects.Where(p => ids.Contains(p.OwnerUserId))
-            .GroupBy(p => p.OwnerUserId)
+        var counts = await db.TrainingProjects.Where(p => p.OwnerUserId != null && ids.Contains(p.OwnerUserId.Value))
+            .GroupBy(p => p.OwnerUserId!.Value)
             .Select(g => new { g.Key, Count = g.Count() })
             .ToDictionaryAsync(g => g.Key, g => g.Count, ct);
 

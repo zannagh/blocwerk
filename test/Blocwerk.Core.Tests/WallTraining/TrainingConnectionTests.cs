@@ -30,7 +30,7 @@ public sealed class TrainingConnectionTests : IDisposable
         var deleted = await s.ReadyAsync(2);
         var stamp = await s.StampAsync(confirmed);
         var contexts = new InterceptedDbContextFactory(h.DbContextFactory.ConnectionString, [transactions]);
-        var bundles = new TrainingBundleService(contexts, Gate(), new TrainingQuota(s.Settings), s.Store, NullLogger<TrainingBundleService>.Instance);
+        var bundles = new TrainingBundleService(contexts, Gate(), new TrainingQuota(s.Settings), s.Store, s.Slots, s.Confirms, NullLogger<TrainingBundleService>.Instance);
         var projects = new TrainingProjectService(
             contexts, Gate(), new TrainingQuota(s.Settings), new TrainingImageIntake(s.Settings), s.Store, s.Slots,
             NullLogger<TrainingProjectService>.Instance);
@@ -52,7 +52,7 @@ public sealed class TrainingConnectionTests : IDisposable
         var id = await s.ReadyAsync();
         var stamp = await s.StampAsync(id);
         var bundles = new TrainingBundleService(
-            h.DbContextFactory, Gate(SwitchOffAsync), new TrainingQuota(s.Settings), s.Store, NullLogger<TrainingBundleService>.Instance);
+            h.DbContextFactory, Gate(SwitchOffAsync), new TrainingQuota(s.Settings), s.Store, s.Slots, s.Confirms, NullLogger<TrainingBundleService>.Instance);
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => bundles.ConfirmAsync(id, stamp));
 

@@ -30,7 +30,7 @@ public class StagingAnonymiseTests
         await using var db = database.CreateContext();
         var user = await db.Users.IgnoreQueryFilters().SingleAsync(u => u.Id == userId);
         Assert.Equal($"user-{userId}@staging.invalid", user.Email);
-        Assert.Equal($"user-{userId}@staging.invalid", user.LoginUsername);
+        Assert.Equal($"climber-{userId:N}", user.LoginUsername);
         Assert.Equal("staging__12345", user.Identifier);
         Assert.Null(user.PasswordHash);
         await AssertNewCredentialsClearedAsync(db);
@@ -38,7 +38,9 @@ public class StagingAnonymiseTests
         Assert.Null(user.TotpSecretProtected);
         Assert.False(user.TotpEnabled);
         Assert.Equal((null, null), (user.SecondFactorEvent, user.SecondFactorEventAt));
-        Assert.Equal("Climber", user.DisplayName);
+        var name = $"Climber {userId.ToString()[..8]}";
+        Assert.Equal((name, name), (user.DisplayName, user.CustomDisplayName));
+        Assert.Equal("Ghost", (await db.Users.IgnoreQueryFilters().SingleAsync(u => u.Identifier == "local__gone")).DisplayName);
         Assert.Empty(await db.ApiKeys.ToListAsync());
         Assert.Empty(await db.PushSubscriptions.ToListAsync());
         Assert.Empty(await db.ApnsDevices.ToListAsync());
@@ -182,7 +184,8 @@ public class StagingAnonymiseTests
         var user = new User
         {
             Identifier = "Real Name__12345",
-            DisplayName = "Climber",
+            DisplayName = "Real Name",
+            CustomDisplayName = "Real Nickname",
             Email = "real@example.com",
             LoginUsername = "real@example.com",
             PasswordHash = "hash",
@@ -193,6 +196,7 @@ public class StagingAnonymiseTests
         };
         var wall = new Wall { Name = "Home", OwnerId = user.Id, ShareToken = "share-me", JoinToken = "join-me" };
         db.Users.Add(user);
+        db.Users.Add(new User { Identifier = "local__gone", DisplayName = "Ghost", DeletedAt = DateTimeOffset.UtcNow });
         db.Walls.Add(wall);
         db.UserIdentities.Add(new UserIdentity { UserId = user.Id, Provider = "github", ProviderUserId = "12345" });
         var key = new ApiKey { Name = "mine", UserId = user.Id, KeyHash = "h", Prefix = "bwk_abcd", IsDevice = true };

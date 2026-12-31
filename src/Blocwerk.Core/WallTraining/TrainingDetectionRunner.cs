@@ -151,14 +151,14 @@ public sealed class TrainingDetectionRunner(
     }
 
     /// <summary>The drafts still waiting for detection, e.g. after a restart cut a run short.</summary>
-    public async Task<IReadOnlyList<(Guid ProjectId, Guid OwnerUserId)>> WaitingAsync(CancellationToken ct)
+    public async Task<IReadOnlyList<(Guid ProjectId, Guid OwnerId, bool Guest)>> WaitingAsync(CancellationToken ct)
     {
         await using var db = dbContextFactory.CreateDbContext();
         var waiting = await db.TrainingProjects
             .Where(p => p.State == TrainingProjectState.Draft
                 && (p.DetectionState == TrainingDetectionState.Pending || p.DetectionState == TrainingDetectionState.Running))
-            .Select(p => new { p.Id, p.OwnerUserId, p.CreatedAt })
+            .Select(p => new { p.Id, p.OwnerUserId, p.OwnerGuestId, p.CreatedAt })
             .ToListAsync(ct);
-        return [.. waiting.OrderBy(p => p.CreatedAt).Select(p => (p.Id, p.OwnerUserId))];
+        return [.. waiting.OrderBy(p => p.CreatedAt).Select(p => (p.Id, p.OwnerUserId ?? p.OwnerGuestId ?? p.Id, p.OwnerGuestId != null))];
     }
 }

@@ -27,7 +27,7 @@ internal static class TrainingWallConsents
 
     /// <summary>Whether a training photo may still be confirmed: an uploaded one always, a wall's while its owner agrees.</summary>
     public static async Task<bool> AllowsAsync(BlocwerkDbContext db, TrainingProject project, CancellationToken ct) =>
-        project.SourceWallId is not { } wallId || await Standing(db, wallId, project.OwnerUserId).AnyAsync(ct);
+        project.SourceWallId is not { } wallId || await Standing(db, wallId, project.OwnerUserId ?? Guid.Empty).AnyAsync(ct);
 
     /// <summary>
     /// Ends the wall's agreement and takes back every training photo made from it. For switching off, and for whatever

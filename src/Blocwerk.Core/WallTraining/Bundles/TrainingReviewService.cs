@@ -145,6 +145,6 @@ public sealed partial class TrainingReviewService(
 
     // Undecided, not withdrawn, and no newer version of the same photo: an older one is replaced.
     private static IQueryable<TrainingBundle> Waiting(BlocwerkDbContext db) =>
-        db.TrainingBundles.Where(b => b.WithdrawnAt == null && b.ApprovedAt == null && b.RejectedAt == null
+        db.TrainingBundles.Where(b => b.WithdrawnAt == null && b.ApprovedAt == null && b.RejectedAt == null && b.File != string.Empty
             && !db.TrainingBundles.Any(n => n.ProjectId == b.ProjectId && n.Version > b.Version && n.WithdrawnAt == null));
 }

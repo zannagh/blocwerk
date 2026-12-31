@@ -82,7 +82,7 @@ public sealed class TrainingTotalTests : IDisposable
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => s.Access().TotalAsync());
 
         s.ActAs(s.Admin);
-        Assert.Equal(new TrainingTotal(1, mine, 20 * Gb), await s.Access().TotalAsync());
+        Assert.Equal(new TrainingTotal(1, mine, 20 * Gb, GuestMaxBytes: 5 * Gb), await s.Access().TotalAsync());
     }
 
     [Theory]

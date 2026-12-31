@@ -98,6 +98,13 @@ public sealed class PublicWallsSettings
         return new PublicWallsSettings(enabled, allowUntrustedProxy);
     }
 
+    /// <summary>
+    /// Whether a limit per client address can hold: the same rule the switch checks at start, for features that stay off
+    /// instead of stopping the start.
+    /// </summary>
+    public static bool AddressIsBelievable(bool allowUntrustedProxy, IReadOnlyList<string> trustedProxies) =>
+        allowUntrustedProxy || (trustedProxies.Count > 0 && !trustedProxies.Any(IsTooWide));
+
     // A network entry whose prefix is shorter than the minimum for its family. An IPv4-mapped IPv6 network
     // (::ffff:a.b.c.d/n, which is how a dual-stack socket reports an IPv4 sender) is judged as the IPv4 network it is, and
     // any IPv6 network that holds the whole mapped range holds every IPv4 sender. An entry that is no network, or does

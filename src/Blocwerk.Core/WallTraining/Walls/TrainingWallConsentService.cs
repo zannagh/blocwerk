@@ -29,7 +29,7 @@ public sealed class TrainingWallConsentService(
         User user;
         try
         {
-            user = await gate.OwnerAsync(db);
+            user = await gate.UserAsync(db);
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or InvalidOperationException or KioskRestrictedException
             or ApiKeySessionRestrictedException or UserFacingException)
@@ -61,7 +61,7 @@ public sealed class TrainingWallConsentService(
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
 
         // Whose wall it is comes first, so that nobody else is told anything about their own access here.
-        var user = await gate.OwnerAsync(db);
+        var user = await gate.UserAsync(db);
         await EnsureOwnerAsync(db, wallId, user.Id, ct);
         await gate.EnsureEnabledAsync(db, user, ct);
         if (!await Usable(db, wallId).AnyAsync(ct))
@@ -100,7 +100,7 @@ public sealed class TrainingWallConsentService(
     private async Task<int> SwitchOffOnceAsync(Guid wallId, CancellationToken ct)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var user = await gate.OwnerAsync(db);
+        var user = await gate.UserAsync(db);
         await EnsureOwnerAsync(db, wallId, user.Id, ct);
 
         await using var transaction = await db.Database.BeginTransactionAsync(ct);

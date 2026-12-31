@@ -23,6 +23,7 @@ using Blocwerk.Web.Maintenance;
 using Blocwerk.Web.Redaction;
 using Blocwerk.Web.State;
 using Blocwerk.Web.State.Feed;
+using Blocwerk.Web.WallTraining;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -260,6 +261,9 @@ public static class Program
         // Primes IKioskContext at circuit start, while the connection's HttpContext is still on the
         // stack, so the kiosk device cookie is captured once and held for the circuit's life.
         builder.Services.AddScoped<CircuitHandler, KioskCircuitHandler>();
+
+        // Wall Training without an account: the guest cookie and the limit on their uploads.
+        builder.Services.AddTrainingGuests();
         builder.Services.AddScoped<OwnSignOut>();
         builder.Services.AddScoped<CircuitHandler, BrowserSessionCircuitHandler>();
         builder.Services.AddScoped<CircuitHandler, Access.AnonymousCircuitHandler>();
@@ -426,6 +430,9 @@ public static class Program
 
         // After authentication, so it sees who is asking: an anonymous read of a wall can't save anything.
         app.UseMiddleware<Access.AnonymousRequestMiddleware>();
+
+        // A visit keeps a Wall Training guest; signing in moves the guest's photos to the account.
+        app.UseMiddleware<TrainingGuestMiddleware>();
 
         // The remembered last page leaves a browser that is not (or no longer) signed in to its account.
         app.UseMiddleware<LastPageCookieMiddleware>();

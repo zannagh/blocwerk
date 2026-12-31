@@ -142,6 +142,7 @@ services:
       TRAINING__OPENTOEVERYBODY: ${TRAINING__OPENTOEVERYBODY:-}
       # Bytes all training photos together may take before no new one is accepted, e.g. 5368709120 for 5 GB. Empty = 20 GB, 0 = no limit.
       TRAINING__TOTALQUOTABYTES: ${TRAINING__TOTALQUOTABYTES:-}
+      TRAINING__GUESTTOTALQUOTABYTES: ${TRAINING__GUESTTOTALQUOTABYTES:-}
       # Caddy reaches the app over `edge`; only senders in this IP/CIDR may set X-Forwarded-For.
       # Empty = trust every sender (the old behaviour).
       BLOCWERK__SERVER__TRUSTEDPROXIES__0: ${TRUSTED_PROXY:-}

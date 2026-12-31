@@ -26,7 +26,8 @@ internal static class WriteRouteTable
     [
         "BetaVideoUploadEndpoint.cs", "CaptureVideoUploadEndpoint.cs", "ChangeJournalDevEndpoints.cs",
         "DemoAdminEndpoints.cs", "DevScanImportEndpoints.cs", "DevWallUpdateEndpoints.cs", "PhotoRealDiagnosticsEndpoints.cs", "RunnerApiEndpoints.cs",
-        "StorageProbeEndpoints.cs", "WallAccessRequestEndpoints.cs", "WallRefreshUploadEndpoint.cs", "WallScanEndpoints.cs", "WallScanProcessEndpoints.cs",
+        "StorageProbeEndpoints.cs", "TrainingGuestAnswerEndpoints.cs", "WallAccessRequestEndpoints.cs", "WallRefreshUploadEndpoint.cs",
+        "WallScanEndpoints.cs", "WallScanProcessEndpoints.cs",
         "WallTrainingEndpoints.cs",
     ];
 

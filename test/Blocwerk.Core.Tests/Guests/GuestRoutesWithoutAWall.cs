@@ -186,6 +186,8 @@ internal static class GuestRoutesWithoutAWall
         ["DELETE api/v1/runners/{runnerId:guid}"] = "A 3D runner's owner (or an installation admin) revokes it; a runner is no wall's data.",
         ["PUT api/v1/runners/{runnerId:guid}/shared"] = "Installation admins only; sharing a runner changes no wall.",
         ["POST api/diagnostics/photo-real"] = "A client's diagnostic report; writes a log line only.",
+        ["POST api/wall-training/guest/move"] = "Moves the browser's own Wall Training photos to the account; they belong to no wall.",
+        ["POST api/wall-training/guest/not-mine"] = "Sets a cookie in the answering browser; writes nothing on the server.",
         ["POST api/probe/storage"] = "A client's diagnostic report; writes a log line only.",
     };
 }

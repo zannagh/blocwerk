@@ -109,6 +109,7 @@ web:
     # enforces nothing by itself. "" = 20 GB, "0" = no limit; anything but a number of bytes stops the start. When
     # set, this and the line above win over the same keys in secrets.app; an empty one leaves the secret's value.
     TRAINING__TOTALQUOTABYTES: ""
+    TRAINING__GUESTTOTALQUOTABYTES: ""
     # API-key browser login for automation: enable only temporarily.
     BLOCWERK__AUTH__APIKEYLOGIN__ENABLED: "false"
     BLOCWERK__AUTH__APIKEYLOGIN__ALLOWEDUSERIDS__0: ""

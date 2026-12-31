@@ -2,30 +2,36 @@
 // See License in the project root for license information.
 
 using Blocwerk.Authentication.Authorization;
+using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.WallTraining;
 using Blocwerk.Core.WallTraining.Bundles;
+using Blocwerk.Web.WallTraining;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Blocwerk.Web.Endpoints;
 
 /// <summary>
 /// Wall Training's two browser routes: the photo upload, over HTTP rather than the page's live connection, and the
-/// owner's preview picture. No API or device key reaches them, and the service decides who may.
+/// owner's preview picture. No API or device key reaches them; a visitor without an account does, and the service
+/// decides who may.
 /// </summary>
 public static class WallTrainingEndpoints
 {
+    public const string UploadHeader = "X-Blocwerk-Upload";
+
     public static void MapWallTraining(this WebApplication app)
     {
-        // Antiforgery is off because the body is streamed, as for beta clips; the auth cookie is SameSite=Lax.
+        // Antiforgery is off because the body is streamed, as for beta clips; the cookies are SameSite=Lax, and a
+        // visitor's upload needs a header that another site's form cannot send.
         app.MapPost("/api/wall-training/projects", UploadAsync)
-            .RequireAuthorization()
+            .AllowAnonymous()
             .DenyApiKeyPrincipals()
             .DisableAntiforgery();
 
         app.MapGet("/api/wall-training/projects/{projectId:guid}/preview", PreviewAsync)
-            .RequireAuthorization()
+            .AllowAnonymous()
             .DenyApiKeyPrincipals();
 
         // The image of a confirmed version, for the administrator who decides on it.
@@ -36,6 +42,8 @@ public static class WallTrainingEndpoints
         app.MapGet("/api/wall-training/admin/bundles/{bundleId:guid}/thumbnail", BundleThumbnailAsync)
             .RequireAuthorization(BlocwerkPolicies.AppAdmin)
             .DenyApiKeyPrincipals();
+
+        app.MapTrainingGuestAnswers();
 
         // The training download: approved versions as bundles, COCO, YOLO and Label Studio tasks. Signed-in administrators only.
         app.MapGet("/api/wall-training/admin/export", WallTrainingExportEndpoint.DownloadAsync)
@@ -50,6 +58,12 @@ public static class WallTrainingEndpoints
         ILoggerFactory loggerFactory,
         CancellationToken ct)
     {
+        using var permit = GuestPermit(http, out var refused);
+        if (refused is not null)
+        {
+            return refused;
+        }
+
         try
         {
             // Decide first, read second.
@@ -70,6 +84,30 @@ public static class WallTrainingEndpoints
             loggerFactory.CreateLogger("WallTrainingUpload").LogError(ex, "A training photo upload failed.");
             return Refusal("The upload could not be processed.", StatusCodes.Status500InternalServerError);
         }
+    }
+
+    // A visitor's upload is limited by address; a signed-in person's is not.
+    private static IDisposable? GuestPermit(HttpContext http, out IResult? refused)
+    {
+        refused = null;
+        if (!http.RequestServices.GetRequiredService<ITrainingVisitor>().IsGuest)
+        {
+            return null;
+        }
+
+        if (!http.Request.Headers.ContainsKey(UploadHeader))
+        {
+            refused = Refusal("Upload the photo on the Wall Training page.", StatusCodes.Status400BadRequest);
+            return null;
+        }
+
+        var permit = http.RequestServices.GetRequiredService<GuestUploadLimit>().TryEnter(http.Connection.RemoteIpAddress);
+        if (permit is null)
+        {
+            refused = Refusal("Too many uploads at the moment. Try again later, or sign in.", StatusCodes.Status429TooManyRequests);
+        }
+
+        return permit;
     }
 
     private static async Task<IResult> PreviewAsync(Guid projectId, HttpContext http, ITrainingProjectService projects, CancellationToken ct)

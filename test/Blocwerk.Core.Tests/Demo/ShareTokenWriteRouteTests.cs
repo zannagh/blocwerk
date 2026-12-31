@@ -33,6 +33,7 @@ public sealed class ShareTokenWriteRouteTests
         ["POST api/device-link/apple/nonce"] = "hands out a sign-in nonce; writes to no wall",
         ["POST api/device-link/password"] = "password sign-in: the username and password in the body are the credential; no wall",
         ["POST api/device-link/token"] = "redeems a device-link code a signed-in person approved; the code is the credential",
+        ["POST api/wall-training/projects"] = "a visitor's own Wall Training photo, with its own limits; belongs to no wall, and the token adds nothing",
         ["POST api/v1/visit/{token}/start"] = "redeems a visitor link (its own token, not a share token); none is made for the demo",
         ["POST visit/{token}/start"] = "the browser's form of the same visitor-link redemption",
         ["POST kiosk/act-as"] = "picks a member on a registered tablet: needs the kiosk device cookie and the member's PIN",

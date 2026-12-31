@@ -5,17 +5,18 @@ namespace Blocwerk.Core.WallTraining;
 
 /// <summary>
 /// The waiting photos, taken in turns by owner: someone who uploads twenty photos does not make everyone else wait for
-/// all twenty. Within one owner, first come first served. Thread-safe; <see cref="TakeAsync"/> waits for the next one.
+/// all twenty. Signed-in people go before visitors without an account. Within one owner, first come first served. Thread-safe; <see cref="TakeAsync"/> waits for the next one.
 /// </summary>
 public sealed class TrainingDetectionLine
 {
     private readonly object gate = new();
     private readonly Dictionary<Guid, Queue<Guid>> byOwner = [];
     private readonly LinkedList<Guid> turns = new();
+    private readonly LinkedList<Guid> guestTurns = new();
     private readonly HashSet<Guid> queued = [];
     private readonly SemaphoreSlim available = new(0);
 
-    public void Add(Guid projectId, Guid ownerUserId)
+    public void Add(Guid projectId, Guid ownerId, bool guest = false)
     {
         lock (gate)
         {
@@ -24,10 +25,10 @@ public sealed class TrainingDetectionLine
                 return;
             }
 
-            if (!byOwner.TryGetValue(ownerUserId, out var mine))
+            if (!byOwner.TryGetValue(ownerId, out var mine))
             {
-                byOwner[ownerUserId] = mine = new Queue<Guid>();
-                turns.AddLast(ownerUserId);
+                byOwner[ownerId] = mine = new Queue<Guid>();
+                (guest ? guestTurns : turns).AddLast(ownerId);
             }
 
             mine.Enqueue(projectId);
@@ -41,13 +42,14 @@ public sealed class TrainingDetectionLine
         await available.WaitAsync(ct);
         lock (gate)
         {
-            var owner = turns.First!.Value;
-            turns.RemoveFirst();
+            var from = turns.Count > 0 ? turns : guestTurns;
+            var owner = from.First!.Value;
+            from.RemoveFirst();
             var mine = byOwner[owner];
             var next = mine.Dequeue();
             if (mine.Count > 0)
             {
-                turns.AddLast(owner);
+                from.AddLast(owner);
             }
             else
             {

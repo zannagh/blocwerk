@@ -7,7 +7,7 @@
 <div class="legal-page">
     <h1>Privacy policy</h1>
 
-    <p>Last updated: 30 December 2026</p>
+    <p>Last updated: 31 December 2026</p>
 
     <p>
         This policy describes what Blocwerk stores about you, why, and what you can do about it. It
@@ -34,6 +34,12 @@
         under a data processing agreement. The instance runs in Germany (Falkenstein), its backups are stored in Frankfurt, and logs and metrics are kept on a server in Germany. Photos and scans can also be processed on other computers, which can stand elsewhere and hold copies while they work: see "Other computers that process photos and scans" below. No analytics, error-tracking or CDN service is used. E-mails go through a mail provider in Germany: short-lived codes for sign-up, password reset and e-mail verification, a note to your old address when you change it, a note when something happens to your two-factor, and messages to the operator about a content report, a block or a suggested gym. Push notifications go through Apple. Wall photos, panel photos and avatars are stored in the database,
         and so are the earlier wall photos kept after a reset, the original panel photos from before cropping, photos staged for a wall, hold product pictures and the poster thumbnails of beta clips (older clips may still sit in the database too);
         gallery images and beta video clips are held as files on that server's disk, and so are scan uploads, captures, training photos and 3D files, under the instance's storage path.
+    </p>
+    <p>
+        We also run a test site, to try new versions on a copy of this site's data; the copy is made from time to time, so what you delete here stays there until the copy is renewed.
+        In the copy e-mail addresses, names and usernames are replaced, and passwords, profile pictures and Wall Training photos are removed.
+        Your account numbers at GitHub, Google, Microsoft and Apple stay in it, so that you can sign in there. So do the texts people wrote, such as comments, notes and the names of boulders and walls, walls with their real photos and 3D captures, and what was done on them.
+        The test site is reachable on the internet, and you sign in there with GitHub, Google, Microsoft or Apple, which takes you to your own account.
     </p>
 
     <h2>Your account and how you sign in</h2>
@@ -271,7 +277,7 @@
         shared runner that belongs to an administrator from processing the wall's scans.
     </p>
     <p>
-        <strong>Wall Training</strong> (only for accounts it is switched on for): photos submitted to help
+        <strong>Wall Training</strong>: photos submitted to help
         train Blocwerk's models that read wall photos (they find the holds, their outlines and the direction to pull on them)
         are stored with the rights and credit text given for them and whether an
         administrator approved them. An administrator downloads approved photos to train these models. The trained models may be
@@ -282,16 +288,40 @@
         lead to you. Of a photo that was never downloaded nothing stays, except in backups until they expire.
     </p>
     <p>
+        Who may upload is set by the administrator of this server: everybody, also without an account (the default; uploading without an account works only where the server is set up to see each visitor's network address), only
+        signed-in people, or only people the administrator named. An administrator can also switch it off for one account.
+    </p>
+    <p>
         Before you use Wall Training the first time we explain what the photos are used for. We store which version of that
-        text you read and when, until your account is deleted.
+        text you read and when, until your account is deleted, or for a visitor without an account as long as their entry
+        described below.
+    </p>
+    <p>
+        <strong>Without an account.</strong> Your first upload sets the cookie <code>__Host-bw_training_guest</code>, a random
+        secret. We store only a hash of it, when you first uploaded and last visited, and which text you accepted and when. The
+        cookie is what lets you see, label, delete or withdraw your photos: it works only in that browser, and without it
+        we cannot tell that a photo is yours. The cookie and your photos are kept for 30 days after your last visit to
+        Wall Training. Within a day after that your photos are deleted from this server; backups keep them until they expire.
+        Of a photo an administrator had approved, what was approved stays: the copy of the photo as you confirmed it, with
+        what you marked as a person painted grey, its labels, what the detector had found, the source, licence text and credit
+        you stated, and technical details. The note about who gave permission is deleted. It has no link to your browser any
+        more and can no longer be withdrawn there; the original, its preview, your unfinished labels and versions that were
+        not approved are deleted. If the approval is taken back later, the rest is deleted too, within a day; the fingerprint
+        of a photo that had been downloaded stays. Of a photo you had withdrawn after it had been
+        approved, only the technical details named below stay, without that link. If you sign in on the same browser, the
+        Wall Training page asks whether these photos are yours: they move to your account only if you say so, and the cookie
+        is then removed. If you say they are not, they stay with the cookie as before, you are shown nothing of them, and the
+        cookie <code>__Host-bw_training_declined</code> remembers your answer until you sign out or close the browser. To limit misuse we count
+        uploads per network address (for IPv6 per /64 network) in memory for about an hour; this count is not written to disk.
     </p>
 
     <p>
         Giving a photo to Wall Training is voluntary, and the legal basis is your consent (Art. 6(1)(a) GDPR). You can withdraw it
-        at any time on the photo's page, by withdrawing or deleting it there: the photo, what was labelled on it and the credit text are
+        at any time on the photo's page (without an account only in the browser you uploaded it with, see above), by withdrawing or deleting it there: the photo, what was labelled on it and the credit text are
         removed and left out of later downloads. Of a photo you had confirmed, technical details
-        without the picture (such as numbers, dates, its size, fingerprints and what kind of source it had) stay with your account,
-        whether it was downloaded or not, until you delete your account. Copies
+        without the picture (such as numbers, dates, its size, fingerprints and what kind of source it had) stay, whether it
+        was downloaded or not: with your account until you delete it, or, without an account, with your browser's entry until
+        that ends, and after that, without a link to you, only if an administrator had approved the photo. Copies
         that were downloaded before stay too, and a model already trained with them cannot forget them.
     </p>
 
@@ -700,6 +730,8 @@
         <li><strong><code>bw_oauth_*</code></strong> (<code>__Host-bw_oauth_*</code> over https) &mdash; one per sign-in attempt, ties the provider's answer to the browser that started it; 10 minutes</li>
         <li><strong><code>bw_apple_confirm</code></strong> (<code>__Host-bw_apple_confirm</code> over https) &mdash; holds a pending Sign in with Apple confirmation; 15 minutes</li>
         <li><strong><code>bw-signout</code></strong> &mdash; remembers that this device was signed out by the server (for example after a revoked session), so it does not keep retrying; 7 days</li>
+        <li><strong><code>__Host-bw_training_guest</code></strong> &mdash; only after you uploaded a Wall Training photo without an account: what finds your photos again (see Wall Training above); 30 days after your last visit</li>
+        <li><strong><code>__Host-bw_training_declined</code></strong> &mdash; only after you answered that the photos uploaded without an account in this browser are not yours; until you sign out or close the browser</li>
         <li><strong><code>blocwerk-kiosk</code></strong> &mdash; marks a device as a registered kiosk tablet (see above); 5 years</li>
         <li><strong><code>blocwerk-visit</code>, <code>blocwerk-view3d</code></strong> &mdash; hold the access a share link gave this browser to one wall or its 3D view; they end when that link's grant ends</li>
         <li><strong><code>blocwerk-zoom-lens-mag</code>, <code>blocwerk-toolbar-placement</code>, <code>blocwerk-wall-view</code></strong> &mdash; interface preferences the server reads on first paint; 1 year</li>
