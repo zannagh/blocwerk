@@ -17,6 +17,18 @@ public sealed partial class HoldProductAdminService
 
     private const string NotAsSeen = "That wall's change is not waiting as you saw it any more; look again.";
 
+    /// <summary>
+    /// The walls' changes that wait, of the products that do not wait for approval themselves: one of those is one thing
+    /// to decide already (<see cref="Waiting"/>).
+    /// </summary>
+    internal static IQueryable<WallHoldProduct> ChangedOnWalls(BlocwerkDbContext db)
+    {
+        var waiting = Waiting(db);
+        return db.WallHoldProducts.Where(o => o.InQueue
+            && db.HoldProducts.Any(p => p.Id == o.ProductId && p.MergedIntoId == null)
+            && !waiting.Any(p => p.Id == o.ProductId));
+    }
+
     public async Task<IReadOnlyList<WallProductChange>> WallChangesAsync()
     {
         await using var db = await AdminContextAsync();

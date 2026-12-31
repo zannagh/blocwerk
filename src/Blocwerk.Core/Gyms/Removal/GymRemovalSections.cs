@@ -21,6 +21,8 @@ internal static class GymRemovalSections
         await db.HoldLinks.IgnoreQueryFilters().Where(x => ids.Contains(x.WallId)).ExecuteDeleteAsync(ct);
         await db.HoldGenerationLinks.IgnoreQueryFilters().Where(x => ids.Contains(x.WallId)).ExecuteDeleteAsync(ct);
         await db.Holds.IgnoreQueryFilters().Where(x => ids.Contains(x.WallId)).ExecuteDeleteAsync(ct);
+        // A section that stays as a name keeps no products of its own, and none waits for an admin.
+        await db.WallHoldProducts.IgnoreQueryFilters().Where(x => ids.Contains(x.WallId)).ExecuteDeleteAsync(ct);
         await db.WallPanels.IgnoreQueryFilters().Where(x => ids.Contains(x.WallId)).ExecuteDeleteAsync(ct);
         await db.WallImages.IgnoreQueryFilters().Where(x => ids.Contains(x.WallId)).ExecuteDeleteAsync(ct);
         await db.WallChanges.IgnoreQueryFilters().Where(x => x.WallId != null && ids.Contains(x.WallId.Value)).ExecuteDeleteAsync(ct);

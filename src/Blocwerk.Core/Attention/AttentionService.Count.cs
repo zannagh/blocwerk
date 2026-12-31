@@ -53,6 +53,7 @@ public sealed partial class AttentionService
     {
         var reported = ContentReportService.Visible(db, null, me).Where(r => r.Status == ReportStatus.Open);
         var products = HoldProductAdminService.Waiting(db);
+        var changed = HoldProductAdminService.ChangedOnWalls(db).Select(o => o.ProductId).Distinct();
         var photos = TrainingReviewService.Waiting(db);
         var newGyms = AttentionWaiting.NewGyms(db);
         var found = await db.Users.IgnoreQueryFilters().Where(u => u.Id == me)
@@ -63,12 +64,13 @@ public sealed partial class AttentionService
                 Claims = db.GymClaims.Count(c => c.Status == GymRequestStatus.Pending),
                 Walls = db.WallRequests.Count(r => r.Status == WallRequestStatus.Pending),
                 Products = products.Count(),
+                Changed = changed.Count(),
                 Photos = photos.Any() ? 1 : 0,
                 Gyms = newGyms.Count(),
             })
             .FirstOrDefaultAsync(ct);
         return found is null
             ? 0
-            : found.Reports + found.Suggestions + found.Claims + found.Walls + found.Products + found.Photos + found.Gyms;
+            : found.Reports + found.Suggestions + found.Claims + found.Walls + found.Products + found.Changed + found.Photos + found.Gyms;
     }
 }

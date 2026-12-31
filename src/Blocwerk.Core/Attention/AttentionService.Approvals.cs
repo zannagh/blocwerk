@@ -14,6 +14,7 @@ public sealed partial class AttentionService
     private async Task AddApprovalsAsync(List<AttentionEntry> found, BlocwerkDbContext db, CancellationToken ct)
     {
         await AddProductsAsync(found, db, ct);
+        await AddWallChangesAsync(found, db, ct);
 
         // Counted and dated here: Wall Training's review service answers a browser session only, the app's key none.
         var waiting = await TrainingReviewService.Waiting(db).Select(b => b.ConfirmedAt).ToListAsync(ct);
@@ -49,6 +50,35 @@ public sealed partial class AttentionService
                 : $"New product{(product.Creator is null ? string.Empty : $" · by {product.Creator}")}";
             found.Add(new AttentionEntry(
                 AttentionKind.HoldProduct, product.Id, $"{product.Maker} · {product.Name}", product.UpdatedAt, "/administration/hold-products")
+            {
+                Detail = what,
+                LinkText = "Open hold products",
+            });
+        }
+    }
+
+    // One entry for a product, however many walls changed it: the app keys an entry by its kind and id.
+    private static async Task AddWallChangesAsync(List<AttentionEntry> found, BlocwerkDbContext db, CancellationToken ct)
+    {
+        var rows = await HoldProductAdminService.ChangedOnWalls(db)
+            .Select(o => new
+            {
+                o.ProductId,
+                o.UpdatedAt,
+                Wall = db.Walls.IgnoreQueryFilters().Where(w => w.Id == o.WallId).Select(w => w.Name).FirstOrDefault(),
+                Product = db.HoldProducts.Where(p => p.Id == o.ProductId)
+                    .Select(p => db.HoldManufacturers.Where(m => m.Id == p.ManufacturerId).Select(m => m.Name).FirstOrDefault() + " · " + p.Name)
+                    .FirstOrDefault(),
+            })
+            .ToListAsync(ct);
+        foreach (var product in rows.GroupBy(r => r.ProductId))
+        {
+            var what = product.Count() == 1
+                ? $"A wall's change to this product waits · {product.First().Wall}"
+                : $"Changes by {product.Count()} walls to this product wait";
+            found.Add(new AttentionEntry(
+                AttentionKind.HoldProduct, product.Key, product.First().Product ?? string.Empty, product.Min(r => r.UpdatedAt),
+                "/administration/hold-products")
             {
                 Detail = what,
                 LinkText = "Open hold products",
