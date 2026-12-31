@@ -187,6 +187,7 @@
             return;
         }
         el.classList.remove('carousel-pending');
+        window.wallCarousel.watchHand(el);
         landed(el);
     }
 
