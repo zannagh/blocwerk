@@ -644,7 +644,7 @@ a.wall3d-link {
 .star-fill {
     position: absolute; top: 0; left: 0; overflow: hidden; white-space: nowrap; color: var(--star-gold);
 }
-.star-rating.interactive { gap: 3px; }
+.star-rating.interactive { gap: 3px; max-width: 100%; }
 .star-btn {
     background: none; border: none; padding: 0 1px; cursor: pointer;
     font-size: 1.5rem; line-height: 1; color: var(--star-off); transition: color 0.1s ease;
@@ -662,8 +662,8 @@ a.wall3d-link {
 /* The viewer's own marks on the boulder page (BoulderMarkToggles.razor): Project and Favorite, two equal toggles in
    one row. Both directions of each are always in the DOM; CSS shows one from `bw-opt-on`, which offline-actions.js
    adds and removes without a circuit (see BoulderMarkToggle.razor for why one button cannot work offline). */
-.boulder-marks { display: flex; gap: 8px; margin-bottom: 16px; }
-.mark-wrap { display: flex; flex: 1 1 0; min-width: 0; color: inherit; opacity: 1; }
+.boulder-marks { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.mark-wrap { display: flex; flex: 1 1 0; min-width: min-content; color: inherit; opacity: 1; }
 .mark-wrap .mark-remove, .mark-wrap.bw-opt-on .mark-add { display: none; }
 .mark-wrap.bw-opt-on .mark-remove { display: flex; }
 .mark-toggle {
@@ -690,10 +690,10 @@ a.wall3d-link {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
     padding: 12px 14px; background: var(--bg-surface-alt); border-radius: 10px; margin: 12px 0;
 }
-.rating-summary { display: flex; align-items: center; gap: 8px; }
+.rating-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rating-avg { font-weight: 700; color: var(--text-heading); }
 .rating-count, .rating-empty { font-size: 0.8rem; color: var(--text-secondary); }
-.rating-mine { display: flex; align-items: center; gap: 8px; }
+.rating-mine { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 100%; }
 .rating-mine-label { font-size: 0.78rem; color: var(--text-secondary); font-weight: 600; }
 /* Clear your rating: a round ghost icon button on the stars' centre line, the size of a star's hit area. */
 .rating-clear {
@@ -1325,7 +1325,7 @@ a.wall3d-link {
 .attempt-past-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--status-danger); }
 .attempt-section h2 { font-size: 1.1rem; font-weight: 600; color: var(--text-heading); margin-bottom: 10px; }
 
-.attempt-buttons { display: flex; gap: 10px; }
+.attempt-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
 /* A visitor's static boulder page: the buttons follow the boulder's facts and stand clear of the grade vote under them. */
 .public-main .attempt-buttons { margin: 14px 0 10px; }
 .lap-grades-editor { margin-top: 10px; }
@@ -1475,9 +1475,9 @@ a.wall3d-link {
 
 .comments-section { margin-bottom: 20px; }
 .comments-section h2 { font-size: 1.1rem; font-weight: 600; color: var(--text-heading); margin-bottom: 8px; }
-.comment-form { display: flex; gap: 8px; margin-bottom: 12px; }
+.comment-form { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .comment-input {
-    flex: 1; padding: 8px 12px; border: 2px solid var(--border); border-radius: 8px;
+    flex: 1 1 8rem; min-width: 0; padding: 8px 12px; border: 2px solid var(--border); border-radius: 8px;
     font-size: 0.9rem; outline: none; box-sizing: border-box;
     background: var(--input-bg); color: var(--text);
 }
@@ -1498,7 +1498,7 @@ a.wall3d-link {
     padding: 10px 12px; background: var(--bg-surface); border-radius: 8px; margin-bottom: 6px;
     box-shadow: 0 1px 3px var(--shadow-sm);
 }
-.comment-header { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.comment-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 4px; }
 .comment-author { font-weight: 600; color: var(--text); font-size: 0.85rem; }
 .comment-time { font-size: 0.75rem; color: var(--text-secondary); }
 .comment-text { font-size: 0.9rem; color: var(--text); margin: 0; }
