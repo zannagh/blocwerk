@@ -27,6 +27,7 @@ public partial class SectionBoulderPage
     private bool holdsFirstDrawing;
     private bool readsFirstCards;
     private Task? firstLoad;
+    private CancellationToken holdEnds;
     private PersistingComponentStateSubscription? persisting;
     private GradeVotesRead? firstVotes;
     private GradeDiscussionRead? firstTalk;
@@ -46,6 +47,7 @@ public partial class SectionBoulderPage
         }
 
         (holdsFirstDrawing, readsFirstCards) = (true, true);
+        holdEnds = new CancellationTokenSource(LongestHold).Token;
         var load = LoadRouteAsync();
         firstLoad = load;
         await Task.WhenAny(load, Task.Delay(LongestHold));
@@ -103,49 +105,94 @@ public partial class SectionBoulderPage
         }
 
         var id = BoulderId;
-        try
-        {
-            if (Services.GetService(typeof(IGradeVoteService)) is IGradeVoteService grades)
-            {
-                firstVotes = new GradeVotesRead(id, await grades.GetAsync(id));
-                readVotes = firstVotes;
-                await ReadFirstTalkAsync(firstVotes);
-            }
-
-            if (Services.GetService(typeof(ICommentService)) is ICommentService talk)
-            {
-                var (items, total) = await talk.GetCommentsAsync(id, 0, CommentList.PageSize);
-                firstComments = new CommentsRead(id, items, total);
-            }
-
-            if (Services.GetService(typeof(IBetaVideoService)) is IBetaVideoService videos)
-            {
-                firstClips = new BetaVideosRead(id, await BetaVideosRead.ForViewerAsync(videos, id, null, isAnonymous: false));
-            }
-        }
-        catch (Exception ex)
-        {
-            // Each card reads for itself and says what went wrong.
-            Logger.LogWarning(ex, "The cards of boulder {BoulderId} could not be read with the page", id);
-        }
+        await Task.WhenAll(
+            ReadFirstVotesAsync(id),
+            ReadFirstCommentsAsync(id),
+            ReadFirstClipsAsync(id));
     }
 
-    private async Task ReadFirstTalkAsync(GradeVotesRead read)
+    private async Task ReadFirstVotesAsync(Guid id)
     {
-        if (Services.GetService(typeof(IGradeDisputeThreadService)) is not IGradeDisputeThreadService talks)
+        if (Services.GetService(typeof(IGradeVoteService)) is not IGradeVoteService grades)
         {
             return;
         }
 
-        var threads = new List<GradeDisputeThread>();
-        foreach (var block in read.Blocks)
+        await ReadFirstAsync("grade votes", id, async end =>
         {
-            if (await talks.GetAsync(read.BoulderId, block.Lap) is { } thread)
-            {
-                threads.Add(thread);
-            }
+            firstVotes = new GradeVotesRead(id, await grades.GetAsync(id, end).WaitAsync(end));
+            readVotes = firstVotes;
+        });
+        await ReadFirstTalkAsync(firstVotes);
+    }
+
+    private async Task ReadFirstTalkAsync(GradeVotesRead? read)
+    {
+        if (read is null || Services.GetService(typeof(IGradeDisputeThreadService)) is not IGradeDisputeThreadService talks)
+        {
+            return;
         }
 
-        firstTalk = new GradeDiscussionRead(read.BoulderId, threads);
+        await ReadFirstAsync("grade discussion", read.BoulderId, async end =>
+        {
+            var threads = new List<GradeDisputeThread>();
+            foreach (var block in read.Blocks)
+            {
+                if (await talks.GetAsync(read.BoulderId, block.Lap, ct: end).WaitAsync(end) is { } thread)
+                {
+                    threads.Add(thread);
+                }
+            }
+
+            firstTalk = new GradeDiscussionRead(read.BoulderId, threads);
+        });
+    }
+
+    private async Task ReadFirstCommentsAsync(Guid id)
+    {
+        if (Services.GetService(typeof(ICommentService)) is not ICommentService talk)
+        {
+            return;
+        }
+
+        await ReadFirstAsync("comments", id, async end =>
+        {
+            var (items, total) = await talk.GetCommentsAsync(id, 0, CommentList.PageSize).WaitAsync(end);
+            firstComments = new CommentsRead(id, items, total);
+        });
+    }
+
+    private async Task ReadFirstClipsAsync(Guid id)
+    {
+        if (Services.GetService(typeof(IBetaVideoService)) is not IBetaVideoService videos)
+        {
+            return;
+        }
+
+        await ReadFirstAsync("clips", id, async end => firstClips =
+            new BetaVideosRead(id, await BetaVideosRead.ForViewerAsync(videos, id, null, isAnonymous: false).WaitAsync(end)));
+    }
+
+    // Never longer than the hold: the page does not wait for a card. Without its read the card reads for itself.
+    private async Task ReadFirstAsync(string what, Guid boulderId, Func<CancellationToken, Task> read)
+    {
+        var end = holdEnds;
+        if (end.IsCancellationRequested)
+        {
+            return;
+        }
+
+        try
+        {
+            await read(end);
+        }
+        catch (OperationCanceledException)
+        {
+            // Too slow for the first drawing.
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "The {What} of boulder {BoulderId} could not be read with the page", what, boulderId);
+        }
     }
 }
