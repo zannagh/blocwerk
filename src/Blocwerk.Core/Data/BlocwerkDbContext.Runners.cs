@@ -16,6 +16,8 @@ public partial class BlocwerkDbContext
 
     public DbSet<GpuRunnerWall> GpuRunnerWalls => Set<GpuRunnerWall>();
 
+    public DbSet<GpuRunnerGym> GpuRunnerGyms => Set<GpuRunnerGym>();
+
     public DbSet<GpuJob> GpuJobs => Set<GpuJob>();
 
     public DbSet<GpuRunnerApproval> GpuRunnerApprovals => Set<GpuRunnerApproval>();
@@ -45,6 +47,14 @@ public partial class BlocwerkDbContext
             entity.HasOne(rw => rw.Runner).WithMany().HasForeignKey(rw => rw.RunnerId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne(rw => rw.Wall).WithMany().HasForeignKey(rw => rw.WallId).OnDelete(DeleteBehavior.Cascade);
             entity.HasIndex(rw => rw.WallId);
+        });
+
+        modelBuilder.Entity<GpuRunnerGym>(entity =>
+        {
+            entity.HasKey(rg => new { rg.RunnerId, rg.GymId });
+            entity.HasOne(rg => rg.Runner).WithMany().HasForeignKey(rg => rg.RunnerId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(rg => rg.Gym).WithMany().HasForeignKey(rg => rg.GymId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(rg => rg.GymId);
         });
 
         modelBuilder.Entity<GpuJob>(entity =>

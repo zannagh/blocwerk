@@ -1,0 +1,55 @@
+@* The gym's own runners on its settings page (gym admins only): they serve every wall of the gym. *@
+@using Blocwerk.Core.Runners
+@using Blocwerk.Core.Services
+@using Blocwerk.Web.Components.Pages.Walls
+
+<section class="section gpu-runners" aria-labelledby="gym-runners">
+    <h2 id="gym-runners">The gym's own runners</h2>
+    <p class="session-hint">
+        A <strong>runner</strong> is a computer of yours that connects out to Blocwerk and does this gym's photo and 3D
+        work: what it offers, finding holds, building the 3D view, or both. It serves every wall of the gym, and while it is
+        online their work goes to it first.
+    </p>
+
+    @if (created is not null)
+    {
+        <div class="apikey-reveal">
+            <h3>Runner key for &ldquo;@created.Runner.Name&rdquo;</h3>
+            <p class="apikey-reveal-warning">
+                This is the only time the key is shown. It goes into a file on the runner's computer, readable only by you and
+                never shared or committed. How to start a runner with it: docs/own-runner.md in Blocwerk's source.
+            </p>
+            <code class="apikey-token">@created.Key</code>
+            <button type="button" class="apikey-btn" @onclick="() => created = null">I have stored it</button>
+        </div>
+    }
+
+    @if (error is not null)
+    {
+        <p class="form-error" role="alert">@error</p>
+    }
+
+    @if (runners is { Count: > 0 })
+    {
+        @foreach (var runner in runners)
+        {
+            <GpuRunnerRow @key="runner.Id" Runner="runner" ForGym="true" Busy="busy" OnChanged="ReloadAsync" OnError="message => error = message" />
+            <ConfirmAction @key="@($"off-{runner.Id}")" Label="Take off this gym" ConfirmLabel="Take off" Disabled="busy"
+                           OnConfirm="() => TakeOffAsync(runner.Id)"
+                           Question="@($"Take {runner.Name} off this gym? It gets no more of the gym's photos. Its key stays with its owner.")" />
+        }
+    }
+    else if (runners is not null)
+    {
+        <p class="apikey-empty">This gym has no runner of its own.</p>
+    }
+
+    @if (Runners.Enabled && Runners.CanChangeRunners)
+    {
+        <div class="form-group">
+            <label for="gym-runner-name">New runner</label>
+            <input id="gym-runner-name" class="form-input" maxlength="100" @bind="name" @bind:event="oninput" />
+        </div>
+        <button type="button" class="btn-primary" disabled="@(busy || string.IsNullOrWhiteSpace(name))" @onclick="CreateAsync">Create runner</button>
+    }
+</section>

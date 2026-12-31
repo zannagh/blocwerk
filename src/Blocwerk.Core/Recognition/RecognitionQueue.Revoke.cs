@@ -17,6 +17,10 @@ public sealed partial class RecognitionQueue
     public Task ReleaseRunnerAsync(Guid runnerId, CancellationToken ct) =>
         ReleaseHeldAsync(j => j.ClaimedByRunnerId == runnerId, "the recognition runner was revoked", ct);
 
+    /// <summary>Requeues what the runner holds of these walls: it may not work for them any more.</summary>
+    public Task ReleaseRunnerFromWallsAsync(Guid runnerId, List<Guid> walls, CancellationToken ct) =>
+        ReleaseHeldAsync(j => j.ClaimedByRunnerId == runnerId && walls.Contains(j.WallId), "the runner was taken off the gym", ct);
+
     /// <summary>Requeues the recognition jobs the runners of a suspended account held, right away and at no cost.</summary>
     public Task ReleaseOwnerRunnersAsync(Guid ownerUserId, CancellationToken ct) =>
         ReleaseHeldAsync(j => j.ClaimedByRunner!.OwnerUserId == ownerUserId, "the recognition runner's owner was suspended", ct);

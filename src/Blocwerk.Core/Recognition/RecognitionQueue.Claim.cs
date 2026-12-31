@@ -130,8 +130,9 @@ public sealed partial class RecognitionQueue
         var own = gpuQueue.Assignments(db).Where(rw => rw.RunnerId == runner.Id);
         var approved = gpuQueue.Approvals(db).Where(a => a.RunnerId == runner.Id);
         var budget = runner.MemoryBudgetMb ?? 0;
+        var held = await LeftToOwnRunnersAsync(db, runner.Id, ct);
         var candidates = await db.RecognitionJobs.AsNoTracking()
-            .Where(j => j.Status == GpuJobStatus.Queued && kinds.Contains(j.Kind) && (j.RequiredMemoryMb ?? 0) <= budget
+            .Where(j => j.Status == GpuJobStatus.Queued && kinds.Contains(j.Kind) && (j.RequiredMemoryMb ?? 0) <= budget && !held.Contains(j.Id)
                         && (anyWall || (last && served.Contains(j.WallId))
                             || own.Any(rw => rw.WallId == j.WallId) || approved.Any(a => a.WallId == j.WallId)))
             .OrderBy(j => own.Any(rw => rw.WallId == j.WallId) ? 0 : 1).ThenBy(j => j.Lane).ThenBy(j => j.SortAt).Take(CandidateWindow).ToListAsync(ct);

@@ -71,6 +71,13 @@ public class DeploymentRunnerRecognitionTests
         await PutAsync(f, other, job, state);
         var deployment = await OnlineAsync(f, RunnerScope.Deployment);
 
+        // An own runner that is online but busy keeps the job for its head start.
+        if (kind == "own" && state is "busy" or "training")
+        {
+            Assert.Null(await f.Queue.TryClaimAsync(deployment, None));
+            f.Clock.Advance(f.Options.OwnHeadStartInteractive);
+        }
+
         Assert.Equal(takes ? job.Id : null, (await f.Queue.TryClaimAsync(deployment, None))?.Id);
     }
 

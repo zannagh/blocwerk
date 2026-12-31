@@ -45,12 +45,13 @@ public sealed class QueuedCaptureHoldDetection(
     /// <summary>The holds per camera name, or null: then the search finds them another way.</summary>
     public async Task<RunnerHoldsFound?> DetectAsync(CaptureFollowUpContext context, CancellationToken ct)
     {
-        if (queue.Options.Mode == RecognitionMode.InProcess || RecognitionDetectRequest.For(settings.HoldDetection, models) is not { } request)
+        var own = await queue.OwnRunnerOnlineAsync(context.WallId, RecognitionKinds.DetectHolds, ct);
+        if ((queue.Options.Mode == RecognitionMode.InProcess && !own) || RecognitionDetectRequest.For(settings.HoldDetection, models) is not { } request)
         {
             return null;
         }
 
-        if (Fallback && !await queue.InstanceRunnerAliveAsync(ct))
+        if (Fallback && !own && !await queue.InstanceRunnerAliveAsync(ct))
         {
             logger.LogInformation("Capture {CaptureId}: the recognition pod is gone; the hold search does not queue for it", context.CaptureId);
             return null;
@@ -93,7 +94,7 @@ public sealed class QueuedCaptureHoldDetection(
         }
     }
 
-    private bool Fallback => queue.Options.Mode == RecognitionMode.QueueWithFallback;
+    private bool Fallback => queue.Options.Mode != RecognitionMode.Queue;
 
     /// <summary>Null in <c>queue+fallback</c>: the search finds the holds another way. In <c>queue</c>: unavailable.</summary>
     private RunnerHoldsFound? GiveUp() =>

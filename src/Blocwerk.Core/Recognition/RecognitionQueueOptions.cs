@@ -53,6 +53,15 @@ public sealed class RecognitionQueueOptions
     /// <summary>How much earlier one priority step sorts a job (<c>RECOGNITION__PRIORITYSTEPMINUTES</c>).</summary>
     public TimeSpan PriorityStep { get; init; } = TimeSpan.FromMinutes(30);
 
+    /// <summary>
+    /// How long a queued job waits for a wall's own runner that is online before the server's own (the instance or deployment
+    /// runner) may take it: somebody waiting at the screen, and background work.
+    /// </summary>
+    public TimeSpan OwnHeadStartInteractive { get; init; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>The same for background work.</summary>
+    public TimeSpan OwnHeadStartBackground { get; init; } = TimeSpan.FromMinutes(2);
+
     /// <summary>An interactive job nobody claimed within this is cancelled ("recognition unavailable").</summary>
     public TimeSpan InteractiveClaimWait { get; init; } = TimeSpan.FromSeconds(20);
 

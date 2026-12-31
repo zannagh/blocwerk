@@ -1722,6 +1722,21 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("GpuRunnerFailures");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.GpuRunnerGym", b =>
+                {
+                    b.Property<Guid>("RunnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("GymId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("RunnerId", "GymId");
+
+                    b.HasIndex("GymId");
+
+                    b.ToTable("GpuRunnerGyms");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.GpuRunnerWall", b =>
                 {
                     b.Property<Guid>("RunnerId")
@@ -7034,6 +7049,25 @@ namespace Blocwerk.Core.Migrations
                         .HasForeignKey("RunnerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.GpuRunnerGym", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Gym", "Gym")
+                        .WithMany()
+                        .HasForeignKey("GymId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.GpuRunner", "Runner")
+                        .WithMany()
+                        .HasForeignKey("RunnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Gym");
+
+                    b.Navigation("Runner");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.GpuRunnerWall", b =>

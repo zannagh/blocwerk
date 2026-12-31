@@ -33,8 +33,9 @@ internal static class WallLessEntities
         typeof(DeviceWriteReceipt), typeof(FeedEpoch), typeof(ChangeJournalBatch), typeof(ChangeJournalEntry),
         typeof(JournalBlob), typeof(CaptureDetectionRecord),
 
-        // A person's own 3D runner; which walls it serves are rows of their own, which name the wall.
-        typeof(GpuRunner),
+        // A person's own 3D runner; which walls it serves are rows of their own, which name the wall. A gym's runner names the
+        // gym instead; only the gym's admins make one (GpuRunnerService).
+        typeof(GpuRunner), typeof(GpuRunnerGym),
 
         // The installation's runner wake, and since when guests read comments: one row each of the app's own state, no wall's.
         typeof(RunnerWakeState), typeof(GuestContentStart),

@@ -36,6 +36,7 @@ GymLog: Details
 GymMembers:
 GymPlanVersions: Content
 GymPlans:
+GpuRunnerGyms:
 SectionResetPlans: FinishBy
 Gyms: Address Name SettingFinishBy TimeZoneId
 HangboardSessions: Notes

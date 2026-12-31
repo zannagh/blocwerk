@@ -10,6 +10,11 @@
         wall textures. Without a runner nothing changes: captures finish as before, and a photo-real view that
         waits for a runner is added whenever one picks it up.
     </p>
+    <p class="apikey-blurb">
+        A runner of yours can also find holds, trace their outlines, read markers and match photos, with or without a GPU.
+        While it is online, this wall's work goes to it first. How to run one without a GPU: docs/own-runner.md in
+        Blocwerk's source.
+    </p>
 
     @if (created is not null)
     {
@@ -59,7 +64,7 @@
     }
     else if (runners.Count == 0)
     {
-        <p class="apikey-empty">This wall has no 3D runner of its own and has approved no shared one. That is fine: create one below only if you have a machine with a GPU.</p>
+        <p class="apikey-empty">This wall has no 3D runner of its own and has approved no shared one. That is fine: create one below only if you have a machine of your own for this.</p>
     }
     else
     {

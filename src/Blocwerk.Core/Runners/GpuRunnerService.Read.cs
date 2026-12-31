@@ -17,8 +17,10 @@ public sealed partial class GpuRunnerService
         var (db, userId) = await OpenForWallAdminAsync(wallId);
         await using (db)
         {
+            var gym = db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId).Select(w => w.GymId);
             var runners = db.GpuRunners.Where(r => r.RevokedAt == null && r.Scope == RunnerScope.Owned
-                && (r.SharedWithOtherWalls || r.OwnerUserId == userId || db.GpuRunnerWalls.Any(rw => rw.RunnerId == r.Id && rw.WallId == wallId)));
+                && (r.SharedWithOtherWalls || r.OwnerUserId == userId || db.GpuRunnerWalls.Any(rw => rw.RunnerId == r.Id && rw.WallId == wallId)
+                    || db.GpuRunnerGyms.Any(g => g.RunnerId == r.Id && gym.Contains(g.GymId))));
             return await ProjectAsync(db, runners, userId, wallId);
         }
     }
@@ -74,6 +76,9 @@ public sealed partial class GpuRunnerService
 
         // Should a runner hold several (a race), the running one, then the newest claim (the overview's rule).
         jobs = jobs.OrderByDescending(j => j.Status == GpuJobStatus.Running).ThenByDescending(j => j.ClaimedAt).ThenBy(j => j.Id).ToList();
+        // Serving counts through the gym too.
+        var served = await queue.Assignments(db).Where(a => ids.Contains(a.RunnerId))
+            .Select(a => new { a.RunnerId, a.WallId }).ToListAsync();
         var online = DateTimeOffset.UtcNow - queue.Options.OnlineWindow;
         return rows.OrderBy(r => r.Runner.RevokedAt != null).ThenBy(r => r.Runner.CreatedAt).Select(r =>
         {
@@ -87,11 +92,11 @@ public sealed partial class GpuRunnerService
                 : GpuRunnerCurrentJob.Busy;
             return new GpuRunnerInfo(
                 x.Id, x.Name, x.OwnerUserId.GetValueOrDefault(), GpuRunnerOverviewService.OwnerName(r.CustomDisplayName, r.DisplayName), x.OwnerUserId == userId,
-                x.SharedWithOtherWalls, wallId is { } w && r.Walls.Contains(w), x.RevokedAt is null && x.LastSeenAt >= online,
+                x.SharedWithOtherWalls, wallId is { } w && (r.Walls.Contains(w) || served.Any(s => s.RunnerId == x.Id && s.WallId == w)), x.RevokedAt is null && x.LastSeenAt >= online,
                 x.RevokedAt is not null, x.KeyPrefix, x.CreatedAt, x.LastSeenAt, x.LastJobAt,
                 new GpuRunnerCapabilities(x.GpuName, x.VramMb, x.MaxQuality, x.MemoryBudgetMb, x.RunnerVersion, x.Platform, x.Capabilities, x.TexturesMemoryMb),
                 current,
-                r.Walls.Count,
+                r.Walls.Union(served.Where(s => s.RunnerId == x.Id).Select(s => s.WallId)).Count(),
                 r.Approved,
                 x.RevokedAt is null && x.LastSeenAt >= online && x.Paused is true);
         }).ToList();

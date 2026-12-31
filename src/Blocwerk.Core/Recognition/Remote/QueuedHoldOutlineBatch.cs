@@ -67,9 +67,10 @@ public sealed partial class QueuedHoldOutlineBatch(
 
         var (width, height) = size!.Value;
         var memoryMb = RecognitionParts.MemoryMb([photo], together: false);
-        var live = lane == RecognitionLane.Interactive && caller.Queued ? LiveOutlines.Plan(photo, seeds) : null;
+        var queued = await caller.QueuesAsync(RecognitionKinds.OutlineHolds, ct);
+        var live = lane == RecognitionLane.Interactive && queued ? LiveOutlines.Plan(photo, seeds) : null;
         var chunks = live ?? Plan(seeds, width, height, memoryMb);
-        if (lane == RecognitionLane.Background && callerKey is not null && caller.Queued)
+        if (lane == RecognitionLane.Background && callerKey is not null && queued)
         {
             chunks = await ResumePlanAsync(callerKey, photo, (width, height), seeds, options, chunks, ct);
         }

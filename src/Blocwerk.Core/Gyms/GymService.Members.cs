@@ -65,6 +65,7 @@ public sealed partial class GymService
         member.Role = role;
         Log(db, gym, user.Id, GymLogType.MemberSet, userId, role.ToString());
         await db.SaveChangesAsync(ct);
+        await Runners.GymRunnerLinks.DropOrphanedAsync(db, gymId, ct);
         await transaction.CommitAsync(ct);
     }
 
@@ -85,6 +86,7 @@ public sealed partial class GymService
         db.GymMembers.Remove(member);
         Log(db, gym, user.Id, GymLogType.MemberRemoved, userId, null);
         await db.SaveChangesAsync(ct);
+        await Runners.GymRunnerLinks.DropOrphanedAsync(db, gymId, ct);
         await HiddenGymHomes.ClearAsync(db, gymId, logger, ct);
 
         // Their open streams on the gym's walls decide again now, not at the next periodic check.
@@ -148,6 +150,7 @@ public sealed partial class GymService
         }
 
         await db.SaveChangesAsync(ct);
+        await Runners.GymRunnerLinks.DropOrphanedAsync(db, gym.Id, ct);
         return others.ConvertAll(m => m.UserId);
     }
 
@@ -164,6 +167,7 @@ public sealed partial class GymService
         }
 
         await db.SaveChangesAsync(ct);
+        await Runners.GymRunnerLinks.DropOrphanedAsync(db, gym.Id, ct);
         await HiddenGymHomes.ClearAsync(db, gym.Id, logger, ct);
         await db.GymInvitations.IgnoreQueryFilters().Where(i => i.GymId == gym.Id).ExecuteDeleteAsync(ct);
 
