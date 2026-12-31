@@ -15,7 +15,7 @@ public static class JobPriorityLookup
         var wall = await db.Walls.IgnoreQueryFilters().AsNoTracking().Where(w => w.Id == wallId)
             .Select(w => new { w.OwnerId, w.GymId }).FirstOrDefaultAsync(ct);
         var gymOwner = wall?.GymId is { } gymId
-            ? await db.Gyms.IgnoreQueryFilters().AsNoTracking().Where(g => g.Id == gymId).Select(g => (Guid?)g.OwnerId).FirstOrDefaultAsync(ct)
+            ? await db.Gyms.AsNoTracking().Where(g => g.Id == gymId).Select(g => (Guid?)g.OwnerId).FirstOrDefaultAsync(ct)
             : null;
         Guid[] ids = [.. new[] { requestedBy, wall?.OwnerId, gymOwner }.OfType<Guid>().Distinct()];
         var people = await db.Users.IgnoreQueryFilters().AsNoTracking()

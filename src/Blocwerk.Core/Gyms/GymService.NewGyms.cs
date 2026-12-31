@@ -46,7 +46,7 @@ public sealed partial class GymService
     private static async Task ClaimNewAsync(BlocwerkDbContext db, Guid gymId, Guid admin, CancellationToken ct)
     {
         var now = DateTimeOffset.UtcNow;
-        var marked = await db.Gyms.IgnoreQueryFilters().Where(g => g.Id == gymId && g.LookedAtAt == null && !g.IsHidden)
+        var marked = await db.Gyms.Where(g => g.Id == gymId && g.LookedAtAt == null && !g.IsHidden)
             .ExecuteUpdateAsync(s => s.SetProperty(g => g.LookedAtAt, now).SetProperty(g => g.LookedAtById, admin), ct);
         if (marked == 0)
         {
