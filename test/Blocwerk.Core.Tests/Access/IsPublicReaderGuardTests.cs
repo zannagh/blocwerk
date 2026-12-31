@@ -17,6 +17,7 @@ public partial class IsPublicReaderGuardTests
     private static readonly HashSet<string> Allowed =
     [
         "src/Blocwerk.Core/Access/PublicWalls.cs",
+        "src/Blocwerk.Core/Gyms/Removal/GymRemoval.cs", // ends the flag of a wall leaving a deleted gym, and says so
         "src/Blocwerk.Core/Data/BlocwerkDbContext.cs",
         "src/Blocwerk.Core/Data/BlocwerkDbContext.PublicSets.cs",
     ];

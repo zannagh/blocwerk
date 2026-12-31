@@ -81,6 +81,14 @@ public interface IGymService
     /// <summary>Hides the gym or shows it again, with an audit entry; app admins only.</summary>
     Task SetHiddenAsync(Guid gymId, bool hidden, CancellationToken ct = default);
 
-    /// <summary>Deletes the gym; app admins only, and only without sections. Its walls stay with their owners as home walls.</summary>
-    Task DeleteAsync(Guid gymId, CancellationToken ct = default);
+    /// <summary>What deleting the gym for good would touch. App admins only.</summary>
+    Task<GymRemovalPreview> PreviewDeleteAsync(Guid gymId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Deletes a hidden gym for good: its maps, photos, holds, comments, votes, videos, roles and the rest. Climbers keep
+    /// what they logged, with the names of the boulders, sections and gym unless <paramref name="removeNames"/>. Its walls
+    /// with photos leave it and stay their owners'. App admins only; it can't be undone.
+    /// </summary>
+    /// <exception cref="Services.UserFacingException">The gym is not hidden, or <paramref name="typedName"/> is not its name.</exception>
+    Task DeleteAsync(Guid gymId, string typedName, CancellationToken ct = default, bool removeNames = false);
 }

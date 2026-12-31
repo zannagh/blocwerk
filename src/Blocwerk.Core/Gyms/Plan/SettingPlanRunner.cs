@@ -24,6 +24,17 @@ public sealed partial class SettingPlanRunner(
     /// <summary>Does what is due now. One section that fails leaves the others their turn.</summary>
     public async Task RunAsync(CancellationToken ct = default)
     {
+        // With the same look: what a deleted gym held for climbs that are gone by now.
+        try
+        {
+            await using var db = contexts.CreateDbContext();
+            await Removal.GymRemovalSweep.RunAsync(db, ct);
+        }
+        catch (Exception e) when (!ct.IsCancellationRequested)
+        {
+            logger.LogError(e, "Sweeping what deleted gyms still held failed; it is tried again");
+        }
+
         foreach (var due in await CandidatesAsync(ct))
         {
             try
@@ -45,7 +56,7 @@ public sealed partial class SettingPlanRunner(
         return await (
             from plan in db.SectionResetPlans.AsNoTracking()
             join wall in db.Walls.IgnoreQueryFilters() on plan.SectionId equals wall.Id
-            join gym in db.Gyms.IgnoreQueryFilters() on wall.GymId equals gym.Id
+            join gym in db.Gyms on wall.GymId equals gym.Id
             where plan.Day <= latest
             select new SettingPlanDue(plan.SectionId, gym.Id, plan.Day, gym.TimeZoneId, plan.NoticeSentAt != null)).ToListAsync(ct);
     }

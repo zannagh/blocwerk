@@ -115,7 +115,7 @@ internal static class SectionGrading
     {
         var gym = await db.Walls.IgnoreQueryFilters()
             .Where(w => w.Id == boulder.WallId && w.Kind == WallKind.Section)
-            .Join(db.Gyms.IgnoreQueryFilters(), w => w.GymId, g => g.Id, (_, g) => new { g.Id, g.UsesGradeLevels })
+            .Join(db.Gyms, w => w.GymId, g => g.Id, (_, g) => new { g.Id, g.UsesGradeLevels })
             .FirstOrDefaultAsync(ct);
         if (gym is null || (!gym.UsesGradeLevels && boulder.GradeLevelId is null))
         {
@@ -128,5 +128,5 @@ internal static class SectionGrading
     }
 
     private static Task<bool> IsOnAsync(BlocwerkDbContext db, Guid gymId, CancellationToken ct) =>
-        db.Gyms.IgnoreQueryFilters().AnyAsync(g => g.Id == gymId && g.UsesGradeLevels, ct);
+        db.Gyms.AnyAsync(g => g.Id == gymId && g.UsesGradeLevels, ct);
 }

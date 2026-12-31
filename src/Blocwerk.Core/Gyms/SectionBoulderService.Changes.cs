@@ -171,7 +171,7 @@ public sealed partial class SectionBoulderService
 
         // After the gym's lock: a map being published may move these boulders away first.
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        await GymRoleLock.TakeAsync(db, [section.GymId!.Value], ct);
+        await GymRoleLock.TakeLiveAsync(db, section.GymId!.Value, ct);
         var count = await SectionArchiving.ArchiveAsync(db, (section.GymId!.Value, sectionId, section.Name), user.Id, createdBefore: null, ct);
         // Done by hand, also of an empty section: the plan's date would take the new boulders.
         await SectionArchiving.DropDateAsync(db, sectionId, ct);

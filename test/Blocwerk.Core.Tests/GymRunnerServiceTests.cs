@@ -5,6 +5,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Recognition;
 using Blocwerk.Core.Runners;
+using Blocwerk.Core.Tests.Gyms;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -97,22 +98,20 @@ public class GymRunnerServiceTests
         using var f = await RecognitionFixture.CreateAsync(h);
         var runner = await f.RunnerAsync("theirs", walls: [await f.Runners.AddWallAsync("another")]);
         var (gym, section) = await OwnRunnerFirstTests.GymSectionAsync(h, runner);
+        var owner = await HandToSomebodyElseAsync(h, runner);
+        await JoinAsync(h, gym, GymRole.Admin);
         var job = await f.EnqueueAsync(RecognitionLane.Interactive, wallId: section);
         Assert.NotNull(await f.Queue.TryClaimAsync(runner, CancellationToken.None));
 
-        await using (var db = h.CreateContext())
-        {
-            await db.GymMembers.IgnoreQueryFilters().Where(m => m.GymId == gym)
-                .ExecuteUpdateAsync(s => s.SetProperty(m => m.Role, GymRole.Moderator));
-            await GymRunnerLinks.DropOrphanedAsync(db, gym, CancellationToken.None);
-            Assert.Empty(db.GpuRunnerGyms);
-        }
+        await GymKit.ServiceAs(h, h.Owner).SetMemberAsync(gym, owner, GymRole.Moderator);
 
+        await using var db = h.CreateContext();
+        Assert.Empty(db.GpuRunnerGyms);
         Assert.Equal(RunnerJobOutcome.Gone, (await f.Queue.InputForRunnerAsync(runner, job.Id, CancellationToken.None)).Outcome);
     }
 
     /// <summary>The runner and its owner's place in the gym go to another account; the harness owner keeps acting.</summary>
-    private static async Task HandToSomebodyElseAsync(WallTestHarness h, GpuRunner runner)
+    private static async Task<Guid> HandToSomebodyElseAsync(WallTestHarness h, GpuRunner runner)
     {
         await using var db = h.CreateContext();
         var other = new User { Identifier = $"other-{Guid.NewGuid():N}", DisplayName = "Other" };
@@ -120,6 +119,7 @@ public class GymRunnerServiceTests
         await db.SaveChangesAsync();
         await db.GpuRunners.Where(r => r.Id == runner.Id).ExecuteUpdateAsync(s => s.SetProperty(r => r.OwnerUserId, other.Id));
         await db.GymMembers.IgnoreQueryFilters().Where(m => m.UserId == h.Owner.Id).ExecuteUpdateAsync(s => s.SetProperty(m => m.UserId, other.Id));
+        return other.Id;
     }
 
     private static async Task JoinAsync(WallTestHarness h, Guid gym, GymRole role)

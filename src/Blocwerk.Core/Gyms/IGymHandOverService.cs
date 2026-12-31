@@ -32,6 +32,12 @@ public interface IGymHandOverService
     /// <returns>How many lost their role.</returns>
     Task<int> HandOverAsync(Guid gymId, Guid userId, bool alone = false, CancellationToken ct = default, bool demoteOthers = false, bool tellNewMaintainer = true);
 
+    /// <summary>What deleting the gym would touch (<see cref="IGymService.PreviewDeleteAsync"/>).</summary>
+    Task<GymRemovalPreview> PreviewDeleteAsync(Guid gymId, CancellationToken ct = default);
+
+    /// <summary>Deletes a hidden gym for good (<see cref="IGymService.DeleteAsync"/>).</summary>
+    Task DeleteAsync(Guid gymId, string typedName, bool removeNames, CancellationToken ct = default);
+
     /// <summary>Hides or shows the gym (<see cref="IGymService.SetHiddenAsync"/>).</summary>
     Task SetHiddenAsync(Guid gymId, bool hidden, CancellationToken ct = default);
 }

@@ -25,7 +25,8 @@ public sealed record GpuRunnerInfo(
     GpuRunnerCurrentJob? CurrentJob,
     int WallCount,
     bool ApprovedForThisWall = false,
-    bool IsPaused = false);
+    bool IsPaused = false,
+    bool GymHasNoWall = false);
 
 /// <summary>What the runner reported about itself in <c>hello</c>.</summary>
 public sealed record GpuRunnerCapabilities(

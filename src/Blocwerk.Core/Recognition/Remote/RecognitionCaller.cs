@@ -94,7 +94,7 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
             return null;
         }
 
-        if (!await PodAliveOrNoFallbackAsync(kind, wallId, ct))
+        if (!await PodAliveOrNoFallbackAsync(kind, wallId, memoryMb, ct))
         {
             return null;
         }
@@ -154,10 +154,10 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
     /// False in <c>queue+fallback</c> while the pod is gone (logged once until it is back) and no own runner of the wall is
     /// online: the app runs the job.
     /// </summary>
-    private async Task<bool> PodAliveOrNoFallbackAsync(string kind, Guid wallId, CancellationToken ct)
+    private async Task<bool> PodAliveOrNoFallbackAsync(string kind, Guid wallId, int? memoryMb, CancellationToken ct)
     {
         if (queue.Options.Mode != RecognitionMode.QueueWithFallback || await queue.InstanceRunnerAliveAsync(ct)
-            || await queue.OwnRunnerOnlineAsync(wallId, kind, ct))
+            || await queue.OwnRunnerOnlineAsync(wallId, kind, ct, memoryMb))
         {
             Interlocked.Exchange(ref podGoneLogged, 0);
             return true;
@@ -232,19 +232,17 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
 
     /// <summary>
     /// Cancels a still queued background job that will not be done in time. With no runner of the server's (in
-    /// <c>inprocess</c>, or <c>queue+fallback</c> with the pod gone) that is once no own runner is going to take it, and the app
-    /// runs it. Otherwise it is one nobody claimed for <see cref="RecognitionQueueOptions.BackgroundClaimWait"/> while no runner
+    /// <c>inprocess</c>, or <c>queue+fallback</c> with the pod gone) that is once nobody is going to take it, and the app runs
+    /// it. Otherwise it is one nobody claimed for <see cref="RecognitionQueueOptions.BackgroundClaimWait"/> while no runner
     /// that may take it is online (jobs of a higher priority may pass it for longer); in <c>queue</c> that throws: the
     /// recognition worker is not running.
     /// </summary>
     private async Task<bool> GiveUpAsync(RecognitionJob row, CancellationToken ct)
     {
-        var mode = queue.Options.Mode;
-        var appOnly = mode == RecognitionMode.InProcess
-            || (mode == RecognitionMode.QueueWithFallback && !await queue.InstanceRunnerAliveAsync(ct));
+        var appOnly = await queue.NoServerWorkerAsync(ct);
         if (appOnly)
         {
-            if (await queue.OwnRunnerWillTakeAsync(row, ct))
+            if (await queue.SomebodyWillTakeAsync(row, ct))
             {
                 return false;
             }
@@ -254,7 +252,7 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
             return false;
         }
 
-        var why = appOnly ? "no own runner is free to take it" : $"no recognition runner took it within {queue.Options.BackgroundClaimWait.TotalMinutes:0} minutes";
+        var why = appOnly ? "no runner is free to take it" : $"no recognition runner took it within {queue.Options.BackgroundClaimWait.TotalMinutes:0} minutes";
         logger.LogWarning("Background recognition job {JobId} ({Kind}) for wall {WallId} is cancelled: {Reason}", row.Id, row.Kind, row.WallId, why);
         await queue.CancelAsync(row.Id, why, CancellationToken.None);
         return FallsBack ? true : throw new ImageRecognitionUnavailableException(ImageRecognitionUnavailableException.WorkerNotRunningMessage);

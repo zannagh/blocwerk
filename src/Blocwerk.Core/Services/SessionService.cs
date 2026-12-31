@@ -173,7 +173,7 @@ public partial class SessionService : ISessionService
                 return null;
             }
 
-            session.GymName = session.GymId is { } gymId ? await db.Gyms.Where(g => g.Id == gymId).Select(g => g.Name).FirstOrDefaultAsync() : null;
+            session.GymName = await SessionDetails.GymNameAsync(db, session);
             if (!await SessionClosing.CloseIfExpiredAsync(db, session, _clock.GetUtcNow()))
             {
                 await SessionDetails.FillAsync(db, session, _clock.GetUtcNow());

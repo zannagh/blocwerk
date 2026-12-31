@@ -187,6 +187,7 @@ public sealed partial class GymSprayWallTests
             "src/Blocwerk.Core/Gyms/GymWallService.cs", // a log entry
             "src/Blocwerk.Core/Gyms/Map/GymPlanPictureService.cs", // a picture a floor is traced from
             "src/Blocwerk.Core/Gyms/Plan/SectionArchiving.cs", // a log entry about a reset
+            "src/Blocwerk.Core/Gyms/Removal/GymRemoval.cs", // the log entry about a deleted gym; walls only leave
             "src/Blocwerk.Core/Gyms/SectionArchiveLog.cs", // a log entry: who marked a boulder as gone
             "src/Blocwerk.Core/Gyms/SectionBoulderService.BringBackAll.cs", // a log entry
             "src/Blocwerk.Core/Gyms/SectionBoulderService.UndoReset.cs", // a log entry

@@ -1,0 +1,49 @@
+@* The second step of deleting a gym: what goes, what stays, and its name typed to confirm. *@
+@using Blocwerk.Core.Gyms
+
+<div class="gym-remove" role="group" aria-label="Delete @Preview.Name for good">
+    <p><strong>Delete @Preview.Name for good?</strong> This can't be undone.</p>
+    <p>It has @Count(Preview.Sections, "section", "sections") with @Count(Preview.Boulders, "boulder", "boulders").
+        @Count(Preview.Climbers, "person has", "people have") logged climbs or sessions in it.</p>
+    <p><strong>Goes:</strong> the maps, photos, holds, comments, votes, videos, roles, the address and every boulder nobody logged.</p>
+    <p><strong>Stays:</strong> what climbers logged, with their statistics and rating.
+        @(removeNames ? "Their logs no longer say the names." : $"Their logs keep the names of the gym, the sections and the {Count(Preview.LoggedBoulders, "logged boulder", "logged boulders")}.")
+        @if (Preview.Walls > 0)
+        {
+            @($" {Count(Preview.Walls, "wall with photos leaves", "walls with photos leave")} the gym, private, with the owner.")
+        }
+    </p>
+    <label class="checkbox-label">
+        <input type="checkbox" @bind="removeNames" disabled="@Busy" />
+        Also remove the names (for offensive ones)
+    </label>
+    <div class="form-group">
+        <label for="gym-remove-name">Type the gym's name to confirm</label>
+        <input id="gym-remove-name" class="form-input" autocomplete="off" maxlength="256" @bind="typed" @bind:event="oninput" />
+    </div>
+    <div class="report-actions">
+        <button type="button" class="btn-danger" disabled="@(Busy || !Confirmed)" @onclick="() => OnDelete.InvokeAsync((typed, removeNames))">Delete the gym</button>
+        <button type="button" class="btn-secondary" disabled="@Busy" @onclick="OnCancel">Keep it</button>
+    </div>
+</div>
+
+@code {
+    private bool removeNames;
+    private string typed = string.Empty;
+
+    [Parameter, EditorRequired]
+    public GymRemovalPreview Preview { get; set; } = null!;
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public EventCallback<(string Name, bool RemoveNames)> OnDelete { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    private bool Confirmed => string.Equals(typed.Trim(), Preview.Name.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    private static string Count(int number, string one, string many) => $"{number} {(number == 1 ? one : many)}";
+}

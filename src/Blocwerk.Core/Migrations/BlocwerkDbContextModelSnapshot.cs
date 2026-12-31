@@ -539,6 +539,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<bool>("IsHistoric")
                         .HasColumnType("boolean");
 
+                    b.PrimitiveCollection<List<int>>("KeptPoints")
+                        .HasColumnType("integer[]");
+
                     b.Property<bool>("KickboardFootholdsOn")
                         .HasColumnType("boolean");
 
@@ -1971,6 +1974,12 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("character varying(256)");
 
                     b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("RemovedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("RemovedByUserId")
                         .HasColumnType("uuid");
 
                     b.Property<TimeOnly?>("SettingFinishBy")

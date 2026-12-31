@@ -69,6 +69,15 @@ public class Gym
     /// <summary>By when setting is usually finished; null for the default.</summary>
     public TimeOnly? SettingFinishBy { get; set; }
 
+    /// <summary>
+    /// When an app admin deleted the gym for good; null for a gym that is there. A removed gym keeps only what the climbs
+    /// logged in it need (names and grades) and is read by nobody but the climber whose log names it.
+    /// </summary>
+    public DateTimeOffset? RemovedAt { get; set; }
+
+    /// <summary>The app admin who deleted it.</summary>
+    public Guid? RemovedByUserId { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;

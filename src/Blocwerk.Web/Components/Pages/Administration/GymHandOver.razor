@@ -34,7 +34,15 @@
         <div class="report-actions">
             <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => PickAsync(gym)">Hand over</button>
             <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => SetHiddenAsync(gym)">@(gym.IsHidden ? "Show" : "Hide")</button>
+            @if (gym.IsHidden)
+            {
+                <button type="button" class="btn-danger" disabled="@busy" @onclick="() => AskDeleteAsync(gym)">Delete for good</button>
+            }
         </div>
+        @if (Removal is { } removal && RemovalOf == gym.Id)
+        {
+            <GymRemovePanel Preview="removal" Busy="busy" OnDelete="asked => DeleteAsync(gym, asked.Name, asked.RemoveNames)" OnCancel="() => Removal = null" />
+        }
     </div>
 }
 @if (Picked is { } picked)

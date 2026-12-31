@@ -80,7 +80,12 @@ public sealed class PublicHomeWallTests
         var root = GymKit.ServiceAs(h, await GymKit.AccountAsync(h, "root", appAdmin: true));
         var before = (await ToldAsync(h)).Count;
 
-        await (delete ? root.DeleteAsync(gymId) : root.SetHiddenAsync(gymId, true));
+        if (delete)
+        {
+            await GymKit.HideAsync(h, gymId);
+        }
+
+        await (delete ? root.DeleteAsync(gymId, "Blockhaus") : root.SetHiddenAsync(gymId, true));
 
         Assert.Null(await HomeAsync(h, visitor));
         Assert.Equal(h.WallId, await HomeAsync(h, member));

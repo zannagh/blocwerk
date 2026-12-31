@@ -1521,6 +1521,9 @@ a.wall3d-link {
 .wall-request > p { margin: 0 0 10px; }
 .wall-request > button { display: block; box-sizing: border-box; width: 100%; margin-top: 10px; }
 .wall-request > .hint { margin: 6px 0 0; }
+/* The question before a gym is deleted for good, under its row. */
+.gym-remove { border-top: 1px solid var(--border); margin-top: 10px; padding-top: 12px; line-height: 1.5; }
+.gym-remove > p, .gym-remove > .checkbox-label { margin: 0 0 10px; }
 
 /* A gym's page and its settings: the headings and gaps of the Activity page. */
 .gym-page { padding: 16px; max-width: 640px; margin: 0 auto; }

@@ -140,7 +140,7 @@ public sealed partial class SettingPlanService(
             }
 
             transaction = await db.Database.BeginTransactionAsync(ct);
-            await GymRoleLock.TakeAsync(db, [gymId], ct);
+            await GymRoleLock.TakeLiveAsync(db, gymId, ct);
             return (db, transaction, user.Id);
         }
         catch

@@ -12,7 +12,7 @@ public sealed partial class PushNotificationService
     public Task NotifyResetTomorrowAsync(Guid gymId, Guid sectionId, string section, int boulders, IReadOnlyCollection<Guid> adminIds) =>
         GuardAsync(nameof(NotifyResetTomorrowAsync), async db =>
         {
-            var gym = await db.Gyms.IgnoreQueryFilters().Where(g => g.Id == gymId).Select(g => g.Name).FirstOrDefaultAsync() ?? "your gym";
+            var gym = await db.Gyms.Where(g => g.Id == gymId).Select(g => g.Name).FirstOrDefaultAsync() ?? "your gym";
             var goes = boulders == 1 ? "1 boulder goes" : $"{boulders} boulders go";
             await SendToUsersAsync(
                 adminIds,

@@ -44,6 +44,7 @@ public static partial class GymClimberAccess
             .Select(w => new { w.GymId, w.IsActive })
             .FirstOrDefaultAsync(ct);
         if (section?.GymId is not { } gymId
+            || !await db.Gyms.AnyAsync(g => g.Id == gymId, ct)
             || (access == SectionAccess.TakePart && !section.IsActive)
             || !(await RunsGymAsync(db, gymId, userId, ct)
                 || (section.IsActive
@@ -74,7 +75,7 @@ public static partial class GymClimberAccess
     /// <returns>Whether they may.</returns>
     public static async Task<bool> MayAddBouldersAsync(BlocwerkDbContext db, Guid gymId, Guid userId, CancellationToken ct = default) =>
         await RunsGymAsync(db, gymId, userId, ct)
-        || (await db.Gyms.IgnoreQueryFilters().AnyAsync(g => g.Id == gymId && g.ClimbersAddBoulders, ct)
+        || (await db.Gyms.AnyAsync(g => g.Id == gymId && g.ClimbersAddBoulders, ct)
             && await IsOpenToClimberAsync(db, gymId, userId, SectionAccess.TakePart, ct));
 
     /// <summary>Opens a section that is being added, so it can be saved, when the person helps run its gym.</summary>
@@ -112,7 +113,7 @@ public static partial class GymClimberAccess
     // Somebody with no role in the gym. Taking part also needs the rules accepted and no bar.
     private static async Task<bool> IsOpenToClimberAsync(BlocwerkDbContext db, Guid gymId, Guid userId, SectionAccess access, CancellationToken ct) =>
         access != SectionAccess.Manage && db.KioskWallId is null && !db.PublicOnly
-        && await db.Gyms.IgnoreQueryFilters().AnyAsync(g => g.Id == gymId && !g.IsHidden, ct)
+        && await db.Gyms.AnyAsync(g => g.Id == gymId && !g.IsHidden, ct)
         && await db.Users.IgnoreQueryFilters().AnyAsync(
             u => u.Id == userId && u.DeletedAt == null && u.SuspendedAt == null
                 && (access == SectionAccess.Read

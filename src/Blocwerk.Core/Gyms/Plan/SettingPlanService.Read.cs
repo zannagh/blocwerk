@@ -27,7 +27,7 @@ public sealed partial class SettingPlanService
             return null;
         }
 
-        var gym = await db.Gyms.IgnoreQueryFilters().Where(g => g.Id == gymId)
+        var gym = await db.Gyms.Where(g => g.Id == gymId)
             .Select(g => new { g.TimeZoneId, g.SettingFinishBy }).SingleAsync(ct);
         var zone = SettingPlanTime.Zone(gym.TimeZoneId) ?? TimeZoneInfo.Utc;
         var today = DateOnly.FromDateTime(SettingPlanTime.Local(clock.GetUtcNow(), zone));
@@ -52,7 +52,7 @@ public sealed partial class SettingPlanService
             return [];
         }
 
-        var usual = await db.Gyms.IgnoreQueryFilters().Where(g => g.Id == gymId).Select(g => g.SettingFinishBy).SingleAsync(ct)
+        var usual = await db.Gyms.Where(g => g.Id == gymId).Select(g => g.SettingFinishBy).SingleAsync(ct)
             ?? SettingPlanTime.UsualFinishBy;
         var dated = await (
             from plan in db.SectionResetPlans.AsNoTracking()

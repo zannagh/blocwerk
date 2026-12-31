@@ -126,7 +126,7 @@ public sealed class GymSectionService(
     private static async Task<IDbContextTransaction> LockAsync(BlocwerkDbContext db, Wall section, CancellationToken ct)
     {
         var transaction = await db.Database.BeginTransactionAsync(ct);
-        await GymRoleLock.TakeAsync(db, [section.GymId!.Value], ct);
+        await GymRoleLock.TakeLiveAsync(db, section.GymId!.Value, ct);
         await db.Entry(section).ReloadAsync(ct);
         return transaction;
     }

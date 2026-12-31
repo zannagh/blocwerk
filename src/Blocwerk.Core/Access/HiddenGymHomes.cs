@@ -23,7 +23,7 @@ internal static class HiddenGymHomes
     {
         var climbers = db.Users.IgnoreQueryFilters()
             .Where(u => u.HomeGymId == gymId)
-            .Where(u => db.Gyms.IgnoreQueryFilters().Any(g => g.Id == gymId && g.IsHidden))
+            .Where(u => db.Gyms.Any(g => g.Id == gymId && g.IsHidden))
             .Where(u => !db.GymMembers.IgnoreQueryFilters().Any(m => m.GymId == gymId && m.UserId == u.Id));
         return FeedBulkWrite.RunAsync(
             db,

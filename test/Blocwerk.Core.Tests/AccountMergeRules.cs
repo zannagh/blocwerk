@@ -58,6 +58,7 @@ internal static class AccountMergeRules
         ["GymPlanVersion.PublishedById"] = Moved,
         ["GymClaim.DecidedByUserId"] = Moved,
         ["GymClaim.UserId"] = Moved,
+        ["Gym.RemovedByUserId"] = Moved,
         ["GymRequest.DecidedByUserId"] = Moved,
         ["GymRequest.UserId"] = Moved,
         ["WallRequest.DecidedByUserId"] = Moved,

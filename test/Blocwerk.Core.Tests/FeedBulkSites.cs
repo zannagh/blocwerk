@@ -44,6 +44,7 @@ internal static class FeedBulkSites
         .. Workflow(),
         .. Gpu(),
         .. Demo(),
+        .. GymRemovalFeedSites.All(),
     ];
 
     private static IEnumerable<FeedBulkSite> Handled() =>

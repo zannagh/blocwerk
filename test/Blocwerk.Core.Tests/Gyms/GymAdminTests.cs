@@ -40,7 +40,7 @@ public sealed class GymAdminTests
             var service = GymKit.ServiceAs(h, who);
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.HandOverAsync(gymId, stranger.Id));
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.SetHiddenAsync(gymId, true));
-            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.DeleteAsync(gymId));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.DeleteAsync(gymId, "Blockhaus"));
         }
 
         Assert.Empty(await LogAsync(h, gymId));
@@ -73,11 +73,12 @@ public sealed class GymAdminTests
         await root.SetHiddenAsync(gymId, false);
         Assert.Equal([GymLogType.Hidden, GymLogType.Shown], (await LogAsync(h, gymId)).Select(e => e.Type));
 
-        await root.DeleteAsync(gymId);
+        await root.SetHiddenAsync(gymId, true);
+        await root.DeleteAsync(gymId, "Blockhaus");
 
         // The log outlives the gym and keeps its name.
         var last = (await LogAsync(h, gymId))[^1];
-        Assert.Equal((GymLogType.Deleted, "Blockhaus", 3), (last.Type, last.Details, (await LogAsync(h, gymId)).Count));
+        Assert.Equal((GymLogType.Deleted, "Blockhaus", 4), (last.Type, last.Details, (await LogAsync(h, gymId)).Count));
 
         await using var db = h.CreateContext();
         Assert.False(await db.Gyms.AnyAsync());
@@ -92,7 +93,7 @@ public sealed class GymAdminTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task AWallThatWasNotPublicThroughTheGym_GetsNoEntry(bool madePublicByItsOwner)
+    public async Task ADeletedGymsWall_GetsAnEntryOnlyForItsOwnSwitch(bool madePublicByItsOwner)
     {
         using var h = new WallTestHarness();
         await h.SeedWallAsync(holdCount: 0);
@@ -104,14 +105,12 @@ public sealed class GymAdminTests
         {
             await db.Walls.IgnoreQueryFilters().Where(w => w.Id == h.WallId).ExecuteUpdateAsync(s => s.SetProperty(w => w.IsPublic, true));
         }
-        else
-        {
-            await GymKit.HideAsync(h, gymId);
-        }
 
-        await root.DeleteAsync(gymId);
+        await GymKit.HideAsync(h, gymId);
+        await root.DeleteAsync(gymId, "Blockhaus");
 
-        Assert.False(await db.ActivityLog.AnyAsync(e => e.WallId == h.WallId));
+        // Its owner's own switch ends with the gym; a wall that was only public through the hidden gym has nothing to say.
+        Assert.Equal(madePublicByItsOwner ? 1 : 0, await db.ActivityLog.CountAsync(e => e.WallId == h.WallId));
     }
 
     private static async Task<List<GymLogEntry>> LogAsync(WallTestHarness h, Guid gymId)

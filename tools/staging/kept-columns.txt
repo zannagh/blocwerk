@@ -15,7 +15,7 @@ BoulderProjects:
 BoulderRatings:
 BoulderSetters:
 BoulderStyleVotes:
-Boulders: CustomRule FootColorOnly Grade HoldColor LapGrades Name
+Boulders: CustomRule FootColorOnly Grade HoldColor KeptPoints LapGrades Name
 CaptureDetectionRecords: StoredPath Detector DetectionsJson
 ChangeJournalBatches: Actor Label SourceInstanceId
 ChangeJournalEntries: EntityType KeyJson

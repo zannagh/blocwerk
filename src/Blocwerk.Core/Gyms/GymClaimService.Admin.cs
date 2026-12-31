@@ -121,7 +121,7 @@ public sealed partial class GymClaimService
         }
 
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        await GymRoleLock.TakeAsync(db, [claim.GymId], ct);
+        await GymRoleLock.TakeLiveAsync(db, claim.GymId, ct);
         db.ChangeTracker.Clear();
         if (await db.GymMembers.FirstOrDefaultAsync(m => m.GymId == claim.GymId && m.UserId == claim.UserId, ct) is { } member)
         {

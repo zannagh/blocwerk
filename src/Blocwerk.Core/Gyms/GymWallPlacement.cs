@@ -36,7 +36,7 @@ public sealed record GymWallPlacement(Guid GymId, PublicWallChecklist Confirmed)
     /// <exception cref="UserFacingException">Public walls are off, the gym is hidden or a point is not confirmed.</exception>
     internal async Task ApplyAsync(BlocwerkDbContext db, Wall wall, PublicWallsSwitch publicWalls, CancellationToken ct)
     {
-        var gym = await db.Gyms.IgnoreQueryFilters().AsNoTracking()
+        var gym = await db.Gyms.AsNoTracking()
             .Where(g => g.Id == GymId && g.Members.Any(m => m.UserId == wall.OwnerId))
             .Select(g => new { g.IsHidden })
             .FirstOrDefaultAsync(ct);

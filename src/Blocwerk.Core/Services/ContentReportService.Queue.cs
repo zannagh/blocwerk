@@ -190,7 +190,7 @@ public sealed partial class ContentReportService
         var gymIds = rows.Select(r => r.GymId).OfType<Guid>().Distinct().ToList();
         var userIds = rows.Select(r => r.TargetUserId).OfType<Guid>().Concat(rows.Select(r => r.ReporterId)).Distinct().ToList();
         var walls = await db.Walls.IgnoreQueryFilters().Where(w => wallIds.Contains(w.Id)).ToDictionaryAsync(w => w.Id, w => new { w.Name, w.Kind }, ct);
-        var gymNames = await db.Gyms.IgnoreQueryFilters().Where(g => gymIds.Contains(g.Id)).ToDictionaryAsync(g => g.Id, g => g.Name, ct);
+        var gymNames = await db.Gyms.Where(g => gymIds.Contains(g.Id)).ToDictionaryAsync(g => g.Id, g => g.Name, ct);
         var users = await db.Users.IgnoreQueryFilters()
             .Where(u => userIds.Contains(u.Id))
             .Select(u => new User { Id = u.Id, Identifier = string.Empty, DisplayName = u.DisplayName, CustomDisplayName = u.CustomDisplayName })

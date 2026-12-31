@@ -19,7 +19,7 @@ internal static class GymSectionAdding
     /// <summary>A new section, opened on the context and not tracked yet.</summary>
     public static async Task<Wall> PrepareAsync(BlocwerkDbContext db, Guid gymId, Guid sectionId, string name, Guid userId, CancellationToken ct)
     {
-        var owner = await db.Gyms.IgnoreQueryFilters().Where(g => g.Id == gymId).Select(g => (Guid?)g.OwnerId).FirstOrDefaultAsync(ct);
+        var owner = await db.Gyms.Where(g => g.Id == gymId).Select(g => (Guid?)g.OwnerId).FirstOrDefaultAsync(ct);
 
         // In update mode for good, for a version from before sections (BlocwerkDbContext.SectionInUpdateModeConstraint).
         var section = new Wall { Id = sectionId, Name = name, Kind = WallKind.Section, GymId = gymId, OwnerId = owner ?? Guid.Empty, UnderMaintenance = true };
