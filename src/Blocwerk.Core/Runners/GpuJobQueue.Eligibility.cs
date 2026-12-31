@@ -34,19 +34,6 @@ public sealed partial class GpuJobQueue
     }
 
     /// <summary>
-    /// The runner-to-wall assignments that count: the runner is active and its owner still administers the wall
-    /// (owner, admin member or admin of the wall's gym). A runner kept on a wall its owner lost admin rights to never sees that wall's photos.
-    /// </summary>
-    internal IQueryable<GpuRunnerWall> Assignments(BlocwerkDbContext db)
-    {
-        var active = ActiveRunners(db);
-        return db.GpuRunnerWalls.Where(rw => active.Any(r => r.Id == rw.RunnerId)
-            && (db.Walls.IgnoreQueryFilters().Any(w => w.Id == rw.WallId && w.Kind == WallKind.Board && (w.OwnerId == rw.Runner.OwnerUserId
-                    || db.GymMembers.IgnoreQueryFilters().Any(g => g.GymId == w.GymId && g.UserId == rw.Runner.OwnerUserId && g.Role == GymRole.Admin)))
-                || db.WallMembers.Any(m => m.WallId == rw.WallId && m.UserId == rw.Runner.OwnerUserId && m.Role == WallRole.Admin)));
-    }
-
-    /// <summary>
     /// The approvals that count: the runner is active and (still) shared by a site admin, and the wall admin who
     /// approved it still administers the wall.
     /// </summary>
@@ -72,12 +59,13 @@ public sealed partial class GpuJobQueue
     {
         var assignments = Assignments(db);
         var approvals = Approvals(db);
-        return from w in db.Walls.IgnoreQueryFilters().OnlyBoards()
+        // Sections of a gym have own runners only (the gym's).
+        return from w in db.Walls.IgnoreQueryFilters()
                from r in ActiveRunners(db)
                where assignments.Any(rw => rw.RunnerId == r.Id && rw.WallId == w.Id)
-                     || approvals.Any(a => a.RunnerId == r.Id && a.WallId == w.Id)
-                     || (r.Scope == RunnerScope.Deployment && !w.DeploymentRunnerOptOut)
-               select new ServingRunner { WallId = w.Id, Runner = r };
+                     || (w.Kind == WallKind.Board && (approvals.Any(a => a.RunnerId == r.Id && a.WallId == w.Id)
+                         || (r.Scope == RunnerScope.Deployment && !w.DeploymentRunnerOptOut)))
+               select new ServingRunner { WallId = w.Id, RunnerId = r.Id, Runner = r };
     }
 
     /// <summary>The runners that serve <paramref name="wallId"/> (<see cref="ServingRunners(BlocwerkDbContext)"/>).</summary>

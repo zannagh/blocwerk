@@ -1,0 +1,10 @@
+# Your own recognition runner for a wall or gym: see docs/own-runner.md.
+services:
+  recognition:
+    image: ghcr.io/zannagh/blocwerk-recognition:latest
+    restart: unless-stopped
+    environment:
+      RECOGNITION__SERVER: https://your-blocwerk.example
+      JOB_MAX_MEMORY_MB: "2560"
+    env_file:
+      - runner.env

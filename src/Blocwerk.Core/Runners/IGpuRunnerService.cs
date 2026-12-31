@@ -18,6 +18,18 @@ public interface IGpuRunnerService
     /// <summary>Creates a runner serving this wall and the caller's other walls; the key is in the result only.</summary>
     Task<GpuRunnerCreated> CreateAsync(Guid wallId, string name);
 
+    /// <summary>The runners made for this gym (gym admin).</summary>
+    Task<IReadOnlyList<GpuRunnerInfo>> ListForGymAsync(Guid gymId);
+
+    /// <summary>Creates a runner serving every wall of the gym (gym admin); the key is in the result only.</summary>
+    Task<GpuRunnerCreated> CreateForGymAsync(Guid gymId, string name);
+
+    /// <summary>
+    /// Takes a runner off the gym (any admin of it): it serves the gym's walls no more and gives back what it holds there. Its
+    /// key stays; only its owner or a site admin revokes that.
+    /// </summary>
+    Task RemoveFromGymAsync(Guid gymId, Guid runnerId);
+
     /// <summary>Revokes a runner (owner or site admin); its key stops working at once and its job is requeued.</summary>
     Task RevokeAsync(Guid runnerId);
 

@@ -27,8 +27,15 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
     private readonly ConcurrentDictionary<string, bool> unscopedKinds = new(StringComparer.Ordinal);
     private int podGoneLogged;
 
-    /// <summary>Gets a value indicating whether recognition goes through the queue at all.</summary>
-    public bool Queued => queue.Options.Mode != RecognitionMode.InProcess;
+    /// <summary>Gets a value indicating whether the installation's recognition goes through the queue.</summary>
+    private bool Installed => queue.Options.Mode != RecognitionMode.InProcess;
+
+    /// <summary>
+    /// Whether the open scope's wall sends its <paramref name="kind"/> jobs through the queue: the installation does, or one of
+    /// the wall's own runners is online and offers the kind.
+    /// </summary>
+    public async Task<bool> QueuesAsync(string kind, CancellationToken ct, int? memoryMb = null) =>
+        Installed || (RecognitionWallScope.Current is { } wallId && await queue.OwnRunnerOnlineAsync(wallId, kind, ct, memoryMb));
 
     /// <summary>Gets the queue's options (the outline batch reads its chunking limits and run budgets here).</summary>
     internal RecognitionQueueOptions Options => queue.Options;
@@ -72,7 +79,7 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
         Action<Guid>? onQueued = null)
         where T : class
     {
-        if (!Queued)
+        if (!await QueuesAsync(kind, ct, memoryMb))
         {
             return null;
         }
@@ -87,7 +94,7 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
             return null;
         }
 
-        if (!await PodAliveOrNoFallbackAsync(kind, ct))
+        if (!await PodAliveOrNoFallbackAsync(kind, wallId, ct))
         {
             return null;
         }
@@ -121,7 +128,7 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
         // The jobs this run replaces ended just before it started: older ones of the same photo are another request's.
         var endedSince = queue.Now - RecognitionQueue.DoneInAppWindow;
         var result = await inApp();
-        if (Queued && RecognitionPhotoScope.CallerKey is { } key)
+        if (RecognitionPhotoScope.CallerKey is { } key)
         {
             if (RecognitionWallScope.Current is not { } wallId)
             {
@@ -143,10 +150,14 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
         return result;
     }
 
-    /// <summary>False in <c>queue+fallback</c> while the pod is gone (logged once until it is back): the app runs the job.</summary>
-    private async Task<bool> PodAliveOrNoFallbackAsync(string kind, CancellationToken ct)
+    /// <summary>
+    /// False in <c>queue+fallback</c> while the pod is gone (logged once until it is back) and no own runner of the wall is
+    /// online: the app runs the job.
+    /// </summary>
+    private async Task<bool> PodAliveOrNoFallbackAsync(string kind, Guid wallId, CancellationToken ct)
     {
-        if (queue.Options.Mode != RecognitionMode.QueueWithFallback || await queue.InstanceRunnerAliveAsync(ct))
+        if (queue.Options.Mode != RecognitionMode.QueueWithFallback || await queue.InstanceRunnerAliveAsync(ct)
+            || await queue.OwnRunnerOnlineAsync(wallId, kind, ct))
         {
             Interlocked.Exchange(ref podGoneLogged, 0);
             return true;
@@ -220,30 +231,42 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
     }
 
     /// <summary>
-    /// Cancels a still queued background job nobody claimed for <see cref="RecognitionQueueOptions.BackgroundClaimWait"/>, or in
-    /// <c>queue+fallback</c> whose pod is gone; never while a runner that may take it is online (jobs of a higher priority may
-    /// pass it for longer). In <c>queue</c> giving up throws: the recognition worker is not running.
+    /// Cancels a still queued background job that will not be done in time. With no runner of the server's (in
+    /// <c>inprocess</c>, or <c>queue+fallback</c> with the pod gone) that is once no own runner is going to take it, and the app
+    /// runs it. Otherwise it is one nobody claimed for <see cref="RecognitionQueueOptions.BackgroundClaimWait"/> while no runner
+    /// that may take it is online (jobs of a higher priority may pass it for longer); in <c>queue</c> that throws: the
+    /// recognition worker is not running.
     /// </summary>
     private async Task<bool> GiveUpAsync(RecognitionJob row, CancellationToken ct)
     {
-        var fallback = queue.Options.Mode == RecognitionMode.QueueWithFallback;
-        var unclaimed = row.Attempts == 0 && queue.Now - row.CreatedAt > queue.Options.BackgroundClaimWait;
-        var podGone = fallback && !await queue.InstanceRunnerAliveAsync(ct);
-        if ((!unclaimed && !podGone) || await queue.RunnerOnlineForAsync(row, ct))
+        var mode = queue.Options.Mode;
+        var appOnly = mode == RecognitionMode.InProcess
+            || (mode == RecognitionMode.QueueWithFallback && !await queue.InstanceRunnerAliveAsync(ct));
+        if (appOnly)
+        {
+            if (await queue.OwnRunnerWillTakeAsync(row, ct))
+            {
+                return false;
+            }
+        }
+        else if (row.Attempts > 0 || queue.Now - row.CreatedAt <= queue.Options.BackgroundClaimWait || await queue.RunnerOnlineForAsync(row, ct))
         {
             return false;
         }
 
-        var why = podGone ? "the recognition pod is gone" : $"no recognition runner took it within {queue.Options.BackgroundClaimWait.TotalMinutes:0} minutes";
+        var why = appOnly ? "no own runner is free to take it" : $"no recognition runner took it within {queue.Options.BackgroundClaimWait.TotalMinutes:0} minutes";
         logger.LogWarning("Background recognition job {JobId} ({Kind}) for wall {WallId} is cancelled: {Reason}", row.Id, row.Kind, row.WallId, why);
         await queue.CancelAsync(row.Id, why, CancellationToken.None);
-        return fallback ? true : throw new ImageRecognitionUnavailableException(ImageRecognitionUnavailableException.WorkerNotRunningMessage);
+        return FallsBack ? true : throw new ImageRecognitionUnavailableException(ImageRecognitionUnavailableException.WorkerNotRunningMessage);
     }
+
+    /// <summary>Whether the app may do an unserved job itself: always, but not in <c>queue</c>.</summary>
+    private bool FallsBack => queue.Options.Mode != RecognitionMode.Queue;
 
     private T? Unserved<T>(string kind, Guid wallId, string why)
         where T : class
     {
-        if (queue.Options.Mode == RecognitionMode.QueueWithFallback)
+        if (FallsBack)
         {
             logger.LogWarning("Recognition job {Kind} for wall {WallId} was not served: {Reason}; running it in the app instead", kind, wallId, why);
             return null;

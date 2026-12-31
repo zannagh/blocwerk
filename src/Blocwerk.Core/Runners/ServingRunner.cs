@@ -14,6 +14,9 @@ internal sealed class ServingRunner
     /// <summary>Gets the wall served.</summary>
     public Guid WallId { get; init; }
 
+    /// <summary>Gets the runner's id.</summary>
+    public Guid RunnerId { get; init; }
+
     /// <summary>Gets the runner that serves it.</summary>
     public GpuRunner Runner { get; init; } = null!;
 }

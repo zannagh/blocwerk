@@ -148,6 +148,10 @@ public sealed partial class GpuJobQueue
     public Task ReleaseRunnerAsync(Guid runnerId, CancellationToken ct) =>
         ReleaseHeldAsync(j => j.ClaimedByRunnerId == runnerId, "the 3D runner was revoked", ct);
 
+    /// <summary>Requeues what the runner holds of these walls: it may not work for them any more.</summary>
+    public Task ReleaseRunnerFromWallsAsync(Guid runnerId, List<Guid> walls, CancellationToken ct) =>
+        ReleaseHeldAsync(j => j.ClaimedByRunnerId == runnerId && walls.Contains(j.WallId), "the runner was taken off the gym", ct);
+
     /// <summary>
     /// Requeues whatever the runners of a suspended account held, as <see cref="ReleaseRunnerAsync"/> does: the suspension
     /// already took those runners out of <see cref="ActiveRunners"/>, so they can neither finish nor give the jobs back.

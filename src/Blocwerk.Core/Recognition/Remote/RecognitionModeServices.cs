@@ -11,16 +11,18 @@ using Microsoft.Extensions.Logging;
 namespace Blocwerk.Core.Recognition.Remote;
 
 /// <summary>
-/// <c>RECOGNITION__MODE</c> in the app's services: with <c>inprocess</c> (the default) nothing changes. With
-/// <c>queue+fallback</c> or <c>queue</c>, hold detection, markers, presence, the overlap pass, hold outlines and texture
-/// matching go through the queue, each wrapping the in-process service it replaces (the fallback).
+/// <c>RECOGNITION__MODE</c> in the app's services: with <c>inprocess</c> (the default) and runners off nothing changes.
+/// Otherwise hold detection, markers, presence, the overlap pass, hold outlines and texture
+/// matching can go through the queue, each wrapping the in-process service it replaces (the fallback). In <c>inprocess</c>
+/// mode they do so only for a wall whose own runner is online.
 /// </summary>
 public static class RecognitionModeServices
 {
     /// <summary>Wraps the recognition services; call it after the hold detection services are registered.</summary>
     public static IHostApplicationBuilder UseRecognitionMode(this IHostApplicationBuilder builder)
     {
-        if (RecognitionQueueOptions.Bind(builder.Configuration).Mode == RecognitionMode.InProcess)
+        if (RecognitionQueueOptions.Bind(builder.Configuration).Mode == RecognitionMode.InProcess
+            && Runners.GpuRunnerOptions.Bind(builder.Configuration).Mode == Runners.GpuRunnerMode.Off)
         {
             return builder;
         }

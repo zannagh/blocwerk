@@ -30,6 +30,10 @@ public partial class GpuRunnerRow
     [Parameter]
     public bool ShowControls { get; set; } = true;
 
+    /// <summary>On a gym's page: the runner serves the gym's walls, so there is no list of walls to choose.</summary>
+    [Parameter]
+    public bool ForGym { get; set; }
+
     /// <summary>Site-admin controls: offer the runner to other walls, and revoke anyone's runner.</summary>
     [Parameter]
     public bool AllowRevokeAsAdmin { get; set; }

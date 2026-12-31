@@ -47,17 +47,8 @@ public sealed partial class GpuRunnerService(
         await using (db)
         {
             await Access.DemoWallGuard.EnsureNotDemoAsync(db, wallId, CancellationToken.None);
-            var max = queue.Options.MaxRunnersPerUser;
             await using var held = await Access.LimitLock.HoldPersonAsync(db, userId);
-            if (await db.GpuRunners.CountAsync(r => r.OwnerUserId == userId && r.RevokedAt == null) >= max)
-            {
-                throw new UserFacingException($"You already have {max} 3D runners; revoke one before creating another.");
-            }
-
-            var clean = GpuJobQueue.Clip(name, 100) ?? "3D runner";
-            var (token, prefix) = GpuRunnerTokens.Create();
-            var runner = new GpuRunner { Name = clean, OwnerUserId = userId, KeyHash = GpuRunnerTokens.Hash(token), KeyPrefix = prefix };
-            db.GpuRunners.Add(runner);
+            var (runner, token) = await NewRunnerAsync(db, userId, name);
 
             // Serves this wall and every wall the creator owns (they can narrow it down afterwards).
             var owned = await db.Walls.IgnoreQueryFilters().OnlyBoards().Where(w => w.OwnerId == userId && !w.IsDemo).Select(w => w.Id).ToListAsync();
@@ -69,7 +60,7 @@ public sealed partial class GpuRunnerService(
             await db.SaveChangesAsync();
             await held.CommitAsync();
             logger.LogInformation(
-                "3D runner {RunnerId} ({Name}, key {Prefix}…) created by {UserId} from wall {WallId}", runner.Id, clean, prefix, userId, wallId);
+                "3D runner {RunnerId} ({Name}, key {Prefix}…) created by {UserId} from wall {WallId}", runner.Id, runner.Name, runner.KeyPrefix, userId, wallId);
             var info = (await ProjectAsync(db, db.GpuRunners.Where(r => r.Id == runner.Id), userId, wallId)).Single();
             return new GpuRunnerCreated(info, token);
         }
@@ -121,6 +112,7 @@ public sealed partial class GpuRunnerService(
         await using (db)
         {
             var served = await db.GpuRunnerWalls.Where(rw => rw.RunnerId == runner.Id).Select(rw => rw.WallId).ToListAsync();
+            served.AddRange(await queue.Assignments(db).Where(a => a.RunnerId == runner.Id).Select(a => a.WallId).ToListAsync());
             var throughGym = Access.GymWallAccess.AdministeredWalls(db, userId);
             var walls = await db.Walls.IgnoreQueryFilters().OnlyBoards()
                 .Where(w => w.OwnerId == userId || w.Members.Any(m => m.UserId == userId && m.Role == WallRole.Admin) || throughGym.Contains(w.Id))
@@ -145,6 +137,10 @@ public sealed partial class GpuRunnerService(
             if (serves && row is null)
             {
                 db.GpuRunnerWalls.Add(new GpuRunnerWall { RunnerId = runner.Id, WallId = wallId });
+            }
+            else if (!serves && row is null && await queue.Assignments(db).AnyAsync(a => a.RunnerId == runner.Id && a.WallId == wallId))
+            {
+                throw new UserFacingException("This runner serves the wall through its gym; take it off on the gym's page.");
             }
             else if (!serves && row is not null)
             {
