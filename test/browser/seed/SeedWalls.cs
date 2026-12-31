@@ -283,7 +283,7 @@ internal sealed class SeedWalls
         foreach (var (engine, built) in productWalls)
         {
             SeedHoldProducts.Add(
-                db, built.Wall.Id, db.WallPanels.Local.Single(p => p.WallId == built.Wall.Id).Id, productOwners[engine].Id, engine);
+                db, built.Wall, db.WallPanels.Local.Single(p => p.WallId == built.Wall.Id), productOwners[engine].Id, engine);
         }
 
         await db.SaveChangesAsync();

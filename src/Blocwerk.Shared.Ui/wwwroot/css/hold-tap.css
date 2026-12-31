@@ -179,3 +179,5 @@
 .product-form-error { margin: 0; color: var(--danger-text); }
 .product-form .hold-product-thumb { width: 64px; height: 64px; object-fit: contain; }
 .hold-inventory .hi-unassigned { padding-top: 0.5rem; border-top: 1px solid rgba(127, 127, 127, 0.25); }
+
+.hold-inventory-page { padding: 0.5rem 16px 6rem; max-width: 60rem; margin-inline: auto; }

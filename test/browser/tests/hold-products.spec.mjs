@@ -14,6 +14,7 @@ async function shots(page, name, engine) {
         await page.setViewportSize(size);
         for (const colorScheme of ['light', 'dark']) {
             await page.emulateMedia({ colorScheme });
+            await expect(page.getByText('Loading...')).toHaveCount(0);
             expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
             await page.screenshot({ path: `${SHOTS}/${name}-${engine}-${size.width}-${colorScheme}.png`, fullPage: true });
         }
@@ -75,7 +76,7 @@ test('the administrator sees the wall\'s change and edits the shared product', a
     await page.goto('/administration/hold-products');
     const change = page.locator('.hold-wall-changes li', { hasText: `Kieselform ${browserName}` });
     await expect(change).toContainText('Buy link');
-    const maker = page.locator('.option-group', { has: page.locator(`input[value="Kieselform ${browserName}"]`) });
+    const maker = page.locator('.option-group', { has: page.getByLabel(`Name of Kieselform ${browserName}`, { exact: true }) });
     const edit = page.getByRole('button', { name: 'Edit Sloper M' });
     await clickUntil(maker.getByRole('button', { name: 'Products' }), () => expect(edit).toBeVisible({ timeout: 1500 }));
     await edit.click();

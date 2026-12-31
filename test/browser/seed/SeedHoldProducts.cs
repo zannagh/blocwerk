@@ -14,8 +14,11 @@ namespace Blocwerk.Browser.Seed;
 /// </summary>
 internal static class SeedHoldProducts
 {
-    public static void Add(BlocwerkDbContext db, Guid wallId, Guid panelId, Guid ownerId, string engine)
+    public static void Add(BlocwerkDbContext db, Wall wall, WallPanel panel, Guid ownerId, string engine)
     {
+        // The editor shows the holds of the wall's version only.
+        wall.CurrentGeneration = panel.Generation;
+        var (wallId, panelId) = (wall.Id, panel.Id);
         var maker = new HoldManufacturer { Name = $"Kieselform {engine}", Approval = HoldApproval.Approved };
         var names = new[] { "1/4", "2/4", "3/4", "4/4" };
         var set = names.Select(n => new HoldSetMember(Guid.NewGuid(), n)).ToList();
@@ -28,7 +31,7 @@ internal static class SeedHoldProducts
 
         for (var i = 0; i < 6; i++)
         {
-            var hold = new Hold { WallId = wallId, WallPanelId = panelId, X = 0.15 + (i * 0.14), Y = 0.5, Radius = 0.045 };
+            var hold = new Hold { WallId = wallId, WallPanelId = panelId, Generation = panel.Generation, X = 0.15 + (i * 0.14), Y = 0.5, Radius = 0.045 };
             (hold.HoldProductId, hold.SetMemberId) = i switch
             {
                 < 2 => (crimp.Id, set[i].Id),
