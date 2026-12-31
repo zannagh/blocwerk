@@ -80,6 +80,9 @@
     /// <summary>The votes the page has read already, or null to read them here.</summary>
     [Parameter] public GradeVotesRead? First { get; set; }
 
+    /// <summary>Whether to read once more after showing <see cref="First"/>: it may have changed before anybody listened.</summary>
+    [Parameter] public bool ReadsAgain { get; set; }
+
     /// <summary>Whether the wall allows grades like "6B+/6C".</summary>
     [Parameter] public bool InBetween { get; set; }
 
@@ -114,7 +117,12 @@
         if (_loaded != BoulderId)
         {
             (_loaded, _blocks, _refusal) = (BoulderId, [], null);
-            await ReadAsync(First?.BoulderId == BoulderId ? First.Blocks : null);
+            var first = First?.BoulderId == BoulderId ? First.Blocks : null;
+            await ReadAsync(first);
+            if (first is not null && ReadsAgain)
+            {
+                await ReadAsync();
+            }
         }
     }
 

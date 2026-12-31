@@ -106,6 +106,7 @@
     private readonly HashSet<int> _history = [];
     private IReadOnlyList<GradeDisputeThread> _threads = [];
     private IReadOnlyList<GradeVoteBlock>? _read;
+    private bool _drawn;
     private string _draft = string.Empty;
     private string? _error;
     private bool _busy;
@@ -153,12 +154,15 @@
         {
             _read = Blocks;
             Follow();
-            if (First is { } first && first.BoulderId == BoulderId)
+            // What the page read counts once: a later read of the votes must not bring those messages back.
+            if (!_drawn && First is { } first && first.BoulderId == BoulderId)
             {
                 _threads = first.Threads;
-                return;
             }
 
+            _drawn = true;
+
+            // Also after the page's read: only a load through the feed knows which events it already holds.
             await LoadAsync();
         }
     }
