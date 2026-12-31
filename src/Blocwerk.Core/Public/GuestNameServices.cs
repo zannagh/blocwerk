@@ -16,6 +16,7 @@ internal static class GuestNameServices
     {
         services.AddSingleton<GuestNameParts>();
         services.AddScoped<PublicGuestReader>();
+        services.AddSingleton<SectionNameHandoff>();
         services.AddScoped<SectionNames>();
         return services;
     }

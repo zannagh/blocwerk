@@ -57,7 +57,12 @@ public partial class SectionBoulderPage
     private async Task ApplyAsync(LeafBatch batch)
     {
         await LoadPageAsync(withVotes: true);
-        StateHasChanged();
+
+        // Not before the first drawing: that one is made whole.
+        if (!holdsFirstDrawing)
+        {
+            StateHasChanged();
+        }
     }
 
     private Task ReloadAsync() => LoadPageAsync(withVotes: false);

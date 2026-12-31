@@ -15,7 +15,8 @@ namespace Blocwerk.Core.Gyms;
 /// session: comments and clips of a boulder have the same names there, and on another boulder the same person has another one.
 /// </summary>
 /// <param name="nameParts">Which made-up names are given in the gym.</param>
-public sealed class SectionNames(GuestNameParts? nameParts = null)
+/// <param name="handoff">Where the names of a page wait for it to go live.</param>
+public sealed class SectionNames(GuestNameParts? nameParts = null, SectionNameHandoff? handoff = null)
 {
     /// <summary>
     /// Whether the clips of somebody who does not share their info are shown to others in a section, under the made-up name. No, as
@@ -27,6 +28,29 @@ public sealed class SectionNames(GuestNameParts? nameParts = null)
 
     /// <summary>Gets what gives the made-up names in the gym.</summary>
     internal GuestNameParts NameParts { get; } = nameParts ?? GuestNameParts.OfThisRun;
+
+    /// <summary>Keeps one boulder's names for the live page that follows this one.</summary>
+    /// <param name="readerId">The reader.</param>
+    /// <param name="boulderId">The boulder.</param>
+    /// <returns>The ticket the live page takes them over with, or null where nothing keeps them.</returns>
+    public string? HandOff(Guid readerId, Guid boulderId) =>
+        handoff?.Keep(readerId, boulderId, visits.GetOrAdd(boulderId, _ => new GuestVisit()));
+
+    /// <summary>Takes over the names of the page this one follows, before anything is read.</summary>
+    /// <param name="ticket">What <see cref="HandOff"/> answered.</param>
+    /// <param name="readerId">The reader.</param>
+    /// <param name="boulderId">The boulder.</param>
+    /// <returns>Whether they were still there.</returns>
+    public bool TakeOver(string ticket, Guid readerId, Guid boulderId)
+    {
+        if (handoff?.Take(ticket, readerId, boulderId) is not { } visit)
+        {
+            return false;
+        }
+
+        visits[boulderId] = visit;
+        return true;
+    }
 
     /// <summary>The people of the section that is open on <paramref name="db"/>, as this reader sees them.</summary>
     /// <param name="db">The caller's context, with a section open.</param>
