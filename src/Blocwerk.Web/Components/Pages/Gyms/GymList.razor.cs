@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Components;
 namespace Blocwerk.Web.Components.Pages.Gyms;
 
 /// <summary>
-/// The gyms half of the browser: the public gyms by name, a search by name and town, and for app admins the way to add one. It reads
+/// The gyms half of the browser: the public gyms by name, a search by name and town, and the way to add one, or to suggest it. It reads
 /// through <see cref="IGymService"/> only, so a hidden gym is never listed.
 /// </summary>
 public partial class GymList

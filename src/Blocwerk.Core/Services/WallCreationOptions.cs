@@ -4,7 +4,7 @@
 namespace Blocwerk.Core.Services;
 
 /// <summary>
-/// Limits on creating walls, bound from the <c>Walls</c> configuration section (env <c>WALLS__MAXOWNEDPERUSER</c>).
+/// Limits on creating home walls (a gym's walls do not count, app admins have no limit), bound from the <c>Walls</c> configuration section (env <c>WALLS__MAXOWNEDPERUSER</c>).
 /// Applied by <see cref="WallService.CreateWallAsync"/>, so the web create page and the companion app share them.
 /// </summary>
 public sealed class WallCreationOptions
@@ -12,6 +12,9 @@ public sealed class WallCreationOptions
     /// <summary>The configuration section name.</summary>
     public const string Section = "Walls";
 
-    /// <summary>The most walls one user may own at once; 0 or less turns the cap off. Default 20.</summary>
-    public int MaxOwnedPerUser { get; set; } = 20;
+    /// <summary>
+    /// The home walls one account may own at once without asking; 0 or less turns the cap off. Default 2. Whoever has more
+    /// keeps them; an approved request allows one more.
+    /// </summary>
+    public int MaxOwnedPerUser { get; set; } = 2;
 }

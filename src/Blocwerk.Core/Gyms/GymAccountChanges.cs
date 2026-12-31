@@ -70,6 +70,7 @@ internal static class GymAccountChanges
             }
         }
 
+        await Allowances.WallRequestAccounts.EraseAsync(db, userId, ct);
         await GymBarAccounts.EraseAsync(db, userId, ct);
         await db.SectionResetPlans.Where(x => x.SetById == userId).ExecuteUpdateAsync(s => s.SetProperty(x => x.SetById, (Guid?)null), ct);
         await GymMapAccounts.EraseAsync(db, userId, ct);
@@ -116,6 +117,7 @@ internal static class GymAccountChanges
             db.GymMembers.Remove(source);
         }
 
+        await Allowances.WallRequestAccounts.MergeAsync(db, sourceUserId, targetUserId);
         await GymBarAccounts.MergeAsync(db, sourceUserId, targetUserId);
         await GymMapAccounts.MergeAsync(db, sourceUserId, targetUserId);
         foreach (var invitation in await db.GymInvitations.IgnoreQueryFilters().Where(i => i.InvitedById == sourceUserId).ToListAsync())

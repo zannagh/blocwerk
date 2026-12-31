@@ -1,0 +1,32 @@
+@* The waiting requests for another home wall, under the gym requests (GymRequests.razor). *@
+<div class="settings-panel">
+    <h2>Requests for another wall@(Waiting is { Count: > 0 } ? $" ({Waiting.Count})" : null)</h2>
+    <p class="apikey-blurb">
+        People who ask for one more wall of their own. Yes allows them one more than they have. Declining sends them your reason.
+    </p>
+    @if (Error is not null)
+    {
+        <p class="form-error" role="alert">@Error</p>
+    }
+    @if (Waiting is null)
+    {
+        <p class="loading-small">Loading...</p>
+    }
+    else if (Waiting.Count == 0)
+    {
+        <p class="empty-msg">No requests are waiting.</p>
+    }
+    else
+    {
+        @foreach (var request in Waiting)
+        {
+            <div class="form-group" @key="request.Id">
+                <p><strong>@request.AskedBy</strong> has @request.HomeWalls @(request.HomeWalls == 1 ? "wall" : "walls") of their own: @request.Reason</p>
+                <input value="@Reasons.GetValueOrDefault(request.Id)" @oninput="e => Reasons[request.Id] = e.Value?.ToString() ?? string.Empty"
+                       class="form-input" maxlength="500" placeholder="Reason, if you decline" aria-label="Reason for declining" />
+                <button type="button" class="btn-primary" disabled="@busy" @onclick="() => ApproveAsync(request.Id)">Allow one more wall</button>
+                <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => DeclineAsync(request.Id)">Decline</button>
+            </div>
+        }
+    }
+</div>

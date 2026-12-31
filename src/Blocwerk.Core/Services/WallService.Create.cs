@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
+using Blocwerk.Core.Allowances;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -205,9 +206,11 @@ public partial class WallService
             // acting user owns and cannot see from here — and it is a write outside the kiosk's wall.
             KioskGuard.EnsureNotKiosk(_kioskContext, db, "Creating a wall");
 
+            // Home walls only: a gym's wall does not count.
             var cap = creationOptions.MaxOwnedPerUser;
-            await using var held = cap > 0 ? await LimitLock.HoldPersonAsync(db, user.Id, ct) : null;
-            if (cap > 0 && await db.Walls.IgnoreQueryFilters().OnlyBoards().CountAsync(w => w.OwnerId == user.Id, ct) >= cap)
+            var limited = gym is null && cap > 0 && !await AppAdminGuard.IsAppAdminAsync(db, user.Id, ct);
+            await using var held = limited ? await LimitLock.HoldPersonAsync(db, user.Id, ct) : null;
+            if (limited && await WallAllowanceRules.OwnedAsync(db, user.Id, ct) >= await WallAllowanceRules.AllowedAsync(db, user.Id, cap, ct))
             {
                 throw new UserFacingException(WallLimitMessage);
             }

@@ -10,8 +10,8 @@ namespace Blocwerk.Core.Services;
 
 public partial class WallService : IWallService
 {
-    /// <summary>The refusal when a user already owns as many walls as <see cref="WallCreationOptions.MaxOwnedPerUser"/> allows.</summary>
-    public const string WallLimitMessage = "You already own as many walls as one account may. Delete one you no longer use first.";
+    /// <summary>The refusal when an account owns as many home walls as it is allowed (<see cref="Allowances.WallAllowanceRules"/>).</summary>
+    public const string WallLimitMessage = "You have as many walls of your own as your account allows, so ask for one more on the website under New Wall and an administrator will decide.";
 
     /// <summary>The refusal when somebody tries to change the wall owner's role.</summary>
     public const string OwnerRoleMessage = "The wall owner's role can't be changed.";

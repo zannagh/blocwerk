@@ -12,4 +12,8 @@ namespace Blocwerk.Core.Gyms;
 /// <param name="Latitude">Optional; only together with <paramref name="Longitude"/>.</param>
 /// <param name="Longitude">Optional; only together with <paramref name="Latitude"/>.</param>
 /// <param name="ExternalGymId">The same gym on TopLogger, when known.</param>
-public sealed record GymDraft(string? Name, GymKind Kind, string? Address, double? Latitude, double? Longitude, Guid? ExternalGymId);
+public sealed record GymDraft(string? Name, GymKind Kind, string? Address, double? Latitude, double? Longitude, Guid? ExternalGymId)
+{
+    /// <summary>Gets a value indicating whether to add it although a gym of this name is listed in this town.</summary>
+    public bool AddAnyway { get; init; }
+}

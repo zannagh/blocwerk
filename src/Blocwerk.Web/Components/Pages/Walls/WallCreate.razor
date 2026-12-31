@@ -36,6 +36,7 @@ else if (GymId is not null && gym is null)
     @* The form, kept in the browser when the page is hidden (deploy-drafts.js). *@
     <div hidden aria-hidden="true" data-bw-keep-key="@KeepKey" data-bw-keep-payload="@KeepPayload"></div>
 
+    <HomeWallGate Applies="GymId is null">
     <EditForm Model="_model" OnValidSubmit="Submit" FormName="create-wall">
         <UntilLive>
             <div class="form-group">
@@ -142,6 +143,7 @@ else if (GymId is not null && gym is null)
             </button>
         </UntilLive>
     </EditForm>
+    </HomeWallGate>
 
     @if (!string.IsNullOrEmpty(_error))
     {

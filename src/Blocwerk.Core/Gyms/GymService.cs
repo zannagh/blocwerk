@@ -21,7 +21,9 @@ public sealed partial class GymService(
     PublicWallsSwitch publicWalls,
     Assets.DataDocs.DataDocumentStore documents,
     ILogger<GymService> logger,
-    IKioskContext? kiosk = null) : IGymService, IGymInvitationService
+    IKioskContext? kiosk = null,
+    GymCreationOptions? limits = null,
+    IPushNotificationService? push = null) : IGymService, IGymInvitationService
 {
     /// <summary>The gyms on one page; a larger limit is cut to this. Also the most a search answers.</summary>
     public const int MaxPageSize = 50;
@@ -41,47 +43,17 @@ public sealed partial class GymService(
     /// <summary>The refusal of coordinates that are half given or off the globe.</summary>
     public const string CoordinatesMessage = "Give latitude (-90 to 90) and longitude (-180 to 180) together, or neither.";
 
-    /// <summary>The refusal of anybody but an app admin adding a gym.</summary>
+    /// <summary>The refusal of adding a gym where only app admins may (the limit is 0).</summary>
     public const string AppAdminsOnlyMessage = "Only the app's admins can add a gym.";
+
+    /// <summary>The refusal past <see cref="GymCreationOptions.MaxPerUser"/>.</summary>
+    public const string LimitMessage = "You run as many gyms as one account may add, so suggest this one instead and an administrator will look at it.";
+
+    /// <summary>The warning about a gym that is listed already.</summary>
+    public const string TwinMessage = "A gym of this name is listed in this town already: open that one, or add yours anyway if it is another.";
 
     /// <summary>The refusal to delete a gym that has sections: what climbers wrote there would go with it.</summary>
     public const string HasSectionsMessage = "This gym has sections, so it can't be deleted. Hide it instead.";
-
-    /// <inheritdoc />
-    public async Task<bool> MayAddAsync(CancellationToken ct = default)
-    {
-        try
-        {
-            var (db, user) = await OpenAsync("Adding a gym", ct);
-            await using var held = db;
-            return await AppAdminGuard.IsAppAdminAsync(db, user.Id, ct);
-        }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or KioskRestrictedException)
-        {
-            return false;
-        }
-    }
-
-    /// <inheritdoc />
-    public async Task<GymView> CreateAsync(GymDraft draft, CancellationToken ct = default)
-    {
-        var (name, address) = Validate(draft);
-        var (db, user) = await OpenAsync("Adding a gym", ct);
-        await using var held = db;
-        await AppAdminGuard.EnsureAppAdminAsync(db, user.Id, ct);
-        TermsGuard.EnsureAccepted(user, kiosk);
-        await EnsureExternalGymAsync(db, draft.ExternalGymId, ct);
-        var gym = new Gym
-        {
-            Name = name, Address = address, Kind = draft.Kind, Latitude = draft.Latitude, Longitude = draft.Longitude,
-            ExternalGymId = draft.ExternalGymId, OwnerId = user.Id,
-        };
-        db.Gyms.Add(gym);
-        db.GymMembers.Add(new GymMember { GymId = gym.Id, UserId = user.Id, Role = GymRole.Admin });
-        await db.SaveChangesAsync(ct);
-        logger.LogInformation("Gym {GymId} added by {UserId}", gym.Id, user.Id);
-        return await ViewOfAsync(db, gym, user.Id, GymRole.Admin, ct);
-    }
 
     /// <inheritdoc />
     public async Task<GymView?> GetAsync(Guid gymId, CancellationToken ct = default)

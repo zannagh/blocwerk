@@ -3660,6 +3660,13 @@
       "DeviceGymRequest": {
         "description": "The body of `POST /api/v1/gyms` and `PUT /api/v1/gyms/{gymId}`.",
         "properties": {
+          "addAnyway": {
+            "description": "On `POST`: add it although a gym of this name is listed in this town (from contract 1.23.0).",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
           "address": {
             "description": "Street and town, at most 512 characters.",
             "type": [
@@ -8918,6 +8925,52 @@
         ],
         "type": "object"
       },
+      "DeviceWallAllowance": {
+        "description": "The caller's walls of their own.",
+        "properties": {
+          "allowed": {
+            "description": "How many they may own; null for no limit.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "homeWalls": {
+            "description": "How many they own; a gym's walls do not count.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "mayAdd": {
+            "description": "True when another wall can be added now.",
+            "type": "boolean"
+          },
+          "request": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeviceWallRequest",
+                "description": "Their newest request for one more, or null."
+              }
+            ]
+          }
+        },
+        "required": [
+          "homeWalls",
+          "allowed",
+          "mayAdd",
+          "request"
+        ],
+        "type": "object"
+      },
       "DeviceWallCatalogAdd": {
         "description": "The body of a POST that adds a boulder style or a hold type to a wall.",
         "properties": {
@@ -9055,6 +9108,57 @@
         "required": [
           "photoSha"
         ],
+        "type": "object"
+      },
+      "DeviceWallRequest": {
+        "description": "A request for one more wall of your own.",
+        "properties": {
+          "answer": {
+            "description": "Why it was declined, or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "description": "When it was asked.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "description": "The request.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why, in the person's words.",
+            "type": "string"
+          },
+          "status": {
+            "description": "Pending, Approved or Declined.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reason",
+          "status",
+          "createdAt",
+          "answer"
+        ],
+        "type": "object"
+      },
+      "DeviceWallRequestBody": {
+        "description": "The body of `POST /api/v1/walls/requests`.",
+        "properties": {
+          "reason": {
+            "description": "Why another wall is needed, at most 300 characters.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
         "type": "object"
       },
       "DeviceWallSettingsResponse": {
@@ -20170,7 +20274,7 @@
   "info": {
     "description": "A client names the contract version it was built against in the request header X-Blocwerk-Client: ios/0.3.0 (contract 1.1.0). Every answer carries X-Blocwerk-Contract and X-Blocwerk-Contract-Oldest. An /api request from a client older than the oldest served is answered 426 with the code client-update-required.",
     "title": "Blocwerk API",
-    "version": "1.22.0"
+    "version": "1.23.0"
   },
   "openapi": "3.1.1",
   "paths": {
@@ -22035,7 +22139,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Adds a gym; app admins only. The caller becomes its owner.",
+        "summary": "Adds a gym, which the caller owns. Any account, up to a few gyms; app admins without a limit.",
         "tags": [
           "DeviceGyms"
         ]
@@ -32551,6 +32655,98 @@
         "summary": "Creates a wall owned by the caller.",
         "tags": [
           "DeviceWalls"
+        ]
+      }
+    },
+    "/api/v1/walls/allowance": {
+      "get": {
+        "operationId": "getApiV1WallsAllowance",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceWallAllowance"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "How many walls of their own the caller has and may have, and their newest request for one more.",
+        "tags": [
+          "DeviceWallAllowance"
+        ]
+      }
+    },
+    "/api/v1/walls/requests": {
+      "post": {
+        "operationId": "postApiV1WallsRequests",
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceWallRequestBody"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceWallRequestBody"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceWallRequestBody"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceWallRequest"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Asks for one more wall of their own; an app admin decides.",
+        "tags": [
+          "DeviceWallAllowance"
         ]
       }
     },
@@ -47368,6 +47564,9 @@
     },
     {
       "name": "DeviceWallAdmin"
+    },
+    {
+      "name": "DeviceWallAllowance"
     },
     {
       "name": "DeviceWallBorder"

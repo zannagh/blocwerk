@@ -1,0 +1,31 @@
+@* The new-wall form, or, at the home wall limit, asking for one more. *@
+@using Blocwerk.Core.Enums
+
+@if (Mine is null || Mine.MayAdd)
+{
+    @ChildContent
+}
+else
+{
+    <p>You have @Mine.HomeWalls @(Mine.HomeWalls == 1 ? "wall" : "walls") of your own and your account allows @Mine.Allowed. Walls in a gym do not count. For another one, ask here.</p>
+    @if (Mine.Request is { Status: WallRequestStatus.Pending })
+    {
+        <p role="status">Your request for another wall is waiting for an administrator.</p>
+    }
+    else
+    {
+        @if (Mine.Request is { Status: WallRequestStatus.Declined } declined)
+        {
+            <p>Your last request was declined: @declined.Answer</p>
+        }
+        <div class="form-group">
+            <label for="wall-request-reason">Why do you need another wall? One sentence is enough.</label>
+            <input id="wall-request-reason" @bind="Reason" @bind:event="oninput" class="form-input" maxlength="300" />
+        </div>
+        @if (Error is not null)
+        {
+            <p class="form-error" role="alert">@Error</p>
+        }
+        <button type="button" class="btn-primary" disabled="@(busy || string.IsNullOrWhiteSpace(Reason))" @onclick="AskAsync">Ask for another wall</button>
+    }
+}

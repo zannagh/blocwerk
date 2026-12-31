@@ -26,7 +26,7 @@ namespace Blocwerk.Web.Controllers;
 [Produces("application/json")]
 public sealed class DeviceGymsController(IGymService gyms, IGymPreferenceService preferences) : ControllerBase
 {
-    /// <summary>Adds a gym; app admins only. The caller becomes its owner.</summary>
+    /// <summary>Adds a gym, which the caller owns. Any account, up to a few gyms; app admins without a limit.</summary>
     [HttpPost]
     [DeviceKeyWriteRateLimit]
     public Task<IActionResult> Create([FromBody] DeviceGymRequest? body, CancellationToken ct) =>
@@ -113,6 +113,6 @@ public sealed class DeviceGymsController(IGymService gyms, IGymPreferenceService
             return Task.FromResult<IActionResult>(DeviceWallRefusal.Refused(StatusCodes.Status400BadRequest, "name and address are required; kind is Gym."));
         }
 
-        return GymAnswers.RunAsync(() => action(new GymDraft(body.Name, kind, body.Address, body.Latitude, body.Longitude, body.ExternalGymId)), refusal);
+        return GymAnswers.RunAsync(() => action(new GymDraft(body.Name, kind, body.Address, body.Latitude, body.Longitude, body.ExternalGymId) { AddAnyway = body.AddAnyway == true }), refusal);
     }
 }

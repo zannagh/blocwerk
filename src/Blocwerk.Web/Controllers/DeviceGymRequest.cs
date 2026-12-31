@@ -23,4 +23,7 @@ public sealed class DeviceGymRequest
 
     /// <summary>The same gym on TopLogger, when known.</summary>
     public Guid? ExternalGymId { get; set; }
+
+    /// <summary>On <c>POST</c>: add it although a gym of this name is listed in this town (from contract 1.23.0).</summary>
+    public bool? AddAnyway { get; set; }
 }

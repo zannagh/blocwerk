@@ -12,7 +12,7 @@ namespace Blocwerk.Web.Controllers;
 
 /// <summary>
 /// How the gym routes answer the service's refusals, all as <c>{ message }</c>: 400 for a bad request, 403 for a caller
-/// without the role (a suspended account, a kiosk, an account that has not agreed to the rules, somebody who may not take part), 404 for a gym or a
+/// without the role (a suspended account, a kiosk, an account that has not agreed to the rules, somebody who may not take part), 409 for a gym that is listed already, 404 for a gym or a
 /// maintainer that is not there, and for a session a climb names that is not the caller's ended one in that place.
 /// </summary>
 internal static class GymAnswers
@@ -48,7 +48,12 @@ internal static class GymAnswers
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or KioskRestrictedException)
         {
-            return DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, ex is KioskRestrictedException ? ex.Message : refusal);
+            return DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, ex is KioskRestrictedException or GymLimitException ? ex.Message : refusal);
+        }
+        catch (GymTwinException ex)
+        {
+            // Not saved: the same body with addAnyway adds it.
+            return DeviceWallRefusal.Refused(StatusCodes.Status409Conflict, ex.Message);
         }
         catch (InvalidOperationException ex) when (ex.Message == GymClimberAccess.NotNow)
         {

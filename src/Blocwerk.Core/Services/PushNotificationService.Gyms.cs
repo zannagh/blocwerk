@@ -16,6 +16,26 @@ public sealed partial class PushNotificationService
             new PushPayload(Title: "New gym request", Body: "Somebody asked for a gym. Please have a look.", Url: "/administration/gym-requests", Tag: "gym-requests"),
             NotificationType.GymRequests));
 
+    public Task NotifyGymAddedAsync(IReadOnlyCollection<Guid> appAdminIds, Guid gymId) =>
+        GuardAsync(nameof(NotifyGymAddedAsync), async _ => await SendToUsersAsync(
+            appAdminIds,
+            new PushPayload(Title: "New gym", Body: "Somebody added a gym. Please have a look.", Url: $"/gyms/{gymId}", Tag: $"gym-added-{gymId}"),
+            NotificationType.GymRequests));
+
+    public Task NotifyWallRequestedAsync(IReadOnlyCollection<Guid> appAdminIds) =>
+        GuardAsync(nameof(NotifyWallRequestedAsync), async _ => await SendToUsersAsync(
+            appAdminIds,
+            new PushPayload(Title: "New wall request", Body: "Somebody asked for another wall of their own. Please have a look.", Url: "/administration/gym-requests", Tag: "wall-requests"),
+            NotificationType.GymRequests));
+
+    public Task NotifyWallRequestAnsweredAsync(Guid userId, bool approved) =>
+        GuardAsync(nameof(NotifyWallRequestAnsweredAsync), async _ => await SendToUsersAsync(
+            [userId],
+            approved
+                ? new PushPayload(Title: "You can add another wall", Body: "Your request was approved.", Url: "/walls/create", Tag: "wall-request")
+                : new PushPayload(Title: "Your wall request", Body: "Your request was declined. The reason is in the app.", Url: "/walls/create", Tag: "wall-request"),
+            NotificationType.GymRequests));
+
     public Task NotifyGymClaimedAsync(IReadOnlyCollection<Guid> appAdminIds) =>
         GuardAsync(nameof(NotifyGymClaimedAsync), async _ => await SendToUsersAsync(
             appAdminIds,
