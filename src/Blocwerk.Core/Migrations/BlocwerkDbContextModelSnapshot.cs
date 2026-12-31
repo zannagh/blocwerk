@@ -5520,13 +5520,13 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex(new[] { "UserId" }, "IX_WallRequests_UserId_Waiting")
-                        .IsUnique()
-                        .HasFilter("\"Status\" = 0");
-
                     b.HasIndex("Status", "CreatedAt");
 
                     b.HasIndex("UserId", "CreatedAt");
+
+                    b.HasIndex(new[] { "UserId" }, "IX_WallRequests_UserId_Waiting")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 0");
 
                     b.ToTable("WallRequests");
                 });
