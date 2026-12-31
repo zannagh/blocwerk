@@ -1,11 +1,13 @@
 @* "Only our own runners", for every section of the gym. *@
 @using Blocwerk.Core.Gyms
 @inject IGymService Gyms
+@inject Blocwerk.Core.Runners.GpuJobQueue Queue
 @inject ILogger<GymOwnRunnersOnly> Logger
 
 <section class="section" aria-labelledby="gym-own-only">
     <h2 id="gym-own-only">Where the gym's photos are processed</h2>
-    <Blocwerk.Web.Components.Shared.OwnRunnersOnlySwitch Title="Only our own runners" On="Gym.OnlyOwnRunners" Save="SaveAsync" />
+    <Blocwerk.Web.Components.Shared.OwnRunnersOnlySwitch Subject="The photos of this gym's walls" On="Gym.OnlyOwnRunners" Save="SaveAsync"
+                                                         HasHolds="HasHoldsAsync" Waiting="WaitingAsync" />
 </section>
 
 @code {
@@ -13,6 +15,10 @@
     [Parameter]
     [EditorRequired]
     public GymView Gym { get; set; } = null!;
+
+    private Task<bool> HasHoldsAsync() => Queue.GymHasLiveHoldsAsync(Gym.Id, CancellationToken.None);
+
+    private Task<bool> WaitingAsync() => Queue.GymWorkWaitsAsync(Gym.Id, CancellationToken.None);
 
     private async Task<string?> SaveAsync(bool on)
     {

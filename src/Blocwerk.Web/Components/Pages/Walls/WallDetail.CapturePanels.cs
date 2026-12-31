@@ -1,4 +1,5 @@
 using Blocwerk.Core.Capture;
+using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
 namespace Blocwerk.Web.Components.Pages.Walls;
@@ -29,6 +30,25 @@ public partial class WallDetail
         OpenBigUpdate();
         StateHasChanged();
         await RevealPanelsAsync();
+    }
+
+    private bool askedSwitchShown;
+
+    /// <summary>Gets or sets what <c>?show=</c> asks to be opened: the switch "only my own runners".</summary>
+    [SupplyParameterFromQuery(Name = "show")]
+    public string? Show { get; set; }
+
+    private bool SwitchAsked => Show == "own-runners";
+
+    private async Task ShowAskedSwitchAsync()
+    {
+        if (askedSwitchShown || !SwitchAsked || _wall is null || !_isAdmin)
+        {
+            return;
+        }
+
+        askedSwitchShown = true;
+        await RevealSettingAsync("wall-3d-runners");
     }
 
     private Task RevealPanelsAsync() => RevealSettingAsync("wall-panels");

@@ -68,7 +68,9 @@
     }
     else if (runners.Count == 0)
     {
-        <p class="apikey-empty">This wall has no 3D runner of its own and has approved no shared one. That is fine: create one below only if you have a machine of your own for this.</p>
+        <p class="apikey-empty">@(ownOnly
+            ? "No machine of your own yet: until you add one, the work waits."
+            : "This wall has no 3D runner of its own and has approved no shared one. That is fine: create one below only if you have a machine of your own for this.")</p>
     }
     else
     {

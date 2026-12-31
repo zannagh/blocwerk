@@ -5,15 +5,21 @@ using Microsoft.AspNetCore.Components;
 
 namespace Blocwerk.Web.Components.Shared;
 
-/// <summary>The switch "only my own runners" with the list of what it changes.</summary>
+/// <summary>
+/// The switch "only my own runners". Switching on asks once; switching off asks only when something is waiting, which the
+/// server then gets.
+/// </summary>
 public partial class OwnRunnersOnlySwitch
 {
-    private bool asking;
+    private const string HoldsLine =
+        "A wall that has holds cannot be updated from new photos while this is on. Starting it over works.";
+
+    private OwnRunnersQuestion? asking;
     private bool busy;
 
-    /// <summary>Gets or sets the heading.</summary>
+    /// <summary>Gets or sets whose photos the lead sentence is about.</summary>
     [Parameter]
-    public string Title { get; set; } = "Only my own runners";
+    public string Subject { get; set; } = "This wall's photos";
 
     /// <summary>Gets or sets a value indicating whether it is on.</summary>
     [Parameter]
@@ -24,9 +30,48 @@ public partial class OwnRunnersOnlySwitch
     [EditorRequired]
     public Func<bool, Task<string?>> Save { get; set; } = null!;
 
-    private bool Off => busy || !RendererInfo.IsInteractive;
+    /// <summary>Gets or sets a value indicating whether switching on asks first. A wall being created does not.</summary>
+    [Parameter]
+    public bool Asks { get; set; } = true;
+
+    /// <summary>Gets or sets what says whether there are holds, asked when switching on.</summary>
+    [Parameter]
+    public Func<Task<bool>>? HasHolds { get; set; }
+
+    /// <summary>Gets or sets what says whether work is waiting that the server would get, asked when switching off.</summary>
+    [Parameter]
+    public Func<Task<bool>>? Waiting { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the switch is held, as while a form is sent.</summary>
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    private bool Off => busy || Disabled || !RendererInfo.IsInteractive;
 
     private string? Error { get; set; }
+
+    private async Task ToggleAsync()
+    {
+        var on = !On;
+        if (!Asks)
+        {
+            await SetAsync(on);
+        }
+        else if (on)
+        {
+            asking = new OwnRunnersQuestion(true, HasHolds is not null && await HasHolds() ? HoldsLine : null);
+        }
+        else if (Waiting is not null && await Waiting())
+        {
+            asking = new OwnRunnersQuestion(false, "Work is waiting for your machines. Switched off, the server gets it.");
+        }
+        else
+        {
+            await SetAsync(false);
+        }
+    }
+
+    private void Close() => asking = null;
 
     private async Task SetAsync(bool on)
     {
@@ -35,13 +80,13 @@ public partial class OwnRunnersOnlySwitch
             return;
         }
 
-        (busy, Error) = (true, null);
+        (busy, Error, asking) = (true, null, null);
         try
         {
             Error = await Save(on);
             if (Error is null)
             {
-                (On, asking) = (on, false);
+                On = on;
             }
         }
         finally

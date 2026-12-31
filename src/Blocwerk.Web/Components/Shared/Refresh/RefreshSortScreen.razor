@@ -97,6 +97,8 @@
     }
 
     <div class="refresh-starts">
+        @if (!OnlyStartOver)
+        {
         <section class="refresh-start" aria-labelledby="refresh-start-title">
             <h2 id="refresh-start-title">Update the wall</h2>
             <p class="hint">The old holds are looked for on the new photos. You check the result before anything is live.</p>
@@ -146,11 +148,12 @@
                 </details>
             }
         </section>
+        }
 
         @if (View.Revision is { } revision && View.Picks.Count > 0)
         {
             @* Rare and destructive: one closed line under the way to start, never a card of equal weight beside it. *@
-            <details class="refresh-revision-more">
+            <details class="refresh-revision-more" open="@OnlyStartOver">
             <summary>The wall was fully reset (every hold taken off)?</summary>
             <section class="refresh-start refresh-revision" aria-labelledby="refresh-revision-title">
                 <h2 id="refresh-revision-title">The wall was fully reset</h2>

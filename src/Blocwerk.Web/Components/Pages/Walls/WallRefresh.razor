@@ -66,7 +66,14 @@
             }
         </header>
 
-        <Blocwerk.Web.Components.Shared.OwnRunnersHint WallId="WallId" Background="true" />
+        @if (AtTheDoor)
+        {
+            <OwnRunnersUpdateDoor WallId="WallId" OnStartOver="() => startingOver = true" />
+        }
+        else
+        {
+            <Blocwerk.Web.Components.Shared.OwnRunnersHint WallId="WallId" Background="true" />
+        }
 
         @if (error is not null)
         {
@@ -87,14 +94,23 @@
             <UncheckedModelInReview WallId="WallId" Model="model" />
         }
 
-        @if (view is null || view.Status == WallRefreshStatus.Uploading)
+        @if (AtTheDoor)
         {
+            @* No upload and no Start: the door above is the whole page. *@
+        }
+        else if (view is null || view.Status == WallRefreshStatus.Uploading)
+        {
+            @if (startingOver)
+            {
+                <p class="hint">Starting the wall over: add a new photo for every panel.</p>
+            }
+
             <RefreshDropZone View="view" Sorts="!ownOnly" EnsureRefreshAsync="EnsureRefreshAsync" OnFilesChanged="ReloadAsync" OnContinue="SortAsync" />
             <LeftOutDetectionsLink WallId="WallId" />
         }
         else if (view.Status == WallRefreshStatus.ReadyToStart)
         {
-            <RefreshSortScreen View="view" Sorted="!ownOnly" @bind-Quality="splatQuality" OnStart="StartAsync" OnStartPanelsOnly="StartPanelsOnlyAsync"
+            <RefreshSortScreen View="view" Sorted="!ownOnly" OnlyStartOver="startingOver && hasHolds" @bind-Quality="splatQuality" OnStart="StartAsync" OnStartPanelsOnly="StartPanelsOnlyAsync"
                                OnStartOver="StartFullRevisionAsync" OnStartOverPanelsOnly="StartFullRevisionPanelsOnlyAsync" />
         }
         else if (view.Status == WallRefreshStatus.ReadyToApply && StartsOver)

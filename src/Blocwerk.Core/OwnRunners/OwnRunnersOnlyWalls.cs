@@ -49,11 +49,12 @@ public static class OwnRunnersOnlyWalls
     /// <summary>Whether the wall has the switch and live holds an update would have to find again.</summary>
     public static async Task<bool> HasHoldsToFindAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct = default)
     {
-        if (!await AppliesAsync(db, wallId, ct))
-        {
-            return false;
-        }
+        return await AppliesAsync(db, wallId, ct) && await HasLiveHoldsAsync(db, wallId, ct);
+    }
 
+    /// <summary>Whether the wall has holds on its live photos.</summary>
+    public static async Task<bool> HasLiveHoldsAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct = default)
+    {
         var generation = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId).Select(w => w.CurrentGeneration).FirstAsync(ct);
         var panels = await db.WallPanels.IgnoreQueryFilters().AsNoTracking().Where(p => p.WallId == wallId && p.Photo != null)
             .Select(p => new { p.Id, p.Col, p.Row, p.Generation }).ToListAsync(ct);

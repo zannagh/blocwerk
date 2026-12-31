@@ -121,14 +121,8 @@ else if (GymId is not null && gym is null)
             }
 
             <div class="form-group">
-                <label class="checkbox-label">
-                    <input type="checkbox" @bind="onlyOwnRunners" disabled="@_isSubmitting" />
-                    Only my own runners for this wall
-                </label>
-                <p class="hint">
-                    No photo of the wall, the first included, is read by this server or anybody else's runner. Make a runner on
-                    the wall's page afterwards; the search for holds waits for it for 24 hours.
-                </p>
+                <OwnRunnersOnlySwitch On="onlyOwnRunners" Asks="false" Disabled="_isSubmitting" Save="SetOwnRunnersAsync" />
+                <p class="hint">Add your machine on the wall's page after it is made.</p>
             </div>
 
             @* Printed markers are no longer offered: a new wall has none (HasMarkers stays false). *@
@@ -175,6 +169,12 @@ else if (GymId is not null && gym is null)
     private string? _photoPreview;
     private bool _autoDetect = true;
     private bool onlyOwnRunners;
+
+    private Task<string?> SetOwnRunnersAsync(bool on)
+    {
+        onlyOwnRunners = on;
+        return Task.FromResult<string?>(null);
+    }
     private bool _isSubmitting;
     private string? _error;
     private bool readingPhoto;

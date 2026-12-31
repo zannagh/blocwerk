@@ -40,6 +40,12 @@ public partial class WallOwnRunnersOnly
         await Changed.InvokeAsync(status is { Applies: true });
     }
 
+    private Task<bool> HasHoldsAsync() => Queue.HasLiveHoldsAsync(WallId, CancellationToken.None);
+
+    // With the gym's switch on, switching the wall's off sends nothing anywhere.
+    private async Task<bool> WaitingAsync() =>
+        await Queue.OwnRunnersStatusAsync(WallId, CancellationToken.None) is { ByGym: false, Waiting: true };
+
     private async Task<string?> SaveAsync(bool on)
     {
         try
