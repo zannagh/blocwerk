@@ -125,6 +125,7 @@ export function createShow({ still = false } = {}) {
         get still() { return still; },
         get stage() { return stage; },
         get total() { return total; },
+        get volumes() { return holds.size - counted().length; },
         get directions() { return directions; },
         get goesOn() { return goesOn; },
         get foundAt() { return foundAt; },
