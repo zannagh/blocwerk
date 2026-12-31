@@ -1,6 +1,7 @@
 // A new wall made, and its page left or the phone locked in the same moment: the next new wall starts empty. It came back
 // with the first one's form and key, so what was typed over it opened the first wall instead of making a second.
 import { test, expect, signIn, leaveEditors } from '../harness/fixtures.mjs';
+import { liveWall } from '../harness/box.mjs';
 
 test.beforeEach(({ context, baseURL }) => context.addCookies([{ name: 'cookie_consent', value: 'accepted', url: baseURL }]));
 test.afterEach(({ page }) => leaveEditors(page));
@@ -32,8 +33,11 @@ async function putBack(page, [key, payload]) {
 test('the form of a wall that was made does not come back', async ({ page, world }) => {
     await signIn(page, world.users.tara, '/walls');
     const copy = await typed(page, 'Made and left');
-    await create(page).click();
-    await expect(page).toHaveURL(/\/walls\/[0-9a-f-]{36}$/);
+    await Promise.all([
+        page.waitForURL(/\/walls\/[0-9a-f-]{36}$/, { waitUntil: 'load' }),
+        create(page).click(),
+    ]);
+    await liveWall(page);
     const first = page.url();
     await hide(page);
     expect(await keptKeys(page)).toEqual([]);
