@@ -51,7 +51,7 @@ public sealed class AuthorVisibility
     public static AuthorVisibility For(FeedViewer viewer)
     {
         ArgumentNullException.ThrowIfNull(viewer);
-        return viewer.IsPublicReader ? PublicReaders
+        return viewer.IsSignalOnly ? PublicReaders
             : viewer.Audiences.Contains(FeedAudience.Members) ? Members
             : viewer.IsRestingKiosk ? RestingKiosk
             : Outsiders;

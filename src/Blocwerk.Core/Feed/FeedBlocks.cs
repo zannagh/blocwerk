@@ -19,6 +19,7 @@ public static class FeedBlocks
     private static readonly HashSet<string> Personal = new(StringComparer.Ordinal)
     {
         FeedKinds.ActivityAdded, FeedKinds.ActivityRemoved, FeedKinds.CommentAdded, FeedKinds.VideoAdded,
+        FeedKinds.DiscussionChanged,
     };
 
     /// <summary>False for a personal row of someone <paramref name="viewer"/> blocked.</summary>

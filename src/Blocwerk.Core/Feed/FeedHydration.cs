@@ -69,7 +69,9 @@ public static class FeedHydration
     private static async Task<IReadOnlyDictionary<Guid, FeedBoulderState>> CommentBouldersAsync(
         BlocwerkDbContext db, IReadOnlyList<WallChange> rows, CancellationToken cancellationToken)
     {
-        var ids = rows.Where(r => FeedOutsideComments.IsComment(r.Kind) && r.BoulderId is not null)
+        var ids = rows
+            .Where(r => (FeedOutsideComments.IsComment(r.Kind) || r.Kind is FeedKinds.DiscussionChanged or FeedKinds.BoulderStats)
+                && r.BoulderId is not null)
             .Select(r => r.BoulderId!.Value).Distinct().ToList();
         if (ids.Count == 0)
         {
@@ -78,9 +80,9 @@ public static class FeedHydration
 
         var boulders = await db.Boulders.IgnoreQueryFilters().AsNoTracking()
             .Where(b => ids.Contains(b.Id))
-            .Select(b => new { b.Id, b.IsDraft, b.IsArchived })
+            .Select(b => new { b.Id, b.IsDraft, b.IsArchived, b.CreatedByUserId })
             .ToListAsync(cancellationToken);
-        return boulders.ToDictionary(b => b.Id, b => new FeedBoulderState(b.IsDraft, b.IsArchived));
+        return boulders.ToDictionary(b => b.Id, b => new FeedBoulderState(b.IsDraft, b.IsArchived, b.CreatedByUserId));
     }
 
     private static async Task<IReadOnlyDictionary<Guid, FeedContent>> CommentsAsync(

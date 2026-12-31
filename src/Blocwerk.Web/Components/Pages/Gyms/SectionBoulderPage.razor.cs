@@ -130,6 +130,7 @@ public partial class SectionBoulderPage : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         GC.SuppressFinalize(this);
+        feed?.Dispose();
         if (self is null)
         {
             return;
@@ -156,6 +157,7 @@ public partial class SectionBoulderPage : IAsyncDisposable
         try
         {
             await ReloadAsync();
+            await FollowAsync();
         }
         catch (UnauthorizedAccessException)
         {

@@ -10,6 +10,7 @@ public static class SocialFeedMappers
     public static IReadOnlyList<IFeedMapper> Create() =>
     [
         new CommentFeedMapper(),
+        new GradeDiscussionFeedMapper(),
         new BetaVideoFeedMapper(),
         new BoulderStatsFeedMapper(),
         new FavoriteFeedMapper(),
