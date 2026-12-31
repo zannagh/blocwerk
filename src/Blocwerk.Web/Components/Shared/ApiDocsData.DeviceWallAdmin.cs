@@ -127,6 +127,6 @@ internal static partial class ApiDocsData
             [WallParam],
             null,
             null,
-            "Device key only. The wall's owner and the gym's admins, else 403. 204, also for a wall in no gym. An existing wall can't be put into a gym."),
+            "Device key only. The wall's owner and the gym's admins, else 403. 204, also for a wall in no gym. An existing wall can't be put into a gym. 409 while the owner has no room for one more wall of their own."),
     ];
 }

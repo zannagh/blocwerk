@@ -10,8 +10,11 @@ namespace Blocwerk.Core.Services;
 
 public partial class WallService : IWallService
 {
+    /// <summary>The refusal past <see cref="WallCreationOptions.MaxInGymsPerUser"/>.</summary>
+    public const string GymWallLimitMessage = "You own as many walls in gyms as one account may, so delete one you no longer use first.";
+
     /// <summary>The refusal when an account owns as many home walls as it is allowed (<see cref="Allowances.WallAllowanceRules"/>).</summary>
-    public const string WallLimitMessage = "You have as many walls of your own as your account allows, so ask for one more on the website under New Wall and an administrator will decide.";
+    public const string WallLimitMessage = "You have as many walls of your own as your account allows. For one more, ask an administrator on the New Wall page of the Blocwerk website.";
 
     /// <summary>The refusal when somebody tries to change the wall owner's role.</summary>
     public const string OwnerRoleMessage = "The wall owner's role can't be changed.";

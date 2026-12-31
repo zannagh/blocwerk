@@ -113,6 +113,6 @@ public sealed class DeviceGymsController(IGymService gyms, IGymPreferenceService
             return Task.FromResult<IActionResult>(DeviceWallRefusal.Refused(StatusCodes.Status400BadRequest, "name and address are required; kind is Gym."));
         }
 
-        return GymAnswers.RunAsync(() => action(new GymDraft(body.Name, kind, body.Address, body.Latitude, body.Longitude, body.ExternalGymId) { AddAnyway = body.AddAnyway == true }), refusal);
+        return GymAnswers.RunAsync(() => action(new GymDraft(body.Name, kind, body.Address, body.Latitude, body.Longitude, body.ExternalGymId) { AddAnyway = body.AddAnyway }), refusal);
     }
 }

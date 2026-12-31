@@ -102,7 +102,7 @@ public sealed partial class GymSprayWallTests
         var kit = await GymPageKit.RenderAsync<WallCreate>(h, moderator, path, route, walls: walls);
         Assert.Contains("Add a wall to Blockhaus", kit.Html, StringComparison.Ordinal);
         Assert.Contains("wall is always public", kit.Html, StringComparison.Ordinal);
-        Assert.Matches(@"You can take it out of\s+the gym at any time", kit.Html);
+        Assert.Matches(@"You can take it out of\s+the gym, and so can the gym", kit.Html);
         var page = kit.The<WallCreate>();
         SetName(page, "Spray");
         foreach (var point in new[] { "visitorsSee", "photosLookedOver", "settersAgreed" })

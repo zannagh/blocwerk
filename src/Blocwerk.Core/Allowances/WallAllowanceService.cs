@@ -65,7 +65,7 @@ public sealed partial class WallAllowanceService(
         logger.LogInformation("Wall request {RequestId} made by {UserId}", request.Id, user.Id);
         if (push is not null)
         {
-            await push.NotifyWallRequestedAsync((await ContentReportService.AppAdminIdsAsync(db, ct)).Where(id => id != user.Id).ToList());
+            await push.NotifyWallRequestedAsync((await ContentReportService.AppAdminIdsAsync(db, CancellationToken.None)).Where(id => id != user.Id).ToList());
         }
 
         return View(request);

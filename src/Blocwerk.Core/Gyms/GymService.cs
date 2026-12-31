@@ -52,6 +52,9 @@ public sealed partial class GymService(
     /// <summary>The warning about a gym that is listed already.</summary>
     public const string TwinMessage = "A gym of this name is listed in this town already: open that one, or add yours anyway if it is another.";
 
+    /// <summary>The refusal of anybody but an app admin linking a gym to TopLogger.</summary>
+    public const string ExternalGymMessage = "Only the app's admins can link a gym to TopLogger, so send it without externalGymId.";
+
     /// <summary>The refusal to delete a gym that has sections: what climbers wrote there would go with it.</summary>
     public const string HasSectionsMessage = "This gym has sections, so it can't be deleted. Hide it instead.";
 
@@ -116,13 +119,19 @@ public sealed partial class GymService(
         var (db, user) = await OpenAsync("Changing a gym", ct);
         await using var held = db;
         var gym = await GymForAsync(db, gymId, user.Id, adminsOnly: true, ct);
-        if (draft.ExternalGymId != gym.ExternalGymId)
+        var link = draft.ExternalGymId;
+        if (!await AppAdminGuard.IsAppAdminAsync(db, user.Id, ct))
         {
-            await EnsureExternalGymAsync(db, draft.ExternalGymId, ct);
+            // Left out, the link stays as it is; only an app admin changes it.
+            link = link is null || link == gym.ExternalGymId ? gym.ExternalGymId : throw new UserFacingException(ExternalGymMessage);
+        }
+        else if (link != gym.ExternalGymId)
+        {
+            await EnsureExternalGymAsync(db, link, ct);
         }
 
         (gym.Name, gym.Address, gym.Latitude, gym.Longitude, gym.ExternalGymId, gym.UpdatedAt) =
-            (name, address, draft.Latitude, draft.Longitude, draft.ExternalGymId, DateTimeOffset.UtcNow);
+            (name, address, draft.Latitude, draft.Longitude, link, DateTimeOffset.UtcNow);
         await db.SaveChangesAsync(ct);
         return await ViewOfAsync(db, gym, user.Id, gym.Members.FirstOrDefault(m => m.UserId == user.Id)?.Role, ct);
     }

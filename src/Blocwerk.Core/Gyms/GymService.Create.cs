@@ -17,6 +17,9 @@ public sealed partial class GymService
     // One lock for every add: the limit counts a person's gyms, and two people may add the same gym at once.
     private const string AddLock = "gym.add";
 
+    // A shorter name is in too many others to count as part of one.
+    private const int ShortName = 4;
+
     private int MaxPerUser => (limits ?? new GymCreationOptions()).MaxPerUser;
 
     /// <inheritdoc />
@@ -48,6 +51,11 @@ public sealed partial class GymService
         }
 
         TermsGuard.EnsureAccepted(user, kiosk);
+        if (!appAdmin && draft.ExternalGymId is not null)
+        {
+            throw new UserFacingException(ExternalGymMessage);
+        }
+
         await EnsureExternalGymAsync(db, draft.ExternalGymId, ct);
         var gym = new Gym
         {
@@ -61,7 +69,8 @@ public sealed partial class GymService
                 throw new GymLimitException();
             }
 
-            if (!draft.AddAnyway && await HasTwinAsync(db, name, address, user.Id, ct))
+            // Not said (older apps can't): an app admin adds it, anybody else is asked.
+            if (!(draft.AddAnyway ?? appAdmin) && await HasTwinAsync(db, name, address, user.Id, ct))
             {
                 throw new GymTwinException();
             }
@@ -73,7 +82,7 @@ public sealed partial class GymService
         }
 
         logger.LogInformation("Gym {GymId} added by {UserId}", gym.Id, user.Id);
-        await TellAdminsAsync(db, gym.Id, user.Id, ct);
+        await TellAdminsAsync(db, gym.Id, user.Id);
         return await ViewOfAsync(db, gym, user.Id, GymRole.Admin, ct);
     }
 
@@ -81,23 +90,35 @@ public sealed partial class GymService
     private static Task<int> RunningAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct) =>
         db.Gyms.IgnoreQueryFilters().CountAsync(g => g.OwnerId == userId, ct);
 
-    // The create page's own check for similar gyms: the name within the name, the town within the address. A hidden gym
-    // is said only to those who help run it.
+    // A listed gym of the same town whose name holds the new one or is held by it; postcodes are left aside. A short name
+    // counts only when it is the same, and so does any name where no town is given. A hidden gym is said only to those
+    // who help run it.
     private static Task<bool> HasTwinAsync(BlocwerkDbContext db, string name, string address, Guid userId, CancellationToken ct)
     {
-        var term = name.ToLowerInvariant();
-        var town = address[(address.LastIndexOf(',') + 1)..].Trim().ToLowerInvariant();
-        return db.Gyms.AnyAsync(
-            g => (!g.IsHidden || g.Members.Any(m => m.UserId == userId))
-                && g.Name.ToLower().Contains(term) && g.Address.ToLower().Contains(town),
-            ct);
+        var (term, town) = (name.ToLowerInvariant(), TownOf(address));
+        var within = term.Length >= ShortName;
+        var listed = db.Gyms.Where(g => !g.IsHidden || g.Members.Any(m => m.UserId == userId));
+        return town.Length == 0
+            ? listed.AnyAsync(g => g.Name.ToLower() == term, ct)
+            : listed.AnyAsync(
+                g => g.Address.ToLower().Contains(town)
+                    && (g.Name.ToLower() == term
+                        || (within && g.Name.ToLower().Contains(term))
+                        || (g.Name.Length >= ShortName && term.Contains(g.Name.ToLower()))),
+                ct);
     }
 
-    private async Task TellAdminsAsync(BlocwerkDbContext db, Guid gymId, Guid addedBy, CancellationToken ct)
+    // The last part of the address that still says something once words with digits (postcodes, house numbers) are gone.
+    private static string TownOf(string address) => address.ToLowerInvariant().Split(',').Reverse()
+        .Select(part => string.Join(' ', part.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(word => !word.Any(char.IsDigit))))
+        .FirstOrDefault(part => part.Length > 0) ?? string.Empty;
+
+    // The gym is saved: a caller who goes away now must not keep it from the app admins.
+    private async Task TellAdminsAsync(BlocwerkDbContext db, Guid gymId, Guid addedBy)
     {
         if (push is not null)
         {
-            await push.NotifyGymAddedAsync((await ContentReportService.AppAdminIdsAsync(db, ct)).Where(id => id != addedBy).ToList(), gymId);
+            await push.NotifyGymAddedAsync((await ContentReportService.AppAdminIdsAsync(db, CancellationToken.None)).Where(id => id != addedBy).ToList(), gymId);
         }
     }
 }

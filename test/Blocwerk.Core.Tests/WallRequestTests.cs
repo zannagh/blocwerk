@@ -5,6 +5,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Allowances;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Tests.Gyms;
 using Blocwerk.Web.Controllers;
@@ -91,6 +92,36 @@ public sealed class WallRequestTests
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => ServiceAs(h, sam, kiosk: visit).MineAsync());
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => ServiceAs(h, sam, kiosk: visit).AskAsync("Please."));
         await Assert.ThrowsAsync<KioskRestrictedException>(() => GymKit.ServiceAs(h, sam, kiosk: tablet).CreateAsync(GymKit.Draft));
+    }
+
+    [Fact]
+    public async Task AWallLeavesItsGym_OnlyWhileItsOwnerHasRoom()
+    {
+        using var h = new WallTestHarness();
+        var (gymId, gymOwner) = await GymKit.GymAsync(h);
+        var sam = await GymKit.AccountAsync(h, "sam");
+        var admin = await GymKit.AccountAsync(h, "admin", appAdmin: true);
+        await AddWallsAsync(h, sam, 2);
+        var inGym = new Wall { Name = "In the gym", OwnerId = sam.Id, GymId = gymId };
+        var admins = new Wall { Name = "The admin's", OwnerId = admin.Id, GymId = gymId };
+        await using (var db = h.CreateContext())
+        {
+            db.Walls.AddRange(inGym, admins);
+            await db.SaveChangesAsync();
+        }
+
+        await AddWallsAsync(h, admin, 2);
+        foreach (var who in new[] { sam, gymOwner })
+        {
+            var refused = await Assert.ThrowsAsync<UserFacingException>(() => GymWallOutTests.ServiceAs(h, who).TakeOutAsync(inGym.Id));
+            Assert.Equal(GymWallService.NoRoomMessage, refused.Message);
+        }
+
+        await GymWallOutTests.ServiceAs(h, gymOwner).TakeOutAsync(admins.Id);
+        var asked = await ServiceAs(h, sam).AskAsync("Out of the gym.");
+        await ServiceAs(h, admin).ApproveAsync(asked.Id);
+        await GymWallOutTests.ServiceAs(h, sam).TakeOutAsync(inGym.Id);
+        Assert.Equal(3, (await ServiceAs(h, sam).MineAsync()).HomeWalls);
     }
 
     [Fact]

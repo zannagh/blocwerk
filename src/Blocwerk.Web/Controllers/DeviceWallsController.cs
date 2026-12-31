@@ -131,7 +131,7 @@ public sealed class DeviceWallsController : ControllerBase
         catch (Exception ex)
         {
             await receipts.ReleaseAsync(userId, request.ClientRequestId);
-            if (ex is UserFacingException { Message: WallService.WallLimitMessage })
+            if (ex is UserFacingException { Message: WallService.WallLimitMessage or WallService.GymWallLimitMessage })
             {
                 return DeviceWallRefusal.Refused(StatusCodes.Status409Conflict, ex.Message);
             }

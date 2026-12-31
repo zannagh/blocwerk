@@ -15,6 +15,10 @@ internal static class WallAllowanceRules
     public static Task<int> OwnedAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct) =>
         db.Walls.IgnoreQueryFilters().OnlyBoards().CountAsync(w => w.OwnerId == userId && w.GymId == null && !w.IsDemo, ct);
 
+    /// <summary>The walls the person owns inside gyms; the gyms' sections are no walls.</summary>
+    public static Task<int> InGymsAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct) =>
+        db.Walls.IgnoreQueryFilters().OnlyBoards().CountAsync(w => w.OwnerId == userId && w.GymId != null && !w.IsDemo, ct);
+
     /// <summary>The instance's limit, or more where an app admin approved more.</summary>
     public static async Task<int> AllowedAsync(BlocwerkDbContext db, Guid userId, int cap, CancellationToken ct) =>
         Math.Max(
