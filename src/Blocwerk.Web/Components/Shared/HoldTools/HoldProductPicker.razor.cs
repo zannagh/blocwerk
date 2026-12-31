@@ -15,6 +15,7 @@ public partial class HoldProductPicker
     private IReadOnlyList<HoldManufacturerView> manufacturers = [];
     private IReadOnlyList<HoldProductView> products = [];
     private HoldProductView? current;
+    private HoldProductView? shared;
     private bool canEdit;
     private bool busy;
     private int detailsGeneration;
@@ -182,7 +183,7 @@ public partial class HoldProductPicker
         }
     }
 
-    private void OnDetailsSaved(HoldProductView saved)
+    private async Task OnDetailsSaved(HoldProductView saved)
     {
         // Saved for the hold the details were opened on: when another hold was selected meanwhile, it is not this one's.
         if (!session.IsCurrent(detailsGeneration))
@@ -190,13 +191,27 @@ public partial class HoldProductPicker
             return;
         }
 
-        current = saved;
         session.DetailsOpen = false;
+        var seen = await SeenAsync(saved.Id) ?? saved;
+        if (session.IsCurrent(detailsGeneration))
+        {
+            current = seen;
+        }
     }
 
-    private void ToggleDetails()
+    // The details write the shared product, so they are filled from it: what the wall changed for itself stays its own.
+    private async Task ToggleDetails()
     {
         detailsGeneration = session.Generation;
         session.DetailsOpen = !session.DetailsOpen;
+        shared = null;
+        if (session.DetailsOpen && current is not null)
+        {
+            var read = await Products.GetAsync(current.Id);
+            if (session.IsCurrent(detailsGeneration))
+            {
+                shared = read;
+            }
+        }
     }
 }

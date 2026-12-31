@@ -8,7 +8,7 @@
 
 <section class="wall-product-dialog" aria-label="Edit shared product">
     <p class="product-form-hint">Every wall that uses this product shows what you enter here.</p>
-    <ProductForm Draft="draft" PictureUrl="@PictureUrl" Manufacturers="manufacturers" Busy="busy"
+    <ProductForm @key="draft" Draft="draft" PictureUrl="@PictureUrl" Manufacturers="manufacturers" Busy="busy"
                  OnSave="() => SaveAsync(0)" OnCancel="() => OnClose.InvokeAsync(false)" />
     @if (losses > 0)
     {
@@ -35,7 +35,7 @@
     /// <summary>Closed; true when something was saved.</summary>
     [Parameter] public EventCallback<bool> OnClose { get; set; }
 
-    private string? PictureUrl => Product.ImageSha is { } sha ? $"/api/hold-products/{Product.Id}/image?v={sha}" : null;
+    private string? PictureUrl => draft.Loaded.ImageSha is { } sha ? $"/api/hold-products/{Product.Id}/image?v={sha}" : null;
 
     protected override async Task OnInitializedAsync()
     {
@@ -48,24 +48,20 @@
         (busy, error, losses) = (true, null, 0);
         try
         {
-            // The part that can be refused first, so that a refusal writes nothing.
             await Admin.UpdateSharedAsync(Product.Id, draft.ToSharedEdit(), confirmed);
-            var edit = draft.ToWallEdit();
-            if (edit.Name.HasValue || edit.BuyUrl.HasValue)
-            {
-                await Products.UpdateAsync(Product.Id, draft.Name, draft.BuyUrl);
-            }
-
-            if (edit.Image.HasValue)
-            {
-                await Products.SetImageAsync(Product.Id, edit.Image.Value);
-            }
-
             await OnClose.InvokeAsync(true);
         }
         catch (HoldSetNamesWouldBeLostException ex)
         {
             losses = ex.Holds;
+        }
+        catch (SharedProductChangedException ex)
+        {
+            error = ex.Message;
+            if (await Products.GetAsync(Product.Id) is { } now)
+            {
+                draft = ProductDraft.From(now);
+            }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

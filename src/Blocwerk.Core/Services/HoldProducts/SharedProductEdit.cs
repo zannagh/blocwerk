@@ -5,9 +5,21 @@ using Blocwerk.Core.Entities;
 
 namespace Blocwerk.Core.Services.HoldProducts;
 
-/// <summary>What an app admin changes of a shared product besides its name, link and picture; an unset field stays.</summary>
+/// <summary>What an app admin changes of a shared product, all in one; an unset field stays.</summary>
 public sealed record SharedProductEdit
 {
+    /// <summary>
+    /// The <see cref="SharedProductVersion"/> of the product as it was read. When the product is something else by now,
+    /// nothing is written (<see cref="SharedProductChangedException"/>). Null: not checked.
+    /// </summary>
+    public string? Read { get; init; }
+
+    public FieldUpdate<string> Name { get; init; }
+
+    public FieldUpdate<string?> BuyUrl { get; init; }
+
+    public FieldUpdate<byte[]?> Image { get; init; }
+
     public FieldUpdate<HoldMounts> Mounts { get; init; }
 
     public FieldUpdate<IReadOnlyList<HoldSetMember>?> SetMembers { get; init; }

@@ -100,14 +100,22 @@ public sealed class ProductDraft
         };
     }
 
-    /// <summary>The same for the shared product's mounts, set, prices and maker.</summary>
-    public SharedProductEdit ToSharedEdit() => new()
+    /// <summary>The same for the shared product, its maker included, on the version that was read.</summary>
+    public SharedProductEdit ToSharedEdit()
     {
-        Mounts = ChangedMounts(),
-        SetMembers = ChangedSet(),
-        Prices = ChangedPrices(),
-        ManufacturerId = ManufacturerId == Loaded.ManufacturerId ? FieldUpdate<Guid>.Keep : FieldUpdate<Guid>.Set(ManufacturerId),
-    };
+        var wall = ToWallEdit();
+        return new SharedProductEdit
+        {
+            Read = SharedProductVersion.Of(Loaded),
+            Name = wall.Name,
+            BuyUrl = wall.BuyUrl,
+            Image = wall.Image,
+            Mounts = wall.Mounts,
+            SetMembers = wall.SetMembers,
+            Prices = wall.Prices,
+            ManufacturerId = ManufacturerId == Loaded.ManufacturerId ? FieldUpdate<Guid>.Keep : FieldUpdate<Guid>.Set(ManufacturerId),
+        };
+    }
 
     private static string? Blank(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 

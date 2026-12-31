@@ -30,7 +30,7 @@
             <img class="hold-product-thumb" src="@picture" alt="Picture of @Draft.Name" />
             <button type="button" class="btn-secondary" disabled="@Busy" @onclick="Draft.RemovePicture">Remove picture</button>
         }
-        <SafeInputFile OnChange="UploadAsync" accept="image/jpeg,image/png,image/webp" disabled="@Busy" aria-label="Upload a picture" />
+        <SafeInputFile OnChange="UploadAsync" accept="image/jpeg,image/png,image/webp" disabled="@(Busy || uploading)" aria-label="Upload a picture" />
     </fieldset>
 
     <fieldset>
@@ -84,12 +84,16 @@
         }
     </fieldset>
 
+    @if (uploading)
+    {
+        <p class="product-form-hint" role="status"><progress aria-label="Uploading the picture"></progress> Uploading the picture…</p>
+    }
     @if (error is not null)
     {
         <p class="product-form-error" role="alert">@error</p>
     }
     <div class="product-form-actions">
-        <button type="button" class="btn-primary" disabled="@Busy" @onclick="OnSave">Save</button>
+        <button type="button" class="btn-primary" disabled="@(Busy || uploading)" @onclick="OnSave">Save</button>
         <button type="button" class="btn-secondary" disabled="@Busy" @onclick="OnCancel">Cancel</button>
         @ChildContent
     </div>
@@ -99,6 +103,7 @@
     private const long MaxUploadBytes = 15 * 1024 * 1024;
     private static readonly string[] Currencies = ["EUR", "CHF", "GBP", "USD"];
     private string? error;
+    private bool uploading;
 
     /// <summary>What is being edited.</summary>
     [Parameter, EditorRequired] public ProductDraft Draft { get; set; } = default!;
@@ -140,7 +145,7 @@
     // Scaled here so that little is sent; the service encodes it anew before it stores it.
     private async Task UploadAsync(InputFileChangeEventArgs e)
     {
-        error = null;
+        (error, uploading) = (null, true);
         try
         {
             if (e.File.Size > MaxUploadBytes)
@@ -157,6 +162,10 @@
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             error = ActionErrorText.Sentence(ex, Logger, "That picture could not be read.");
+        }
+        finally
+        {
+            uploading = false;
         }
     }
 }

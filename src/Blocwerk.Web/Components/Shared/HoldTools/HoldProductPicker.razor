@@ -63,7 +63,10 @@
 }
 @if (session.DetailsOpen && current is not null && CanSendAgain)
 {
-    <HoldProductDetails Product="current" OnSaved="OnDetailsSaved" />
+    @if (shared?.Id == current.Id)
+    {
+        <HoldProductDetails Product="shared" OnSaved="OnDetailsSaved" />
+    }
 }
 else if (session.DetailsOpen && current is not null)
 {

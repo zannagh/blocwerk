@@ -4,6 +4,7 @@
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Moderation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -14,13 +15,22 @@ public sealed partial class HoldProductAdminService
 {
     public async Task UpdateSharedAsync(Guid productId, SharedProductEdit edit, int confirmedLosses = 0)
     {
+        // Encoded anew before anything is locked or written: a refused picture changes nothing.
+        var picture = edit.Image.HasValue && edit.Image.Value is { } typed ? HoldProductImage.Clean(typed) : default((byte[] Image, string ContentType)?);
         await using var db = await AdminContextAsync();
         await RefusingNameRacesAsync(() => HoldProductFeed.RunAsync(db, async () =>
         {
             await HoldProductLocks.ProductsAsync(db, [productId]);
             var row = await db.HoldProducts.SingleOrDefaultAsync(p => p.Id == productId && p.MergedIntoId == null)
                 ?? throw new UserFacingException("That product was merged or no longer exists. Reload the page.");
+            await EnsureAsReadAsync(db, row.Id, edit.Read);
             await ApplySharedAsync(db, row, edit, confirmedLosses);
+            await ApplyDetailsAsync(db, row, edit);
+            if (edit.Image.HasValue)
+            {
+                HoldProductEdits.Picture(row, admin: true, picture?.Image, picture?.ContentType);
+            }
+
             var walls = await HoldProductQueries.WallsShowingAsync(db, [productId]);
             row.UpdatedAt = DateTimeOffset.UtcNow;
             var own = await db.WallHoldProducts.Where(o => o.ProductId == productId).ToListAsync();
@@ -60,8 +70,42 @@ public sealed partial class HoldProductAdminService
                 throw new UserFacingException("Pick an approved manufacturer.");
             }
 
-            await EnsureNameFreeAsync(db, row, id, row.Name);
             row.ManufacturerId = id;
+        }
+    }
+
+    // Read under the lock: a change that finished just before is seen, not written over.
+    private static async Task EnsureAsReadAsync(BlocwerkDbContext db, Guid productId, string? read)
+    {
+        if (read is null)
+        {
+            return;
+        }
+
+        var now = await HoldProductQueries.ViewAsync(db, productId, new HoldProductViewer(db.CurrentUserId, true));
+        if (now is null || SharedProductVersion.Of(now) != read)
+        {
+            throw new SharedProductChangedException();
+        }
+    }
+
+    // Name, link and maker together: the name has to be free at the manufacturer the product ends up at.
+    private static async Task ApplyDetailsAsync(BlocwerkDbContext db, HoldProduct row, SharedProductEdit edit)
+    {
+        var name = edit.Name.HasValue
+            ? HoldProductNames.Checked(edit.Name.Value!, HoldProduct.NameMaxLength, "product", checkWords: false)
+            : row.Name;
+        var url = edit.BuyUrl.HasValue ? HoldProductNames.CheckedUrl(edit.BuyUrl.Value) : row.BuyUrl;
+        ProhibitedWordList.EnsureAllowedChange(name, row.Name);
+        var moved = db.Entry(row).Property(p => p.ManufacturerId).IsModified;
+        if (moved || HoldMatchKey.Of(name) != row.MatchKey)
+        {
+            await EnsureNameFreeAsync(db, row, row.ManufacturerId, name);
+        }
+
+        if (edit.Name.HasValue || edit.BuyUrl.HasValue)
+        {
+            HoldProductEdits.Details(row, admin: true, name, url);
         }
     }
 
