@@ -1,7 +1,6 @@
 name: Feature request
 description: An idea for something new or better
-title: "[FR] "
-labels: [enhancement]
+labels: [enhancement, not-triaged]
 assignees: [zannagh]
 body:
   - type: dropdown
