@@ -16,7 +16,7 @@ async function shots(page, name, engine, prepare) {
         for (const colorScheme of ['light', 'dark']) {
             await page.emulateMedia({ colorScheme });
             await expect(page.getByText('Loading...')).toHaveCount(0);
-            await page.screenshot({ path: `${SHOTS}/${name}-${engine}-${size.width}-${colorScheme}.png`, fullPage: true, animations: 'disabled' });
+            await page.screenshot({ path: `${SHOTS}/2-${name}-${engine}-${size.width}-${colorScheme}.png`, fullPage: true, animations: 'disabled' });
             const sticksOut = await page.evaluate(() => {
                 const width = document.documentElement.clientWidth;
                 return document.documentElement.scrollWidth <= width ? [] : [...document.querySelectorAll('body *')]
