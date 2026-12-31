@@ -28,3 +28,18 @@ Stop it with `docker compose down`. To take its key away, revoke the runner on t
 
 A runner of your own changes who does the work, not where the photos are: they stay stored on the server, which still
 makes the smaller sizes it shows.
+
+## Only your own runners
+
+A wall's admin (or a gym's, for all its walls) can switch on "only my own runners". No photo of the wall is then searched,
+outlined, measured or turned into 3D on the server or on anybody else's runner.
+
+- Waits for your runner: finding holds, reading markers, outlining the holds of a new photo, matching photos to put holds
+  on the 3D model. A phone scan is trained by your own 3D runner; a wall that already has holds takes no phone scan.
+- Switched off: building or re-rendering a 3D view from photos or a video, the close-up zoom, colour and pull-direction
+  suggestions, improving the outlines and 3D shapes of existing holds, updating a wall that has holds from new photos or a phone scan (starting it over still works), sorting a wall refresh's photos to panels (you
+  choose each panel's photo yourself), the 3D help and look comparison in wall updates, training photos.
+
+A re-detect is dropped if you close the page, and other work started from a page can lose its result then; a restart of
+the server drops what waits. A search nobody takes within 24 hours is dropped, a phone scan after 14 days. The
+photos stay stored on the server, which still makes smaller sizes of them.
