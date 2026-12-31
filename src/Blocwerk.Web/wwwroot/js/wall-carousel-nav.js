@@ -168,7 +168,8 @@
         if (el.clientWidth === 0 || !window.wallCarousel) {
             return;
         }
-        const idx = Number(el.dataset.initialPage);
+        const held = window.wallCarousel.heldPage(el);
+        const idx = held ?? Number(el.dataset.initialPage);
         if (!(idx >= 0) || !el.children || el.children.length <= idx) {
             return;
         }
@@ -188,6 +189,8 @@
         }
         el.classList.remove('carousel-pending');
         window.wallCarousel.watchHand(el);
+        // Theirs, as if turned on these: initPage leaves it and the live page starts from it.
+        el._bwHand = held !== null;
         landed(el);
     }
 
