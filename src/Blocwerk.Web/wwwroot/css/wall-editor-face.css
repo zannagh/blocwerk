@@ -161,6 +161,11 @@
 .option-bar .wall-product-dialog, .option-group .wall-product-dialog { max-height: 60vh; overflow-y: auto; }
 .option-bar .wall-product-dialog label, .option-group .wall-product-dialog label { color: var(--text); }
 .hold-place { flex-wrap: wrap; }
+.hold-place-choices { display: flex; flex: 1 1 0; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.hold-place-choices .option-hint { flex: 1 1 100%; }
+/* In the admin list the form has the line under its product to itself. */
+.hold-products-admin-list .wall-product-dialog { max-width: none; }
+.hold-products-admin-list .wall-product-dialog .product-form { max-width: 32rem; }
 .hold-product-picker .hold-product-thumb { width: 40px; height: 40px; object-fit: contain; }
 .hold-wall-diff { flex: 1 1 100%; width: 100%; border-collapse: collapse; table-layout: fixed; }
 .hold-wall-diff th, .hold-wall-diff td { text-align: left; vertical-align: top; padding: 0.25rem 0.5rem 0.25rem 0; overflow-wrap: anywhere; }
