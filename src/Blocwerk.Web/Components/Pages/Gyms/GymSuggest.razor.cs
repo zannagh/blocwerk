@@ -38,6 +38,9 @@ public partial class GymSuggest
     /// <summary>Gets the gyms with a similar name in the town; null until they were asked for with what is typed now.</summary>
     internal IReadOnlyList<GymView>? Similar { get; private set; }
 
+    /// <summary>Gets a value indicating whether the person could add a gym themselves; true until read.</summary>
+    internal bool MayAdd { get; private set; } = true;
+
     /// <summary>Gets the person's own suggestions.</summary>
     internal IReadOnlyList<GymRequestView> Mine { get; private set; } = [];
 
@@ -54,7 +57,11 @@ public partial class GymSuggest
     private IGymRequestService Requests { get; set; } = null!;
 
     /// <inheritdoc/>
-    protected override Task OnInitializedAsync() => RunAsync(ReadMineAsync);
+    protected override Task OnInitializedAsync() => RunAsync(async () =>
+    {
+        MayAdd = await Gyms.MayAddAsync();
+        await ReadMineAsync();
+    });
 
     /// <summary>Asks for the gyms with a similar name in the town. An answer for a name or town changed meanwhile is dropped.</summary>
     internal Task CheckAsync() => RunAsync(async () =>
