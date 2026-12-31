@@ -128,6 +128,7 @@ public partial class WallPhotoEditor
             await FocusInitialShapeHoldAsync();
             await FocusRequestedHoldAsync();
             await LoadShownUsageAsync();
+            await ShowSharpPictureAsync();
         }
         catch (JSException ex)
         {

@@ -43,6 +43,16 @@ public class WallViewPreferenceTests
         Assert.True(WallViewPreference.Parse("n1.b0.c0.i1.tMove").ShowSuggested);
     }
 
+    [Fact]
+    public void RemembersASwitchedOffSharpPicture_AndOtherwiseWritesTheCookieAsBefore()
+    {
+        var off = WallViewPreference.Default with { SharpPicture = false };
+
+        Assert.False(WallViewPreference.Parse(off.ToCookieValue()).SharpPicture);
+        Assert.True(WallViewPreference.Parse("n0.b1.c1.i0.s1.tNone").SharpPicture);
+        Assert.DoesNotContain(".z", WallViewPreference.Default.ToCookieValue(), StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]

@@ -30,7 +30,7 @@
      data-hold-squeeze="@(CanEdit && _mode == HoldTouchupTool.Pull && squeezeMode ? "true" : null)"
      data-shape-tool="@ShapeToolAttribute"
      data-hold-drag-key="@holdDragKey">
-    <img src="@ResponsiveImage.Initial(EffectivePhotoUrl)" data-bw-res alt="Wall" class="wall-photo" />@HeatLayer@DarkLayer
+    <img src="@ResponsiveImage.Initial(EffectivePhotoUrl)" data-bw-res alt="Wall" class="wall-photo" />@ScanLayer@HeatLayer@DarkLayer
     @* Moving a HOLD never comes through here: wall-hold-drag.js runs that drag in the browser and
        calls CommitHoldMove once on release, and the Shape tool's points, eraser and brush run in
        wall-shape-drag.js the same way (CommitShapeEdit). The pointer events below serve the handle drags (border,
@@ -328,6 +328,9 @@
     @* An expression, not an @if in the markup: that would take a line break out of today's page. *@
     private RenderFragment? DarkLayer => HasHighlights ? @<WallDarkLayer Highlights="Highlights" /> : null;
 
+    private RenderFragment? ScanLayer => !sharpPicture || ScanValue is not { } value ? null :
+        @<div class="scan-zoom-layer" aria-hidden="true" data-bw-scan="@value"></div>;
+
     private RenderFragment? HeatLayer => !HeatShown || shownUsage is null ? null : @<WallHeatLayer Points="HeatPoints" Max="HeatMax" />;
 
     private RenderFragment? HeatScale => !HeatShown ? null : @<WallHeatScale Max="@(shownUsage is null ? null : HeatMax)" Failed="shownUsageFailed" />;
@@ -355,6 +358,10 @@
             @if (BorderToggleAvailable && BorderPoints.Count >= 3)
             {
                 <WallLayerSwitch Name="Wall border" On="_showBorder" OnToggle="ToggleShowBorder" />
+            }
+            @if (HasSharpPicture)
+            {
+                <WallLayerSwitch Name="Sharp picture" On="sharpPicture" OnToggle="ToggleSharpPicture" />
             }
             @if (HasPull)
             {
@@ -822,6 +829,7 @@
     private RenderFragment IconEye => @<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>;
 
     private RenderFragment IconSuggested => @<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><circle cx="10" cy="10" r="6" /><circle cx="17.5" cy="17.5" r="4" fill="currentColor" stroke="none" /></svg>;
+    private RenderFragment IconSharpPicture => @<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" width="20" height="20"><path d="M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6" /><circle cx="15.5" cy="9" r="1.5" /></svg>;
     private RenderFragment IconLayers => @<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" width="20" height="20"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5" /></svg>;
     private RenderFragment IconChanges => @<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><circle cx="12" cy="12" r="8" /><path d="M12 8v5M12 16h.01" /></svg>;
 

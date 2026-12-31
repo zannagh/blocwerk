@@ -46,6 +46,7 @@ namespace Blocwerk.Browser.Seed;
 /// <item><b>Tablet</b>: Kit's wall with members who have a PIN, for pairing a tablet (<see cref="SeedTabletPin"/>).</item>
 /// <item><b>busy</b>: Pam's wall crowded with holds, for the wall editor's pull directions and for circuits (<see cref="SeedBusyWall"/>).</item>
 /// <item><b>large</b>: Wes's wall of 800 holds, with the new wall editor (<see cref="SeedLargeWall"/>).</item>
+/// <item><b>sharp</b>: Sid's wall with a sharp picture from a scan (<see cref="SeedSharpPicture"/>).</item>
 /// <item><b>Runner shed</b>: Rudi's wall without photos, whose training failed on one of his 3D runners (<see cref="SeedRunners"/>).</item>
 /// <item><b>lookers</b>: Oda's wall with Piet as a member and a share link, for those who only look (<see cref="SeedLookers"/>).</item>
 /// </list>
@@ -242,6 +243,8 @@ internal sealed class SeedWalls
         // At its panel's version, as Busy: a hold added in the editor is otherwise saved for a version nobody sees.
         large.Wall.CurrentGeneration = largePanel.Generation;
         SeedLargeWall.Add(db, large.Wall.Id, largePanel, wes.Id);
+        var sid = AddUser("sid@browser.test", "Sid");
+        var sharp = await SeedSharpPicture.AddAsync(db, captures, sid);
         var rudi = AddUser("rudi@browser.test", "Rudi");
         var mona = AddUser("mona@browser.test", "Mona");
         var moved = AddWall("Moved", mona, panels: 1, seed: 185);
@@ -286,6 +289,7 @@ internal sealed class SeedWalls
                 ["stella"] = new(stella.Id, stella.DisplayName),
                 ["vera"] = new(vera.Id, vera.DisplayName),
                 ["mona"] = new(mona.Id, mona.DisplayName),
+                ["sid"] = new(sid.Id, sid.DisplayName),
                 ["noor"] = new(noor.Id, noor.DisplayName),
                 ["gina"] = new(gina.Id, gina.DisplayName),
                 ["lena"] = new(lena.Id, lena.DisplayName),
@@ -360,6 +364,7 @@ internal sealed class SeedWalls
                 ["look"] = new(look.Wall.Id, look.Shas, null, null, null, null),
                 ["busy"] = new(busy.Wall.Id, busy.Shas, null, null, null, null, circuit),
                 ["large"] = new(large.Wall.Id, large.Shas, null, null, null, null),
+                ["sharp"] = new(sharp.Id, [], null, null, null, null),
                 ["updateReady"] = new(updateReady.Wall.Id, updateReady.Shas, null, null, null, null, Kiosk: updateReadyKiosk),
                 ["scanRuns"] = new(scanRuns.Wall.Id, scanRuns.Shas, null, null, null, null),
                 ["scanModel"] = new(scanModel.Wall.Id, scanModel.Shas, null, null, null, null),
