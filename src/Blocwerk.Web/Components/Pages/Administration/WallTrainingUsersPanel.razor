@@ -1,18 +1,24 @@
+@using System.Globalization
+@using Blocwerk.Core.Enums
 @using Blocwerk.Core.WallTraining
 @inject ITrainingAccessService Access
 @inject ILogger<WallTrainingUsersPanel> Logger
 
 <div class="settings-panel">
     <h2>Who may upload</h2>
-    <p class="apikey-blurb">@(Access.OpenToEverybody ? "" : "Off for everyone until switched on here.") Switching off blocks new work; the person can still see and delete their photos.
-        Whoever is switched off stays off, also when this server opens Wall Training to everybody.</p>
+    <label class="apikey-blurb">Wall Training is open to
+        <select class="form-input" data-training-level value="@level" @onchange="SetLevelAsync">
+            @foreach (var choice in Enum.GetValues<TrainingAccessLevel>())
+            {
+                <option value="@choice">@LevelText(choice)</option>
+            }
+        </select>
+    </label>
+    <p class="apikey-blurb">Switching a person off blocks new work; they can still see and delete their photos.
+        Whoever is switched off stays off at every level.</p>
     @if (total is not null)
     {
         <p class="@(total.NearlyFull ? "bw-anon-notice" : "apikey-blurb")" data-training-total>@TotalText(total)</p>
-    }
-    @if (Access.OpenToEverybody)
-    {
-        <p class="bw-anon-notice">This server has Wall Training on for every account (TRAINING__OPENTOEVERYBODY), except those switched off here. Search for a person to switch them off.</p>
     }
 
     <div class="search">
@@ -36,11 +42,11 @@
                         <td><a href="/profile/@user.UserId">@user.Name</a> @(user.Hidden ? "(hidden)" : "")</td>
                         <td class="num">@user.Projects</td>
                         <td class="answer">
-                            <span>@StateText(user)</span>
+                            <span>@StateText(user, level)</span>
                             <button class="apikey-btn" @onclick="() => SetAsync(user, !user.Enabled)">@(user.Enabled ? "Switch off" : "Switch on")</button>
                             @if (!user.Enabled && !user.Decided)
                             {
-                                <button class="apikey-btn" title="Stays off when Wall Training is opened to everybody" @onclick="() => SetAsync(user, false)">Keep off</button>
+                                <button class="apikey-btn" title="Stays off when Wall Training is opened to more people" @onclick="() => SetAsync(user, false)">Keep off</button>
                             }
                         </td>
                     </tr>
@@ -55,13 +61,21 @@
     private string? message;
     private IReadOnlyList<TrainingUserRow> users = [];
     private TrainingTotal? total;
+    private TrainingAccessLevel level;
 
-    internal static string StateText(TrainingUserRow user) => (user.Enabled, user.Decided) switch
+    internal static string LevelText(TrainingAccessLevel level) => level switch
     {
-        (true, true) => "on",
-        (true, false) => "on (everybody)",
+        TrainingAccessLevel.Everybody => "everybody, also without an account",
+        TrainingAccessLevel.SignedIn => "signed-in people",
+        _ => "named people only",
+    };
+
+    internal static string StateText(TrainingUserRow user, TrainingAccessLevel level) => (user.Enabled, user.Decided) switch
+    {
+        (true, true) => "on (switched on)",
+        (true, false) => level == TrainingAccessLevel.Everybody ? "on (open to everybody)" : "on (open to signed-in people)",
         (false, true) => "switched off",
-        _ => "off",
+        _ => "off (not named)",
     };
 
     internal static string TotalText(TrainingTotal total)
@@ -69,17 +83,19 @@
         var photos = total.Photos == 1 ? "1 photo" : $"{total.Photos} photos";
         if (!total.Limited)
         {
-            return $"All together: {photos}, {OfflineStorageText.Bytes(total.Bytes)}. No total limit is set (TRAINING__TOTALQUOTABYTES).";
+            return $"{Gigabytes(total.Bytes)} GB used, {photos}. No total limit is set (TRAINING__TOTALQUOTABYTES).";
         }
 
-        var used = $"All together: {photos}, {OfflineStorageText.Bytes(total.Bytes)} of {OfflineStorageText.Bytes(total.MaxBytes)} used.";
+        var used = $"{Gigabytes(total.Bytes)} of {Gigabytes(total.MaxBytes)} GB used, {photos}";
         return total switch
         {
-            { Full: true } => $"{used} Full: no new photos are taken.",
-            { NearlyFull: true } => $"{used} Nearly full: at the limit no new photos are taken.",
+            { Full: true } => $"{used}. Full: no new photos are taken.",
+            { NearlyFull: true } => $"{used}. Nearly full: at the limit no new photos are taken.",
             _ => used,
         };
     }
+
+    private static string Gigabytes(long bytes) => (bytes / (1024d * 1024 * 1024)).ToString("0.#", CultureInfo.InvariantCulture);
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
@@ -87,6 +103,7 @@
     {
         try
         {
+            level = await Access.LevelAsync();
             users = await Access.ListUsersAsync(search);
             total = await Access.TotalAsync();
         }
@@ -94,6 +111,22 @@
         {
             message = ActionErrorText.Sentence(ex, Logger, "The list could not be loaded. Reload the page and try again.");
         }
+    }
+
+    private async Task SetLevelAsync(ChangeEventArgs change)
+    {
+        try
+        {
+            var chosen = Enum.Parse<TrainingAccessLevel>((string)change.Value!);
+            await Access.SetLevelAsync(chosen);
+            message = $"Wall Training is now open to {LevelText(chosen)}.";
+        }
+        catch (Exception ex)
+        {
+            message = ActionErrorText.Sentence(ex, Logger, "That did not work. Reload the page and try again.");
+        }
+
+        await LoadAsync();
     }
 
     private async Task SetAsync(TrainingUserRow user, bool enabled)

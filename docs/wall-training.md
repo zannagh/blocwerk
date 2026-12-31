@@ -4,12 +4,20 @@ Users label photos of climbing walls so that Blocwerk's models that read wall ph
 
 ## Access
 
-Off for everyone. An instance administrator switches a user on under **Administration → Wall Training**. `TRAINING__OPENTOEVERYBODY=true` switches it on for every account of the instance; each version still needs an administrator's approval.
+An instance administrator chooses under **Administration → Wall Training** who it is open to:
 
-An administrator's answer about one person wins over that setting. "Switch off" is kept (`TrainingAccesses.SwitchedOffAt`), so the person stays out when the instance is opened; "Keep off" does the same for somebody who was never on. The list shows **on**, **on (everybody)** (nobody answered, the instance is open), **switched off** and **off** (nobody answered, the instance is not open). Before opening an instance:
+| Level | Who |
+|---|---|
+| everybody, also without an account (the default) | every signed-in person, and visitors without an account |
+| signed-in people | every signed-in person |
+| named people only | the people an administrator switched on |
+
+Until an administrator chooses, `TRAINING__OPENTOEVERYBODY` decides: unset or `true` means everybody, `false` means named people. Each version still needs an administrator's approval.
+
+An administrator's answer about one person wins over the level. "Switch off" is kept (`TrainingAccesses.SwitchedOffAt`), so the person stays out at every level; "Keep off" does the same for somebody who was never on. The list shows **on (switched on)**, **on (open to everybody)** or **on (open to signed-in people)**, **switched off** and **off (not named)**. Before opening an instance:
 
 - Whoever was switched off before this was kept (1.29 and older) has no row and would be in. Search for them and press "Keep off".
-- Set a total limit ([Settings](#settings)). The volume enforces nothing by itself.
+- Check the total limit ([Settings](#settings)). The volume enforces nothing by itself.
 
 A person who deletes their account and makes a new one is a new person here.
 
@@ -189,9 +197,9 @@ What stays differs: withdrawing keeps the ids, hashes and dates of every photo t
 
 | Environment | `Blocwerk:…` | Default |
 |---|---|---|
-| `TRAINING__OPENTOEVERYBODY` | `Training:OpenToEverybody` | off: only for users an administrator switched on. On: for everybody but those switched off |
+| `TRAINING__OPENTOEVERYBODY` | `Training:OpenToEverybody` | unset: everybody. `false`: named people. A level chosen on the Wall Training page wins |
 | `TRAINING__QUOTABYTES` | `Training:QuotaBytes` | 2 GB per user |
-| `TRAINING__TOTALQUOTABYTES` | `Training:TotalQuotaBytes` | 0: no limit. All users together, a number of bytes, e.g. `5368709120` for 5 GB. Anything else (`5GB`, a negative number) stops the start |
+| `TRAINING__TOTALQUOTABYTES` | `Training:TotalQuotaBytes` | 20 GB, 0: no limit. All users together, a number of bytes, e.g. `5368709120` for 5 GB. Anything else (`5GB`, a negative number) stops the start |
 | `TRAINING__MAXPROJECTSPERUSER` | `Training:MaxProjectsPerUser` | 100 |
 | `TRAINING__MAXUPLOADBYTES` | `Training:MaxUploadBytes` | 40 MB |
 | `TRAINING__PARALLELINTAKES` | `Training:ParallelIntakes` | 2 photos decoded at once, all users together |
@@ -208,6 +216,8 @@ One user has one upload in progress at a time. An upload is written to disk as i
 HEIC needs `heif-convert`, as wall photos do.
 
 ## Going back to an older version
+
+A version before the three levels (`AddTrainingAccessLevel`) knows only `TRAINING__OPENTOEVERYBODY` and ignores what was chosen on the page: set it to `true` or `false` to match before starting the older one. It also has no total limit unless `TRAINING__TOTALQUOTABYTES` is set.
 
 A version before `AddTrainingSwitchedOff` (1.29 and older) reads every row of `TrainingAccesses` as "on", also those switched off here. Before starting one on this database, run:
 

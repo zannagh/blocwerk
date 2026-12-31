@@ -184,6 +184,9 @@ function appEnvironment(pg, port, runDir, storage, githubUrl, world, extra = {})
         Blocwerk__PublicWalls__AllowUntrustedProxy: 'true',
         // The seeded installation administrator (SeedWalls.SeedWallTraining); the role follows this list.
         Blocwerk__AdminIdentifiers__0: 'Tara__tara@browser.test',
+        // Wall Training for named people only and without a total limit: the specs switch on who they need.
+        TRAINING__OPENTOEVERYBODY: 'false',
+        TRAINING__TOTALQUOTABYTES: '0',
         // BW_OLD_EDITOR=true brings the old wall editor back, for gate/wall-editor.spec.mjs to measure it.
         Blocwerk__OldWallEditor: process.env.BW_OLD_EDITOR ?? '',
         ...appleSignIn(),

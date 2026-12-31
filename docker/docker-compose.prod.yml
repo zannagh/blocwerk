@@ -137,10 +137,11 @@ services:
       # (empty = 10), 3D runner uploads in MiB (empty = 5120).
       SCAN__MINFREEDISKGB: ${SCAN__MINFREEDISKGB:-}
       RUNNERS__MINFREEDISKMB: ${RUNNERS__MINFREEDISKMB:-}
-      # Wall Training (docs/wall-training.md). true = on for every account but those an administrator switched off.
-      TRAINING__OPENTOEVERYBODY: ${TRAINING__OPENTOEVERYBODY:-false}
-      # Bytes all training photos together may take before no new one is accepted, e.g. 5368709120 for 5 GB. 0 = no limit.
-      TRAINING__TOTALQUOTABYTES: ${TRAINING__TOTALQUOTABYTES:-0}
+      # Wall Training (docs/wall-training.md). Who it is open to until an administrator chooses on the Wall Training page:
+      # empty or true = everybody, false = only the people an administrator switched on.
+      TRAINING__OPENTOEVERYBODY: ${TRAINING__OPENTOEVERYBODY:-}
+      # Bytes all training photos together may take before no new one is accepted, e.g. 5368709120 for 5 GB. Empty = 20 GB, 0 = no limit.
+      TRAINING__TOTALQUOTABYTES: ${TRAINING__TOTALQUOTABYTES:-}
       # Caddy reaches the app over `edge`; only senders in this IP/CIDR may set X-Forwarded-For.
       # Empty = trust every sender (the old behaviour).
       BLOCWERK__SERVER__TRUSTEDPROXIES__0: ${TRUSTED_PROXY:-}

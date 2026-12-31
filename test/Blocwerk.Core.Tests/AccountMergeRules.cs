@@ -74,6 +74,7 @@ internal static class AccountMergeRules
         ["PushSubscription.UserId"] = Moved,
         ["RecoveryCode.UserId"] = "dropped: none there, an account with two-factor is never the one that goes away",
         ["TopLoggerConnection.UserId"] = "dropped: nothing uses the connection for the target",
+        ["TrainingInstanceSetting.SetByUserId"] = "left: a record of the administrator who chose the level; Access counts without it",
         ["TrainingAccess.EnabledByUserId"] = "left: a record of the administrator who gave access; the access counts without it",
         ["TrainingAccess.SwitchedOffByUserId"] = "left: a record of the administrator who switched it off; SwitchedOffAt decides, not this",
         ["TrainingAccess.UserId"] = "dropped when on: only an administrator grants it; one that is off becomes the target's, over its own",

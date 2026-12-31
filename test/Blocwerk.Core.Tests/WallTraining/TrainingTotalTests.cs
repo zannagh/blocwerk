@@ -82,7 +82,7 @@ public sealed class TrainingTotalTests : IDisposable
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => s.Access().TotalAsync());
 
         s.ActAs(s.Admin);
-        Assert.Equal(new TrainingTotal(1, mine, 0), await s.Access().TotalAsync());
+        Assert.Equal(new TrainingTotal(1, mine, 20 * Gb), await s.Access().TotalAsync());
     }
 
     [Theory]
@@ -100,11 +100,11 @@ public sealed class TrainingTotalTests : IDisposable
     }
 
     [Theory]
-    [InlineData(null, 0)]
-    [InlineData("", 0)]
+    [InlineData(null, 20 * Gb)]
+    [InlineData("", 20 * Gb)]
     [InlineData("0", 0)]
-    [InlineData(" 5368709120 ", 5368709120)]
-    public void TheSetting_IsANumberOfBytes_AndNoLimitWhenEmpty(string? value, long bytes) =>
+    [InlineData(" 5368709120 ", 5 * Gb)]
+    public void TheSetting_IsANumberOfBytes_AndTwentyGigabytesWhenEmpty(string? value, long bytes) =>
         Assert.Equal(bytes, Configured(value).Training.TotalQuotaBytes);
 
     /// <summary>Never "no limit" without a word. The last one is what Helm makes of a large number without quotes.</summary>
@@ -126,7 +126,8 @@ public sealed class TrainingTotalTests : IDisposable
     public void TheAdministratorsLine_SaysHowFullItIs()
     {
         Assert.Contains("No total limit", WallTrainingUsersPanel.TotalText(new(310, 5 * Gb, 0)));
-        Assert.Equal("All together: 1 photo, 5.0 GB of 10.0 GB used.", WallTrainingUsersPanel.TotalText(new(1, 5 * Gb, 10 * Gb)));
+        Assert.Equal("12.4 of 20 GB used, 310 photos", WallTrainingUsersPanel.TotalText(new(310, 13_314_398_618, 20 * Gb)));
+        Assert.Equal("5 of 10 GB used, 1 photo", WallTrainingUsersPanel.TotalText(new(1, 5 * Gb, 10 * Gb)));
         Assert.Contains("Nearly full", WallTrainingUsersPanel.TotalText(new(310, 8 * Gb, 10 * Gb)));
         Assert.Contains("Full: no new photos", WallTrainingUsersPanel.TotalText(new(310, 10 * Gb, 10 * Gb)));
     }

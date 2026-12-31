@@ -102,12 +102,13 @@ web:
     BLOCWERK__OFFICIALINSTANCE: ""
     # Landing page only: the app's App Store address (https). "" = no App Store badge.
     BLOCWERK__APPSTOREURL: ""
-    # Wall Training (docs/wall-training.md): "true" = on for every account but those an administrator switched off.
-    TRAINING__OPENTOEVERYBODY: "false"
+    # Wall Training (docs/wall-training.md): who it is open to until an administrator chooses on the Wall Training
+    # page. "" or "true" = everybody, "false" = only the people an administrator switched on.
+    TRAINING__OPENTOEVERYBODY: ""
     # Bytes all training photos together may take before no new one is accepted, e.g. "5368709120" for 5 GB. The volume
-    # enforces nothing by itself. "0" = no limit; anything but a number of bytes stops the start. This and the
-    # line above win over the same keys in secrets.app.
-    TRAINING__TOTALQUOTABYTES: "0"
+    # enforces nothing by itself. "" = 20 GB, "0" = no limit; anything but a number of bytes stops the start. When
+    # set, this and the line above win over the same keys in secrets.app; an empty one leaves the secret's value.
+    TRAINING__TOTALQUOTABYTES: ""
     # API-key browser login for automation: enable only temporarily.
     BLOCWERK__AUTH__APIKEYLOGIN__ENABLED: "false"
     BLOCWERK__AUTH__APIKEYLOGIN__ALLOWEDUSERIDS__0: ""

@@ -3708,6 +3708,25 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("TrainingExports");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.TrainingInstanceSetting", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Access")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("SetAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("SetByUserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TrainingInstanceSettings");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.TrainingNoticeRead", b =>
                 {
                     b.Property<Guid>("UserId")

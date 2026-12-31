@@ -9,6 +9,8 @@ namespace Blocwerk.Core.Data;
 /// <summary>Wall Training's tables. None of them leads to a wall; the walls' agreements are in the TrainingConsents part.</summary>
 public partial class BlocwerkDbContext
 {
+    public DbSet<TrainingInstanceSetting> TrainingInstanceSettings => Set<TrainingInstanceSetting>();
+
     public DbSet<TrainingAccess> TrainingAccesses => Set<TrainingAccess>();
 
     public DbSet<TrainingNoticeRead> TrainingNoticeReads => Set<TrainingNoticeRead>();
@@ -23,6 +25,8 @@ public partial class BlocwerkDbContext
 
     private static void ConfigureWallTraining(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<TrainingInstanceSetting>(entity => entity.Property(s => s.Id).ValueGeneratedNever());
+
         modelBuilder.Entity<TrainingAccess>(entity =>
         {
             entity.Property(a => a.UserId).ValueGeneratedNever();
