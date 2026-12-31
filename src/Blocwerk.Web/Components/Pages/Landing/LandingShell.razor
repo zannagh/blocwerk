@@ -15,6 +15,7 @@
                     <a href="/about/features" aria-current="@Current("features")">Features</a>
                     <a href="/about/docs" aria-current="@Current("docs")">Docs</a>
                     <a href="/gym-owners" aria-current="@Current("gyms")">For gym owners</a>
+                    <a href="/roadmap" aria-current="@Current("roadmap")">Roadmap</a>
                     <OpenAppLink Class="lp-open" />
                 </nav>
             </div>
@@ -38,7 +39,7 @@
 }
 
 @code {
-    /// <summary>Which tab is open: home, features, docs or gyms.</summary>
+    /// <summary>Which tab is open: home, features, docs, gyms or roadmap.</summary>
     [Parameter, EditorRequired]
     public string Active { get; set; } = "home";
 

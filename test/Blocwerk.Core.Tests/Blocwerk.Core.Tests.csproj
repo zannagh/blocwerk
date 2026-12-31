@@ -34,6 +34,8 @@
              Link="Fixtures\Glyphs\img2772-kickboard-seam.jpg"
              CopyToOutputDirectory="PreserveNewest" />
     <!-- The Attic's solved geometry (capture 1, trimmed to the plane data) for the marker-plan import. -->
+    <!-- GitHub's answers for the roadmap, cut down to what is read. -->
+    <Content Include="Fixtures\Roadmap\*.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="MarkerPlanning\attic-wall-geometry.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- The planner's exports for The Attic: the legacy layout as a plan, and a suggested mixed-size layout. -->
     <Content Include="MarkerPlanning\attic-plan.json" CopyToOutputDirectory="PreserveNewest" />

@@ -54,6 +54,7 @@
     <link rel="stylesheet" href="@Assets["css/gym-map-builder.css"]" />
     <link rel="stylesheet" href="@Assets["css/guides.css"]" />
     <link rel="stylesheet" href="@Assets["css/landing.css"]" />
+    <link rel="stylesheet" href="@Assets["css/roadmap.css"]" />
     <link rel="stylesheet" href="@Assets["css/landing-pages.css"]" />
     <link rel="stylesheet" href="@Assets["css/fullscreen-stage.css"]" />
     <link rel="stylesheet" href="@Assets["css/marker-planner.css"]" />
@@ -91,6 +92,8 @@
     @* Inert unless the page has a visitor's map drawing; then it loads the module that zooms and pans it. *@
     <script defer src="@Assets["js/gym-plan.js"]"></script>
     <script defer src="@Assets["js/guest-pages.js"]"></script>
+    @* The arrows over the roadmap's releases (RoadmapStrip.razor), a page without a circuit. *@
+    <script defer src="@Assets["js/roadmap.js"]"></script>
     @if (Settings.Staging)
     {
         <meta name="robots" content="noindex,nofollow" />

@@ -1,0 +1,11 @@
+@* A climbing hold as a mark of progress. Its shape is one of the five RoadmapShapes draws; its look is said in words next to it. *@
+<svg class="rm-hold @Look" viewBox="0 0 30 26" aria-hidden="true"><use href="#rm-hold-@(Shape % 5)" /></svg>
+
+@code {
+    /// <summary>"on", "now", "talk", or empty for a step not reached.</summary>
+    [Parameter]
+    public string Look { get; set; } = string.Empty;
+
+    [Parameter]
+    public int Shape { get; set; }
+}

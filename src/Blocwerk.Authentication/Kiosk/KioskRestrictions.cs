@@ -73,6 +73,7 @@ public static class KioskRestrictions
         "/about/features",
         "/about/docs",
         "/gym-owners",
+        "/roadmap",
 
         // Setting a password from the tablet, by either route: the guarded one and the reset one.
         "/account/password",
@@ -316,6 +317,7 @@ public static class KioskRestrictions
         "Blocwerk.Web.Components.Pages.Landing.LandingFeatures",
         "Blocwerk.Web.Components.Pages.Landing.LandingDocs",
         "Blocwerk.Web.Components.Pages.Landing.LandingGymOwners",
+        "Blocwerk.Web.Components.Pages.Landing.LandingRoadmap",
 
         // Credentials that outlive the session.
         "Blocwerk.Web.Components.Pages.Settings.ApiKeys",

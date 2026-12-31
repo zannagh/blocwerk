@@ -1,0 +1,74 @@
+[
+ {
+  "tag_name": "1.32.0-1",
+  "name": "1.32.0-1",
+  "published_at": "2026-12-31T13:06:09Z",
+  "prerelease": true,
+  "draft": false,
+  "body": "## What's Changed\n* feat(training): choose who may upload, and limit all photos to 20 GB by @zannagh in https://github.com/zannagh/blocwerk/pull/1101\n\n\n**Full Changelog**: https://github.com/zannagh/blocwerk/compare/1.31.1...1.32.0-1",
+  "html_url": "https://github.com/zannagh/blocwerk/releases/tag/1.32.0-1"
+ },
+ {
+  "tag_name": "v1.31.1",
+  "name": "v1.31.1",
+  "published_at": "2026-12-31T03:32:30Z",
+  "prerelease": false,
+  "draft": false,
+  "body": "## Blocwerk 1.31.1\n\n### Scanning a wall\n\n- **Retry lets you choose the photos.** When a photo could not be placed on the scan, Retry on the wall's page sent the same photos again, and failed again. It now shows the photos first (#1100).\n- Somebody who is a guest of a wall and helps run its gym now sees how far its scan is (#1100).\n\n### Walls and gyms\n\n- **Find colours** answers in plain sentences: how many holds got a colour, and how many still have none (#1100).\n- On a gym's map, the mouse wheel moves the map when the page behind it cannot scroll (#1100).\n\n### For people who run Blocwerk\n\n- **Database:** no migration since 1.31.0. No new settings.\n- **App API:** still 1.22.0, no route or field changed. One request is now refused that was accepted before: making a virtual hold actual with a detected hold on another photo (`make-actual` with `detectedHoldId`) answers 400.\n- The log names a new hold product and its maker by id, no longer by name (#1100).\n",
+  "html_url": "https://github.com/zannagh/blocwerk/releases/tag/v1.31.1"
+ },
+ {
+  "tag_name": "1.31.1",
+  "name": "1.31.1",
+  "published_at": "2026-12-31T03:43:29Z",
+  "prerelease": true,
+  "draft": false,
+  "body": "## What's Changed\n* fix: scan retry lets you choose photos, and six other small faults by @zannagh in https://github.com/zannagh/blocwerk/pull/1100\n\n\n**Full Changelog**: https://github.com/zannagh/blocwerk/compare/v1.30.2...1.31.1",
+  "html_url": "https://github.com/zannagh/blocwerk/releases/tag/1.31.1"
+ },
+ {
+  "tag_name": "v1.31.0",
+  "name": "v1.31.0",
+  "published_at": "2026-12-31T00:01:32Z",
+  "prerelease": false,
+  "draft": false,
+  "body": "## Blocwerk 1.31.0\n\n### Scanning a wall\n\n- **A first 3D model you have confirmed is no longer lost.** If its result was lost on the way after you confirmed it, the wall could get stuck. Starting the same scan again now makes the model once more (#1099).\n- While the server's switch for creating models is off, a confirmed model is kept (#1099).\n\n### Wall editor\n\n- **Picking a round hold with Shape or Tilt changes nothing any more.** The outline is only offered. It is stored once you drag, tilt or draw, or use plus, minus or Smooth outline (#1099).\n\n### Looking over a wall update\n\n- For apps: all unsure links can be settled at once, as on the website's page (#1099). The iPhone app gets the button with an update.\n\n### Accounts\n\n- **Codes for setting a new password have 8 digits**, no longer 6. That goes for \"forgot password\" and for a first password. A 6-digit code that is already in your mail works until it expires. The codes from an authenticator app keep their 6 digits (#1099).\n- Somebody else's wrong tries lock you out of resetting less easily: 100 an hour are allowed for an address, no longer 15. Each code still allows five (#1099).\n\n### Known limits\n\n- Whoever uses up those 100 tries can keep you from resetting your password for up to an hour.\n- After Undo, a round hold picked with Tilt has to be tapped once more.\n- The limits on suggested pull directions named for 1.30.1 are still there.\n\n### For people who run Blocwerk\n\n- **Database:** no migration since 1.30.1. No new settings.\n- **App API 1.22.0** (from 1.21.0): no new route or field. In a panel's hold batch, `deleted` also takes the `clientId` of a hold whose saved id never arrived, and `UnsureLink` can be settled together.\n- Two rules are stricter: the same `clientId` added and deleted in one batch is refused (400), and an id deleted before its add arrived is used up, so a later add with it puts no hold on the wall. The iPhone app does neither.\n\nThe tag `v1.30.2` was published by mistake with the wrong number. It is the same code, has no image and no chart; use 1.31.0.\n",
+  "html_url": "https://github.com/zannagh/blocwerk/releases/tag/v1.31.0"
+ },
+ {
+  "tag_name": "1.31.0-1",
+  "name": "1.31.0-1",
+  "published_at": "2026-12-30T22:57:49Z",
+  "prerelease": true,
+  "draft": false,
+  "body": "## What's Changed\n* feat: stronger password codes; hold deletion, round holds, first scans by @zannagh in https://github.com/zannagh/blocwerk/pull/1099\n\n\n**Full Changelog**: https://github.com/zannagh/blocwerk/compare/1.30.1...1.31.0-1",
+  "html_url": "https://github.com/zannagh/blocwerk/releases/tag/1.31.0-1"
+ },
+ {
+  "tag_name": "v1.30.2",
+  "name": "v1.30.2",
+  "published_at": "2026-12-30T23:58:07Z",
+  "prerelease": false,
+  "draft": false,
+  "body": "## Blocwerk 1.30.2\n\n### Scanning a wall\n\n- **A first 3D model you have confirmed is no longer lost.** If its result was lost on the way after you confirmed it, the wall could get stuck. Starting the same scan again now makes the model once more (#1099).\n- While the server's switch for creating models is off, a confirmed model is kept (#1099).\n\n### Wall editor\n\n- **Picking a round hold with Shape or Tilt changes nothing any more.** The outline is only offered. It is stored once you drag, tilt or draw, or use plus, minus or Smooth outline (#1099).\n\n### Looking over a wall update\n\n- For apps: all unsure links can be settled at once, as on the website's page (#1099). The iPhone app gets the button with an update.\n\n### Accounts\n\n- **Codes for setting a new password have 8 digits**, no longer 6. That goes for \"forgot password\" and for a first password. A 6-digit code that is already in your mail works until it expires. The codes from an authenticator app keep their 6 digits (#1099).\n- Somebody else's wrong tries lock you out of resetting less easily: 100 an hour are allowed for an address, no longer 15. Each code still allows five (#1099).\n\n### Known limits\n\n- Whoever uses up those 100 tries can keep you from resetting your password for up to an hour.\n- After Undo, a round hold picked with Tilt has to be tapped once more.\n- The limits on suggested pull directions named for 1.30.1 are still there.\n\n### For people who run Blocwerk\n\n- **Database:** no migration since 1.30.1. No new settings.\n- **App API 1.22.0** (from 1.21.0): no new route or field. In a panel's hold batch, `deleted` also takes the `clientId` of a hold whose saved id never arrived, and `UnsureLink` can be settled together.\n- Two rules are stricter: the same `clientId` added and deleted in one batch is refused (400), and an id deleted before its add arrived is used up, so a later add with it puts no hold on the wall. The iPhone app does neither.\n",
+  "html_url": "https://github.com/zannagh/blocwerk/releases/tag/v1.30.2"
+ },
+ {
+  "tag_name": "v1.30.1",
+  "name": "v1.30.1",
+  "published_at": "2026-12-30T19:17:56Z",
+  "prerelease": false,
+  "draft": false,
+  "body": "## Blocwerk 1.30.1\n\n### Watching the holds being found\n\n- **The live view no longer ends too early.** It stays as long as pull directions keep coming, and ends 30 seconds after the last one. In 1.30.0 it stopped after 30 seconds, on a large wall with a third of them still to come (#1095).\n- If it does end before the server is through, it says that the rest is **still being worked out**, no longer that it is missing. Open the editor a little later to see those found.\n- The outlines arrive with shorter breaks on a photo crowded with holds, and the first ones come sooner on a photo with holds far apart (#1095).\n\n### Wall editor\n\n- While the **Pull** tool is on, the \"?\" of suggested colours is hidden, so that it does not cover the arrows (#1095).\n\n### Gyms\n\n- If the map cannot be drawn, the page now opens on Sections (#1096).\n- On the map, a section's number no longer hangs over the edge of the floor, and no dots lie half under the buttons. What a filter found always shows (#1096).\n- With a section open, its name stands in full at any zoom, and the names of the others are gone (#1096).\n- With a filter set, the legend stays (#1096).\n- On a phone held sideways, an open card uses the whole column: the filter shows its colours, grades and buttons at once (#1096).\n\n### Known limits\n\nGone since 1.30.0:\n\n- The live view that stopped waiting after 30 seconds, and called directions missing that were still on their way.\n\nStill there:\n\n- Directions that have not come when the server's run ends stay missing; nothing asks for them again. Walls that already exist, footholds and volumes get none.\n- Undoing an arrow button can still send that direction with the hold's next save.\n- A direction somebody else saves in the short time while your save is being written can be replaced by a kept guess.\n- If somebody marked a hold as changed and only removed its direction, a Keep from a tab that was behind, with the same mark, still writes the guess.\n- On a wall with a single photo, a refused Keep still shows the guess until you load the page again.\n\n### For people who run Blocwerk\n\n- **Database:** no migration since 1.30.0. No new settings.\n- **App API 1.21.0** (from 1.20.0), which only adds: whether more pull directions may still come while a hold search is watched (`directionsPending`), and keeping or removing a suggested pull direction (`pullWasSuggested`, `dropProposedPull`). Apps built for earlier versions keep working. The app's own screens for these come with app updates (#1097).\n- The optional model file for pull directions is the same as for 1.30.0: `pull-direction-2026-12-30.onnx`. Without it nothing is suggested.\n",
+  "html_url": "https://github.com/zannagh/blocwerk/releases/tag/v1.30.1"
+ },
+ {
+  "tag_name": "1.30.1",
+  "name": "1.30.1",
+  "published_at": "2026-12-30T19:27:31Z",
+  "prerelease": true,
+  "draft": false,
+  "body": "## What's Changed\n* feat: 1.30.1: live hold search, suggested pulls for the app, gym page by @zannagh in https://github.com/zannagh/blocwerk/pull/1098\n\n\n**Full Changelog**: https://github.com/zannagh/blocwerk/compare/1.30.0...1.30.1",
+  "html_url": "https://github.com/zannagh/blocwerk/releases/tag/1.30.1"
+ }
+]

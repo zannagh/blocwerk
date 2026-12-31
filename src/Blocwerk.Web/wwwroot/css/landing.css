@@ -40,7 +40,11 @@
     .lp .lp-mark { line-height: 36px; align-self: flex-start; }
     .lp .lp-tabs a.lp-open { position: absolute; top: 11px; right: 18px; margin: 0; padding: 7px 14px; }
 }
-@media (max-width: 480px) { .lp .lp-tabs a { padding: 7px 6px; font-size: 13px; } }
+@media (max-width: 480px) {
+    /* Five tabs are more than the narrowest phones hold in one row. */
+    .lp-tabs { flex-wrap: wrap; }
+    .lp .lp-tabs a { padding: 7px 6px; font-size: 13px; }
+}
 
 /* buttons, badge */
 .lp-cta { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }

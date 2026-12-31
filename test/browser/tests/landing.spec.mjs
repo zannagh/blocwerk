@@ -22,7 +22,7 @@ test('a signed-out visitor sees the landing page, and Open the app leads to what
 for (const width of [320, 360, 390, 1280]) {
     test(`the top menu of the landing pages is all on the screen, nothing over another, at ${width}`, async ({ page }) => {
         await page.setViewportSize({ width, height: 844 });
-        for (const [at, shot] of [['/', 'home'], ['/about/features', 'features'], ['/about/docs', 'docs'], ['/gym-owners', 'gym-owners']]) {
+        for (const [at, shot] of [['/', 'home'], ['/about/features', 'features'], ['/about/docs', 'docs'], ['/gym-owners', 'gym-owners'], ['/roadmap', 'roadmap']]) {
             await page.goto(official() + at);
             await expect(page.locator('.lp-tabs a.lp-open')).toBeVisible();
 
@@ -31,7 +31,7 @@ for (const width of [320, 360, 390, 1280]) {
                 const { x, y, width: wide, height } = one.getBoundingClientRect();
                 return { name: one.textContent.trim(), x, y, width: wide, height };
             }));
-            expect(boxes.map(box => box.name)).toEqual(['Blocwerk.', 'Home', 'Features', 'Docs', 'For gym owners', 'Open the app']);
+            expect(boxes.map(box => box.name)).toEqual(['Blocwerk.', 'Home', 'Features', 'Docs', 'For gym owners', 'Roadmap', 'Open the app']);
             for (const box of boxes) {
                 expect(box.width, `${box.name} shows at ${at}`).toBeGreaterThan(0);
                 expect(box.x, `${box.name} starts on the screen at ${at}`).toBeGreaterThanOrEqual(0);

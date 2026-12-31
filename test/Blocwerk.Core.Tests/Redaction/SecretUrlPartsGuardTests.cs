@@ -53,6 +53,9 @@ public sealed partial class SecretUrlPartsGuardTests
         "apple", "at", "error", "kerror", "kiosk_pin_error", "link", "perror", "reopened", "reset", "saved", "signup", "tab", "terror", "update", "view",
         "browse", "hold", "mine", "mode", "style", "pendingType", "keep", "correct", "prereleases", "device", "provider", "code_challenge_method", "frame",
 
+        // The release the public roadmap shows.
+        "release",
+
         // The hangboard session to go on with: answered only to the signed-in person whose it is.
         "session",
 
