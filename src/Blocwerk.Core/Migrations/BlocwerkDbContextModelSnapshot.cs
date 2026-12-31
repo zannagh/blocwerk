@@ -3708,6 +3708,37 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("TrainingExports");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.TrainingGuest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("LastSeenAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("NoticeReadAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("NoticeVersion")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SecretHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SecretHash")
+                        .IsUnique();
+
+                    b.ToTable("TrainingGuests");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.TrainingInstanceSetting", b =>
                 {
                     b.Property<int>("Id")
@@ -3799,7 +3830,10 @@ namespace Blocwerk.Core.Migrations
                     b.Property<long>("MirrorSimilarityHash")
                         .HasColumnType("bigint");
 
-                    b.Property<Guid>("OwnerUserId")
+                    b.Property<Guid?>("OwnerGuestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("OwnerUserId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("PreviewFile")
@@ -3858,9 +3892,14 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("SourceWallId");
 
+                    b.HasIndex("OwnerGuestId", "ImageHash");
+
                     b.HasIndex("OwnerUserId", "ImageHash");
 
-                    b.ToTable("TrainingProjects");
+                    b.ToTable("TrainingProjects", t =>
+                        {
+                            t.HasCheckConstraint("CK_TrainingProjects_OneOwner", "\"OwnerUserId\" IS NULL OR \"OwnerGuestId\" IS NULL");
+                        });
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.TrainingSplit", b =>
@@ -7585,11 +7624,15 @@ namespace Blocwerk.Core.Migrations
 
             modelBuilder.Entity("Blocwerk.Core.Entities.TrainingProject", b =>
                 {
+                    b.HasOne("Blocwerk.Core.Entities.TrainingGuest", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerGuestId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Blocwerk.Core.Entities.User", "Owner")
                         .WithMany()
                         .HasForeignKey("OwnerUserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.Navigation("Owner");
                 });
