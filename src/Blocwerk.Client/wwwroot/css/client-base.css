@@ -101,8 +101,8 @@ svg.stat-value { margin-inline: auto; }
 .star-rating.small.readonly .star-track { font-size: 0.85rem; }
 .star-back { color: var(--star-off); }
 .star-fill { position: absolute; top: 0; left: 0; overflow: hidden; white-space: nowrap; color: var(--star-gold); }
-.boulder-marks { display: flex; gap: 8px; margin-bottom: 16px; }
-.mark-wrap { display: flex; flex: 1 1 0; min-width: 0; color: inherit; opacity: 1; }
+.boulder-marks { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.mark-wrap { display: flex; flex: 1 1 0; min-width: min-content; color: inherit; opacity: 1; }
 .mark-toggle { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-surface); color: var(--text); font: inherit; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease; }
 .mark-toggle:not(.mark-chip):hover { border-color: var(--text-secondary); }
 .mark-chip { cursor: default; }
@@ -115,7 +115,7 @@ svg.stat-value { margin-inline: auto; }
 .mark-favorite .mark-toggle:is([aria-pressed="true"], .is-on) { border-color: var(--star-gold); background: color-mix(in srgb, var(--star-gold) 14%, var(--bg-surface)); }
 .archived-badge { font-size: 0.65rem; padding: 1px 6px; background: var(--border-light); color: var(--text-secondary); border-radius: 4px; font-weight: 600; }
 .rating-section { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; background: var(--bg-surface-alt); border-radius: 10px; margin: 12px 0; }
-.rating-summary { display: flex; align-items: center; gap: 8px; }
+.rating-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rating-avg { font-weight: 700; color: var(--text-heading); }
 .rating-count,
 .rating-empty { font-size: 0.8rem; color: var(--text-secondary); }
@@ -184,8 +184,9 @@ svg.stat-value { margin-inline: auto; }
 .comments-section { margin-bottom: 20px; }
 .comments-section h2 { font-size: 1.1rem; font-weight: 600; color: var(--text-heading); margin-bottom: 8px; }
 .comment-row { padding: 10px 12px; background: var(--bg-surface); border-radius: 8px; margin-bottom: 6px; box-shadow: 0 1px 3px var(--shadow-sm); }
-.comment-header { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
-.comment-author { font-weight: 600; color: var(--text); font-size: 0.85rem; }
+.comment-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 4px; }
+/* Takes what is left, up to its own length: a long name breaks onto lines of its own before time and delete leave. */
+.comment-author { flex: 1 1 0; max-width: max-content; min-width: min-content; font-weight: 600; color: var(--text); font-size: 0.85rem; }
 .comment-time { font-size: 0.75rem; color: var(--text-secondary); }
 .comment-text { font-size: 0.9rem; color: var(--text); margin: 0; }
 .draft-badge { background: var(--warning-bg); color: var(--warning-text); font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 7px; border-radius: 5px; }
