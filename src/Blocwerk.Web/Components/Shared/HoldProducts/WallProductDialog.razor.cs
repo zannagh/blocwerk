@@ -13,6 +13,8 @@ public partial class WallProductDialog
     private (int Holds, Func<int, Task> Again)? losses;
     private string? error;
     private bool busy;
+    private bool uploading;
+    private ProductForm? form;
     private (Guid Wall, Guid Product)? loaded;
 
     [Inject]
@@ -64,8 +66,23 @@ public partial class WallProductDialog
     private Task SaveAsync(int confirmed) => RunAsync(
         () => Walls.UpdateAsync(WallId, ProductId, draft!.ToWallEdit(), draft.Loaded.OwnVersion, confirmed), SaveAsync);
 
-    private Task ResetAsync(int confirmed) => RunAsync(
-        () => Walls.ResetAsync(WallId, ProductId, draft!.Loaded.OwnVersion, confirmed), ResetAsync);
+    // Going back to the shared data replaces the form: typed input is asked about first.
+    private async Task ResetAsync(int confirmed)
+    {
+        if (confirmed > 0 || form is null || await form.MayDiscardAsync())
+        {
+            await RunAsync(() => Walls.ResetAsync(WallId, ProductId, draft!.Loaded.OwnVersion, confirmed), ResetAsync);
+        }
+    }
+
+    // Escape and a click beside the dialog: not while it saves or uploads, and not over typed input unasked.
+    private async Task LeaveAsync()
+    {
+        if (!busy && !uploading && (form is null || await form.MayDiscardAsync()))
+        {
+            await OnClose.InvokeAsync(false);
+        }
+    }
 
     private async Task RunAsync(Func<Task<HoldProductView>> change, Func<int, Task> again)
     {

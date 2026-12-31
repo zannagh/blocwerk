@@ -3,6 +3,7 @@
 @using Blocwerk.Core.Entities
 @using Blocwerk.Core.Services.HoldProducts
 @using Blocwerk.Shared.Ui.Inventory
+@using Blocwerk.Web.Components.Shared
 
 <ul class="hold-products-admin-list">
     @foreach (var p in Products)
@@ -51,10 +52,14 @@
     // Back to the button the form was opened from, once it is enabled again.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (focus is { } id && editing is null && !Busy && openers.TryGetValue(id, out var opener))
+        if (focus is { } id && editing is null && !Busy)
         {
             focus = null;
-            await opener.FocusAsync();
+            // A product that moved to another manufacturer is no longer in this list, nor is its button.
+            if (Products.Any(p => p.Id == id) && openers.TryGetValue(id, out var opener))
+            {
+                await SafeFocus.TryAsync(opener);
+            }
         }
     }
 

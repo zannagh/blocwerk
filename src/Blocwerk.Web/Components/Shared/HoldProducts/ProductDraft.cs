@@ -5,11 +5,12 @@ using System.Globalization;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Services.HoldProducts;
+using Blocwerk.Shared.Ui.Inventory;
 
 namespace Blocwerk.Web.Components.Shared.HoldProducts;
 
 /// <summary>The product form's fields, and what of them differs from the product as it was read.</summary>
-public sealed class ProductDraft
+public sealed partial class ProductDraft
 {
     private const int MaxTyped = 101;
 
@@ -173,8 +174,19 @@ public sealed class ProductDraft
     // Refused rather than quietly made into something else. A set that was read with one hold stays as it is.
     private void EnsureSetAsTyped()
     {
-        if (!IsSet || Naming == SetNaming.Own)
+        if (!IsSet)
         {
+            return;
+        }
+
+        if (Naming == SetNaming.Own)
+        {
+            var names = SetNames;
+            if (names.Count < 2 && !(Loaded.SetMembers.Count > 0 && names.SequenceEqual(Loaded.SetMembers.Select(m => m.Name))))
+            {
+                throw new UserFacingException("Name at least two, or untick 'A set'.");
+            }
+
             return;
         }
 
@@ -191,22 +203,17 @@ public sealed class ProductDraft
 
     private FieldUpdate<IReadOnlyList<HoldPrice>?> ChangedPrices()
     {
-        var prices = Prices.Where(p => !string.IsNullOrWhiteSpace(p.Amount)).Select(Parse).ToList();
+        // A price goes away with its row's own button, never by a field that was emptied.
+        if (Prices.FirstOrDefault(p => string.IsNullOrWhiteSpace(p.Amount)) is { } empty)
+        {
+            throw new UserFacingException($"Enter the price for {HoldProductText.RegionName(empty.Region.ToString())}, or remove that row with ×.");
+        }
+
+        var prices = Prices.Select(Parse).ToList();
         return prices.OrderBy(p => p.Region).SequenceEqual(Loaded.Prices.OrderBy(p => p.Region))
             ? FieldUpdate<IReadOnlyList<HoldPrice>?>.Keep
             : FieldUpdate<IReadOnlyList<HoldPrice>?>.Set(prices);
     }
 
-    private static HoldPrice Parse(PriceRow row)
-    {
-        if (!decimal.TryParse(row.Amount.Trim().Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var amount))
-        {
-            throw new UserFacingException($"'{row.Amount}' is not an amount. Write it like 89.00.");
-        }
-
-        // "1.299" may be a thousand written with a separator: rounding it to 1.30 would be a guess.
-        return decimal.Round(amount, 2) == amount
-            ? new HoldPrice(row.Region, amount, row.Currency)
-            : throw new UserFacingException($"'{row.Amount}' has more than two decimals. Write a thousand without a separator, like 1299.");
-    }
+    private static HoldPrice Parse(PriceRow row) => new(row.Region, TypedAmount.Parse(row.Amount), row.Currency);
 }

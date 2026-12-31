@@ -22,11 +22,11 @@
         @if (current is not null)
         {
             <button type="button" class="opt-btn" @onclick="ClearAsync">Clear</button>
-            @if (CanSendAgain)
+            @if (CanSendAgain && !KioskContext.IsKiosk)
             {
                 <button type="button" class="opt-btn" @onclick="ToggleDetails">Edit product</button>
             }
-            else
+            else if (!KioskContext.IsKiosk)
             {
                 <button type="button" class="opt-btn" @ref="opener" @onclick="OpenDialog">Open product data</button>
             }
@@ -74,5 +74,6 @@
 }
 else if (session.DetailsOpen && current is not null)
 {
-    <Blocwerk.Web.Components.Shared.HoldProducts.WallProductDialog WallId="WallId" ProductId="current.Id" OnClose="CloseDialogAsync" />
+    var editedProduct = current.Id;
+    <Blocwerk.Web.Components.Shared.HoldProducts.WallProductDialog WallId="WallId" ProductId="editedProduct" OnClose="saved => CloseDialogAsync(editedProduct, saved)" />
 }

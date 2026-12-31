@@ -45,7 +45,8 @@ public sealed class HoldInventoryProductDetailTests
     {
         var html = await RenderAsync(mayEdit: false, members: [First, null]);
 
-        Assert.Contains("1 of 2 on this wall", html);
+        Assert.Contains("1 of 2 recorded", html);
+        Assert.DoesNotContain("on this wall", html);
         Assert.DoesNotContain("Missing:", html);
     }
 

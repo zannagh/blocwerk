@@ -59,3 +59,9 @@
 .hold-admin .hold-product-summary { color: var(--text-secondary); font-size: 0.9rem; }
 .hold-admin .hold-products-admin-list .hold-product-thumb, .hold-admin .hold-product-no-picture { width: 52px; height: 52px; flex: none; }
 .hold-admin .hold-product-no-picture { border: 1.5px dashed var(--border); border-radius: 6px; box-sizing: border-box; }
+
+/* The product forms stand over the page. */
+.bw-modal.product-modal { max-width: 56rem; text-align: left; }
+.product-modal .wall-product-dialog { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+/* The wall editor's sheet is moved with a transform (for the keyboard), which would keep a dialog inside it. */
+.wall-phone.wall-phone .bw-toolbar.docked-bottom:has(.product-modal) { transform: none; }

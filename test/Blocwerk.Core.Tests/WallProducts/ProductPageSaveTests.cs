@@ -48,21 +48,21 @@ public sealed class ProductPageSaveTests
         var both = Shared with { Mounts = HoldMounts.Screw | HoldMounts.Bolt };
         // The picker reads, then the dialog (nothing for it: it is closed by hand here), then the picker again.
         pages.Walls.GetAsync(wall, Shared.Id).Returns(both, default(HoldProductView), both with { Mounts = HoldMounts.Bolt });
-        (Guid? Member, HoldMounts? Mount)? placed = null;
+        var hold2 = new Hold { HoldProductId = Shared.Id, Mount = HoldMounts.Screw };
         var renderer = await pages.OpenAsync<HoldProductPicker>(new()
         {
             ["WallId"] = wall,
             ["HoldId"] = hold,
             ["ProductId"] = (Guid?)Shared.Id,
             ["Mount"] = (HoldMounts?)HoldMounts.Screw,
-            ["OnPlaced"] = EventCallback.Factory.Create<(Guid? Member, HoldMounts? Mount)>(this, p => placed = p),
+            ["CorrectPlaces"] = (Func<HoldProductView, ClearedPlaces>)(p => ProductPlaces.Clear(ProductPlaces.Stale([hold2], p), p)),
         });
         await pages.PressAsync("Open product data");
         var dialog = Assert.Single(pages.Components.Made.OfType<WallProductDialog>());
 
         await renderer.Dispatcher.InvokeAsync(() => dialog.OnClose.InvokeAsync(true));
 
-        Assert.Equal((null, null), placed);
+        Assert.Null(hold2.Mount);
         Assert.Contains("no longer possible", (await renderer.ReadAsync()).Html);
     }
 
@@ -84,7 +84,7 @@ public sealed class ProductPageSaveTests
     }
 
     [Fact]
-    public async Task ARefusedAdminsSave_ShowsTheProductAsItIsNow()
+    public async Task ARefusedAdminsSave_KeepsWhatWasTyped_AndSaysWhatTheOtherOneChanged()
     {
         var pages = new ProductPages();
         pages.Admin.UpdateSharedAsync(default, default!, default).ThrowsAsyncForAnyArgs(new SharedProductChangedException());
@@ -96,7 +96,8 @@ public sealed class ProductPageSaveTests
 
         var page = await renderer.ReadAsync();
         Assert.Contains("Somebody else changed this product", page.Html);
-        Assert.NotNull(page.Find("change", e => e["value"] == "Their name"));
+        Assert.Contains("the name is now &#x27;Their name&#x27;", page.Html);
+        Assert.NotNull(page.Find("change", e => e["value"] == "Mine"));
     }
 
     [Fact]
@@ -122,5 +123,56 @@ public sealed class ProductPageSaveTests
         await upload;
         var after = await renderer.ReadAsync();
         Assert.False(after.Button("Save")!.Attributes.ContainsKey("disabled"));
+    }
+
+    [Fact]
+    public async Task WhileAPictureUploads_NothingElseSavesOrCloses()
+    {
+        var pages = new ProductPages();
+        pages.Admin.UpdateSharedAsync(default, default!, default).ThrowsAsyncForAnyArgs(new HoldSetNamesWouldBeLostException(2));
+        var renderer = await pages.OpenAsync<SharedProductDialog>(new() { ["Product"] = Shared });
+        await pages.PressAsync("Save");
+        var input = Assert.Single(pages.Components.Made.OfType<SafeInputFile>());
+        var pipe = new Pipe();
+        var file = Substitute.For<IBrowserFile>();
+        file.OpenReadStream(default, default).ReturnsForAnyArgs(pipe.Reader.AsStream());
+
+        var upload = renderer.Dispatcher.InvokeAsync(() => input.OnChange.InvokeAsync(new InputFileChangeEventArgs([file])));
+
+        var during = await renderer.ReadAsync();
+        Assert.True(during.Button("Do it anyway")!.Attributes.ContainsKey("disabled"));
+        Assert.True(during.Button("Cancel")!.Attributes.ContainsKey("disabled"));
+        await pipe.Writer.CompleteAsync();
+        await upload;
+        Assert.False((await renderer.ReadAsync()).Button("Do it anyway")!.Attributes.ContainsKey("disabled"));
+    }
+
+    [Fact]
+    public async Task Clear_ClosesTheDialog_SoTheNextProductDoesNotOpenIt()
+    {
+        var pages = new ProductPages();
+        var wall = Guid.NewGuid();
+        pages.Walls.GetAsync(wall, Shared.Id).Returns(Shared, default(HoldProductView));
+        var renderer = await pages.OpenAsync<HoldProductPicker>(new() { ["WallId"] = wall, ["HoldId"] = Guid.NewGuid(), ["ProductId"] = (Guid?)Shared.Id });
+        await pages.PressAsync("Open product data");
+
+        await pages.PressAsync("Clear");
+
+        Assert.DoesNotContain("product-modal", (await renderer.ReadAsync()).Html);
+    }
+
+    [Fact]
+    public async Task AKiosk_GetsNoWayIntoTheProductData()
+    {
+        var pages = new ProductPages();
+        var wall = Guid.NewGuid();
+        pages.Kiosk.IsKiosk.Returns(true);
+        pages.Walls.GetAsync(wall, Shared.Id).Returns(Shared);
+
+        var renderer = await pages.OpenAsync<HoldProductPicker>(new() { ["WallId"] = wall, ["HoldId"] = Guid.NewGuid(), ["ProductId"] = (Guid?)Shared.Id });
+
+        var page = await renderer.ReadAsync();
+        Assert.Null(page.Button("Open product data"));
+        Assert.Null(page.Button("Edit product"));
     }
 }

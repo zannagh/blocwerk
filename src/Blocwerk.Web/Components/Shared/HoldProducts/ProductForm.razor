@@ -5,6 +5,7 @@
 @using Blocwerk.Core.Entities
 @using Blocwerk.Core.Services.HoldProducts
 @using Blocwerk.Shared.Ui.Inventory
+@using Blocwerk.Web.Components.Shared
 @inject ILogger<ProductForm> Logger
 
 <div class="product-form">
@@ -34,7 +35,7 @@
                 <label class="btn-secondary" for="@inputId">@(ShownPicture is null ? "Upload a picture" : "Change picture")</label>
                 @if (ShownPicture is not null)
                 {
-                    <button type="button" class="btn-secondary" disabled="@Busy" @onclick="Draft.RemovePicture">Remove picture</button>
+                    <button type="button" class="btn-secondary" disabled="@(Busy || uploading)" @onclick="Draft.RemovePicture">Remove picture</button>
                 }
             </div>
             @if (uploading)
@@ -96,6 +97,10 @@
                     </select>
                     <button type="button" class="btn-secondary product-price-remove" aria-label="Remove price" title="Remove price" @onclick="() => Draft.Prices.Remove(row)">×</button>
                 </div>
+                @if (string.IsNullOrWhiteSpace(row.Amount))
+                {
+                    <p class="product-form-hint">No amount yet: type one, or remove this row with ×.</p>
+                }
             }
             @if (Draft.Prices.Count < HoldProductText.Regions.Count)
             {
@@ -110,7 +115,7 @@
     }
     <div class="product-form-actions">
         <button type="button" class="btn-primary" disabled="@(Busy || uploading)" @onclick="OnSave">Save</button>
-        <button type="button" class="btn-secondary" disabled="@Busy" @onclick="CancelAsync">Cancel</button>
+        <button type="button" class="btn-secondary" disabled="@(Busy || uploading)" @onclick="CancelAsync">Cancel</button>
         @ChildContent
     </div>
     <DiscardGuard @ref="guard" Dirty="Draft.IsDirty" />
@@ -141,6 +146,9 @@
 
     [Parameter] public EventCallback OnCancel { get; set; }
 
+    /// <summary>A picture is being uploaded, or no longer: whatever saves or closes waits meanwhile.</summary>
+    [Parameter] public EventCallback<bool> OnUploading { get; set; }
+
     /// <summary>More buttons beside Save and Cancel.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
@@ -152,12 +160,15 @@
         ? names.Count <= 4 ? string.Join(", ", names) : $"{names[0]}, {names[1]} … {names[^1]}"
         : "No names yet.";
 
+    /// <summary>True when the typed input may be thrown away: there is none, or the reader says so.</summary>
+    public Task<bool> MayDiscardAsync() => guard.AskAsync();
+
     // The form opens where the reader asked for it: the focus goes to its first field.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
-            await nameField.FocusAsync();
+            await SafeFocus.TryAsync(nameField);
         }
     }
 
@@ -181,6 +192,7 @@
     private async Task UploadAsync(InputFileChangeEventArgs e)
     {
         (error, uploading) = (null, true);
+        await OnUploading.InvokeAsync(true);
         try
         {
             if (e.File.Size > MaxUploadBytes)
@@ -201,6 +213,7 @@
         finally
         {
             uploading = false;
+            await OnUploading.InvokeAsync(false);
         }
     }
 }

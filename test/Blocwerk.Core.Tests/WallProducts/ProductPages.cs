@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Services.HoldProducts;
 using Blocwerk.Core.Tests.EditorCopies;
 using Microsoft.AspNetCore.Components;
@@ -24,6 +25,8 @@ internal sealed class ProductPages
 
     public RecordingActivator Components { get; } = new();
 
+    public IKioskContext Kiosk { get; } = Substitute.For<IKioskContext>();
+
     public async Task<LivePageRenderer> OpenAsync<T>(Dictionary<string, object?> parameters)
         where T : IComponent
     {
@@ -32,6 +35,7 @@ internal sealed class ProductPages
             .AddSingleton(Products)
             .AddSingleton(Walls)
             .AddSingleton(Admin)
+            .AddSingleton(Kiosk)
             .AddSingleton(Substitute.For<IJSRuntime>())
             .AddSingleton<IComponentActivator>(Components)
             .AddSingleton<NavigationManager, StillNavigation>()

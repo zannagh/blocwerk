@@ -3,6 +3,7 @@
 @using Blocwerk.Authentication.Authorization
 @using Blocwerk.Core.Entities
 
+<Modal PanelClass="product-modal" AriaLabel="Edit product" OnClose="LeaveAsync">
 <section class="wall-product-dialog" aria-label="Edit product">
     <h2>Edit product</h2>
     @if (draft is null)
@@ -16,17 +17,18 @@
         <AuthorizeView Policy="@BlocwerkPolicies.AppAdmin">
             <a href="/administration/hold-products">Open the shared product</a>
         </AuthorizeView>
-        <ProductForm Draft="draft" PictureUrl="@PictureUrl" Busy="busy" OnSave="() => SaveAsync(0)" OnCancel="() => OnClose.InvokeAsync(false)">
+        <ProductForm @ref="form" Draft="draft" PictureUrl="@PictureUrl" Busy="busy" OnSave="() => SaveAsync(0)" OnCancel="() => OnClose.InvokeAsync(false)"
+                     OnUploading="now => uploading = now">
             @if (draft.Loaded.Own != WallProductFields.None)
             {
-                <button type="button" class="product-form-reset" disabled="@busy" @onclick="() => ResetAsync(0)">Back to the shared data</button>
+                <button type="button" class="product-form-reset" disabled="@(busy || uploading)" @onclick="() => ResetAsync(0)">Back to the shared data</button>
             }
         </ProductForm>
         @if (losses is { } lost)
         {
             <div class="product-form-confirm" role="alert">
                 <span>@lost.Holds @(lost.Holds == 1 ? "hold" : "holds") on this wall would lose the name from the set.</span>
-                <button type="button" class="btn-danger" disabled="@busy" @onclick="() => lost.Again(lost.Holds)">Do it anyway</button>
+                <button type="button" class="btn-danger" disabled="@(busy || uploading)" @onclick="() => lost.Again(lost.Holds)">Do it anyway</button>
                 <button type="button" class="btn-secondary" @onclick="() => losses = null">Keep editing</button>
             </div>
         }
@@ -36,3 +38,4 @@
         }
     }
 </section>
+</Modal>

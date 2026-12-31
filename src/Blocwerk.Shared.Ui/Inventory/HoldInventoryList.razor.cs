@@ -3,6 +3,7 @@
 
 using Blocwerk.Contracts.Documents;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 namespace Blocwerk.Shared.Ui.Inventory;
 
@@ -47,7 +48,14 @@ public partial class HoldInventoryList
     {
         if (editButtons.TryGetValue(productId, out var button))
         {
-            await button.FocusAsync(preventScroll: true);
+            try
+            {
+                await button.FocusAsync(preventScroll: true);
+            }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
+            {
+                // The button went away meanwhile: focus is a nicety, and a throw here would end the session.
+            }
         }
     }
 

@@ -1,5 +1,7 @@
 @* Asks before typed input is thrown away: on leaving the page, and when the form's host asks (AskAsync). *@
 @using Microsoft.AspNetCore.Components.Routing
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 
 @if (Dirty)
 {
@@ -18,6 +20,9 @@
 
 @code {
     private TaskCompletionSource<bool>? question;
+    private IJSObjectReference? module;
+    private IJSObjectReference? reload;
+    private bool asking;
 
     /// <summary>True while there is something to lose.</summary>
     [Parameter] public bool Dirty { get; set; }
@@ -34,6 +39,54 @@
         var asked = question = new TaskCompletionSource<bool>();
         StateHasChanged();
         return await asked.Task;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Dirty == asking)
+        {
+            return;
+        }
+
+        asking = Dirty;
+        try
+        {
+            if (reload is null)
+            {
+                module = await JS.InvokeAsync<IJSObjectReference>("import", "/js/typed-guard.js");
+                reload = module is null ? null : await module.InvokeAsync<IJSObjectReference>("create");
+            }
+
+            if (reload is not null)
+            {
+                await reload.InvokeVoidAsync("set", asking);
+            }
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException)
+        {
+            // Without the script the browser does not ask on reload; the page's own ways out still do.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (reload is not null)
+            {
+                await reload.InvokeVoidAsync("set", false);
+                await reload.DisposeAsync();
+            }
+
+            if (module is not null)
+            {
+                await module.DisposeAsync();
+            }
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException)
+        {
+            // The page is going away with its listener.
+        }
     }
 
     private void Answer(bool discard)

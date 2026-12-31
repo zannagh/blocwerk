@@ -79,7 +79,7 @@ else
                                 }
                                 else if (group.Product.Set is { Count: > 0 } known)
                                 {
-                                    <span class="hi-set @(group.Recorded == known.Count ? "hi-complete" : null)">@group.Recorded of @known.Count on this wall</span>
+                                    <span class="hi-set @(group.Recorded == known.Count ? "hi-complete" : null)">@group.Recorded of @known.Count @(group.Unrecorded > 0 ? "recorded" : "on this wall")</span>
                                     @if (group.Missing.Count > 0)
                                     {
                                         <span class="hi-missing">Missing: @string.Join(", ", group.Missing)</span>

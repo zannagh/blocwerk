@@ -1,8 +1,10 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services.HoldProducts;
+using Blocwerk.Web.Components.Shared.HoldProducts;
 using Microsoft.AspNetCore.Components;
 
 namespace Blocwerk.Web.Components.Shared.HoldTools;
@@ -66,6 +68,13 @@ public partial class HoldProductPicker
     [Parameter]
     public EventCallback<Guid?> OnChanged { get; set; }
 
+    /// <summary>Takes from every hold of the product what is no longer possible for it, and says on how many.</summary>
+    [Parameter]
+    public Func<HoldProductView, ClearedPlaces>? CorrectPlaces { get; set; }
+
+    [Inject]
+    private IKioskContext KioskContext { get; set; } = default!;
+
     private bool CanSendAgain => canEdit && current is { Approval: not Core.Enums.HoldApproval.Approved };
 
     private string? MatchHint => manufacturers.FirstOrDefault(m =>
@@ -100,39 +109,32 @@ public partial class HoldProductPicker
         dropped = null;
     }
 
-    private async Task CloseDialogAsync(bool saved)
+    private async Task CloseDialogAsync(Guid productId, bool saved)
     {
-        var generation = session.Generation;
-        (session.DetailsOpen, focusOpener) = (false, true);
-        if (saved && current is not null && await SeenAsync(current.Id) is { } seen && session.IsCurrent(generation))
-        {
-            current = seen;
-            await DropImpossiblePlaceAsync(seen);
-        }
-    }
-
-    // What was chosen for the hold and not saved yet may be impossible now; left there, the hold could not be saved.
-    private async Task DropImpossiblePlaceAsync(HoldProductView product)
-    {
-        var mount = Mount is { } chosen && product.Mounts != HoldMounts.None && (chosen & ~product.Mounts) != 0;
-        var member = SetMemberId is { } which && product.SetMembers.All(m => m.Id != which);
-        if (!mount && !member)
+        (session.DetailsOpen, focusOpener) = (false, session.IsCurrent(detailsGeneration));
+        if (!saved || await SeenAsync(productId) is not { } seen)
         {
             return;
         }
 
-        dropped = mount && member ? "The mount and the hold of the set you chose are no longer possible, so they were cleared."
-            : mount ? "The mount you chose is no longer possible for this product, so it was cleared."
-            : "The hold of the set you chose is no longer part of it, so it was cleared.";
-        await OnPlaced.InvokeAsync((member ? null : SetMemberId, mount ? null : Mount));
+        // Every hold of that product, whichever is selected by now.
+        dropped = CorrectPlaces?.Invoke(seen).Said;
+        if (current?.Id == seen.Id)
+        {
+            current = seen;
+        }
     }
 
+    // Only what is drawn is focused: the button that opened the dialog may be gone by now.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (focusOpener && !session.DetailsOpen)
         {
             focusOpener = false;
-            await opener.FocusAsync();
+            if (!session.Editing && current is not null && !CanSendAgain && !KioskContext.IsKiosk)
+            {
+                await SafeFocus.TryAsync(opener);
+            }
         }
     }
 
@@ -170,6 +172,7 @@ public partial class HoldProductPicker
 
     private async Task ClearAsync()
     {
+        session.DetailsOpen = false;
         session.Chose(null);
         current = null;
         canEdit = false;

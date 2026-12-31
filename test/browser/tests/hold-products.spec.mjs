@@ -93,6 +93,15 @@ test('the wall editor says which one of the set a hold is, and opens the product
     await page.getByRole('button', { name: 'Open product data' }).click();
     await expect(page.locator('.wall-product-dialog .product-form')).toBeVisible();
     await shots(page, 'editor-product', browserName, show(page.locator('.wall-product-dialog').getByLabel('Name', { exact: true })));
+
+    // The dialog stands over the whole screen, not inside the editor's sheet.
+    for (const size of SIZES) {
+        await page.setViewportSize(size);
+        await expect.poll(() => page.locator('.bw-modal-backdrop:has(.product-modal)').evaluate(backdrop => {
+            const box = backdrop.getBoundingClientRect();
+            return Math.round(Math.max(Math.abs(box.top), Math.abs(box.left), Math.abs(box.width - innerWidth), Math.abs(box.height - innerHeight)));
+        })).toBeLessThanOrEqual(1);
+    }
 });
 
 test('the administrator sees the wall\'s change and edits the shared product', async ({ page, world, browserName }) => {
@@ -109,6 +118,8 @@ test('the administrator sees the wall\'s change and edits the shared product', a
     await shots(page, 'admin', browserName);
 
     await page.setViewportSize(SIZES[1]);
+    // The form stands over the page: it is closed before the page is used again.
+    await page.locator('.wall-product-dialog').getByRole('button', { name: 'Cancel' }).click();
     await change.getByRole('button', { name: 'Decline' }).click();
     await expect(change).toHaveCount(0);
 });
@@ -191,7 +202,8 @@ test('the administrator\'s save shows the other one\'s change instead of writing
     await theirs.getByLabel('Amount').first().blur();
     await theirs.getByRole('button', { name: 'Save' }).click();
     await expect(second.getByRole('alert')).toContainText('Somebody else changed this product');
-    await expect(theirs.getByLabel('Amount').first()).toHaveValue('36');
+    await expect(second.getByRole('alert')).toContainText('36');
+    await expect(theirs.getByLabel('Amount').first()).toHaveValue('40');
     await second.close();
 });
 
@@ -238,4 +250,79 @@ test('which one and the mount are saved and cleared in the editor, with undo', a
     await open();
     await expect(screws).toHaveAttribute('aria-pressed', 'false');
     await expect(first).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('a product change keeps the editor alive: every unsaved hold of it is corrected', async ({ page, world, browserName }) => {
+    await page.setViewportSize(SIZES[1]);
+    const wall = world.walls[`products-${browserName}`];
+    await signIn(page, world.users[`products-${browserName}`], `/walls/${wall.id}`);
+    await page.goto(`/walls/${wall.id}`);
+    await liveWall(page);
+    await startEditing(page, '[data-hold]');
+    const screws = page.getByRole('group', { name: 'Mounted with' }).getByRole('button', { name: 'Screws (Spax)' });
+    const holds = page.locator('.editing svg.hold-overlay > [data-hold]');
+    // The two leftmost holds are both of the set.
+    const press = async (rank, member) => {
+        const lefts = await holds.evaluateAll(all => all.map(h => h.getBoundingClientRect().left));
+        // A hold is drawn as more than one element: the rank counts holds, not elements.
+        const places = [...new Set(lefts.map(Math.round))].sort((a, b) => a - b);
+        const at = lefts.map(Math.round).indexOf(places.filter((x, i) => i === 0 || x - places[i - 1] > 20)[rank]);
+        // The hold is selected once its own, still unchosen, mount shows; then it is made the named hold of the set.
+        const chosen = page.getByRole('button', { name: new RegExp(`^${member}`) });
+        await expect(async () => {
+            const box = await holds.nth(at).boundingBox();
+            await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+            await expect(chosen).toBeVisible({ timeout: 2000 });
+            await expect(screws).toHaveAttribute('aria-pressed', 'false', { timeout: 2000 });
+        }).toPass({ timeout: 20000 });
+        if (await chosen.getAttribute('aria-pressed') !== 'true') {
+            await chosen.click();
+        }
+
+        await screws.click();
+        await expect(screws).toHaveAttribute('aria-pressed', 'true');
+    };
+    await press(0, '1/4');
+    await press(1, '2/4');
+
+    await page.getByRole('button', { name: 'Open product data' }).click();
+    const form = page.locator('.wall-product-dialog .product-form');
+    await form.getByLabel('Screws (Spax)').uncheck();
+    await form.getByRole('button', { name: 'Save' }).click();
+    await expect(form).toHaveCount(0);
+    await expect(page.getByText('on 2 holds')).toBeVisible();
+    await save(page).click();
+    await expect(save(page)).toBeDisabled();
+});
+
+test('leaving the product data by another way keeps the editor alive', async ({ page, world, browserName }) => {
+    await page.setViewportSize(SIZES[1]);
+    const wall = world.walls[`products-${browserName}`];
+    await signIn(page, world.users[`products-${browserName}`], `/walls/${wall.id}`);
+    await page.goto(`/walls/${wall.id}`);
+    await liveWall(page);
+    await startEditing(page, '[data-hold]');
+    const which = page.getByRole('group', { name: 'Which one of the set' });
+    await expect(async () => {
+        if (!await which.isVisible()) {
+            const holds = page.locator('.editing svg.hold-overlay > [data-hold]');
+            const lefts = await holds.evaluateAll(all => all.map(h => h.getBoundingClientRect().left));
+            await holds.nth(lefts.indexOf(Math.min(...lefts))).dispatchEvent('click');
+        }
+
+        await expect(which).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 20000 });
+    await page.getByRole('button', { name: 'Open product data' }).click();
+    const form = page.locator('.wall-product-dialog .product-form');
+    await expect(form).toBeVisible();
+    // The picker's "Change" takes the opener away (where the page still offers it); then the dialog is closed.
+    const change = page.locator('.hold-product-picker').getByRole('button', { name: 'Change', exact: true });
+    await change.dispatchEvent('click');
+    await form.getByRole('button', { name: 'Cancel' }).dispatchEvent('click');
+    await expect(form).toHaveCount(0);
+    await page.waitForTimeout(1500);
+    await expect(page.locator('#blazor-error-ui')).toBeHidden();
+    // The circuit is still there: the picker's own Cancel is answered.
+    await page.locator('.hold-product-picker').getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('button', { name: 'Open product data' })).toBeVisible();
 });
