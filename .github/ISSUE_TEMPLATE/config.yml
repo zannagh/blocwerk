@@ -1,0 +1,6 @@
+# Without blank issues, everyone who opens one on the website goes through a form with its required fields.
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem, or a problem with blocwerk.app itself
+    url: https://blocwerk.app/support
+    about: Please do not open a public issue for a security problem. Write to us instead.
