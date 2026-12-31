@@ -50,7 +50,14 @@ public sealed class DeviceGymsControllerTests
         Refused(await As(h, stranger).Members(gymId, default), 403);
         Refused(await Reads(h, stranger).Get(Guid.NewGuid(), default), 404, GymService.NotFoundMessage);
         Refused(await As(h, stranger).Walls(Guid.NewGuid(), default), 404);
-        Refused(await As(h, stranger).Create(body, default), 403, GymService.AppAdminsOnlyMessage);
+        Refused(await As(h, owner).Create(body, default), 409, GymService.TwinMessage);
+        for (var i = 0; i < new GymCreationOptions().MaxPerUser; i++)
+        {
+            var add = new DeviceGymRequest { Name = $"Own {i}", Address = "Kiel" };
+            Assert.Equal(201, Assert.IsType<ObjectResult>(await As(h, stranger).Create(add, default)).StatusCode);
+        }
+
+        Refused(await As(h, stranger).Create(body, default), 403, GymService.LimitMessage);
         var fresh = await GymKit.AccountAsync(h, "fresh", appAdmin: true);
         fresh.TermsAcceptedAt = null;
         var terms = Assert.IsType<ObjectResult>(await As(h, fresh).Create(body, default));

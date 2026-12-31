@@ -52,16 +52,21 @@ public sealed class GymPagesTests
     }
 
     [Fact]
-    public async Task OnlyAnAppAdmin_IsOfferedToAddAGym_AndReachesThePage()
+    public async Task WhoMayStillAddAGym_IsOfferedTo_AndOthersAreSentToSuggestIt()
     {
         using var h = new WallTestHarness();
-        var (_, gymAdmin) = await GymKit.GymAsync(h);
+        var sam = await GymKit.AccountAsync(h, "sam");
         const string link = "href=\"/gyms/create\"";
 
-        Assert.DoesNotContain(link, (await GymPageKit.RenderAsync<GymList>(h, gymAdmin, "gyms")).Html, StringComparison.Ordinal);
-        Assert.Contains(link, (await GymPageKit.RenderAsync<GymList>(h, await GymKit.AccountAsync(h, "admin", appAdmin: true), "gyms")).Html, StringComparison.Ordinal);
-        var rule = typeof(GymCreate).GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), false);
-        Assert.Equal(Blocwerk.Authentication.Authorization.BlocwerkPolicies.AppAdmin, Assert.IsType<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(Assert.Single(rule)).Policy);
+        Assert.Contains(link, (await GymPageKit.RenderAsync<GymList>(h, sam, "gyms")).Html, StringComparison.Ordinal);
+        for (var i = 0; i < 3; i++)
+        {
+            await GymKit.ServiceAs(h, sam).CreateAsync(GymKit.Draft with { Name = $"Own {i}" });
+        }
+
+        Assert.DoesNotContain(link, (await GymPageKit.RenderAsync<GymList>(h, sam, "gyms")).Html, StringComparison.Ordinal);
+        var create = await GymPageKit.RenderAsync<GymCreate>(h, sam, "gyms/create");
+        Assert.EndsWith("/gyms/suggest", create.Navigation.Uri, StringComparison.Ordinal);
     }
 
     [Fact]

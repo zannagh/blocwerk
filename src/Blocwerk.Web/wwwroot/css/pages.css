@@ -1513,6 +1513,14 @@ a.wall3d-link {
 
 .create-wall { padding: 16px; max-width: var(--page-max, 500px); margin: 0 auto; }
 .create-wall h1 { font-size: 1.5rem; font-weight: 700; color: var(--text-heading); margin-bottom: 20px; }
+/* At the wall limit: what there is to say and ask, at a readable width. */
+.wall-limit { max-width: 640px; line-height: 1.5; }
+.wall-limit > p { margin: 0 0 14px; }
+/* One request for another wall, on the administrators' page. */
+.wall-request { border-top: 1px solid var(--border); padding-top: 12px; margin-bottom: 16px; }
+.wall-request > p { margin: 0 0 10px; }
+.wall-request > button { display: block; box-sizing: border-box; width: 100%; margin-top: 10px; }
+.wall-request > .hint { margin: 6px 0 0; }
 
 /* A gym's page and its settings: the headings and gaps of the Activity page. */
 .gym-page { padding: 16px; max-width: 640px; margin: 0 auto; }

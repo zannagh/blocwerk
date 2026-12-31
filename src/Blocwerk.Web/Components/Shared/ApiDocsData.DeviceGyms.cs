@@ -53,13 +53,14 @@ internal static partial class ApiDocsData
             GymNotes + " Those where you are an admin or a moderator, hidden ones too. An empty list without any."),
         new("GET", "/api/v1/gyms/{gymId}", "One gym.", [GymParam], null, GymJson,
             LoggingNotes + " myRole is Admin, Moderator or null. A hidden gym is read by the people who run it and app admins only."),
-        new("POST", "/api/v1/gyms", "Add a gym. App admins only; you become its owner and an admin.",
+        new("POST", "/api/v1/gyms", "Add a gym; you become its owner and an admin. Any account up to a few gyms (3 by default), app admins without a limit.",
             [],
             "{\n  \"name\": \"Blockhaus\",\n  \"address\": \"Musterstr. 1, Freiburg\",\n  \"latitude\": 47.99,\n  \"longitude\": 7.85\n}",
             GymJson,
             GymNotes + " 201. name (at most 256 characters) and address (at most 512) are required; latitude and longitude only together; "
             + "kind is Gym (Crag is refused for now); externalGymId links a TopLogger gym. The word filter applies. "
-            + "403 for anybody but an app admin, and with code terms_not_accepted before you agreed to the community rules."),
+            + "403 at the limit (suggest the gym instead), and with code terms_not_accepted before you agreed to the community rules. "
+            + "409 when a gym of this name is listed in this town; send addAnyway: true to add it all the same."),
         new("PUT", "/api/v1/gyms/{gymId}", "Change a gym. Its admins only.", [GymParam],
             "{\n  \"name\": \"Blockhaus Freiburg\",\n  \"address\": \"Musterstr. 1, Freiburg\"\n}",
             GymJson,

@@ -20,7 +20,7 @@ public sealed class GymRequestPagesTests
         using var h = new WallTestHarness();
         var sam = await GymKit.AccountAsync(h, "sam");
         var (similar, _) = await GymKit.GymAsync(h, "Blockhaus");
-        Assert.Contains("href=\"/gyms/suggest\"", (await GymPageKit.RenderAsync<GymList>(h, sam, "gyms")).Html, StringComparison.Ordinal);
+        Assert.Contains("href=\"/gyms/create\"", (await GymPageKit.RenderAsync<GymList>(h, sam, "gyms")).Html, StringComparison.Ordinal);
 
         var page = (await GymPageKit.RenderAsync<GymSuggest>(h, sam, "gyms/suggest")).The<GymSuggest>();
         (page.Name, page.Town) = ("Blockhaus", "Freiburg");

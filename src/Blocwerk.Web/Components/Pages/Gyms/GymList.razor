@@ -70,7 +70,7 @@
     else if (gyms.Count == 0 && (Searching || Own.Count == 0))
     {
         <div class="empty-state">
-            <p>@(Searching ? "No gym matches. You can suggest it." : "No gyms yet. Suggest the first one!")</p>
+            <p>@(Searching ? (mayAdd ? "No gym matches. You can add it." : "No gym matches. You can suggest it.") : (mayAdd ? "No gyms yet. Add the first one!" : "No gyms yet. Suggest the first one!"))</p>
         </div>
     }
     else

@@ -6,7 +6,7 @@ using Blocwerk.Core.Enums;
 namespace Blocwerk.Core.Gyms;
 
 /// <summary>
-/// Public gyms: an app admin adds one; its admins maintain it, and everybody reads the others (who else runs a gym is
+/// Public gyms: any account adds a few, app admins any number; its admins maintain it, and everybody reads the others (who else runs a gym is
 /// invited: <see cref="IGymInvitationService"/>). App admins hand a gym over, hide it or delete it. Every write, and
 /// the maintainers' list, refuses a caller who is not signed in or is suspended with
 /// <see cref="UnauthorizedAccessException"/>. The reads (one gym, the list,
@@ -17,10 +17,12 @@ namespace Blocwerk.Core.Gyms;
 /// </summary>
 public interface IGymService
 {
-    /// <summary>Whether the caller may add a gym: an app admin, nobody else.</summary>
+    /// <summary>Whether the caller may add a gym now: below <see cref="GymCreationOptions.MaxPerUser"/>, or an app admin.</summary>
     Task<bool> MayAddAsync(CancellationToken ct = default);
 
-    /// <summary>Adds a gym, for app admins only; the caller becomes its owner and an admin.</summary>
+    /// <summary>Adds a gym; the caller becomes its owner and an admin.</summary>
+    /// <exception cref="GymLimitException">The account runs as many gyms as it may add.</exception>
+    /// <exception cref="GymTwinException">A gym of this name is listed in this town (<see cref="GymDraft.AddAnyway"/>).</exception>
     Task<GymView> CreateAsync(GymDraft draft, CancellationToken ct = default);
 
     /// <summary>One gym, or null when it does not exist or is hidden from the caller.</summary>

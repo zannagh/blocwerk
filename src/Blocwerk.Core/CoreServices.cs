@@ -66,6 +66,7 @@ public static class CoreServices
         builder.Services.AddSingleton(config);
         builder.Services.AddSingleton(builder.Configuration.GetSection(HoldMoveOptions.Section).Get<HoldMoveOptions>() ?? new HoldMoveOptions());
         builder.Services.AddSingleton(builder.Configuration.GetSection(WallCreationOptions.Section).Get<WallCreationOptions>() ?? new WallCreationOptions());
+        builder.Services.AddSingleton(builder.Configuration.GetSection(Gyms.GymCreationOptions.Section).Get<Gyms.GymCreationOptions>() ?? new Gyms.GymCreationOptions());
         builder.Services.AddSingleton(builder.Configuration.GetSection(HoldSamenessOptions.Section).Get<HoldSamenessOptions>() ?? new HoldSamenessOptions());
 
         // The "this server is about to be replaced" notice. A singleton for the same reason and with
@@ -348,6 +349,7 @@ public static class CoreServices
         builder.Services.AddScoped<Gyms.IGymService, Gyms.GymService>();
         builder.Services.AddScoped<Gyms.IGymInvitationService, Gyms.GymService>();
         builder.Services.AddScoped<Gyms.IGymRequestService, Gyms.GymRequestService>();
+        builder.Services.AddScoped<Allowances.IWallAllowanceService, Allowances.WallAllowanceService>();
         builder.Services.AddScoped<Gyms.IGymClaimService, Gyms.GymClaimService>();
         builder.Services.AddScoped<Gyms.IGymHandOverService, Gyms.GymHandOverService>();
         builder.Services.AddScoped<Gyms.IGymWallService, Gyms.GymWallService>();

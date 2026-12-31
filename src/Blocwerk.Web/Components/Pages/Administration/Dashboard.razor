@@ -6,6 +6,7 @@
 @inject IContentReportService ContentReports
 @inject Blocwerk.Core.Gyms.IGymRequestService GymRequests
 @inject Blocwerk.Core.Gyms.IGymClaimService GymClaims
+@inject Blocwerk.Core.Allowances.IWallAllowanceService WallRequestQueue
 
 <PageTitle>Administration - Blocwerk</PageTitle>
 
@@ -99,15 +100,15 @@
     </div>
 
     <div class="settings-panel">
-        <h2>Gym requests</h2>
+        <h2>Gym and wall requests</h2>
         <p class="apikey-blurb">
-            Gyms people asked for. A gym only exists once you approve it.
+            Gyms people suggested or claim, and requests for another wall.
             @if (_gymRequests is > 0)
             {
                 <strong>@_gymRequests waiting</strong>
             }
         </p>
-        <a href="/administration/gym-requests" class="apikey-btn">Open gym requests</a>
+        <a href="/administration/gym-requests" class="apikey-btn">Open requests</a>
     </div>
 
     <div class="settings-panel">
@@ -162,7 +163,7 @@
     {
         _overview = await AdminDashboard.GetOverviewAsync();
         _openReports = await ContentReports.CountOpenAsync(null);
-        _gymRequests = await GymRequests.CountWaitingAsync() + await GymClaims.CountWaitingAsync();
+        _gymRequests = await GymRequests.CountWaitingAsync() + await GymClaims.CountWaitingAsync() + await WallRequestQueue.CountWaitingAsync();
     }
 
     private static string FormatLastActivity(DateTimeOffset? at)
