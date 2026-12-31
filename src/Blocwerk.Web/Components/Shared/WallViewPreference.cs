@@ -25,13 +25,15 @@ namespace Blocwerk.Web.Components.Shared;
 /// <param name="IncompleteCriteria">Which missing-information criteria the "?" overlay badges.</param>
 /// <param name="Tool">The tool the editor was last left in, if it is one worth reopening in.</param>
 /// <param name="ShowSuggested">Whether the "?" marks on holds with an unconfirmed, suggested colour are drawn.</param>
+/// <param name="SharpPicture">Whether a scanned wall's photo turns into the sharp picture of the scan when zoomed in.</param>
 public readonly record struct WallViewPreference(
     bool ShowNames,
     bool ShowBorder,
     bool ShowChanges,
     HoldCompletenessCriteria IncompleteCriteria,
     HoldTouchupTool Tool = HoldTouchupTool.None,
-    bool ShowSuggested = true)
+    bool ShowSuggested = true,
+    bool SharpPicture = true)
 {
     /// <summary>
     /// The tools the editor may REOPEN in. Two kinds are deliberately missing.
@@ -75,7 +77,8 @@ public readonly record struct WallViewPreference(
         ShowChanges: true,
         HoldCompletenessCriteria.None,
         HoldTouchupTool.None,
-        ShowSuggested: true);
+        ShowSuggested: true,
+        SharpPicture: true);
 
     /// <summary>Whether the editor may open straight into <paramref name="tool"/>.</summary>
     public static bool IsRestorable(HoldTouchupTool tool) => Array.IndexOf(RestorableTools, tool) >= 0;
@@ -144,6 +147,9 @@ public readonly record struct WallViewPreference(
                 case 's':
                     result = result with { ShowSuggested = value != 0 };
                     break;
+                case 'z':
+                    result = result with { SharpPicture = value != 0 };
+                    break;
                 default:
                     break;
             }
@@ -155,7 +161,7 @@ public readonly record struct WallViewPreference(
     /// <summary>The cookie value for these preferences.</summary>
     public string ToCookieValue() => string.Create(
         System.Globalization.CultureInfo.InvariantCulture,
-        $"n{(ShowNames ? 1 : 0)}.b{(ShowBorder ? 1 : 0)}.c{(ShowChanges ? 1 : 0)}.i{(int)IncompleteCriteria}.s{(ShowSuggested ? 1 : 0)}.t{(IsRestorable(Tool) ? Tool : HoldTouchupTool.None)}");
+        $"n{(ShowNames ? 1 : 0)}.b{(ShowBorder ? 1 : 0)}.c{(ShowChanges ? 1 : 0)}.i{(int)IncompleteCriteria}.s{(ShowSuggested ? 1 : 0)}{(SharpPicture ? string.Empty : ".z0")}.t{(IsRestorable(Tool) ? Tool : HoldTouchupTool.None)}");
 
     /// <summary>
     /// Keeps only bits the enum actually defines, so a stale cookie written by a future (or edited)

@@ -30,7 +30,7 @@ public sealed class EditorPlaceParametersTests
             "OnBorderChanged=OnBorderChanged");
         AssertGiven(
             editors[0],
-            "WallId=_wall.Id", "Page=PanelEditorPage", "ResetToken=_editingPanel?.Id", "PhotoUrlOverride=@EditingPanelPhotoUrl", "Holds=_editingPanelHolds",
+            "WallId=_wall.Id", "Page=PanelEditorPage", "ResetToken=_editingPanel?.Id", "PhotoUrlOverride=@EditingPanelPhotoUrl", "ScanPanelId=_editingPanel?.Id", "ScanPhotoSha=@_editingPanel?.PhotoSha","Holds=_editingPanelHolds",
             "ShowKeptHolds=_showKeptHolds", "BorderPoints=new List<ShapePoint>()", "CanEdit=true", "BottomToolbar=true",
             "ChangeReview=true", "CarriedHoldIds=_editingPanelCarriedHoldIds", "HoldMoves=editingPanelMoves", "OnBatchSave=OnPanelBatchSave", "OnUnsavedChanged=OnUnsavedHolds",
             "OnRedetectRequested=OnRedetectPanel", "OnMarkHoldModified=OnMarkHoldModified", "OnMakeHoldActual=OnMakeHoldActual",

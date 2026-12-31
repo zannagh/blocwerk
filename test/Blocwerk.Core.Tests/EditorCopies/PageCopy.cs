@@ -41,6 +41,9 @@ internal sealed class PageCopy : IAsyncDisposable
     /// <summary>The keys the page claims from the browser now.</summary>
     public IReadOnlyList<string> Keys => browser.Keys.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
+    /// <summary>Everything written so far: the steps, what was asked of services and scripts, and the page's changes.</summary>
+    public string Written => string.Join('\n', written);
+
     /// <summary>The rendered component.</summary>
     public object Component { get; private set; } = null!;
 
@@ -143,6 +146,12 @@ internal sealed class PageCopy : IAsyncDisposable
         await renderer.GiveAsync(Given(parameters));
         await WriteAsync(step);
     }
+
+    /// <summary>
+    /// Gives new values without writing anything down, for a page that waits for one of our services: answer it, await
+    /// this, then <see cref="LookAsync"/>.
+    /// </summary>
+    public Task SendAsync(Dictionary<string, object?> parameters) => renderer.GiveAsync(Given(parameters));
 
     /// <summary>Presses a key, by the way the browser's script reports it.</summary>
     public Task KeyAsync(string key) => ScriptAsync($"key {key}", "OnShortcut", key);

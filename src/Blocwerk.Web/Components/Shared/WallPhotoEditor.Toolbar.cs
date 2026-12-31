@@ -77,6 +77,12 @@ public partial class WallPhotoEditor
                     },
                     new ToolbarItem
                     {
+                        Id = "sharp-picture", Kind = ToolbarItemKind.Toggle, Label = "Sharp picture",
+                        Icon = IconSharpPicture, Visible = () => HasSharpPicture && !HasNewFace, IsOn = () => sharpPicture,
+                        OnInvoke = EventCallback.Factory.Create(this, ToggleSharpPicture),
+                    },
+                    new ToolbarItem
+                    {
                         Id = "usage", Kind = ToolbarItemKind.Toggle, Label = "Show which holds a boulder uses",
                         ShortcutKey = "U", Icon = IconUsage, Visible = () => OnRequestHoldUsage != null && !HasNewFace,
                         IsOn = () => _showUsage, Row = RowUsage,

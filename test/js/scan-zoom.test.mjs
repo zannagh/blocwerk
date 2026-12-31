@@ -31,9 +31,9 @@ class FakeNode {
 }
 
 /** A page with one layer over a photo drawn `photoWidth` px wide in a 400x300 viewport at its left top. */
-function page(zoom, photoWidth, config = CONFIG) {
+function page(zoom, photoWidth, config = CONFIG, base = undefined) {
     const rect = (w, h) => ({ left: 0, top: 0, right: w, bottom: h, width: w, height: h });
-    const viewport = { getBoundingClientRect: () => rect(400, 300), _bwModel: { getZoom: () => zoom } };
+    const viewport = { getBoundingClientRect: () => rect(400, 300), _bwModel: { getZoom: () => zoom }, _bwScanBase: base };
     const photo = { getBoundingClientRect: () => rect(photoWidth, photoWidth * 0.75) };
     const layer = new FakeNode('div');
     layer.dataset.bwScan = JSON.stringify(config);
@@ -141,4 +141,17 @@ test('scan-zoom: a loaded tile re-evaluates at once, and the coarser tiles are p
     assert.deepEqual(timers.filter(ms => ms > 0), []);
     p.settle();
     assert.deepEqual(p.images().map(i => i.src), ['/api/walls/w/a/fine']);
+});
+
+test('scan-zoom: where the photo opens zoomed in, the fade counts from there', () => {
+    const at = zoom => Number(page(zoom, 900, CONFIG, 2.2).layer.style.opacity);
+    assert.equal(at(2.2), 0);
+    assert.equal(at(3.3), 0);
+    assert.ok(at(5) > 0 && at(5) < 1);
+    assert.equal(at(6.6), 1);
+});
+
+test('scan-zoom: however high the photo opens, the largest zoom shows the sharp picture', () => {
+    assert.equal(Number(page(12, 900, CONFIG, 6).layer.style.opacity), 1);
+    assert.equal(Number(page(6, 900, CONFIG, 6).layer.style.opacity), 0);
 });
