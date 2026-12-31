@@ -2,7 +2,7 @@
 // harness/environment.mjs): a signed-out visitor at "/" sees it, its tabs are pages of their own, "Open the app" leads a guest
 // to what they can browse (public walls and gyms) and a signed-in person to the walls list, who is also sent on from "/".
 import fs from 'node:fs';
-import { test, expect } from '../harness/fixtures.mjs';
+import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
 import { stateFile } from '../harness/environment.mjs';
 import { pictures } from '../harness/pictures.mjs';
 
@@ -81,7 +81,46 @@ test('an instance without the setting keeps its Get Started page and has no land
     await expect(page.locator('.lp')).toHaveCount(0);
     await page.goto('/about/docs');
     await expect(page.locator('.lp')).toHaveCount(0);
+    await page.goto('/landing');
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('link', { name: 'Get Started' })).toBeVisible();
 });
+
+test('an instance without the setting has no way to a landing page in its (i) menu', async ({ page, world }) => {
+    await signIn(page, world.users.lena, '/walls');
+    const known = page.getByRole('link', { name: 'Keyboard shortcuts' });
+    await clickUntil(page.getByTitle('Info'), () => expect(known).toBeVisible({ timeout: 1000 }));
+    await expect(page.getByRole('link', { name: 'What Blocwerk is' })).toHaveCount(0);
+});
+
+for (const width of [390, 1280]) {
+    test(`"/landing" shows the landing page signed out and signed in, and the (i) menu leads back to it, at ${width}`, async ({ page, world }) => {
+        await page.setViewportSize({ width, height: 844 });
+        const shoot = pictures(page, width);
+        await page.goto(official() + '/landing');
+        await expect(page.locator('.lp h1')).toHaveText('Blocwerk.');
+        await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', '/');
+        await shoot('landing-address-signed-out');
+
+        await page.goto(official() + '/dev/login?userId=' + world.users.lena.id + '&returnUrl=' + encodeURIComponent('/walls'));
+        const entry = page.getByRole('link', { name: 'What Blocwerk is' });
+        await clickUntil(page.getByTitle('Info'), () => expect(entry).toBeVisible({ timeout: 1000 }));
+        await shoot('landing-address-info-menu');
+        await entry.click();
+        await expect(page).toHaveURL(/\/landing$/);
+        await expect(page.locator('.lp h1')).toHaveText('Blocwerk.');
+        await shoot('landing-address-signed-in');
+
+        // Reading on keeps a signed-in person on the landing pages, by the Home tab and by the name.
+        for (const way of [page.locator('.lp-tabs').getByRole('link', { name: 'Home' }), page.locator('.lp-mark')]) {
+            await page.locator('.lp-tabs').getByRole('link', { name: 'Features' }).click();
+            await expect(page.locator('.lp h1')).toHaveText('Features');
+            await way.click();
+            await expect(page).toHaveURL(/\/landing$/);
+            await expect(page.locator('.lp h1')).toHaveText('Blocwerk.');
+        }
+    });
+}
 
 // BW_PICTURES names a folder that gets a picture of each page, light and dark; either way nothing may scroll sideways.
 for (const width of [430, 1440]) {

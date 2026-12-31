@@ -263,6 +263,7 @@ public class KioskAuthTests
     [InlineData("/forgot-password", true)]
     [InlineData("/reset-password", true)]
     [InlineData("/signup", true)]
+    [InlineData("/landing", true)]
     [InlineData("/join/abc123", true)]
     [InlineData("/walls/create", true)]
 

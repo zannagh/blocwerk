@@ -1,8 +1,13 @@
+@page "/landing"
+@attribute [AllowAnonymous]
+@layout EmptyLayout
 @inject BlocwerkSettings Settings
-@* The home tab. Rendered by Home.razor ("/") on the official instance for a signed-out visitor. *@
+@* The home tab: "/landing" for anybody, signed in or not, and what Home.razor shows at "/" on the official instance to a
+   signed-out visitor. Search engines are given one address for the two: "/". *@
 
 <PageTitle>Blocwerk. Your wall, hold by hold.</PageTitle>
 <HeadContent>
+    <link rel="canonical" href="/" />
     <meta name="description" content="Set boulders on your wall, log what you climb, decide what others see. Open source, with an app for iPhone." />
 </HeadContent>
 

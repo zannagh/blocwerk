@@ -1,5 +1,7 @@
 @rendermode InteractiveServer
 @inject IJSRuntime JS
+@inject Blocwerk.Core.Configuration.BlocwerkSettings Settings
+@inject Blocwerk.Core.Abstractions.IKioskContext KioskContext
 
 <button class="theme-toggle" @onclick="ToggleTheme" title="Toggle light/dark mode">
     @if (_isDark)
@@ -32,6 +34,11 @@
     @if (_showInfoPopover)
     {
         <div class="info-popover">
+            @* The official instance's landing page, which "/" no longer shows once signed in. A kiosk may not open it. *@
+            @if (Settings.OfficialInstance && !KioskContext.IsKiosk)
+            {
+                <a href="/landing" data-enhance-nav="false" @onclick="() => _showInfoPopover = false">What Blocwerk is</a>
+            }
             @* The `?` shortcut also opens this page, but that only helps people who already know
                about the keymap — the popover is the discoverable entry point. *@
             <a href="/help/keyboard" @onclick="() => _showInfoPopover = false">Keyboard shortcuts</a>
