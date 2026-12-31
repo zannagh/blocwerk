@@ -1,0 +1,41 @@
+@* What the hold products page shows before a merge is confirmed (HoldMergePicker): what differs (and which to keep), how
+   many holds on how many walls move and lose their set name, and what else goes away. *@
+@using Blocwerk.Core.Entities
+@using Blocwerk.Core.Services.HoldProducts
+
+<span role="alert">Merge <strong>@FromName</strong> into <strong>@IntoName</strong>? @PlainCopy.Plural(Preview.Holds, "hold") on @PlainCopy.Plural(Preview.HoldWalls, "wall") will move. This can't be undone.</span>
+@foreach (var d in Preview.Differences)
+{
+    <label class="hold-merge-difference">
+        <input type="checkbox" checked="@Take.HasFlag(d.Field)" disabled="@Busy" @onchange="e => OnTake.InvokeAsync((d.Field, e.Value is true))" />
+        @d.Label: keeps @d.Stays. Tick to take @d.Goes instead.
+    </label>
+}
+@foreach (var note in Preview.Notes)
+{
+    <span class="hold-merge-note">@note</span>
+}
+@if (Preview.HoldsLosingName > 0)
+{
+    <strong class="hold-merge-loss">@PlainCopy.Plural(Preview.HoldsLosingName, "hold") on @PlainCopy.Plural(Preview.Walls, "wall") will lose the set name.</strong>
+}
+
+@code {
+    /// <summary>The entry that goes.</summary>
+    [Parameter, EditorRequired] public string FromName { get; set; } = string.Empty;
+
+    /// <summary>The entry that stays.</summary>
+    [Parameter, EditorRequired] public string IntoName { get; set; } = string.Empty;
+
+    /// <summary>What the merge would do.</summary>
+    [Parameter, EditorRequired] public ProductMergePreview Preview { get; set; } = default!;
+
+    /// <summary>The fields taken from the entry that goes.</summary>
+    [Parameter] public WallProductFields Take { get; set; }
+
+    /// <summary>True while a change is being saved.</summary>
+    [Parameter] public bool Busy { get; set; }
+
+    /// <summary>The admin picked which of two values stays.</summary>
+    [Parameter] public EventCallback<(WallProductFields Field, bool Taken)> OnTake { get; set; }
+}

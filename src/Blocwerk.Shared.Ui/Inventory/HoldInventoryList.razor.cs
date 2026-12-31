@@ -23,6 +23,10 @@ public partial class HoldInventoryList
     [Parameter]
     public IReadOnlyList<WallDocumentPanel>? Panels { get; set; }
 
+    /// <summary>Gets or sets the share link the page was opened by, if it was: a wall's own picture needs it.</summary>
+    [Parameter]
+    public string? ShareToken { get; set; }
+
     /// <summary>
     /// Gets or sets where a wall editor sets products (the wall page, whose Edit opens the editor); null for a viewer who
     /// may not edit holds, who gets no link.

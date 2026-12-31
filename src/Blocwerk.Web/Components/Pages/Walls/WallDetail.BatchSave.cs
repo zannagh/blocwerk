@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Services.HoldProducts;
 using Blocwerk.Core.Detection.Outlines;
 using Blocwerk.Core.Entities;
 using Blocwerk.Web.Components.Shared;
@@ -30,7 +31,8 @@ public partial class WallDetail
             squeeze: hold.GetSqueeze(),
             shapeControlPoints: HoldOutlineSpline.CurrentControlPoints(hold),
             name: hold.Name,
-            isOnKickboard: hold.IsOnKickboard)).Id);
+            isOnKickboard: hold.IsOnKickboard,
+            place: new HoldSetPlace(hold.SetMemberId, hold.Mount))).Id);
         if (!outcome.Complete)
         {
             await ReadAgainAsync(async () =>
@@ -69,7 +71,8 @@ public partial class WallDetail
             hold.GetSqueeze(),
             shapeControlPoints: HoldOutlineSpline.CurrentControlPoints(hold),
             name: hold.Name,
-            isOnKickboard: hold.IsOnKickboard));
+            isOnKickboard: hold.IsOnKickboard,
+            place: new HoldSetPlace(hold.SetMemberId, hold.Mount)));
         if (_editingPanel?.Id != panel.Id)
         {
             // Another panel is edited by now: its holds stay as they are.

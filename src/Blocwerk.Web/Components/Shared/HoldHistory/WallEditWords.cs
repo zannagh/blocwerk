@@ -18,6 +18,8 @@ internal static class WallEditWords
         ("kickboard", [nameof(Hold.IsOnKickboard)]),
         ("grip type", [nameof(Hold.HandType)]),
         ("product", [nameof(Hold.HoldProductId)]),
+        ("hold of the set", [nameof(Hold.SetMemberId)]),
+        ("mount", [nameof(Hold.Mount)]),
         ("size", [nameof(Hold.Radius)]),
         ("pull direction", [nameof(Hold.PullDx), nameof(Hold.PullDy)]),
         ("squeeze", [nameof(Hold.SqueezeDx), nameof(Hold.SqueezeDy)]),

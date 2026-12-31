@@ -37,19 +37,6 @@ public sealed partial class HoldProductAdminService(
         return pairs;
     }
 
-    public async Task<int> CountHoldsOfManufacturerAsync(Guid manufacturerId)
-    {
-        await using var db = await AdminContextAsync();
-        return await db.Holds.CountAsync(h => h.HoldProductId != null
-            && db.HoldProducts.Any(p => p.Id == h.HoldProductId && p.ManufacturerId == manufacturerId));
-    }
-
-    public async Task<int> CountHoldsOfProductAsync(Guid productId)
-    {
-        await using var db = await AdminContextAsync();
-        return await db.Holds.CountAsync(h => h.HoldProductId == productId);
-    }
-
     public async Task RenameManufacturerAsync(Guid manufacturerId, string name)
     {
         var checkedName = HoldProductNames.Checked(name, HoldManufacturer.NameMaxLength, "manufacturer", checkWords: false);
@@ -71,35 +58,45 @@ public sealed partial class HoldProductAdminService(
 
     // Each merge locks its rows, then checks that neither side is merged, then writes, all in one transaction: two merges
     // at once (A into B and B into A, or A into B and B into C) cannot both pass the check (HoldProductLocks).
-    public async Task<int> MergeManufacturersAsync(Guid fromId, Guid intoId)
+    public async Task<int> MergeManufacturersAsync(Guid fromId, Guid intoId, int confirmedLosses = 0, string? seen = null)
     {
         await using var db = await AdminContextAsync();
         var moved = await RefusingRacesAsync(() => HoldProductFeed.RunAsync(db, async () =>
         {
             await HoldProductLocks.ManufacturersAsync(db, [fromId, intoId]);
             await HoldProductLocks.ProductsOfManufacturersAsync(db, [fromId, intoId]);
-            var (from, into) = await PairAsync(db.HoldManufacturers, fromId, intoId, "manufacturer");
-            var products = await db.HoldProducts.Where(p => p.ManufacturerId == from.Id || p.ManufacturerId == into.Id).Select(p => p.Id).ToListAsync();
+            var products = await db.HoldProducts.Where(p => p.ManufacturerId == fromId || p.ManufacturerId == intoId).Select(p => p.Id).ToListAsync();
             var walls = await HoldProductQueries.WallsShowingAsync(db, products);
-            var count = await HoldProductMerge.ManufacturerAsync(db, from, into);
+            var (preview, outcome) = await ApplyManufacturerMergeAsync(db, fromId, intoId);
+            EnsureSeen(seen, preview);
+            HoldSetLosses.EnsureConfirmed(outcome.Lost, confirmedLosses);
             await db.SaveChangesAsync();
-            return (count, walls);
+            return (outcome.Moved, walls);
         }, logger));
         logger.LogInformation("Hold manufacturer {From} merged into {Into} by {UserId}, {Holds} holds moved", fromId, intoId, db.CurrentUserId, moved);
         return moved;
     }
 
-    public async Task<int> MergeProductsAsync(Guid fromId, Guid intoId)
+    public async Task<WallProductFields> MergeDifferencesAsync(Guid fromId, Guid intoId)
+    {
+        await using var db = await AdminContextAsync();
+        var (from, into) = await PairAsync(db.HoldProducts, fromId, intoId, "product");
+        return WallProductValues.Differences(from, into);
+    }
+
+    public async Task<int> MergeProductsAsync(
+        Guid fromId, Guid intoId, WallProductFields takeFromMerged = WallProductFields.None, int confirmedLosses = 0, string? seen = null)
     {
         await using var db = await AdminContextAsync();
         var moved = await RefusingRacesAsync(() => HoldProductFeed.RunAsync(db, async () =>
         {
             await HoldProductLocks.ProductsAsync(db, [fromId, intoId]);
-            var (from, into) = await PairAsync(db.HoldProducts, fromId, intoId, "product");
-            var walls = await HoldProductQueries.WallsShowingAsync(db, [from.Id, into.Id]);
-            var count = await HoldProductMerge.ProductAsync(db, from, into);
+            var walls = await HoldProductQueries.WallsShowingAsync(db, [fromId, intoId]);
+            var (preview, outcome) = await ApplyProductMergeAsync(db, fromId, intoId, takeFromMerged);
+            EnsureSeen(seen, preview);
+            HoldSetLosses.EnsureConfirmed(outcome.Lost, confirmedLosses);
             await db.SaveChangesAsync();
-            return (count, walls);
+            return (outcome.Moved, walls);
         }, logger));
         logger.LogInformation("Hold product {From} merged into {Into} by {UserId}, {Holds} holds moved", fromId, intoId, db.CurrentUserId, moved);
         return moved;

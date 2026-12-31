@@ -1,5 +1,6 @@
 @* One manufacturer's products on the hold products admin page: merge one into another of the same manufacturer, picked
    and then confirmed (HoldMergePicker). *@
+@using Blocwerk.Core.Entities
 @using Blocwerk.Core.Services.HoldProducts
 
 <ul class="hold-products-admin-list">
@@ -15,9 +16,9 @@
             {
                 <span class="hold-product-status">@(p.Approval == Blocwerk.Core.Enums.HoldApproval.Waiting ? "waiting" : "rejected")</span>
             }
-            <HoldMergePicker FromName="@p.Name" Busy="Busy" CountHolds="_ => CountHolds(p.Id)"
+            <HoldMergePicker FromName="@p.Name" Busy="Busy" Preview="(id, take) => Preview(p.Id, id, take)"
                              Targets="@([.. Products.Where(o => o.Id != p.Id).Select(o => (o.Id, o.Name))])"
-                             OnMerge="id => OnMerge.InvokeAsync((p, Products.First(o => o.Id == id)))" />
+                             OnMerge="r => OnMerge.InvokeAsync((p, Products.First(o => o.Id == r.Into), r))" />
         </li>
     }
 </ul>
@@ -29,9 +30,9 @@
     /// <summary>True while a change is being saved.</summary>
     [Parameter] public bool Busy { get; set; }
 
-    /// <summary>Counts the holds that are a product.</summary>
-    [Parameter, EditorRequired] public Func<Guid, Task<int>> CountHolds { get; set; } = default!;
+    /// <summary>What a merge of the first product into the second would do.</summary>
+    [Parameter, EditorRequired] public Func<Guid, Guid, WallProductFields, Task<ProductMergePreview>> Preview { get; set; } = default!;
 
     /// <summary>Merges the first product into the second.</summary>
-    [Parameter] public EventCallback<(HoldProductView From, HoldProductView Into)> OnMerge { get; set; }
+    [Parameter] public EventCallback<(HoldProductView From, HoldProductView Into, HoldMergeRequest Request)> OnMerge { get; set; }
 }

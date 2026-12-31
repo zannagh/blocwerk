@@ -229,6 +229,51 @@ public sealed class HoldBatchMarkedValuesTests : IDisposable
         Assert.Equal(-0.1, (await StoredAsync(hold.Id)).PullDx);
     }
 
+    [Fact]
+    public async Task ProductSetNameAndMount_SetInTheSaveThatMarks_SurviveTheMark()
+    {
+        var (editor, hold) = await SeedAsync();
+        var product = await HoldProductServiceTests.Service(harness).EnsureAsync(harness.WallId, "Euro Holds", "Crimp");
+        var member = new HoldSetMember(Guid.NewGuid(), "A");
+        await using (var db = harness.CreateContext())
+        {
+            (await db.HoldProducts.SingleAsync()).SetMembers = [member];
+            await db.SaveChangesAsync();
+        }
+
+        Change(editor, hold, h => (h.HoldProductId, h.SetMemberId, h.Mount) = (product.Id, member.Id, HoldMounts.Bolt));
+        Mark(editor, hold);
+
+        await SaveAsync(editor);
+
+        var stored = await StoredAsync(hold.Id);
+        Assert.Equal((product.Id, member.Id, HoldMounts.Bolt), (stored.HoldProductId, stored.SetMemberId, stored.Mount));
+        Assert.Equal((member.Id, HoldMounts.Bolt), (hold.SetMemberId, hold.Mount));
+    }
+
+    [Fact]
+    public async Task AnotherHoldOfTheSameSet_PickedOnAMarkedHold_KeepsProductNameAndMount()
+    {
+        var (editor, hold) = await SeedAsync();
+        var product = await HoldProductServiceTests.Service(harness).EnsureAsync(harness.WallId, "Euro Holds", "Crimp");
+        var (first, second) = (new HoldSetMember(Guid.NewGuid(), "A"), new HoldSetMember(Guid.NewGuid(), "B"));
+        await using (var db = harness.CreateContext())
+        {
+            (await db.HoldProducts.SingleAsync()).SetMembers = [first, second];
+            await db.SaveChangesAsync();
+        }
+
+        Change(editor, hold, h => (h.HoldProductId, h.SetMemberId, h.Mount) = (product.Id, first.Id, HoldMounts.Bolt));
+        await SaveAsync(editor);
+        Change(editor, hold, h => h.SetMemberId = second.Id);
+        Mark(editor, hold);
+
+        await SaveAsync(editor);
+
+        var stored = await StoredAsync(hold.Id);
+        Assert.Equal((product.Id, second.Id, HoldMounts.Bolt), (stored.HoldProductId, stored.SetMemberId, stored.Mount));
+    }
+
     private async Task<(WallPhotoEditor Editor, Hold Hold)> SeedAsync()
     {
         var holds = await harness.SeedWallAsync(2);

@@ -1,6 +1,8 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Entities;
+
 namespace Blocwerk.Core.Services.HoldProducts;
 
 /// <summary>
@@ -11,12 +13,6 @@ public interface IHoldProductAdminService
 {
     /// <summary>Pairs of current manufacturers whose names look alike (one key contains the other, or they differ by little).</summary>
     Task<IReadOnlyList<(HoldManufacturerView A, HoldManufacturerView B)>> LikelyDuplicatesAsync();
-
-    /// <summary>How many holds (any wall, any generation) are a product of the manufacturer: the holds a merge of it moves.</summary>
-    Task<int> CountHoldsOfManufacturerAsync(Guid manufacturerId);
-
-    /// <summary>How many holds (any wall, any generation) are the product: the holds a merge of it moves.</summary>
-    Task<int> CountHoldsOfProductAsync(Guid productId);
 
     /// <summary>
     /// The products waiting for an app admin, new ones and proposed changes to approved ones, oldest first: what is
@@ -44,8 +40,43 @@ public interface IHoldProductAdminService
     /// Merges <paramref name="fromId"/> into <paramref name="intoId"/>: its products move over, a product whose name the
     /// target already has is merged into the target's one, and the holds follow. Returns how many holds were moved.
     /// </summary>
-    Task<int> MergeManufacturersAsync(Guid fromId, Guid intoId);
+    /// <remarks>
+    /// Refused with <see cref="HoldSetNamesWouldBeLostException"/>, and nothing merged, when more holds would lose their
+    /// set name than <paramref name="confirmedLosses"/>; with <see cref="HoldMergeChangedException"/> when
+    /// <paramref name="seen"/> (<see cref="ProductMergePreview.Seen"/>) is not what the merge would do now.
+    /// </remarks>
+    Task<int> MergeManufacturersAsync(Guid fromId, Guid intoId, int confirmedLosses = 0, string? seen = null);
 
-    /// <summary>Merges one product into another (also across manufacturers). Returns how many holds were moved.</summary>
-    Task<int> MergeProductsAsync(Guid fromId, Guid intoId);
+    /// <summary>What <see cref="MergeProductsAsync"/> would drop and move, with these fields taken; writes nothing.</summary>
+    Task<ProductMergePreview> PreviewProductMergeAsync(Guid fromId, Guid intoId, WallProductFields takeFromMerged = WallProductFields.None);
+
+    /// <summary>The same for <see cref="MergeManufacturersAsync"/>.</summary>
+    Task<ProductMergePreview> PreviewManufacturerMergeAsync(Guid fromId, Guid intoId);
+
+    /// <summary>The fields both products say something different about: the admin picks which to keep.</summary>
+    Task<WallProductFields> MergeDifferencesAsync(Guid fromId, Guid intoId);
+
+    /// <summary>
+    /// Merges one product into another (also across manufacturers), walls' own versions included. The kept product's
+    /// values stay, except those in <paramref name="takeFromMerged"/>. Returns how many holds were moved; refused like
+    /// <see cref="MergeManufacturersAsync"/> when set names would be lost.
+    /// </summary>
+    Task<int> MergeProductsAsync(
+        Guid fromId, Guid intoId, WallProductFields takeFromMerged = WallProductFields.None, int confirmedLosses = 0, string? seen = null);
+
+    /// <summary>The walls' own changes waiting to be taken over or declined, oldest first.</summary>
+    Task<IReadOnlyList<WallProductChange>> WallChangesAsync();
+
+    /// <summary>
+    /// Makes a wall's change the shared product; the wall's own fields go. <paramref name="version"/> is the one the admin
+    /// looked at. Refused with <see cref="HoldSetNamesWouldBeLostException"/> when holds on other walls would lose their
+    /// set name and <paramref name="confirmedLosses"/> is lower.
+    /// </summary>
+    Task TakeOverAsync(Guid wallId, Guid productId, WallProductVersion version, int confirmedLosses = 0);
+
+    /// <summary>Takes a wall's change out of the queue; it stays on that wall.</summary>
+    Task DeclineAsync(Guid wallId, Guid productId, WallProductVersion version);
+
+    /// <summary>Changes a shared product's mount types, set, prices or manufacturer.</summary>
+    Task UpdateSharedAsync(Guid productId, SharedProductEdit edit, int confirmedLosses = 0);
 }

@@ -31,10 +31,12 @@ public partial class WallPhotoEditor
         var before = !added && _updatedHoldIds.Contains(hold.Id) ? _snapshotHolds?.FirstOrDefault(h => h.Id == hold.Id) : null;
         var kept = setBeforeMark.GetValueOrDefault(hold.Id);
         var pull = added || kept?.Pull.HasValue == true || (before is not null && (before.PullDx, before.PullDy) != (hold.PullDx, hold.PullDy));
-        var product = added || kept?.Product.HasValue == true || (before is not null && before.HoldProductId != hold.HoldProductId);
+        var product = added || kept?.Product.HasValue == true || (before is not null && (before.HoldProductId != hold.HoldProductId
+            || (hold.SetMemberId is not null && before.SetMemberId != hold.SetMemberId) || (hold.Mount is not null && before.Mount != hold.Mount)));
         var squeeze = added || kept?.Squeeze.HasValue == true
             || (before is not null && (before.SqueezeDx, before.SqueezeDy) != (hold.SqueezeDx, hold.SqueezeDy));
-        var edit = HoldEditAfterChange.Of(pull ? hold.GetPull() : null, product ? hold.HoldProductId : null, squeeze ? hold.GetSqueeze() : null);
+        var edit = HoldEditAfterChange.Of(
+            pull ? hold.GetPull() : null, product ? hold.HoldProductId : null, squeeze ? hold.GetSqueeze() : null, hold.SetMemberId, hold.Mount);
 
         // A kept suggestion stays one until the mark has landed, also when the hold itself was saved before.
         var suggested = (before is not null && HoldPullSuggestion.WasKept(before, hold))
@@ -55,6 +57,7 @@ public partial class WallPhotoEditor
             foreach (var copy in Holds.Concat(_snapshotHolds ?? []).Where(h => h.Id == id))
             {
                 Show(copy, stored?.GetPull(), stored?.GetSqueeze(), stored?.HoldProductId);
+                (copy.SetMemberId, copy.Mount) = (stored?.SetMemberId, stored?.Mount);
             }
 
             foreach (var hold in new[] { HoldById(id), asSent.Find(id) }.OfType<Hold>())
@@ -64,6 +67,9 @@ public partial class WallPhotoEditor
                     again is null ? stored?.GetPull() : again.Pull.Or(stored?.GetPull()),
                     again is null ? stored?.GetSqueeze() : again.Squeeze.Or(stored?.GetSqueeze()),
                     again is null ? stored?.HoldProductId : again.Product.Or(stored?.HoldProductId));
+                (hold.SetMemberId, hold.Mount) = again is null
+                    ? (stored?.SetMemberId, stored?.Mount)
+                    : (again.SetMember.Or(stored?.SetMemberId), again.Mount.Or(stored?.Mount));
             }
         }
     }

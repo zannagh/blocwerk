@@ -193,7 +193,16 @@ internal sealed class HoldBatchSaver(IWallService walls, Func<Hold, Task<Guid>> 
         stackedOn: changes.Restacked.Contains(hold.Id) ? FieldUpdate<Guid?>.Set(Saved(hold.StackedOnHoldId)) : FieldUpdate<Guid?>.Keep,
         pull: FieldUpdate<ShapePoint?>.Set(hold.GetPull()),
         product: FieldUpdate<Guid?>.Set(hold.HoldProductId),
-        squeeze: FieldUpdate<ShapePoint?>.Set(hold.GetSqueeze()));
+        squeeze: FieldUpdate<ShapePoint?>.Set(hold.GetSqueeze())) with
+    {
+        // Only when the hold says something or said it before: a clearing is sent, a hold without stays untouched.
+        SetMember = hold.SetMemberId is not null || changes.Before.GetValueOrDefault(hold.Id)?.SetMemberId is not null
+            ? FieldUpdate<Guid?>.Set(hold.SetMemberId)
+            : FieldUpdate<Guid?>.Keep,
+        Mount = hold.Mount is not null || changes.Before.GetValueOrDefault(hold.Id)?.Mount is not null
+            ? FieldUpdate<HoldMounts?>.Set(hold.Mount)
+            : FieldUpdate<HoldMounts?>.Keep,
+    };
 
     // What was not changed here is left as it is stored, which may be newer than what this editor shows.
     private static HoldEdit OnlyChanged(HoldEdit whole, HashSet<string> changed)
@@ -219,6 +228,8 @@ internal sealed class HoldBatchSaver(IWallService walls, Func<Hold, Task<Guid>> 
             Pull = If(whole.Pull, nameof(Hold.PullDx), nameof(Hold.PullDy)),
             Squeeze = If(whole.Squeeze, nameof(Hold.SqueezeDx), nameof(Hold.SqueezeDy)),
             Product = If(whole.Product, nameof(Hold.HoldProductId)),
+            SetMember = If(whole.SetMember, nameof(Hold.SetMemberId)),
+            Mount = If(whole.Mount, nameof(Hold.Mount)),
         };
     }
 

@@ -36,7 +36,7 @@
             <div class="option-group" @key="(a.Id, b.Id)">
                 <span>@a.Name (@a.ProductCount) and @b.Name (@b.ProductCount)</span>
                 <HoldMergePicker FromName="@b.Name" Targets="[(a.Id, a.Name)]" Busy="busy"
-                                 CountHolds="_ => Admin.CountHoldsOfManufacturerAsync(b.Id)" OnMerge="id => MergeManufacturersAsync(b, id)" />
+                                 Preview="(id, _) => Admin.PreviewManufacturerMergeAsync(b.Id, id)" OnMerge="r => MergeManufacturersAsync(b, r)" />
             </div>
         }
     </div>
@@ -53,12 +53,12 @@
                        disabled="@busy" @onchange="e => RenameAsync(m, e.Value?.ToString())" />
                 <span>@m.ProductCount products</span>
                 <HoldMergePicker FromName="@m.Name" Targets="@(OthersThan(m.Id))" Busy="busy"
-                                 CountHolds="_ => Admin.CountHoldsOfManufacturerAsync(m.Id)" OnMerge="id => MergeManufacturersAsync(m, id)" />
+                                 Preview="(id, _) => Admin.PreviewManufacturerMergeAsync(m.Id, id)" OnMerge="r => MergeManufacturersAsync(m, r)" />
                 <button type="button" class="apikey-btn" @onclick="() => ShowProductsAsync(m)">Products</button>
             </div>
             @if (openManufacturer == m.Id)
             {
-                <HoldProductsAdminList Products="products" Busy="busy" CountHolds="Admin.CountHoldsOfProductAsync" OnMerge="MergeProductsAsync" />
+                <HoldProductsAdminList Products="products" Busy="busy" Preview="Admin.PreviewProductMergeAsync" OnMerge="MergeProductsAsync" />
             }
         }
     </div>

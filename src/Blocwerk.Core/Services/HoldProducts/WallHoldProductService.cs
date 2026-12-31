@@ -22,10 +22,10 @@ public sealed partial class WallHoldProductService(
 {
     private const string Gone = "That product no longer exists.";
 
-    public async Task<HoldProductView?> GetAsync(Guid wallId, Guid productId)
+    public async Task<HoldProductView?> GetAsync(Guid wallId, Guid productId, string? shareToken = null)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync();
-        return await AccessAsync(db, wallId, null) == AssetAccess.None
+        return await AccessAsync(db, wallId, shareToken) == AssetAccess.None
             ? null
             : await HoldProductQueries.ViewAsync(db, productId, HoldProductViewer.Public, wallId: wallId);
     }

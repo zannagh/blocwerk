@@ -9,8 +9,11 @@ namespace Blocwerk.Core.Services.HoldProducts;
 /// </summary>
 public interface IWallHoldProductService
 {
-    /// <summary>The product as the wall shows it, for a signed-in person or tablet that may read the wall; else null.</summary>
-    Task<HoldProductView?> GetAsync(Guid wallId, Guid productId);
+    /// <summary>
+    /// The product as the wall shows it, for anybody who may read the wall (member, share link, its tablet, a public
+    /// wall); else null.
+    /// </summary>
+    Task<HoldProductView?> GetAsync(Guid wallId, Guid productId, string? shareToken = null);
 
     /// <summary>
     /// Changes the product for the wall. A change that would leave holds without their set name is refused unless

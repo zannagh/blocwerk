@@ -10,7 +10,7 @@
             @foreach (var (product, count) in Rows)
             {
                 <li @key="product.Id">
-                    @if (Blocwerk.Shared.Ui.Inventory.HoldProductPictureAddress.Of(product, WallId) is { } picture)
+                    @if (Blocwerk.Shared.Ui.Inventory.HoldProductPictureAddress.Of(product, WallId, ShareToken) is { } picture)
                     {
                         <img src="@picture" alt="" loading="lazy" width="48" height="48" />
                     }
@@ -32,6 +32,9 @@
 @code {
     /// <summary>The boulder's wall, whose own pictures are read under its address.</summary>
     [Parameter] public Guid WallId { get; set; }
+
+    /// <summary>The share link the page was opened by, if it was: a wall's own picture needs it.</summary>
+    [Parameter] public string? ShareToken { get; set; }
 
     /// <summary>The products, from the holds document.</summary>
     [Parameter] public IReadOnlyList<HoldsDocumentProduct>? Products { get; set; }

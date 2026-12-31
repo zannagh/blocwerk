@@ -44,7 +44,7 @@ public sealed class WallProductPictureTests
         Assert.NotEqual(first, second);
         Assert.Null(await s.Walls().PictureAsync(s.H.WallId, s.ProductId, first, null));
         var picture = await s.Walls().PictureAsync(s.H.WallId, s.ProductId, second, null);
-        Assert.Equal(Picture(SKColors.Blue), await HoldProductServiceTests.Service(s.H).PictureBytesAsync(picture!));
+        Assert.Equal(HoldProductImage.Clean(Picture(SKColors.Blue)).Image, await HoldProductServiceTests.Service(s.H).PictureBytesAsync(picture!));
         Assert.Null(await s.Walls().PictureAsync(s.OtherWallId, s.ProductId, second, null));
         Assert.Null((await s.SeenOnAsync(s.OtherWallId)).WallImageSha);
     }

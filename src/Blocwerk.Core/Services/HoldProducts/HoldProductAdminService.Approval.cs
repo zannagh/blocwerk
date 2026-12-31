@@ -98,6 +98,7 @@ public sealed partial class HoldProductAdminService
             await decide(db, row);
             row.UpdatedAt = DateTimeOffset.UtcNow;
             await db.SaveChangesAsync();
+            await HoldProductWallMerge.PruneAsync(db, row);
             return (true, walls);
         }, logger));
         logger.LogInformation("Hold product {ProductId} {Decision} by {UserId}", productId, decision, db.CurrentUserId);

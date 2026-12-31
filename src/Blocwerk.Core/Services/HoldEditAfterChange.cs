@@ -15,7 +15,9 @@ public static class HoldEditAfterChange
     /// <param name="pull">The pull direction set in the save, or null.</param>
     /// <param name="productId">The product set in the save, or null.</param>
     /// <param name="squeeze">The squeeze axis set in the save, or null.</param>
-    public static HoldEdit? Of(ShapePoint? pull, Guid? productId, ShapePoint? squeeze) =>
+    /// <param name="member">The set member of that product, written only along with it.</param>
+    /// <param name="mount">How the hold is mounted, written only along with its product.</param>
+    public static HoldEdit? Of(ShapePoint? pull, Guid? productId, ShapePoint? squeeze, Guid? member = null, HoldMounts? mount = null) =>
         pull is null && productId is null && squeeze is null ? null : new HoldEdit
         {
             X = 0,
@@ -25,5 +27,7 @@ public static class HoldEditAfterChange
             Pull = pull is null ? FieldUpdate<ShapePoint?>.Keep : FieldUpdate<ShapePoint?>.Set(pull),
             Product = productId is null ? FieldUpdate<Guid?>.Keep : FieldUpdate<Guid?>.Set(productId),
             Squeeze = squeeze is null ? FieldUpdate<ShapePoint?>.Keep : FieldUpdate<ShapePoint?>.Set(squeeze),
+            SetMember = productId is null || member is null ? FieldUpdate<Guid?>.Keep : FieldUpdate<Guid?>.Set(member),
+            Mount = productId is null || mount is null ? FieldUpdate<HoldMounts?>.Keep : FieldUpdate<HoldMounts?>.Set(mount),
         };
 }

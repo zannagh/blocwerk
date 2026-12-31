@@ -42,7 +42,7 @@ else
                 @foreach (var group in inventory.Shown(manufacturer, sort))
                 {
                     <li @key="group.Product.Id" class="hi-group">
-                        @if (HoldProductPictureAddress.Of(group.Product, Holds.WallId) is { } picture)
+                        @if (HoldProductPictureAddress.Of(group.Product, Holds.WallId, ShareToken) is { } picture)
                         {
                             <img src="@picture" alt="" loading="lazy" width="56" height="56" />
                         }

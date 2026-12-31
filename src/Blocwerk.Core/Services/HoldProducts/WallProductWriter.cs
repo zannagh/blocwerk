@@ -31,8 +31,11 @@ internal static class WallProductWriter
         if (edit.Image.HasValue)
         {
             var image = edit.Image.Value;
-            var type = image is null ? null : HoldProductImage.Check(image);
-            var differs = image is null ? shared.Image is not null : shared.Image is null || !image.AsSpan().SequenceEqual(shared.Image);
+            var (stored, type) = image is null ? (null, null) : ((byte[]?, string?))HoldProductImage.Clean(image);
+
+            // The shared picture sent back as it is, or uploaded once more, is not a picture of the wall's own.
+            var differs = image is null ? shared.Image is not null : !IsShared(image, shared) && !IsShared(stored!, shared);
+            image = stored;
             (own.Image, own.ImageContentType) = differs ? (image, type) : (null, null);
             own.ImageSha256 = differs ? own.ImageSha256 : null;
             Mark(own, WallProductFields.Image, differs);
@@ -70,6 +73,8 @@ internal static class WallProductWriter
             Mark(own, WallProductFields.Prices, differs);
         }
     }
+
+    private static bool IsShared(byte[] image, HoldProduct shared) => shared.Image is not null && image.AsSpan().SequenceEqual(shared.Image);
 
     // A field that says what the shared product says is not the wall's own any more.
     private static void Mark(WallHoldProduct own, WallProductFields field, bool differs) =>
