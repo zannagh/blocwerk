@@ -14,7 +14,12 @@ function pageScrolls(element) {
         }
     }
     const page = globalThis.document?.scrollingElement;
-    return !!page && longer(page);
+    if (!page || !longer(page)) {
+        return false;
+    }
+
+    const overflow = getComputedStyle(page).overflowY;
+    return overflow !== 'hidden' && overflow !== 'clip';
 }
 
 /* The whole floor on a page that scrolls (hooks.scrolls): a plain wheel is the page's. */
