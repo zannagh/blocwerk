@@ -1,0 +1,55 @@
+name: Roadmap item
+description: For maintainers. One planned or running piece of work, with its progress
+title: "[ROADMAP] "
+assignees: [zannagh]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For maintainers: ideas and wishes go into a feature request.
+        The release is the issue's milestone. Tick the steps under Progress as they are reached.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Website
+        - iPhone app
+        - Server or self-hosting
+        - API
+        - Hold recognition
+        - 3D and scanning
+    validations:
+      required: true
+  - type: input
+    id: summary
+    attributes:
+      label: Summary
+      description: One plain sentence for climbers. It may be shown on the website.
+    validations:
+      required: true
+  - type: input
+    id: now
+    attributes:
+      label: Now
+      description: What is happening at the moment, in one short sentence.
+    validations:
+      required: false
+  - type: checkboxes
+    id: progress
+    attributes:
+      label: Progress
+      description: Tick from top to bottom.
+      options:
+        - label: Agreed
+        - label: Built
+        - label: Reviewed
+        - label: On main
+        - label: Released
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Links to feature requests, decisions, what is left out.
+    validations:
+      required: false

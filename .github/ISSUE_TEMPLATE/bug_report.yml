@@ -1,0 +1,67 @@
+name: Bug report
+description: Something does not work as it should
+title: "[BUG] "
+labels: [bug]
+assignees: [zannagh]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Where did it happen? Pick the closest one.
+      options:
+        - Website
+        - iPhone app
+        - Server or self-hosting
+        - API
+        - Hold recognition
+        - 3D and scanning
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What is wrong?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to ...
+        2. Tap on ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What should have happened instead?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Blocwerk version
+      description: On the website under What's new, in the app in the settings under About.
+      placeholder: e.g. 1.31.1, or app 0.2
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: e.g. iPhone 15 with Safari
+    validations:
+      required: false
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots and additional context
+      description: This page is public. Please leave out faces, names, links that open a private wall, and passwords.
+    validations:
+      required: false
