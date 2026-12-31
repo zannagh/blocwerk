@@ -131,6 +131,7 @@ public partial class SectionBoulderPage : IAsyncDisposable
     {
         GC.SuppressFinalize(this);
         disposed = true;
+        persisting?.Dispose();
         feed?.Dispose();
         if (self is null)
         {
@@ -151,7 +152,9 @@ public partial class SectionBoulderPage : IAsyncDisposable
     }
 
     /// <inheritdoc/>
-    protected override async Task OnParametersSetAsync()
+    protected override Task OnParametersSetAsync() => TakeFirstLoad() ?? LoadRouteAsync();
+
+    private async Task LoadRouteAsync()
     {
         var asked = (GymId, BoulderId);
         (detail, error, loading) = (null, null, true);
@@ -160,6 +163,7 @@ public partial class SectionBoulderPage : IAsyncDisposable
         {
             await ReloadAsync();
             await FollowAsync();
+            await ReadFirstCardsAsync();
         }
         catch (UnauthorizedAccessException)
         {
