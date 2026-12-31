@@ -66,6 +66,7 @@ public sealed class WallPhotoEditorFlushTests
         services.AddSingleton(Substitute.For<IJSRuntime>());
         services.AddSingleton<IHttpContextAccessor>(new HttpContextAccessor());
         services.AddSingleton(Substitute.For<IHoldMergeSplitService>());
+        services.AddSingleton(Substitute.For<Blocwerk.Core.Services.ScanView.IScanViewService>());
         services.AddSingleton<Microsoft.EntityFrameworkCore.IDbContextFactory<Blocwerk.Core.Data.BlocwerkDbContext>>(
             new TestDbContextFactory(TestDbContextFactory.IsolatedDatabase()));
         services.AddSingleton<KeyboardShortcutGate>();

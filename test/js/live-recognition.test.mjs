@@ -110,7 +110,7 @@ test('volumes are drawn but not counted', () => {
     play(show, 0, 2000);
     assert.equal(show.outlined().length, 2);
     assert.equal(show.shown(OUTLINE, 2000), 1);
-    assert.equal(wordsFor(show, 2000, false).say, '1 hold found');
+    assert.equal(wordsFor(show, 2000, false).say, '1 hold and 1 volume found');
 });
 
 test('reduced motion: two plain pictures, and no movement in between', () => {
@@ -231,4 +231,14 @@ test('a photo without holds says so', () => {
     show.advance(0);
     assert.equal(wordsFor(show, 0, false).state, 'none');
     assert.equal(spokenFor(show, false), 'No holds found on this photo.');
+});
+
+test('the found line names the volumes beside the holds, and only where there are some', () => {
+    const show = createShow({ still: true });
+    show.receive(update('Outlining', 2, [sent(0), sent(1, .2), sent(2, .4, .4, { v: true })]), 0);
+    assert.equal(spokenFor(show, false), '2 holds and 1 volume found. Tracing the outlines.');
+    show.receive(update('Done', 2, [sent(3, .6, .6, { v: true })]), 10);
+    show.advance(10);
+    assert.equal(wordsFor(show, 10, false).say, '2 holds and 2 volumes found');
+    assert.equal(spokenFor(show, false), 'Done. 2 holds and 2 volumes to look over.');
 });

@@ -57,12 +57,23 @@ window.bwWallPhone = (function () {
 
     /** The photo as high as its box, its middle in the middle; one that is higher than that at full width stays so. */
     function fill(viewport) {
-        const img = viewport.querySelector('img.wall-photo');
-        if (img && img.naturalWidth > 0 && viewport.clientWidth > 0) {
-            const photo = viewport.firstElementChild, now = viewport._bwModel ? viewport._bwModel.getZoom() : 1;
-            const zoom = now * Math.max(viewport.clientHeight / photo.offsetHeight, viewport.clientWidth / photo.offsetWidth);
-            window.bwViewport.centerOn(viewport, 0.5, 0.5, Math.max(1, zoom));
+        const zoom = filling(viewport);
+        if (zoom) {
+            window.bwViewport.centerOn(viewport, 0.5, 0.5, zoom);
         }
+    }
+
+    /** The zoom that fills the box, or 0 before the photo is there. The editor opens at it: scan-zoom.js counts from it. */
+    function filling(viewport) {
+        const img = viewport.querySelector('img.wall-photo');
+        if (!img || !(img.naturalWidth > 0) || !(viewport.clientWidth > 0)) {
+            return 0;
+        }
+
+        const photo = viewport.firstElementChild, now = viewport._bwModel ? viewport._bwModel.getZoom() : 1;
+        const zoom = Math.max(1, now * Math.max(viewport.clientHeight / photo.offsetHeight, viewport.clientWidth / photo.offsetWidth));
+        viewport._bwScanBase = zoom;
+        return zoom;
     }
 
     /** What lies on the photo keeps above the options, which grow over the photo with a tool that needs more lines. */
@@ -183,7 +194,12 @@ window.bwWallPhone = (function () {
             fill(viewport);
         } else if (img) {
             // Not when somebody was faster than the photo and has zoomed.
-            img.addEventListener('load', () => viewport._bwModel?.getZoom() > 1.01 || fill(viewport), { once: true });
+            img.addEventListener('load', () => {
+                const zoomed = viewport._bwModel?.getZoom() > 1.01, zoom = filling(viewport);
+                if (zoom && !zoomed) {
+                    window.bwViewport.centerOn(viewport, 0.5, 0.5, zoom);
+                }
+            }, { once: true });
         }
 
         return true;

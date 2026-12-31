@@ -19,6 +19,7 @@ public partial class WallPhotoEditor
         _showChanges = preference.ShowChanges;
         _incompleteCriteria = preference.IncompleteCriteria;
         _showSuggested = preference.ShowSuggested;
+        sharpPicture = preference.SharpPicture;
 
         // Straight to the tool state rather than through SetMode: SetMode also clears the previous
         // tool's transient state and writes the preference back, neither of which means anything
@@ -35,7 +36,7 @@ public partial class WallPhotoEditor
 
     /// <summary>The overlay state as it would be stored.</summary>
     private WallViewPreference CurrentViewPreference =>
-        new(_showNames, _showBorder, _showChanges, _incompleteCriteria, _mode, _showSuggested);
+        new(_showNames, _showBorder, _showChanges, _incompleteCriteria, _mode, _showSuggested, sharpPicture);
 
     /// <summary>
     /// Writes the overlay toggles back to their cookie, but only when they actually moved — every

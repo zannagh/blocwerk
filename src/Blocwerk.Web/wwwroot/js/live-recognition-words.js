@@ -3,6 +3,9 @@ import { BOX, OUTLINE, PULL } from './live-recognition-show.js';
 
 const LEAVE = 'You can leave this page meanwhile.';
 const holdsOf = n => n === 1 ? '1 hold' : `${n} holds`;
+const volumesOf = n => n === 1 ? '1 volume' : `${n} volumes`;
+/** What was found: the holds, and the volumes beside them where there are any (they are not counted as holds). */
+const foundOf = show => show.volumes ? `${holdsOf(show.total)} and ${volumesOf(show.volumes)}` : holdsOf(show.total);
 
 /** What the arrows at the end are worth: how many of those drawn are a guess or a "?". Nothing to say without one. */
 function doubtOf({ unsure, none }) {
@@ -45,7 +48,7 @@ export function wordsFor(show, now, lost, canEdit = false, marks = { unsure: 0, 
 
     if (ended) {
         const bars = show.directions ? [1, 1, 1 - missingIn(show) / show.directions] : [1, 1];
-        return { state: 'done', icon: 'done', say: `${holdsOf(total)} found`, more: endOf(show, canEdit, marks), count: null, bars };
+        return { state: 'done', icon: 'done', say: `${foundOf(show)} found`, more: endOf(show, canEdit, marks), count: null, bars };
     }
 
     const bars = [show.foundAt === null ? null : 1, total ? outlines / total : 0];
@@ -74,7 +77,7 @@ export function wordsFor(show, now, lost, canEdit = false, marks = { unsure: 0, 
 export function spokenFor(show, lost) {
     if (show.endedAt !== null) {
         const missing = missingFor(show);
-        return !show.total ? 'No holds found on this photo.' : `${missing ? '' : 'Done. '}${holdsOf(show.total)} to look over.${missing && ` ${missing}`}`;
+        return !show.total ? 'No holds found on this photo.' : `${missing ? '' : 'Done. '}${foundOf(show)} to look over.${missing && ` ${missing}`}`;
     }
 
     if (lost) {
@@ -82,8 +85,8 @@ export function spokenFor(show, lost) {
     }
 
     if (show.directions) {
-        return `${holdsOf(show.total)} found. Finding pull directions.`;
+        return `${foundOf(show)} found. Finding pull directions.`;
     }
 
-    return show.total ? `${holdsOf(show.total)} found. Tracing the outlines.` : 'Looking for holds on your photo.';
+    return show.total ? `${foundOf(show)} found. Tracing the outlines.` : 'Looking for holds on your photo.';
 }

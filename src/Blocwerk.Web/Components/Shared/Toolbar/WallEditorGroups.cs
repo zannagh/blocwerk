@@ -27,7 +27,7 @@ public static class WallEditorGroups
 
     /// <summary>In the Layers menu, or replaced by it.</summary>
     public static IReadOnlyList<string> Layers { get; } =
-        ["layers", "show-names", "show-incomplete", "show-suggested", "show-border", "show-changes", "usage"];
+        ["layers", "show-names", "show-incomplete", "show-suggested", "show-border", "show-changes", "usage", "sharp-picture"];
 
     /// <summary>The word under a tool's sign in the bar, where its label is too long.</summary>
     /// <param name="item">The control.</param>
