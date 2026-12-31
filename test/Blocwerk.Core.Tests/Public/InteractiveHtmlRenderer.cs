@@ -32,6 +32,15 @@ internal sealed class InteractiveHtmlRenderer(IServiceProvider services, bool in
             return () => Dispatcher.InvokeAsync(root.ToHtmlString).GetAwaiter().GetResult();
         });
 
+    /// <summary>As <see cref="RenderLiveAsync{TPage}"/>, without waiting for what the page is still reading.</summary>
+    public Task<Func<string>> BeginLiveAsync<TPage>(Dictionary<string, object?> parameters)
+        where TPage : IComponent =>
+        Dispatcher.InvokeAsync<Func<string>>(() =>
+        {
+            var root = BeginRenderingComponent(typeof(TPage), ParameterView.FromDictionary(parameters));
+            return () => Dispatcher.InvokeAsync(root.ToHtmlString).GetAwaiter().GetResult();
+        });
+
     protected override IComponent ResolveComponentForRenderMode(
         Type componentType, int? parentComponentId, IComponentActivator componentActivator, IComponentRenderMode renderMode) =>
         componentActivator.CreateInstance(componentType);

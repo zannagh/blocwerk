@@ -53,7 +53,8 @@ internal sealed class GymPageKit : IComponentActivator
         IKioskContext? kiosk = null, IGymClaimService? claims = null, IGymMapService? maps = null, IJSRuntime? js = null, HttpContext? http = null, ISectionStyleService? styles = null,
         Blocwerk.Core.Gyms.Levels.IGymGradeLevelService? levels = null, IGymPreferenceService? preferences = null,
         Blocwerk.Core.Gyms.Plan.ISettingPlanService? plans = null, IGymSectionService? sections = null, Action<IServiceCollection>? more = null,
-        Blocwerk.Core.Allowances.IWallAllowanceService? allowances = null)
+        Blocwerk.Core.Allowances.IWallAllowanceService? allowances = null,
+        bool settled = true)
         where TPage : IComponent
     {
         var current = who is null ? VisitorContentWorld.Nobody() : Substitute.For<ICurrentUserService>();
@@ -118,7 +119,9 @@ internal sealed class GymPageKit : IComponentActivator
             .AddCascadingValue(_ => http ?? new DefaultHttpContext());
         more?.Invoke(services);
         await using var renderer = new InteractiveHtmlRenderer(new GuestPageServices(services.BuildServiceProvider()));
-        kit.HtmlNow = await renderer.RenderLiveAsync<TPage>(parameters ?? []);
+        kit.HtmlNow = settled
+            ? await renderer.RenderLiveAsync<TPage>(parameters ?? [])
+            : await renderer.BeginLiveAsync<TPage>(parameters ?? []);
         kit.Html = kit.HtmlNow();
         if (whileOpen is not null)
         {
