@@ -63,9 +63,18 @@ export const lens = page => page.evaluate(() => {
 
 /** Presses and holds until the magnifier is there. */
 export async function press(page, at, message) {
-    await touch(page, 'touchstart', at);
-    await expect.poll(() => lens(page), { message, timeout: 3000 }).not.toBeNull();
-    return lens(page);
+    let shown;
+    await expect(async () => {
+        await touch(page, 'touchstart', at);
+        try {
+            await expect.poll(async () => { shown = await lens(page); return shown; }, { message, timeout: 3000 }).not.toBeNull();
+        } finally {
+            if (!shown) {
+                await touch(page, 'touchend', at);
+            }
+        }
+    }).toPass({ timeout: 10000 });
+    return shown;
 }
 
 /** Straight above the finger, the viewer's way up: on an upright phone in full screen that is to the screen's right. */

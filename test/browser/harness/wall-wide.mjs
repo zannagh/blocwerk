@@ -11,6 +11,17 @@ export const done = page => top(page).getByRole('button', { name: 'Done', exact:
 export const wallMenu = page => top(page).getByRole('button', { name: 'Wall', exact: true });
 export const layers = page => page.locator('.wall-float[aria-label="Layers and highlights"]');
 
+/** Waits for the cookie note when the browser has yet to accept it. */
+export async function dismissCookieNote(page) {
+    if ((await page.context().cookies(page.url())).some(c => c.name === 'cookie_consent')) {
+        return;
+    }
+
+    const accept = page.locator('.bw-consent-accept');
+    await accept.click({ timeout: 15000 });
+    await expect(accept).toBeHidden();
+}
+
 /** Shows the layers, or puts them away: from 1000 px on they are always there. */
 export async function showLayers(page, on = true) {
     const button = layers(page);
@@ -26,7 +37,7 @@ export async function showLayers(page, on = true) {
  * Large wall has holds on others, so elsewhere '[data-hold]', or null for a panel without any.
  */
 export async function startEditing(page, holds = '[data-hold-on]') {
-    await page.getByRole('button', { name: 'OK', exact: true }).click({ timeout: 2000 }).catch(() => {});
+    await dismissCookieNote(page);
     await clickUntil(page.getByTitle('Edit wall'), () => expect(top(page)).toBeVisible({ timeout: 1500 }));
     if (holds) {
         await expect(page.locator(`.editing svg.hold-overlay ${holds}`).first()).toBeAttached();
