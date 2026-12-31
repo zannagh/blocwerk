@@ -21,6 +21,7 @@ public sealed partial class GymSectionGuardTests
         "src/Blocwerk.Core/Feed/FeedUserFootprint.cs", // where an erased or merged person is told of; opens nothing
         "src/Blocwerk.Core/Feed/FeedUserWalls.cs", // where a changed profile is told; opens nothing
         "src/Blocwerk.Core/Jobs/JobProgressService.cs", // whose jobs are shown; a section has none
+        "src/Blocwerk.Core/Jobs/Priority/JobPriorityLookup.cs", // whose priority counts, in sections too; opens nothing
         "src/Blocwerk.Core/Public/AccessRequests/WallAccessRequestService.Admin.cs", // requests to join, which no section takes
         "src/Blocwerk.Core/Public/AccessRequests/WallAccessRequestService.cs", // the same: only public walls are asked for
         "src/Blocwerk.Core/Public/GuestNameParts.cs", // which made-up names are given, in sections too; opens nothing
