@@ -1,0 +1,79 @@
+@* An app admin's edit of the shared product (ProductForm, with the manufacturer). It shows on every wall at once,
+   except for the fields a wall changed for itself. *@
+@using Blocwerk.Core.Services.HoldProducts
+@using Blocwerk.Web.Components.Shared.HoldProducts
+@inject IHoldProductService Products
+@inject IHoldProductAdminService Admin
+@inject ILogger<SharedProductDialog> Logger
+
+<section class="wall-product-dialog" aria-label="Edit shared product">
+    <p class="product-form-hint">Every wall that uses this product shows what you enter here.</p>
+    <ProductForm Draft="draft" PictureUrl="@PictureUrl" Manufacturers="manufacturers" Busy="busy"
+                 OnSave="() => SaveAsync(0)" OnCancel="() => OnClose.InvokeAsync(false)" />
+    @if (losses > 0)
+    {
+        <div class="product-form-confirm" role="alert">
+            <span>@PlainCopy.Plural(losses, "hold") would lose the name from the set.</span>
+            <button type="button" class="btn-danger" disabled="@busy" @onclick="() => SaveAsync(losses)">Do it anyway</button>
+        </div>
+    }
+    @if (error is not null)
+    {
+        <p class="product-form-error" role="alert">@error</p>
+    }
+</section>
+
+@code {
+    private ProductDraft draft = default!;
+    private IReadOnlyList<HoldManufacturerView> manufacturers = [];
+    private string? error;
+    private int losses;
+    private bool busy;
+
+    [Parameter, EditorRequired] public HoldProductView Product { get; set; } = default!;
+
+    /// <summary>Closed; true when something was saved.</summary>
+    [Parameter] public EventCallback<bool> OnClose { get; set; }
+
+    private string? PictureUrl => Product.ImageSha is { } sha ? $"/api/hold-products/{Product.Id}/image?v={sha}" : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        draft = ProductDraft.From(Product);
+        manufacturers = await Products.ListManufacturersAsync();
+    }
+
+    private async Task SaveAsync(int confirmed)
+    {
+        (busy, error, losses) = (true, null, 0);
+        try
+        {
+            // The part that can be refused first, so that a refusal writes nothing.
+            await Admin.UpdateSharedAsync(Product.Id, draft.ToSharedEdit(), confirmed);
+            var edit = draft.ToWallEdit();
+            if (edit.Name.HasValue || edit.BuyUrl.HasValue)
+            {
+                await Products.UpdateAsync(Product.Id, draft.Name, draft.BuyUrl);
+            }
+
+            if (edit.Image.HasValue)
+            {
+                await Products.SetImageAsync(Product.Id, edit.Image.Value);
+            }
+
+            await OnClose.InvokeAsync(true);
+        }
+        catch (HoldSetNamesWouldBeLostException ex)
+        {
+            losses = ex.Holds;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            error = ActionErrorText.Sentence(ex, Logger, "The product could not be saved. Try again.");
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

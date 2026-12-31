@@ -2,6 +2,7 @@
    and then confirmed (HoldMergePicker). *@
 @using Blocwerk.Core.Entities
 @using Blocwerk.Core.Services.HoldProducts
+@using Blocwerk.Shared.Ui.Inventory
 
 <ul class="hold-products-admin-list">
     @foreach (var p in Products)
@@ -16,14 +17,41 @@
             {
                 <span class="hold-product-status">@(p.Approval == Blocwerk.Core.Enums.HoldApproval.Waiting ? "waiting" : "rejected")</span>
             }
+            <span class="hold-product-summary">@Summary(p)</span>
+            <button type="button" class="apikey-btn" aria-label="Edit @p.Name" disabled="@Busy" @onclick="() => editing = editing == p.Id ? null : p.Id">Edit</button>
             <HoldMergePicker FromName="@p.Name" Busy="Busy" Preview="(id, take) => Preview(p.Id, id, take)"
                              Targets="@([.. Products.Where(o => o.Id != p.Id).Select(o => (o.Id, o.Name))])"
                              OnMerge="r => OnMerge.InvokeAsync((p, Products.First(o => o.Id == r.Into), r))" />
+            @if (editing == p.Id)
+            {
+                <SharedProductDialog Product="p" OnClose="CloseAsync" />
+            }
         </li>
     }
 </ul>
 
 @code {
+    private Guid? editing;
+
+    /// <summary>A shared product was saved: read the list again.</summary>
+    [Parameter] public EventCallback OnEdited { get; set; }
+
+    private async Task CloseAsync(bool saved)
+    {
+        editing = null;
+        if (saved)
+        {
+            await OnEdited.InvokeAsync();
+        }
+    }
+
+    private static string Summary(HoldProductView p) => string.Join(" · ", new[]
+    {
+        p.SetMembers.Count > 0 ? $"Set of {p.SetMembers.Count}" : "Single hold",
+        HoldProductText.Mounts(HoldMountNames.Of(p.Mounts)),
+        p.Prices.Count > 0 ? PlainCopy.Plural(p.Prices.Count, "price") : null,
+    }.OfType<string>());
+
     /// <summary>The manufacturer's current products.</summary>
     [Parameter] public IReadOnlyList<HoldProductView> Products { get; set; } = [];
 

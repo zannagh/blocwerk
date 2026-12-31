@@ -11,8 +11,26 @@ public partial class WallPhotoEditor
     private void SetSelectedProduct(Hold hold, Guid? productId)
     {
         TakeSnapshot();
+        if (hold.HoldProductId != productId)
+        {
+            (hold.SetMemberId, hold.Mount) = (null, null);
+        }
+
         hold.HoldProductId = productId;
         handChoices.Note(hold, nameof(Hold.HoldProductId));
         _updatedHoldIds.Add(hold.Id);
     }
+
+    private void SetSelectedPlace(Hold hold, Guid? member, HoldMounts? mount)
+    {
+        TakeSnapshot();
+        (hold.SetMemberId, hold.Mount) = (member, mount);
+        _updatedHoldIds.Add(hold.Id);
+    }
+
+    // The members of the hold's product that other holds of the wall already are.
+    private IReadOnlySet<Guid> TakenMembers(Hold hold) => Holds
+        .Where(h => h.Id != hold.Id && h.HoldProductId == hold.HoldProductId && h.SetMemberId is not null)
+        .Select(h => h.SetMemberId!.Value)
+        .ToHashSet();
 }

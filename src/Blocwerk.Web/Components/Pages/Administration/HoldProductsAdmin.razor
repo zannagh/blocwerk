@@ -26,6 +26,11 @@
     </div>
 
     <div class="settings-panel">
+        <h2>Changed on a wall</h2>
+        <HoldWallChanges OnChanged="ReloadAsync" />
+    </div>
+
+    <div class="settings-panel">
         <h2>Likely duplicates</h2>
         @if (duplicates.Count == 0)
         {
@@ -58,7 +63,7 @@
             </div>
             @if (openManufacturer == m.Id)
             {
-                <HoldProductsAdminList Products="products" Busy="busy" Preview="Admin.PreviewProductMergeAsync" OnMerge="MergeProductsAsync" />
+                <HoldProductsAdminList Products="products" Busy="busy" Preview="Admin.PreviewProductMergeAsync" OnMerge="MergeProductsAsync" OnEdited="ReloadAsync" />
             }
         }
     </div>

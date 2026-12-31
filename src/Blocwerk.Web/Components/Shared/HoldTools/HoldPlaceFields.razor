@@ -1,0 +1,60 @@
+@* Which hold of the product's set the selected one is, and how it is mounted. A product that takes only one way asks
+   nobody. *@
+@using Blocwerk.Core.Entities
+@using Blocwerk.Core.Services.HoldProducts
+
+@if (Product.SetMembers.Count > 0)
+{
+    <div class="option-group hold-place" role="group" aria-label="Which one of the set">
+        <span class="option-label">Which one:</span>
+        @foreach (var member in Product.SetMembers)
+        {
+            var chosen = member.Id == SetMemberId;
+            <button type="button" class="opt-btn @(chosen ? "active" : null)" aria-pressed="@(chosen ? "true" : "false")"
+                    title="@(Taken.Contains(member.Id) ? "Already on this wall" : null)"
+                    @onclick="() => OnPlaced.InvokeAsync((chosen ? null : member.Id, Mount))">@member.Name@(Taken.Contains(member.Id) ? " ✓" : null)</button>
+        }
+        @if (Taken.Count > 0)
+        {
+            <span class="option-hint">✓ already on this wall</span>
+        }
+    </div>
+}
+@if (Product.Mounts is HoldMounts.Screw or HoldMounts.Bolt)
+{
+    <div class="option-group hold-place">
+        <span class="option-label">Mounted with:</span>
+        <span class="option-hint">@(Product.Mounts == HoldMounts.Screw ? "Screws" : "Bolt") (this product takes only that)</span>
+    </div>
+}
+else
+{
+    <div class="option-group hold-place" role="group" aria-label="Mounted with">
+        <span class="option-label">Mounted with:</span>
+        @foreach (var (way, label) in Ways)
+        {
+            var on = Mount?.HasFlag(way) == true;
+            <button type="button" class="opt-btn @(on ? "active" : null)" aria-pressed="@(on ? "true" : "false")" @onclick="() => ToggleAsync(way)">@label</button>
+        }
+    </div>
+}
+
+@code {
+    private static readonly (HoldMounts Way, string Label)[] Ways = [(HoldMounts.Screw, "Screws (Spax)"), (HoldMounts.Bolt, "Bolt")];
+
+    [Parameter, EditorRequired] public HoldProductView Product { get; set; } = default!;
+
+    [Parameter] public Guid? SetMemberId { get; set; }
+
+    [Parameter] public HoldMounts? Mount { get; set; }
+
+    [Parameter] public IReadOnlySet<Guid> Taken { get; set; } = new HashSet<Guid>();
+
+    [Parameter] public EventCallback<(Guid? Member, HoldMounts? Mount)> OnPlaced { get; set; }
+
+    private Task ToggleAsync(HoldMounts way)
+    {
+        var next = (Mount ?? HoldMounts.None) ^ way;
+        return OnPlaced.InvokeAsync((SetMemberId, next == HoldMounts.None ? null : next));
+    }
+}

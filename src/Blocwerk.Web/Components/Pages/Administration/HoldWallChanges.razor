@@ -1,0 +1,130 @@
+@* What walls changed of a product for themselves: the shared value next to the wall's, to take over (it becomes the
+   shared product) or decline (it stays on that wall). When holds elsewhere would lose their set name, it asks first. *@
+@using Blocwerk.Core.Entities
+@using Blocwerk.Core.Services.HoldProducts
+@using Blocwerk.Shared.Ui.Inventory
+@inject IHoldProductAdminService Admin
+@inject ILogger<HoldWallChanges> Logger
+
+@if (changes.Count == 0)
+{
+    <p class="apikey-blurb">No wall has a change waiting.</p>
+}
+<ul class="hold-products-admin-list hold-wall-changes">
+    @foreach (var c in changes)
+    {
+        <li @key="(c.WallId, c.Shared.Id)">
+            <span><strong>@c.Shared.Manufacturer · @c.Shared.Name</strong> changed on @c.WallName by @(c.ChangedBy ?? "a deleted account")</span>
+            <table class="hold-wall-diff">
+                <thead><tr><th>Field</th><th>Shared</th><th>This wall</th></tr></thead>
+                <tbody>
+                    @foreach (var (label, shared, wall) in Rows(c))
+                    {
+                        <tr><th scope="row">@label</th><td>@shared</td><td>@wall</td></tr>
+                    }
+                    @if (c.Changed.HasFlag(WallProductFields.Image))
+                    {
+                        <tr>
+                            <th scope="row">Picture</th>
+                            <td>@Thumb(c.Shared.ImageSha is { } a ? $"/api/hold-products/{c.Shared.Id}/image?v={a}" : null, "Shared picture")</td>
+                            <td>@Thumb(c.Wall.WallImageSha is { } b ? $"/api/hold-products/{c.Shared.Id}/image?wall={c.WallId}&v={b}" : null, "The wall's picture")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <button type="button" class="apikey-btn" disabled="@busy" @onclick="() => TakeOverAsync(c, 0)">Take over</button>
+            <button type="button" class="apikey-btn" disabled="@busy" @onclick="() => DeclineAsync(c)">Decline</button>
+            @if (losses is { } lost && lost.Change == c)
+            {
+                <span role="alert">
+                    @PlainCopy.Plural(lost.Holds, "hold") on other walls would lose the set name.
+                    <button type="button" class="apikey-btn danger" disabled="@busy" @onclick="() => TakeOverAsync(c, lost.Holds)">Take over anyway</button>
+                </span>
+            }
+        </li>
+    }
+</ul>
+@if (message is not null)
+{
+    <p class="option-hint" role="status">@message</p>
+}
+
+@code {
+    private IReadOnlyList<WallProductChange> changes = [];
+    private (WallProductChange Change, int Holds)? losses;
+    private string? message;
+    private bool busy;
+
+    /// <summary>A change was taken over: the shared list is different now.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    protected override async Task OnInitializedAsync() => changes = await Admin.WallChangesAsync();
+
+    private Task TakeOverAsync(WallProductChange c, int confirmed) => RunAsync(c, async () =>
+    {
+        await Admin.TakeOverAsync(c.WallId, c.Shared.Id, c.Version, confirmed);
+        return $"{c.Shared.Name}: taken over from {c.WallName}.";
+    });
+
+    private Task DeclineAsync(WallProductChange c) => RunAsync(c, async () =>
+    {
+        await Admin.DeclineAsync(c.WallId, c.Shared.Id, c.Version);
+        return $"{c.Shared.Name}: declined, it stays on {c.WallName}.";
+    });
+
+    private async Task RunAsync(WallProductChange c, Func<Task<string>> decide)
+    {
+        (busy, losses) = (true, null);
+        try
+        {
+            message = await decide();
+            await OnChanged.InvokeAsync();
+        }
+        catch (HoldSetNamesWouldBeLostException ex)
+        {
+            losses = (c, ex.Holds);
+            return;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            message = ActionErrorText.Sentence(ex, Logger, "That did not work. Reload the page and try again.");
+        }
+        finally
+        {
+            busy = false;
+        }
+
+        changes = await Admin.WallChangesAsync();
+    }
+
+    private static IEnumerable<(string Label, string Shared, string Wall)> Rows(WallProductChange c)
+    {
+        (WallProductFields Field, string Label, Func<HoldProductView, string?> Value)[] fields =
+        [
+            (WallProductFields.Name, "Name", p => p.Name),
+            (WallProductFields.BuyUrl, "Buy link", p => p.BuyUrl),
+            (WallProductFields.Mounts, "Ways to mount", p => HoldProductText.Mounts(HoldMountNames.Of(p.Mounts))),
+            (WallProductFields.SetMembers, "Set", p => string.Join(", ", p.SetMembers.Select(m => m.Name))),
+            (WallProductFields.Prices, "Prices", p => string.Join(", ", p.Prices.Select(x => $"{x.Region}: {x.Amount:0.00} {x.Currency}"))),
+        ];
+        return fields.Where(f => c.Changed.HasFlag(f.Field))
+            .Select(f => (f.Label, Said(f.Value(c.Shared)), Said(f.Value(c.Wall))));
+    }
+
+    private static string Said(string? value) => string.IsNullOrEmpty(value) ? "none" : value;
+
+    private static RenderFragment Thumb(string? address, string alt) => builder =>
+    {
+        if (address is null)
+        {
+            builder.AddContent(0, "none");
+            return;
+        }
+
+        builder.OpenElement(1, "img");
+        builder.AddAttribute(2, "class", "hold-product-thumb");
+        builder.AddAttribute(3, "src", address);
+        builder.AddAttribute(4, "alt", alt);
+        builder.CloseElement();
+    };
+}

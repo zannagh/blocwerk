@@ -25,6 +25,9 @@ public partial class HoldProductPicker
     private IHoldProductService Products { get; set; } = default!;
 
     [Inject]
+    private IWallHoldProductService Walls { get; set; } = default!;
+
+    [Inject]
     private ILogger<HoldProductPicker> Logger { get; set; } = default!;
 
     /// <summary>The wall whose hold is edited: creating a product needs its hold editor's rights.</summary>
@@ -39,9 +42,27 @@ public partial class HoldProductPicker
     [Parameter]
     public Guid? ProductId { get; set; }
 
+    /// <summary>Which hold of the product's set it is, or null.</summary>
+    [Parameter]
+    public Guid? SetMemberId { get; set; }
+
+    /// <summary>How it is mounted, or null.</summary>
+    [Parameter]
+    public HoldMounts? Mount { get; set; }
+
+    /// <summary>The members of the selected product that other holds of the wall are already.</summary>
+    [Parameter]
+    public IReadOnlySet<Guid> Taken { get; set; } = new HashSet<Guid>();
+
+    /// <summary>Which one and how mounted, to set on the hold (a pending edit).</summary>
+    [Parameter]
+    public EventCallback<(Guid? Member, HoldMounts? Mount)> OnPlaced { get; set; }
+
     /// <summary>The product to set on the hold (a pending edit), or null to clear it.</summary>
     [Parameter]
     public EventCallback<Guid?> OnChanged { get; set; }
+
+    private bool CanSendAgain => canEdit && current is { Approval: not Core.Enums.HoldApproval.Approved };
 
     private string? MatchHint => manufacturers.FirstOrDefault(m =>
         HoldMatchKey.Of(m.Name) == HoldMatchKey.Of(manufacturer) && m.Name != manufacturer.Trim()) is { } m
@@ -56,11 +77,30 @@ public partial class HoldProductPicker
         }
 
         var generation = session.Generation;
-        var shown = ProductId is { } id ? await Products.GetAsync(id) : null;
+        var shown = ProductId is { } id ? await SeenAsync(id) : null;
         var editable = shown is not null && await Products.CanEditAsync(shown.Id);
         if (session.IsCurrent(generation))
         {
             (current, canEdit) = (shown, editable);
+        }
+    }
+
+    // As the wall shows it; the shared one where the wall may not be read (nothing of it is edited then).
+    private async Task<HoldProductView?> SeenAsync(Guid id) => await Walls.GetAsync(WallId, id) ?? await Products.GetAsync(id);
+
+    private void OpenDialog()
+    {
+        detailsGeneration = session.Generation;
+        session.DetailsOpen = !session.DetailsOpen;
+    }
+
+    private async Task CloseDialogAsync(bool saved)
+    {
+        var generation = session.Generation;
+        session.DetailsOpen = false;
+        if (saved && current is not null && await SeenAsync(current.Id) is { } seen && session.IsCurrent(generation))
+        {
+            current = seen;
         }
     }
 
@@ -120,8 +160,14 @@ public partial class HoldProductPicker
                 return;
             }
 
+            var seen = await SeenAsync(chosen.Id) ?? chosen;
+            if (!session.IsCurrent(generation))
+            {
+                return;
+            }
+
             session.Chose(chosen.Id);
-            (current, canEdit) = (chosen, editable);
+            (current, canEdit) = (seen, editable);
             await OnChanged.InvokeAsync(chosen.Id);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
