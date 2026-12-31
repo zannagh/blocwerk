@@ -4,6 +4,7 @@
 using Blocwerk.Contracts.Feed;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
 using Blocwerk.Core.Tests.Gyms;
 using Microsoft.EntityFrameworkCore;
@@ -35,20 +36,25 @@ public sealed class SectionFeedAccessTests
         }
     }
 
-    [Fact]
-    public async Task ADraftsRows_ReachItsGymsPeople_AndNoClimber()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AHiddenBouldersRows_ReachItsGymsPeople_AndNoClimber(bool takenDown)
     {
         using var h = new WallTestHarness();
         var w = await SectionKit.WorldAsync(h);
         var reader = await GymKit.AccountAsync(h, "reader");
         await using var world = await LiveWorld.StartAsync(h);
-        await using (var db = h.CreateContext())
-        {
-            await db.Boulders.IgnoreQueryFilters().Where(b => b.Id == w.BoulderId).ExecuteUpdateAsync(s => s.SetProperty(b => b.IsDraft, true));
-        }
-
         var before = await world.Feed.CurrentAsync();
         await new ClimberKit(h, w.Moderator).Comments.AddCommentAsync(w.BoulderId, "Not yet");
+        await using (var db = h.CreateContext())
+        {
+            var boulder = db.Boulders.IgnoreQueryFilters().Where(b => b.Id == w.BoulderId);
+            await (takenDown
+                ? boulder.ExecuteUpdateAsync(s => s.SetProperty(b => b.TakenDown, BoulderTakeDown.ByGym))
+                : boulder.ExecuteUpdateAsync(s => s.SetProperty(b => b.IsDraft, true)));
+        }
+
 
         var climber = (await ViewerAsync(h, w.SectionId, reader))!;
         var moderator = (await ViewerAsync(h, w.SectionId, w.Moderator))!;
@@ -58,7 +64,7 @@ public sealed class SectionFeedAccessTests
     }
 
     [Fact]
-    public async Task SomebodyBlocked_SendsTheBlockerNoRow()
+    public async Task SomebodyBlocked_StillSendsTheBlockerASignal_AsTheMadeUpNameStaysListed()
     {
         using var h = new WallTestHarness();
         var w = await SectionKit.WorldAsync(h);
@@ -75,7 +81,8 @@ public sealed class SectionFeedAccessTests
 
         var viewer = (await ViewerAsync(h, w.SectionId, reader))!;
 
-        Assert.DoesNotContain(await ReadAsync(h, world, w.SectionId, viewer, before), e => e.Kind == FeedKinds.CommentAdded);
+        var comment = Assert.Single(await ReadAsync(h, world, w.SectionId, viewer, before), e => e.Kind == FeedKinds.CommentAdded);
+        Assert.Null(comment.Actor);
     }
 
     [Fact]

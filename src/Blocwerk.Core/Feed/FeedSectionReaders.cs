@@ -50,11 +50,14 @@ public static class FeedSectionReaders
 
     internal static bool Allows(FeedViewer viewer, WallChange row) => KindsOf(viewer, row.Audience).Contains(row.Kind);
 
-    /// <summary>False for a row of a draft going to a section reader who may not see it now.</summary>
+    /// <summary>
+    /// False for a row of a draft or a taken-down boulder going to a section reader who may not see it now, and where the
+    /// boulder's state was not read (the reader subscribed during the read).
+    /// </summary>
     internal static bool AllowsNow(FeedViewer viewer, WallChange row, FeedHydrated hydrated) =>
         !viewer.IsSectionReader || viewer.RunsGym
         || row.Kind is FeedKinds.BoulderChanged or FeedKinds.BoulderDeleted
         || row.BoulderId is not { } boulderId
-        || !hydrated.CommentBoulders.TryGetValue(boulderId, out var state)
-        || !state.IsDraft || state.CreatedByUserId == viewer.UserId;
+        || (hydrated.CommentBoulders.TryGetValue(boulderId, out var state)
+            && (!(state.IsDraft || state.IsTakenDown) || state.CreatedByUserId == viewer.UserId));
 }

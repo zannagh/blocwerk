@@ -49,6 +49,7 @@ internal static class FeedBulkSites
     private static IEnumerable<FeedBulkSite> Handled() =>
     [
         Rows("Services/BetaVideoService.cs", typeof(BetaVideo), 1, "admin re-encode queue: video.status per queued clip (FeedVideoBulk.StatusAsync)"),
+        Rows("Grades/GradeDisputeThreads.cs", typeof(GradeDiscussion), 1, "a lapsed dispute closes its discussion: discussion.changed"),
         Rows("Grades/GradeDisputeRemoval.cs", typeof(GradeDiscussionMessage), 1, "a moderator removes a reported message: discussion.changed"),
         Rows("Feed/FeedVideoBulk.cs", typeof(BetaVideo), 1, "the uploader's delete: video.deleted per clip, the clips locked and the delete narrowed to them"),
         Rows("Services/BetaVideoNormalizer.cs", typeof(BetaVideo), 3, "Processing, Ready (file + poster in one write) and Failed: video.status"),
@@ -96,7 +97,6 @@ internal static class FeedBulkSites
         Resync(Erase, typeof(BoulderFavorite), 1, "user-private (favorite.changed is User); the erasure scrubs every row addressed to the user"),
         Resync(Erase, typeof(GradeVote), 1, "the erased person's votes; " + ErasedWalls),
         Resync(Erase, typeof(BoulderProject), 1, "user-private (project.changed is User); the erasure scrubs every row addressed to the user"),
-        Excluded(Core + "Grades/GradeDisputeThreads.cs", typeof(GradeDiscussion), 1, "a lapsed dispute closes its discussion; the vote or log that ended it writes boulder.stats, and open pages re-read both on that"),
         Excluded(Merge, typeof(GradeDiscussionMessage), 1, "the merged person's messages move to the kept account; the merge resyncs those walls"),
         Excluded(Erase, typeof(BoulderStyleVote), 1, "the erased person's votes on gym boulders (FeedCoverage: excluded)"),
         Excluded(Erase, typeof(Activity), 1, "user-private training activity (FeedCoverage: excluded)"),

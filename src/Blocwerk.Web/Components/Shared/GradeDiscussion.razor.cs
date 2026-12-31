@@ -15,11 +15,7 @@ namespace Blocwerk.Web.Components.Shared;
 /// </summary>
 public sealed partial class GradeDiscussion : IDisposable
 {
-    // boulder.stats too: a dispute that lapses (a vote or log taken back) is closed by a bulk write, told only that way.
-    private static readonly IReadOnlySet<string> Kinds = new HashSet<string>
-    {
-        FeedKinds.DiscussionChanged, FeedKinds.BoulderStats,
-    };
+    private static readonly IReadOnlySet<string> Kinds = new HashSet<string> { FeedKinds.DiscussionChanged };
 
     private LeafFeed? feed;
     private (Guid Wall, Guid Boulder)? followed;

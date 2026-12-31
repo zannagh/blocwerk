@@ -22,9 +22,13 @@ public static class FeedBlocks
         FeedKinds.DiscussionChanged,
     };
 
-    /// <summary>False for a personal row of someone <paramref name="viewer"/> blocked.</summary>
+    /// <summary>
+    /// False for a personal row of someone <paramref name="viewer"/> blocked. Not for a gym section's reader: there a blocked
+    /// person who does not share their info stays listed under a made-up name, and a missing signal would tell whose it is.
+    /// The signal itself names nobody.
+    /// </summary>
     public static bool Allows(FeedViewer viewer, WallChange row, FeedHydrated hydrated) =>
-        !Personal.Contains(row.Kind) || viewer.UserId is not { } user || row.ActorUserId is not { } person
+        viewer.IsSectionReader || !Personal.Contains(row.Kind) || viewer.UserId is not { } user || row.ActorUserId is not { } person
         || !hydrated.Blocks.Contains((user, person));
 
     /// <summary>The blocks of the people of <paramref name="rows"/>, as (blocker, blocked) pairs.</summary>

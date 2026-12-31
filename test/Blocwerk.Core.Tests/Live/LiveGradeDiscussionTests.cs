@@ -64,6 +64,7 @@ public sealed class LiveGradeDiscussionTests
         await s.As(talker).WithdrawAsync(s.BoulderId, 1);
 
         await page.ShowsAsync("Not sent");
+        await page.ShowsAsync("Discussion closed");
         Assert.Contains("I was about to say", page.Html, StringComparison.Ordinal);
     }
 

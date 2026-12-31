@@ -7,4 +7,5 @@ namespace Blocwerk.Core.Feed;
 /// <param name="IsDraft">Whether it is a draft now.</param>
 /// <param name="IsArchived">Whether it is archived now.</param>
 /// <param name="CreatedByUserId">Who added it, who may see it while it is a draft in a gym's section.</param>
-public sealed record FeedBoulderState(bool IsDraft, bool IsArchived, Guid? CreatedByUserId = null);
+/// <param name="IsTakenDown">Whether it was taken down, which hides it in a section like a draft.</param>
+public sealed record FeedBoulderState(bool IsDraft, bool IsArchived, Guid? CreatedByUserId = null, bool IsTakenDown = false);
