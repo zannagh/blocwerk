@@ -4,6 +4,7 @@
 using System.Text.Json.Serialization;
 using Blocwerk.Contracts.Documents;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Services.HoldProducts;
 
 namespace Blocwerk.Web.Controllers;
 
@@ -30,6 +31,8 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="StackedOnHoldId">The hold this one is screwed onto, if any.</param>
 /// <param name="Revision">The hold's revision: send it back as an update's <c>expectedRevision</c>.</param>
 /// <param name="Pull">The direction a climber pulls on the hold (a jug's arrow points down), or null: an arrow's tip as an offset from the centre, like the outline. An update keeps it unless it sends <c>pull</c>.</param>
+/// <param name="SetMemberId">Which hold of the product's set it is, or null.</param>
+/// <param name="Mount">How it is mounted, "Screw" and "Bolt", or null.</param>
 /// <param name="ProductId">The shared hold product it is (see the holds document's products), or null. An update keeps it unless it sends <c>productId</c>.</param>
 /// <param name="Squeeze">The squeeze axis of a pinch (thumb towards fingers, no direction), or null: like the pull, an offset from the centre. An update keeps it unless it sends <c>squeeze</c>.</param>
 /// <param name="Change">What the last wall update did to the hold, or null when it stayed as it was.</param>
@@ -60,11 +63,15 @@ public sealed record DevicePanelHold(
     Guid? ProductId,
     ShapePoint? Squeeze,
     DevicePanelHoldChange? Change,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ProposedPull? ProposedPull = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ProposedPull? ProposedPull = null,
+    Guid? SetMemberId = null,
+    IReadOnlyList<string>? Mount = null)
 {
     /// <summary>The view of <paramref name="hold"/>, with what the last wall update did to it.</summary>
-    public static DevicePanelHold From(Hold hold, DevicePanelHoldChange? change = null) =>
-        new(
+    public static DevicePanelHold From(Hold hold, DevicePanelHoldChange? change = null, HoldProductView? product = null)
+    {
+        var (member, mount) = HoldPlaceInProduct.Effective(product, hold.SetMemberId, hold.Mount);
+        return new(
             hold.Id,
             hold.X,
             hold.Y,
@@ -90,5 +97,8 @@ public sealed record DevicePanelHold(
             hold.HoldProductId,
             hold.GetSqueeze(),
             change,
-            hold.GetProposedPull() is { } suggested ? ProposedPull.Of(suggested.Dx, suggested.Dy, hold.ProposedPullCertainty) : null);
+            hold.GetProposedPull() is { } suggested ? ProposedPull.Of(suggested.Dx, suggested.Dy, hold.ProposedPullCertainty) : null,
+            member,
+            HoldMountNames.Of(mount));
+    }
 }

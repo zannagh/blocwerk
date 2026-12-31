@@ -57,8 +57,10 @@ public sealed class HoldProductApprovalTests
 
         Assert.Null((await Anonymous(h).GetAsync(product.Id))!.BuyUrl);
         Assert.Null((await Service(h, kiosk: true).GetAsync(product.Id))!.ImageSha);
+        // The wall it was added on shows its link and picture to everybody; the product routes stay closed.
         var listed = Assert.Single((await DocumentAsync(h)).Products!);
-        Assert.Equal(("Jug", (string?)null, (string?)null), (listed.Name, listed.BuyUrl, listed.ImageSha));
+        Assert.Equal(("Jug", "https://example.com/jug"), (listed.Name, listed.BuyUrl));
+        Assert.NotNull(listed.WallImageSha);
 
         await AsAdminAsync(h, a => DecideAsync(a, product.Id, approve: true));
 

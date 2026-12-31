@@ -175,7 +175,7 @@ public sealed partial class PublicGuestReader(
                 X = h.X, Y = h.Y, Radius = h.Radius, Color = h.Color, Category = h.Category, HandType = h.HandType,
                 IsOnKickboard = h.IsOnKickboard, IsVirtual = h.IsVirtual, KeptUnconfirmedGeneration = h.KeptUnconfirmedGeneration,
                 StackedOnHoldId = h.StackedOnHoldId, ShapePoints = h.ShapePoints, ShapeControlPoints = h.ShapeControlPoints,
-                ShapeHoles = h.ShapeHoles, PullDx = h.PullDx, PullDy = h.PullDy, SqueezeDx = h.SqueezeDx, SqueezeDy = h.SqueezeDy,
+                ShapeHoles = h.ShapeHoles, SetMemberId = h.SetMemberId, Mount = h.Mount, PullDx = h.PullDx, PullDy = h.PullDy, SqueezeDx = h.SqueezeDx, SqueezeDy = h.SqueezeDy,
                 HoldProductId = h.HoldProductId, WidthMm = h.WidthMm, HeightMm = h.HeightMm, FacetId = h.FacetId,
                 PlaneAMm = h.PlaneAMm, PlaneBMm = h.PlaneBMm, FootprintMm = h.FootprintMm, ProtrusionMm = h.ProtrusionMm,
             }).ToListAsync(ct);
@@ -211,7 +211,7 @@ public sealed partial class PublicGuestReader(
         var json = await db.WallGeometryModels.AsNoTracking().Where(m => m.WallId == wallId && m.IsActive)
             .Select(m => m.Json).FirstOrDefaultAsync(ct);
         await using var people = root.CreateDbContext();
-        var products = await ProductsAsync(people, wall.Holds, ct);
+        var products = HoldsDocumentProducts.Map(await ProductsAsync(people, wallId, wall.Holds, ct)) ?? [];
         var cast = VisitOf(wallId).Meet(state.People, await NameParts.OfAsync(people, wallId, ct));
         var shown = new GuestShownRows();
         var page = new PublicGuestPage(
@@ -237,18 +237,23 @@ public sealed partial class PublicGuestReader(
 
         var ids = document.Holds.Select(h => h.Id).ToList();
         var holds = await db.Holds.AsNoTracking().Where(h => h.WallId == wallId && ids.Contains(h.Id))
-            .Select(h => new Hold { Id = h.Id, HoldProductId = h.HoldProductId }).ToListAsync(ct);
+            .Select(h => new Hold { Id = h.Id, HoldProductId = h.HoldProductId, SetMemberId = h.SetMemberId, Mount = h.Mount }).ToListAsync(ct);
         await using var catalogue = root.CreateDbContext();
-        var products = await ProductsAsync(catalogue, holds, ct);
-        var byId = holds.ToDictionary(h => h.Id, h => h.HoldProductId);
-        var items = document.Holds.Select(h => h with { Product = byId.GetValueOrDefault(h.Id) }).ToList();
+        var views = await ProductsAsync(catalogue, wallId, holds, ct);
+        var byId = holds.ToDictionary(h => h.Id);
+        var items = document.Holds
+            .Select(h => byId.GetValueOrDefault(h.Id) is { } hold
+                ? HoldsDocumentProducts.Place(h with { Product = hold.HoldProductId }, hold.SetMemberId, hold.Mount, views)
+                : h)
+            .ToList();
         return (await PublicWalls.GrantAsync(db, wallId, ct)).IsGranted
-            ? new WallHoldInventoryRead(WallHoldInventoryStatus.Shown, wall.Name, false, document with { Holds = items, Products = products }, wall.Panels)
+            ? new WallHoldInventoryRead(WallHoldInventoryStatus.Shown, wall.Name, false, document with { Holds = items, Products = HoldsDocumentProducts.Map(views) }, wall.Panels)
             : null;
     }
 
     // Only products named by granted live holds, using the public catalogue projection. Never enumerate the catalogue.
-    private static async Task<List<HoldsDocumentProduct>> ProductsAsync(BlocwerkDbContext catalogue, ICollection<Hold> holds, CancellationToken ct)
+    private static async Task<Dictionary<Guid, HoldProductView>> ProductsAsync(
+        BlocwerkDbContext catalogue, Guid wallId, ICollection<Hold> holds, CancellationToken ct)
     {
         var live = await HoldProductQueries.ResolveManyAsync(catalogue, holds.Select(h => h.HoldProductId).OfType<Guid>(), ct);
         foreach (var h in holds)
@@ -256,7 +261,7 @@ public sealed partial class PublicGuestReader(
             h.HoldProductId = h.HoldProductId is { } id && live.TryGetValue(id, out var product) ? product : null;
         }
 
-        return await HoldsDocumentProducts.ForAsync(catalogue, holds.Select(h => h.HoldProductId), ct) ?? [];
+        return await HoldsDocumentProducts.ViewsAsync(catalogue, wallId, holds.Select(h => h.HoldProductId), ct);
     }
 
     // Every membership counts, including the read-only Guest role, and so does a role in the wall's gym: its admins and

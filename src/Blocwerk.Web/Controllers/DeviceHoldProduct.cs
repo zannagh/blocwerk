@@ -1,6 +1,8 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Contracts.Documents;
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services.HoldProducts;
 
 namespace Blocwerk.Web.Controllers;
@@ -11,8 +13,12 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="Manufacturer">The manufacturer's name.</param>
 /// <param name="Name">The product's name.</param>
 /// <param name="BuyUrl">Where to buy it, if known.</param>
-/// <param name="ImageSha">The picture's SHA-256 in lower-case hex, if it has one.</param>
+/// <param name="ImageSha">The SHA-256, in lower-case hex, of the picture the plain address serves, if it has one.</param>
 /// <param name="Approval">Approved, Waiting or Rejected.</param>
+/// <param name="Mounts">The ways to mount it, "Screw" and "Bolt"; null when nobody said.</param>
+/// <param name="Set">The holds of the set in order; null when it is not a set.</param>
+/// <param name="Prices">At most one price per region; null without one.</param>
+/// <param name="ChangedForWall">True when the wall asked for shows its own version of some of it.</param>
 public sealed record DeviceHoldProduct(
     Guid Id,
     Guid ManufacturerId,
@@ -20,9 +26,25 @@ public sealed record DeviceHoldProduct(
     string Name,
     string? BuyUrl,
     string? ImageSha,
-    string Approval)
+    string Approval,
+    IReadOnlyList<string>? Mounts = null,
+    IReadOnlyList<HoldsDocumentSetHold>? Set = null,
+    IReadOnlyList<HoldsDocumentPrice>? Prices = null,
+    bool ChangedForWall = false,
+    string? WallImageSha = null)
 {
     /// <summary>The answer for a view the service shaped for the caller.</summary>
     public static DeviceHoldProduct Of(HoldProductView view) => new(
-        view.Id, view.ManufacturerId, view.Manufacturer, view.Name, view.BuyUrl, view.ImageSha, view.Approval.ToString());
+        view.Id,
+        view.ManufacturerId,
+        view.Manufacturer,
+        view.Name,
+        view.BuyUrl,
+        view.ImageSha,
+        view.Approval.ToString(),
+        HoldMountNames.Of(view.Mounts),
+        view.SetMembers.Count == 0 ? null : [.. view.SetMembers.Select(m => new HoldsDocumentSetHold(m.Id, m.Name))],
+        view.Prices.Count == 0 ? null : [.. view.Prices.Select(p => new HoldsDocumentPrice(p.Region.ToString(), p.Amount, p.Currency))],
+        view.Own != WallProductFields.None,
+        view.WallImageSha);
 }

@@ -13,7 +13,7 @@ public sealed class BoulderHoldProductsRenderTests
     [Fact]
     public async Task EachProduct_IsListedOnce_WithItsCount_PictureAndASafeBuyLink()
     {
-        var jug = new HoldsDocumentProduct(Guid.NewGuid(), "Euro Holds", "Jug", "https://example.com/jug", "ab12");
+        var jug = new HoldsDocumentProduct(Guid.NewGuid(), "Euro Holds", "Jug", "https://example.com/jug", "ab12", WallImageSha: "ab12");
         var crimp = new HoldsDocumentProduct(Guid.NewGuid(), "Euro Holds", "Crimp", null, null);
 
         var html = await OverlaySnapshotRenderer.RenderAsync<BoulderHoldProducts>(new()

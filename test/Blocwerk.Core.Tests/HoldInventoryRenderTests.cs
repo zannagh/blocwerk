@@ -20,7 +20,7 @@ public sealed class HoldInventoryRenderTests
     public async Task AnApprovedProduct_ShowsItsPictureAndASafeBuyLink_AWaitingOne_OnlyItsName()
     {
         // The document lists a product that isn't approved by its name only: no picture, no link.
-        var approved = new HoldsDocumentProduct(Guid.NewGuid(), "Euro Holds", "Jug", "https://example.com/jug", "ab12");
+        var approved = new HoldsDocumentProduct(Guid.NewGuid(), "Euro Holds", "Jug", "https://example.com/jug", "ab12", WallImageSha: "ab12");
         var waiting = new HoldsDocumentProduct(Guid.NewGuid(), "Euro Holds", "Sloper", null, null);
 
         var html = await RenderAsync(HoldInventoryTests.Document([(approved, Centre), (approved, Left), (waiting, Centre)]));

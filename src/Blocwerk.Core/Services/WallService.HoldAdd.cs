@@ -14,7 +14,7 @@ namespace Blocwerk.Core.Services;
 
 public partial class WallService
 {
-    public async Task<Hold> AddHoldAsync(Guid wallId, double x, double y, double radius, string? color, HoldCategory category = HoldCategory.Hand, List<ShapePoint>? shapePoints = null, bool isVirtual = false, HoldMaterial? material = null, HoldHandType? handType = null, Guid? wallPanelId = null, ShapePoint? pull = null, Guid? productId = null, ShapePoint? squeeze = null, List<ShapePoint>? shapeControlPoints = null, string? name = null, bool isOnKickboard = false)
+    public async Task<Hold> AddHoldAsync(Guid wallId, double x, double y, double radius, string? color, HoldCategory category = HoldCategory.Hand, List<ShapePoint>? shapePoints = null, bool isVirtual = false, HoldMaterial? material = null, HoldHandType? handType = null, Guid? wallPanelId = null, ShapePoint? pull = null, Guid? productId = null, ShapePoint? squeeze = null, List<ShapePoint>? shapeControlPoints = null, string? name = null, bool isOnKickboard = false, HoldProducts.HoldSetPlace place = default)
     {
         using var op = BlocwerkMetrics.TimeOperation("Wall.AddHold", wallId);
         try
@@ -69,6 +69,8 @@ public partial class WallService
             hold.SetPull(pull);
             hold.SetSqueeze(squeeze);
             hold.HoldProductId = await HoldProducts.HoldProductQueries.CurrentForHoldAsync(db, productId);
+            await HoldProducts.HoldPlaceInProduct.WriteAsync(
+                db, hold, false, FieldUpdate<Guid?>.Set(place.SetMemberId), FieldUpdate<HoldMounts?>.Set(place.Mount));
 
             db.Holds.Add(hold);
             await HoldStacker.StackNewAsync(db, [hold]);

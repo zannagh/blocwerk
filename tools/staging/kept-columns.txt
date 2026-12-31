@@ -47,7 +47,7 @@ HoldLinks:
 HoldManufacturers: MatchKey Name
 HoldOutlineUpgradeRuns: HoldIdsJson
 HoldPlacementRuns: HoldsJson PanelsJson TextureSetKey Trigger
-HoldProducts: BuyUrl Image ImageContentType ImageSha256 MatchKey Name ProposedBuyUrl ProposedImage ProposedImageContentType ProposedImageSha256 ProposedName
+HoldProducts: BuyUrl Image ImageContentType ImageSha256 MatchKey Name Prices ProposedBuyUrl ProposedImage ProposedImageContentType ProposedImageSha256 ProposedName SetMembers
 HoldProposals: BestPhoto FacetId
 Holds: Color DiscardReason FacetId FingerprintJson FootprintMm MetricSource Name ProposedColor ProtrusionMm ShapeControlPoints ShapeHoles ShapePoints VolumePlacementJson
 JournalBlobs: Sha256 Bytes
@@ -66,6 +66,7 @@ WallFormerGuests:
 WallGeometryModels: Json Notes Source
 WallGeometrySplats: FrameJson LodLevelsJson MobileSha256 MobileStoredPath Sha256 StoredPath UncleanedStoredPath
 WallGeometryTextures: ContentType FacetId MaskSha256 MaskStoredPath Sha256 SourceMapStoredPath StoredPath
+WallHoldProducts: BuyUrl Image ImageContentType ImageSha256 Name Prices SetMembers
 WallHoldTypes: Name NormalizedName
 WallImages: Caption ContentType Sha256 StoragePath
 WallLookOverFindings: DiscardReason FacetId ShapeHoles ShapePoints ClearedBoulderIds MarkedBoulderIds

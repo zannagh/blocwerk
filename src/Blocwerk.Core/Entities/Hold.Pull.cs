@@ -59,6 +59,8 @@ public partial class Hold
         SqueezeDx = null;
         SqueezeDy = null;
         HoldProductId = null;
+        SetMemberId = null;
+        Mount = null;
     }
 
     /// <summary>True for a vector that can be stored as a pull direction.</summary>

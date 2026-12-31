@@ -93,6 +93,12 @@ public sealed record HoldEdit
     /// </summary>
     public FieldUpdate<Guid?> Product { get; init; }
 
+    /// <summary>Which hold of the product's set it is (<see cref="Hold.SetMemberId"/>). Left out, it is kept.</summary>
+    public FieldUpdate<Guid?> SetMember { get; init; }
+
+    /// <summary>How it is mounted (<see cref="Hold.Mount"/>). Left out, it is kept.</summary>
+    public FieldUpdate<HoldMounts?> Mount { get; init; }
+
     /// <summary>
     /// The squeeze axis (<see cref="Hold.GetSqueeze"/>), in either direction, or a <c>Set(null)</c> to clear it. Left out by
     /// every caller that does not know it (the app's panel editor), so it is kept there.

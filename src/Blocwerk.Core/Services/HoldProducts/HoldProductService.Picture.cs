@@ -44,6 +44,14 @@ public sealed partial class HoldProductService
     public async Task<byte[]?> PictureBytesAsync(HoldProductPicture picture)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync();
+        if (picture.WallId is { } wallId)
+        {
+            var own = await db.WallHoldProducts.AsNoTracking()
+                .Where(o => o.WallId == wallId && o.ProductId == picture.ProductId)
+                .Select(o => new { Bytes = o.Image, Sha = o.ImageSha256 }).FirstOrDefaultAsync();
+            return own?.Sha is { } hash && hash.AsSpan().SequenceEqual(picture.Sha256) ? own.Bytes : null;
+        }
+
         var rows = db.HoldProducts.AsNoTracking().Where(p => p.Id == picture.ProductId);
         var read = picture.Proposed
             ? await rows.Select(p => new { Bytes = p.ProposedImage, Sha = p.ProposedImageSha256 }).FirstOrDefaultAsync()

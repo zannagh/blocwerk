@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
+using Blocwerk.Core.Services.HoldProducts;
 
 namespace Blocwerk.Web.Controllers;
 
@@ -33,6 +34,8 @@ public sealed class DevicePanelHoldUpdate
     private ShapePoint? pull;
     private ShapePoint? squeeze;
     private Guid? productId;
+    private Guid? setMemberId;
+    private IReadOnlyList<string>? mount;
 
     /// <summary>The hold.</summary>
     public Guid Id { get; set; }
@@ -118,6 +121,12 @@ public sealed class DevicePanelHoldUpdate
     /// </summary>
     public Guid? ProductId { get => productId; set => Mark(nameof(ProductId), out productId, value); }
 
+    /// <summary>Which hold of the set; left out, it is kept, also without <see cref="KeepAbsent"/>. An explicit null clears it.</summary>
+    public Guid? SetMemberId { get => setMemberId; set => Mark(nameof(SetMemberId), out setMemberId, value); }
+
+    /// <summary>How it is mounted, "Screw" and "Bolt"; left out, it is kept, also without <see cref="KeepAbsent"/>.</summary>
+    public IReadOnlyList<string>? Mount { get => mount; set => Mark(nameof(Mount), out mount, value); }
+
     /// <summary>The hold this one is screwed onto (a saved id, or an added hold's clientId); left out, it is kept.</summary>
     public Guid? StackedOnHoldId { get => stackedOnHoldId; set => Mark(nameof(StackedOnHoldId), out stackedOnHoldId, value); }
 
@@ -136,6 +145,8 @@ public sealed class DevicePanelHoldUpdate
             ExpectedRevision = ExpectedRevision,
             PullWasSuggested = PullWasSuggested,
             DropProposedPull = DropProposedPull,
+            SetMember = Field(nameof(SetMemberId), SetMemberId),
+            Mount = sent.Contains(nameof(Mount)) ? FieldUpdate<HoldMounts?>.Set(HoldMountNames.Parse(Mount)) : FieldUpdate<HoldMounts?>.Keep,
         };
 
     private HoldEdit WholeState() =>

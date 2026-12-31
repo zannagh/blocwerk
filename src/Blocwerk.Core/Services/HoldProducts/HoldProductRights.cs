@@ -16,7 +16,15 @@ internal static class HoldProductRights
 {
     public static async Task<bool> CanEditAsync(BlocwerkDbContext db, HoldProduct product, Guid userId, CancellationToken ct = default) =>
         userId != Guid.Empty
-        && (product.CreatedByUserId == userId || await AppAdminGuard.IsAppAdminAsync(db, userId, ct));
+        && (await AppAdminGuard.IsAppAdminAsync(db, userId, ct)
+            || (product.CreatedByUserId == userId && await MayStillEditDirectlyAsync(db, product, userId, ct)));
+
+    // Until it is approved a creator's edit applies at once, and shows on the wall the product was added on: only while
+    // they may still edit that wall. An approved product's edit is only a proposal.
+    private static async Task<bool> MayStillEditDirectlyAsync(BlocwerkDbContext db, HoldProduct product, Guid userId, CancellationToken ct) =>
+        product.Approval == Enums.HoldApproval.Approved
+        || product.CreatedOnWallId is not { } wallId
+        || await WallAdminGuard.IsWallModeratorOrAboveAsync(db, wallId, userId, ct);
 
     public static async Task EnsureCanEditAsync(BlocwerkDbContext db, HoldProduct product, Guid userId, CancellationToken ct = default)
     {

@@ -16,7 +16,7 @@ public sealed class PublicDocumentCoverageTests
     private static readonly string[] PublicTypes =
     [
         nameof(WallDocument), nameof(WallDocumentPanel), nameof(WallDocumentSegment), nameof(HoldsDocument), nameof(HoldsDocumentHold),
-        nameof(HoldsDocumentProduct), nameof(BouldersDocument), nameof(BouldersDocumentBoulder), nameof(BouldersDocumentHold),
+        nameof(HoldsDocumentProduct), nameof(HoldsDocumentSetHold), nameof(HoldsDocumentPrice), nameof(BouldersDocument), nameof(BouldersDocumentBoulder), nameof(BouldersDocumentHold),
         nameof(BouldersDocumentHoldType), nameof(BouldersDocumentStats), nameof(BouldersDocumentStyle), nameof(DocumentPoint),
         nameof(DataDocumentIndex), nameof(DataDocumentEntry), nameof(DataDocumentKinds), nameof(DataDocumentSchema),
     ];
@@ -46,6 +46,8 @@ public sealed class PublicDocumentCoverageTests
         $"{nameof(HoldsDocument)}.{nameof(HoldsDocument.Products)}",
         $"{nameof(HoldsDocumentHold)}.{nameof(HoldsDocumentHold.Product)}",
         $"{nameof(HoldsDocumentHold)}.{nameof(HoldsDocumentHold.ProposedPull)}",
+        $"{nameof(HoldsDocumentHold)}.{nameof(HoldsDocumentHold.SetMember)}",
+        $"{nameof(HoldsDocumentHold)}.{nameof(HoldsDocumentHold.Mount)}",
     ];
 
     [Fact]

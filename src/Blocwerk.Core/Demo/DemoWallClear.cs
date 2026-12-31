@@ -52,6 +52,7 @@ internal static class DemoWallClear
         await db.WallSegments.Where(s => s.WallId == demoId).ExecuteDeleteAsync(ct);
         await db.WallStyles.Where(s => s.WallId == demoId).ExecuteDeleteAsync(ct);
         await db.WallHoldTypes.Where(t => t.WallId == demoId).ExecuteDeleteAsync(ct);
+        await db.WallHoldProducts.Where(o => o.WallId == demoId).ExecuteDeleteAsync(ct);
         return await db.Users.IgnoreQueryFilters()
             .Where(u => pseudonyms.Contains(u.Id) && !db.Walls.IgnoreQueryFilters().Any(w => w.OwnerId == u.Id))
             .ExecuteDeleteAsync(ct);

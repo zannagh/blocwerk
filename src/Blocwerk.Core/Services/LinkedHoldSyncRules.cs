@@ -45,9 +45,32 @@ public static class LinkedHoldSyncRules
         Sync(ordered, report, Writes, "GripType", h => h.HandType, (h, v) => h.HandType = v, v => v is not null);
         Sync(ordered, report, Writes, "Usage", h => h.Category, (h, v) => h.Category = v, v => v != HoldCategory.Hand);
         Sync(ordered, report, Writes, "Kickboard", h => h.IsOnKickboard, (h, v) => h.IsOnKickboard = v, v => v);
-        Sync(ordered, report, Writes, "Product", h => h.HoldProductId, (h, v) => h.HoldProductId = v, v => v is not null);
+        Sync(ordered, report, Writes, "Product", h => h.HoldProductId, ReplaceProduct, v => v is not null);
+        SyncPlaceInProduct(ordered, report, Writes);
         SyncPull(ordered, report, Writes, photoSizes);
         SyncSqueeze(ordered, report, Writes, photoSizes);
+    }
+
+    // What a hold said about its old product does not hold for the new one.
+    private static void ReplaceProduct(Hold hold, Guid? product)
+    {
+        if (hold.HoldProductId != product)
+        {
+            (hold.SetMemberId, hold.Mount) = (null, null);
+        }
+
+        hold.HoldProductId = product;
+    }
+
+    // Member and mount only count with the product they belong to, so only twins of the same product exchange them.
+    private static void SyncPlaceInProduct(IReadOnlyList<Hold> ordered, HoldSyncReport report, Func<Hold, bool> writes)
+    {
+        foreach (var same in ordered.Where(h => h.HoldProductId is not null).GroupBy(h => h.HoldProductId))
+        {
+            var twins = same.ToList();
+            Sync(twins, report, writes, "SetMember", h => h.SetMemberId, (h, v) => h.SetMemberId = v, v => v is not null);
+            Sync(twins, report, writes, "Mount", h => h.Mount, (h, v) => h.Mount = v, v => v is not null);
+        }
     }
 
     /// <summary>The squeeze axis fills the gaps only, as the pull direction does (<see cref="SyncPull"/>).</summary>

@@ -10,9 +10,9 @@
             @foreach (var (product, count) in Rows)
             {
                 <li @key="product.Id">
-                    @if (product.ImageSha is { } sha)
+                    @if (Blocwerk.Shared.Ui.Inventory.HoldProductPictureAddress.Of(product, WallId) is { } picture)
                     {
-                        <img src="@($"/api/hold-products/{product.Id}/image?v={sha}")" alt="" loading="lazy" width="48" height="48" />
+                        <img src="@picture" alt="" loading="lazy" width="48" height="48" />
                     }
                     <span class="bhp-name">@product.Manufacturer · @product.Name</span>
                     @if (count > 1)
@@ -30,6 +30,9 @@
 }
 
 @code {
+    /// <summary>The boulder's wall, whose own pictures are read under its address.</summary>
+    [Parameter] public Guid WallId { get; set; }
+
     /// <summary>The products, from the holds document.</summary>
     [Parameter] public IReadOnlyList<HoldsDocumentProduct>? Products { get; set; }
 

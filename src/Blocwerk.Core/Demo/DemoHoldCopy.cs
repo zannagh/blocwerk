@@ -73,6 +73,8 @@ internal static class DemoHoldCopy
         SqueezeDx = h.SqueezeDx,
         SqueezeDy = h.SqueezeDy,
         HoldProductId = h.HoldProductId,
+        SetMemberId = h.SetMemberId,
+        Mount = h.Mount,
         WidthMm = h.WidthMm,
         HeightMm = h.HeightMm,
         AreaMm2 = h.AreaMm2,

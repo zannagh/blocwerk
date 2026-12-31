@@ -47,7 +47,8 @@ public sealed partial class DevicePanelHoldsController(
     ICurrentUserService currentUser,
     ApiWriteAudit audit,
     DeviceWriteReceiptService receipts,
-    ILogger<DevicePanelHoldsController> logger) : ControllerBase
+    ILogger<DevicePanelHoldsController> logger,
+    Blocwerk.Core.Services.HoldProducts.IWallHoldProductService wallProducts) : ControllerBase
 {
     /// <summary>The refusal for a member who may not edit holds.</summary>
     public const string EditorsOnly = "Only the wall's admins and moderators can edit holds.";

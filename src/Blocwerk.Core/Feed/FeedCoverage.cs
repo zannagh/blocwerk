@@ -23,6 +23,7 @@ public static class FeedCoverage
         [typeof(WallVisitLink)] = "one-time visitor links: only their hash is stored, and no wall view lists them",
         [typeof(WallAccessRequest)] = "requests to join a public wall, read by the wall's admins on demand; no wall view shows them",
         [typeof(WallFormerGuest)] ="who left a wall as a guest, read only when they join again; no view shows it",
+        [typeof(WallHoldProduct)] = "a wall's own version of a product: its writes append the wall.resync themselves, as catalogue writes do",
         [typeof(GpuJob)] = "job queue (GpuJobQueue); progress goes through IWallPulse, results land on mapped rows",
         [typeof(GpuRunnerApproval)] = "runner administration, not a wall view",
         [typeof(GpuRunnerFailure)] = "runner administration, not a wall view",

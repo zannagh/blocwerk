@@ -150,7 +150,8 @@ public interface IWallPanelService
         List<ShapePoint>? shapeControlPoints = null,
         string? name = null,
         bool isOnKickboard = false,
-        Guid? stackedOnHoldId = null);
+        Guid? stackedOnHoldId = null,
+        HoldProducts.HoldSetPlace place = default);
 
     /// <summary>
     /// Adds a user-placed hold to the in-flight big-update staged set, in the panel image's

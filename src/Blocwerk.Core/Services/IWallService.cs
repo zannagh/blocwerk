@@ -160,7 +160,7 @@ public interface IWallService
     /// <paramref name="shapeControlPoints"/> are a smooth outline's control points, stored as <see cref="UpdateHoldAsync"/>
     /// stores them: the outline is then the curve through them, and without <paramref name="shapePoints"/> they are ignored.
     /// </summary>
-    Task<Hold> AddHoldAsync(Guid wallId, double x, double y, double radius, string? color, HoldCategory category = HoldCategory.Hand, List<ShapePoint>? shapePoints = null, bool isVirtual = false, HoldMaterial? material = null, HoldHandType? handType = null, Guid? wallPanelId = null, ShapePoint? pull = null, Guid? productId = null, ShapePoint? squeeze = null, List<ShapePoint>? shapeControlPoints = null, string? name = null, bool isOnKickboard = false);
+    Task<Hold> AddHoldAsync(Guid wallId, double x, double y, double radius, string? color, HoldCategory category = HoldCategory.Hand, List<ShapePoint>? shapePoints = null, bool isVirtual = false, HoldMaterial? material = null, HoldHandType? handType = null, Guid? wallPanelId = null, ShapePoint? pull = null, Guid? productId = null, ShapePoint? squeeze = null, List<ShapePoint>? shapeControlPoints = null, string? name = null, bool isOnKickboard = false, HoldProducts.HoldSetPlace place = default);
 
     /// <summary>
     /// Writes one hold. <paramref name="edit"/> carries the geometry (always written) plus a
