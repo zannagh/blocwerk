@@ -37,6 +37,23 @@ public class TrainingSettings
     /// <summary>The most bytes a visitor without an account may hold; <see cref="QuotaBytes"/> when that is less.</summary>
     public const long GuestQuotaBytes = 500L * 1024 * 1024;
 
+    /// <summary>The environment variable of <see cref="GuestTotalQuotaBytes"/>.</summary>
+    public const string GuestTotalQuotaVariable = "TRAINING__GUESTTOTALQUOTABYTES";
+
+    public const long DefaultGuestTotalQuotaBytes = 5L * 1024 * 1024 * 1024;
+
+    /// <summary>
+    /// What all visitors without an account may store together, inside <see cref="TotalQuotaBytes"/>; 0: no limit of
+    /// their own.
+    /// </summary>
+    public long GuestTotalQuotaBytes { get; set; } = DefaultGuestTotalQuotaBytes;
+
+    /// <summary>
+    /// False where the client's address cannot be believed (no trusted proxy listed, or one too wide): the limit per
+    /// address would hold nobody, so visitors may not upload.
+    /// </summary>
+    public bool GuestsMayUpload { get; set; } = true;
+
     public long MaxUploadBytes { get; set; } = 40L * 1024 * 1024;
 
     /// <summary>The shortest side a photo may have, in pixels.</summary>
@@ -62,16 +79,22 @@ public class TrainingSettings
     /// <see cref="TotalQuotaBytes"/> as configured; empty is the default. Anything but a number of bytes stops the start: read as "no
     /// limit" it would leave the volume open without a word.
     /// </summary>
-    public static long ParseTotalQuota(string? value)
+    public static long ParseTotalQuota(string? value) => ParseLimit(value, TotalQuotaVariable, DefaultTotalQuotaBytes);
+
+    /// <summary><see cref="GuestTotalQuotaBytes"/> as configured, read as <see cref="ParseTotalQuota"/> reads.</summary>
+    public static long ParseGuestTotalQuota(string? value) =>
+        ParseLimit(value, GuestTotalQuotaVariable, DefaultGuestTotalQuotaBytes);
+
+    private static long ParseLimit(string? value, string variable, long otherwise)
     {
         if (string.IsNullOrWhiteSpace(value))
         {
-            return DefaultTotalQuotaBytes;
+            return otherwise;
         }
 
         return long.TryParse(value.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var bytes)
             ? bytes
             : throw new InvalidOperationException(
-                $"{TotalQuotaVariable}: '{value}' is not a number of bytes. Write 5368709120 for 5 GB, for example, or 0 for no limit.");
+                $"{variable}: '{value}' is not a number of bytes. Write 5368709120 for 5 GB, for example, or 0 for no limit.");
     }
 }

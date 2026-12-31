@@ -41,6 +41,14 @@ public sealed partial class TrainingGuestService(
         return true;
     }
 
+    /// <summary>How many photos the browser's guest holds; null when there is no such guest.</summary>
+    public async Task<int?> PhotoCountAsync(string secret, CancellationToken ct = default)
+    {
+        await using var db = dbContextFactory.CreateDbContext();
+        var guest = await TrainingGuests.FindAsync(db, secret, ct);
+        return guest is null ? null : await db.TrainingProjects.CountAsync(p => p.OwnerGuestId == guest.Id, ct);
+    }
+
     /// <summary>
     /// Moves every photo of the browser's guest to the account, past its limit if need be, and ends the guest. Returns
     /// how many moved. The caller makes sure that this is the person's own browser session.
@@ -55,6 +63,9 @@ public sealed partial class TrainingGuestService(
             return 0;
         }
 
+        // The guest's row first: an upload that writes it at this moment is waited for, and then moved along.
+        var now = clock.GetUtcNow();
+        await db.TrainingGuests.Where(g => g.Id == guest.Id).ExecuteUpdateAsync(s => s.SetProperty(g => g.LastSeenAt, now), ct);
         var moved = await db.TrainingProjects.Where(p => p.OwnerGuestId == guest.Id)
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.OwnerUserId, userId).SetProperty(p => p.OwnerGuestId, (Guid?)null), ct);
         await db.TrainingGuests.Where(g => g.Id == guest.Id).ExecuteDeleteAsync(ct);

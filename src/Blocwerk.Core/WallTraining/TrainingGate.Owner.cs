@@ -54,7 +54,11 @@ public sealed partial class TrainingGate
     public async Task<bool> MayWorkAsync(BlocwerkDbContext db, TrainingOwner owner, CancellationToken ct) =>
         owner.UserId is { } userId
             ? await IsEnabledAsync(db, userId, ct)
-            : await LevelAsync(db, ct) == TrainingAccessLevel.Everybody;
+            : await GuestsMayAddAsync(db, ct);
+
+    /// <summary>Whether visitors without an account may add photos on this instance now.</summary>
+    public async Task<bool> GuestsMayAddAsync(BlocwerkDbContext db, CancellationToken ct) =>
+        settings.Training.GuestsMayUpload && await LevelAsync(db, ct) == TrainingAccessLevel.Everybody;
 
     public async Task<bool> HasReadNoticeAsync(BlocwerkDbContext db, TrainingOwner owner, CancellationToken ct)
     {

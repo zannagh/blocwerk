@@ -22,11 +22,16 @@
     }
     else if (!entry.Visible)
     {
+        <TrainingGuestQuestion />
         <p>@TrainingGate.NotEnabledMessage</p>
     }
     else
     {
         <p>Photos you label here help train Blocwerk's models that read wall photos. They are not walls. Only you see them until you send one for training.</p>
+        @if (!entry.Guest)
+        {
+            <TrainingGuestQuestion />
+        }
         @if (entry.Guest)
         {
             <p data-training-guest>You need no account. Your photos then belong to this browser and are deleted 30 days after your last visit,

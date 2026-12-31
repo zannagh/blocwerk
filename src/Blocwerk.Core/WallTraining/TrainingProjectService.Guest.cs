@@ -24,7 +24,7 @@ public sealed partial class TrainingProjectService
         }
 
         var owner = await gate.OwnerAsync(db, ct);
-        if (await gate.LevelAsync(db, ct) != TrainingAccessLevel.Everybody)
+        if (!await gate.GuestsMayAddAsync(db, ct))
         {
             throw new UnauthorizedAccessException(TrainingGate.SignInMessage);
         }
@@ -85,12 +85,23 @@ public sealed partial class TrainingProjectService
         }
     }
 
+    // Writes the guest's row, so that signing in cannot move the photos and remove the guest around this upload: one of
+    // the two waits for the other, and a photo is never left without its owner.
+    private async Task HoldGuestAsync(BlocwerkDbContext db, Guid guestId, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        if (await db.TrainingGuests.Where(g => g.Id == guestId).ExecuteUpdateAsync(s => s.SetProperty(g => g.LastSeenAt, now), ct) == 0)
+        {
+            throw new UnauthorizedAccessException(TrainingGate.SignInMessage);
+        }
+    }
+
     // Inside the upload's transaction: an account or the level changed meanwhile is seen here.
     private async Task EnsureStillAllowedAsync(BlocwerkDbContext db, TrainingUploader uploader, CancellationToken ct)
     {
         if (uploader.NewGuest is { } guest)
         {
-            if (await gate.LevelAsync(db, ct) != TrainingAccessLevel.Everybody)
+            if (!await gate.GuestsMayAddAsync(db, ct))
             {
                 throw new UnauthorizedAccessException(TrainingGate.SignInMessage);
             }
@@ -100,6 +111,11 @@ public sealed partial class TrainingProjectService
         }
 
         await gate.EnsureEnabledAsync(db, uploader.Owner, ct);
+        if (uploader.Owner.GuestId is { } guestId)
+        {
+            await HoldGuestAsync(db, guestId, ct);
+        }
+
         if (uploader.Owner.UserId is { } userId && !await db.Users.AnyAsync(u => u.Id == userId && u.DeletedAt == null, ct))
         {
             throw new UnauthorizedAccessException("This account no longer exists.");

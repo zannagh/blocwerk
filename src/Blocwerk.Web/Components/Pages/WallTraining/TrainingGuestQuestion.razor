@@ -1,0 +1,29 @@
+@using Blocwerk.Core.Abstractions
+@using Blocwerk.Core.WallTraining
+@using Blocwerk.Web.WallTraining
+@inject ITrainingVisitor Visitor
+@inject TrainingGuestService Guests
+@inject IKioskContext Kiosk
+
+@if (photos > 0)
+{
+    <div class="settings-panel" role="group" aria-label="Photos without an account" data-training-question>
+        <p>This browser has @(photos == 1 ? "1 photo" : $"{photos} photos") uploaded without an account. @(photos == 1 ? "Is it yours?" : "Are they yours?")</p>
+        <button type="button" class="apikey-btn" data-training-answer="@TrainingGuestAnswerEndpoints.MovePath">Move @(photos == 1 ? "it" : "them") to my account</button>
+        <button type="button" class="apikey-btn" data-training-answer="@TrainingGuestAnswerEndpoints.NotMinePath">Not mine</button>
+        <p role="status" data-training-status></p>
+    </div>
+}
+
+@code {
+    private int photos;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Kiosk.InitializeAsync();
+        if (!Kiosk.IsKiosk && Kiosk.VisitorExpiresAt is null && Visitor.UnclaimedSecret is { } secret)
+        {
+            photos = await Guests.PhotoCountAsync(secret) ?? 0;
+        }
+    }
+}

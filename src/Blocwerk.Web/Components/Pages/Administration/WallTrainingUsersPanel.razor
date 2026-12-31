@@ -80,6 +80,21 @@
 
     internal static string TotalText(TrainingTotal total)
     {
+        var all = AllText(total);
+        if (total.GuestMaxBytes <= 0 && total.GuestBytes <= 0)
+        {
+            return all;
+        }
+
+        return $"{all.TrimEnd('.')}. {GuestText(total)}";
+    }
+
+    private static string GuestText(TrainingTotal total) => total.GuestMaxBytes > 0
+        ? $"Of these, guests: {Gigabytes(total.GuestBytes)} of {Gigabytes(total.GuestMaxBytes)} GB."
+        : $"Of these, guests: {Gigabytes(total.GuestBytes)} GB.";
+
+    private static string AllText(TrainingTotal total)
+    {
         var photos = total.Photos == 1 ? "1 photo" : $"{total.Photos} photos";
         if (!total.Limited)
         {

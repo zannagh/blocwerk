@@ -15,5 +15,7 @@ internal sealed class FakeTrainingVisitor : ITrainingVisitor
 
     public int? AcceptedNotice { get; set; } = TrainingNotice.Version;
 
+    public string? UnclaimedSecret { get; init; }
+
     public void Remember(string secret) => Secret = secret;
 }

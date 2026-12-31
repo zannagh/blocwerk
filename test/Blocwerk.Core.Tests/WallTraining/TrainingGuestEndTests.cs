@@ -55,8 +55,9 @@ public sealed class TrainingGuestEndTests : IDisposable
         Assert.Equal((approved, null, null), (left.Id, left.OwnerUserId, left.OwnerGuestId));
         Assert.Empty(await db.TrainingGuests.ToListAsync());
 
-        // The kept photo's two files and its version's; nothing of the other.
-        Assert.Equal(3, s.StoredFiles());
+        // The approved version's file only: no original, no preview, nothing of the other.
+        Assert.Equal(1, s.StoredFiles());
+        Assert.Equal((string.Empty, string.Empty, null), (left.ImageFile, left.PreviewFile, left.DraftJson));
         Assert.Empty(await db.TrainingProjects.OwnedBy(TrainingOwner.NothingYet).ToListAsync());
     }
 

@@ -8,6 +8,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.WallTraining.Walls;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.WallTraining.Bundles;
@@ -17,6 +18,7 @@ public sealed partial class TrainingBundleService(
     TrainingGate gate,
     TrainingQuota quota,
     TrainingFileStore store,
+    TrainingUploadSlots slots,
     ILogger<TrainingBundleService> logger,
     TimeProvider? time = null) : ITrainingBundleService
 {
@@ -44,16 +46,25 @@ public sealed partial class TrainingBundleService(
             project.DraftJson = (TrainingLabels.Parse(project.DraftJson) with { WholeImageChecked = whole }).ToJson();
         }
 
-        // The size of what would be stored now, so that nobody answers every question first and is refused then.
+        // The size of what would be stored now, so that nobody answers every question first and is refused then. Painting
+        // the people out decodes the whole photo, so it takes a turn like an upload's decoding.
+        using var turn = await slots.EnterIntakeAsync(ct);
         var (document, bundleImage, check) = TrainingBundleBuilder.Build(project, image, Guid.Empty, 0, null, clock.GetUtcNow());
         var zip = BundleZip.Write(document, bundleImage, project.ProposalJson ?? EmptyProposal);
-        return await quota.SendRefusalAsync(db, owner, zip.LongLength, ct) is { } noRoom
+        return await RefusalAsync(db, owner, projectId, zip.LongLength, ct) is { } noRoom
             ? check with { Blocks = [.. check.Blocks, noRoom], NoRoom = noRoom }
             : check;
     }
 
     public async Task<int> ConfirmAsync(Guid projectId, int stamp, CancellationToken ct = default)
     {
+        // A visitor's version must fit into everybody's and all visitors' bytes too: asked before the transaction.
+        if (gate.IsGuest && await CheckDraftAsync(projectId, null, ct) is { NoRoom: { } full })
+        {
+            throw new TrainingRefusedException(full);
+        }
+
+        using var turn = await slots.EnterIntakeAsync(ct);
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         var owner = await gate.OwnerAsync(db, ct);
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
@@ -71,11 +82,28 @@ public sealed partial class TrainingBundleService(
         }
 
         var zip = BundleZip.Write(document, bundleImage, project.ProposalJson ?? EmptyProposal);
-        if (await quota.SendRefusalAsync(db, owner, zip.LongLength, ct) is { } noRoom)
+        var replaced = await ReplacedAsync(db, owner, projectId, ct);
+        if (await quota.SendRefusalAsync(db, owner, zip.LongLength, ct, replaced.Sum(b => b.SizeBytes)) is { } noRoom)
         {
             throw new TrainingRefusedException(noRoom);
         }
 
+        var old = Replace(project, replaced);
+        await StoreVersionAsync(db, transaction, project, bundle, zip, ct);
+        store.TryDelete(old);
+        logger.LogInformation("Training project {ProjectId}: version {Version} confirmed.", projectId, bundle.Version);
+        return bundle.Version;
+    }
+
+    // The zip first, then its row in the caller's transaction; the file goes again when the row cannot be written.
+    private async Task StoreVersionAsync(
+        BlocwerkDbContext db,
+        IDbContextTransaction transaction,
+        TrainingProject project,
+        TrainingBundle bundle,
+        byte[] zip,
+        CancellationToken ct)
+    {
         bundle.File = await store.Files.SaveAsync(zip, ".zip", ct);
         try
         {
@@ -100,9 +128,6 @@ public sealed partial class TrainingBundleService(
             store.TryDelete([bundle.File]);
             throw;
         }
-
-        logger.LogInformation("Training project {ProjectId}: version {Version} confirmed.", projectId, bundle.Version);
-        return bundle.Version;
     }
 
     public async Task<bool> EditAgainAsync(Guid projectId, CancellationToken ct = default)

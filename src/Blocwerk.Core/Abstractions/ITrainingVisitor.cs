@@ -19,4 +19,10 @@ public interface ITrainingVisitor
 
     /// <summary>Gives the browser the cookie with <paramref name="secret"/>.</summary>
     void Remember(string secret);
+
+    /// <summary>
+    /// For a signed-in person: the guest secret this browser holds and they have not called "not mine", or null. It gives
+    /// no access to the photos, only the question whether to move them.
+    /// </summary>
+    string? UnclaimedSecret { get; }
 }

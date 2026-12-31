@@ -150,6 +150,23 @@ public sealed class TrainingGuestTests : IDisposable
         Assert.Null(await s.Drafts(gate: gate).GetAsync(id));
         Assert.Empty(await s.Bundles(gate).VersionsAsync(id));
         Assert.False(await s.Bundles(gate).WithdrawAsync(id));
+        await AssertRefusedAsync(async () => Assert.False(await s.Bundles(gate).EditAgainAsync(id)));
+        await AssertRefusedAsync(async () => Assert.False(await s.Drafts(gate: gate).RetryDetectionAsync(id)));
+        await AssertRefusedAsync(async () => Assert.Equal(
+            TrainingSaveOutcome.NotFound, (await s.Drafts(gate: gate).SaveAreasAsync(id, 0, [], wholeImageChecked: true)).Outcome));
+        await Assert.ThrowsAnyAsync<Exception>(() => s.Bundles(gate).ConfirmAsync(id, 0));
+    }
+
+    // Nothing of another's is changed: the answer is "no such photo", or a refusal for one who has uploaded nothing yet.
+    private static async Task AssertRefusedAsync(Func<Task> act)
+    {
+        try
+        {
+            await act();
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
     }
 
     private async Task<TrainingScenario> SeedAsync()

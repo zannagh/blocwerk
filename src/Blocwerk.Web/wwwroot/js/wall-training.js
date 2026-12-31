@@ -36,6 +36,30 @@
     }, true);
 })();
 
+// "Are these photos yours?": the answer goes over HTTP, because it changes this browser's cookies.
+(function () {
+    document.addEventListener('click', async function (event) {
+        const button = event.target.closest('button[data-training-answer]');
+        if (!button) {
+            return;
+        }
+
+        const panel = button.closest('[data-training-question]');
+        panel.querySelectorAll('button').forEach(b => { b.disabled = true; });
+        try {
+            const response = await fetch(button.dataset.trainingAnswer, { method: 'POST', credentials: 'same-origin', headers: { 'X-Blocwerk-Upload': '1' } });
+            if (response.ok) {
+                window.location.reload();
+                return;
+            }
+        } catch {
+            // Said below.
+        }
+
+        panel.querySelector('[data-training-status]').textContent = 'That did not work. Reload the page and try again.';
+    });
+})();
+
 // Drawing an area on a training photo: one drag draws a box; its corners go back as fractions of the photo.
 window.wallTraining = {
     drawBoxes(surface, dotnet) {

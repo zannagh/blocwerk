@@ -16,6 +16,7 @@ public sealed class TrainingVisitor(IHttpContextAccessor accessor) : CircuitHand
     private bool read;
     private bool guest;
     private string? secret;
+    private string? unclaimed;
     private int? acceptedNotice;
 
     public bool IsGuest
@@ -33,6 +34,15 @@ public sealed class TrainingVisitor(IHttpContextAccessor accessor) : CircuitHand
         {
             Read();
             return secret;
+        }
+    }
+
+    public string? UnclaimedSecret
+    {
+        get
+        {
+            Read();
+            return unclaimed;
         }
     }
 
@@ -69,9 +79,17 @@ public sealed class TrainingVisitor(IHttpContextAccessor accessor) : CircuitHand
         }
 
         read = true;
-        guest = http.User.Identity?.IsAuthenticated != true && TrainingGuestPaths.Allows(http.Request.Path);
+
+        // A request that brings its own credentials is never a visitor's, whether they are good or not.
+        if (http.Request.Headers.ContainsKey("Authorization") || !TrainingGuestPaths.Allows(http.Request.Path))
+        {
+            return;
+        }
+
+        guest = http.User.Identity?.IsAuthenticated != true;
         if (!guest)
         {
+            unclaimed = TrainingGuestCookie.IsDeclined(http) ? null : TrainingGuestCookie.Read(http);
             return;
         }
 

@@ -16,7 +16,7 @@ public sealed partial class TrainingProjectService
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         var uploader = await UploaderAsync(db, ct);
         await quota.EnsureRoomAsync(db, uploader.Owner, declaredBytes, ct);
-        await quota.EnsureTotalRoomAsync(db, declaredBytes, ct);
+        await quota.EnsureTotalRoomAsync(db, uploader.Owner, declaredBytes, ct);
     }
 
     public Task<Guid> CreateAsync(byte[] upload, CancellationToken ct = default) =>
@@ -29,7 +29,7 @@ public sealed partial class TrainingProjectService
         {
             uploader = await UploaderAsync(db, ct);
             await quota.EnsureRoomAsync(db, uploader.Owner, 0, ct);
-            await quota.EnsureTotalRoomAsync(db, 0, ct);
+            await quota.EnsureTotalRoomAsync(db, uploader.Owner, 0, ct);
         }
 
         using var mine = slots.EnterUser(uploader.Owner.Id);
@@ -72,7 +72,12 @@ public sealed partial class TrainingProjectService
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         var owner = uploader.Owner;
         var bytes = image.Image.LongLength + image.Preview.LongLength;
-        await quota.EnsureTotalRoomAsync(db, bytes, ct);
+        await quota.EnsureTotalRoomAsync(db, owner, bytes, ct);
+        if (owner.IsGuest)
+        {
+            // Counted again: other visitors' photos joined the line while this one was read.
+            await EnsureQueueRoomAsync(db, ct);
+        }
 
         // The checks and the insert in one serializable transaction: an account erased or switched off meanwhile
         // either is seen here or makes one of the two transactions fail, never leaves a project behind.

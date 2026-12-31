@@ -57,6 +57,26 @@ public sealed class TrainingGuestWebTests
     }
 
     [Fact]
+    public void ARequestWithAnAuthorizationHeader_IsNeverAGuests()
+    {
+        var visitor = Visitor("/wall-training", authorization: "Bearer nonsense");
+
+        Assert.False(visitor.IsGuest);
+        Assert.Null(visitor.Secret);
+    }
+
+    [Fact]
+    public void SignedIn_TheSecretIsOnlyOffered_UntilCalledNotMine()
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity("test"));
+
+        Assert.Equal(Secret, Visitor("/wall-training", user).UnclaimedSecret);
+        Assert.Null(Visitor("/wall-training", user, declined: true).UnclaimedSecret);
+        Assert.Null(Visitor("/walls", user).UnclaimedSecret);
+        Assert.Null(Visitor("/wall-training").UnclaimedSecret);
+    }
+
+    [Fact]
     public void TheCookie_IsNotForScripts_AndNotSentAcrossSites()
     {
         var http = new DefaultHttpContext();
@@ -67,6 +87,9 @@ public sealed class TrainingGuestWebTests
         Assert.Contains("httponly", cookie);
         Assert.Contains("secure", cookie);
         Assert.Contains("samesite=lax", cookie);
+        Assert.StartsWith("__host-", cookie);
+        Assert.Contains("path=/", cookie);
+        Assert.DoesNotContain("domain=", cookie);
         Assert.Contains($"max-age={30 * 24 * 60 * 60}", cookie);
     }
 
@@ -102,11 +125,18 @@ public sealed class TrainingGuestWebTests
         let prefix = type.GetCustomAttribute<RouteAttribute>()?.Template
         select "/" + string.Join('/', new[] { prefix, verb.Template }.Where(p => !string.IsNullOrEmpty(p))).TrimStart('~', '/');
 
-    private static TrainingVisitor Visitor(string path, ClaimsPrincipal? user = null)
+    private static TrainingVisitor Visitor(
+        string path, ClaimsPrincipal? user = null, string? authorization = null, bool declined = false)
     {
         var http = new DefaultHttpContext();
         http.Request.Path = path;
-        http.Request.Headers.Cookie = $"{TrainingGuestCookie.Name}={Secret}";
+        http.Request.Headers.Cookie = $"{TrainingGuestCookie.Name}={Secret}"
+            + (declined ? $"; {TrainingGuestCookie.DeclinedName}=1" : string.Empty);
+        if (authorization is not null)
+        {
+            http.Request.Headers.Authorization = authorization;
+        }
+
         http.User = user ?? new ClaimsPrincipal(new ClaimsIdentity());
         var accessor = Substitute.For<IHttpContextAccessor>();
         accessor.HttpContext.Returns(http);

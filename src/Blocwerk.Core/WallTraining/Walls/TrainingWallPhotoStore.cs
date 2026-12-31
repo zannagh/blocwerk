@@ -63,7 +63,7 @@ public sealed class TrainingWallPhotoStore(
         // A picture they uploaded before only gets tied to the panel: that stores nothing, so a full instance allows it.
         if (await SamePictureAsync(db, user.Id, image.Hash, ct) is null)
         {
-            await quota.EnsureTotalRoomAsync(db, bytes, ct);
+            await quota.EnsureTotalRoomAsync(db, TrainingOwner.ForUser(user.Id), bytes, ct);
         }
 
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);

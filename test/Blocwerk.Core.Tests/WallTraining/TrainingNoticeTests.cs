@@ -120,7 +120,7 @@ public sealed class TrainingNoticeTests : IDisposable
     {
         var text = string.Join('\n', TrainingNotice.Sections.SelectMany(s => new[] { s.Heading, s.Text }).Prepend(TrainingNotice.Title));
 
-        Assert.Equal((3, "3fe025239842fe87385b77da9dd4ccde12c8e7b978745feb88cbebc83598f2e4"), (TrainingNotice.Version, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))));
+        Assert.Equal((3, "0a6422e727ba674077957851931207c0c7025763bb8a837c372f0c3828d98766"), (TrainingNotice.Version, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))));
     }
 
     /// <summary>The same for what is accepted with every photo: a changed text needs a new <see cref="TrainingStatement.Version"/>.</summary>

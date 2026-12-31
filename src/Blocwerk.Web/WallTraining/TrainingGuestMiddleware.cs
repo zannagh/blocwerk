@@ -1,29 +1,26 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
-using Blocwerk.Authentication.Authorization;
-using Blocwerk.Authentication.Services;
 using Blocwerk.Core.Abstractions;
-using Blocwerk.Core.Services;
 using Blocwerk.Core.WallTraining;
 
 namespace Blocwerk.Web.WallTraining;
 
 /// <summary>
-/// What a page load does with the guest cookie: a visit to Wall Training keeps the guest and renews the cookie, and the
-/// first page a signed-in person opens in the same browser moves the guest's photos to their account. A kiosk tablet,
-/// a visitor link and a key's session do neither.
+/// What a page load does with the guest cookie: a visitor's visit to Wall Training keeps the guest and renews the
+/// cookie. Signing in moves nothing by itself; the Wall Training page asks. A cookie whose guest is gone is removed, and
+/// a page opened with nobody signed in forgets an earlier "Not mine". Kiosk tablets and visitor links do none of it.
 /// </summary>
-public sealed class TrainingGuestMiddleware(RequestDelegate next, ILogger<TrainingGuestMiddleware> logger)
+public sealed class TrainingGuestMiddleware(RequestDelegate next)
 {
-    public async Task InvokeAsync(HttpContext http, TrainingGuestService guests, IKioskContext kiosk, IServiceProvider services)
+    public async Task InvokeAsync(HttpContext http, TrainingGuestService guests, IKioskContext kiosk)
     {
         if (TrainingGuestCookie.Read(http) is { } secret && IsPageLoad(http.Request))
         {
             await kiosk.InitializeAsync();
             if (!kiosk.IsKiosk && kiosk.VisitorExpiresAt is null)
             {
-                await ApplyAsync(http, secret, guests, services);
+                await ApplyAsync(http, secret, guests);
             }
         }
 
@@ -31,48 +28,33 @@ public sealed class TrainingGuestMiddleware(RequestDelegate next, ILogger<Traini
     }
 
     private static bool IsPageLoad(HttpRequest request) =>
-        HttpMethods.IsGet(request.Method)
+        HttpMethods.IsGet(request.Method) && !request.Headers.ContainsKey("Authorization")
         && request.GetTypedHeaders().Accept.Any(a => a.MediaType.Equals("text/html", StringComparison.OrdinalIgnoreCase));
 
-    private async Task ApplyAsync(HttpContext http, string secret, TrainingGuestService guests, IServiceProvider services)
+    private static async Task ApplyAsync(HttpContext http, string secret, TrainingGuestService guests)
     {
-        if (http.User.Identity?.IsAuthenticated == true)
+        var signedIn = http.User.Identity?.IsAuthenticated == true;
+        if (!signedIn && TrainingGuestCookie.IsDeclined(http))
         {
-            await TakeOverAsync(http, secret, guests, services);
+            TrainingGuestCookie.ForgetDecline(http);
         }
-        else if (http.Request.Path.StartsWithSegments("/wall-training", StringComparison.OrdinalIgnoreCase))
-        {
-            if (await guests.VisitAsync(secret, http.RequestAborted))
-            {
-                TrainingGuestCookie.Write(http, secret);
-            }
-            else
-            {
-                TrainingGuestCookie.Delete(http);
-            }
-        }
-    }
 
-    private async Task TakeOverAsync(HttpContext http, string secret, TrainingGuestService guests, IServiceProvider services)
-    {
-        if (http.User.IsApiKeyPrincipal() || ApiKeySessionClaims.IsApiKeySession(http.User))
+        if (!http.Request.Path.StartsWithSegments("/wall-training", StringComparison.OrdinalIgnoreCase))
         {
             return;
         }
 
-        try
+        // A signed-in person's page load is no visit of the visitor: it renews nothing.
+        var known = signedIn
+            ? await guests.PhotoCountAsync(secret, http.RequestAborted) is not null
+            : await guests.VisitAsync(secret, http.RequestAborted);
+        if (!known)
         {
-            var user = await services.GetRequiredService<ICurrentUserService>().GetCurrentUserAsync();
-            if (!user.IsDeleted)
-            {
-                await guests.TakeOverAsync(secret, user.Id, http.RequestAborted);
-                TrainingGuestCookie.Delete(http);
-            }
+            TrainingGuestCookie.Delete(http);
         }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or InvalidOperationException or UserFacingException)
+        else if (!signedIn)
         {
-            // The cookie stays: the next page tries again.
-            logger.LogWarning(ex, "Wall Training: a visitor's photos could not be moved to the account yet.");
+            TrainingGuestCookie.Write(http, secret);
         }
     }
 }

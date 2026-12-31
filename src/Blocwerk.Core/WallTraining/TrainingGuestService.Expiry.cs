@@ -28,6 +28,7 @@ public sealed partial class TrainingGuestService
             }
         }
 
+        await CleanOwnerlessAsync(ct);
         return removed;
     }
 
@@ -53,30 +54,25 @@ public sealed partial class TrainingGuestService
         db.TrainingGuests.Remove(guest);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
+        Delete(files);
+        return true;
+    }
+
+    private void Delete(IReadOnlyList<string> files)
+    {
         foreach (var left in store.TryDelete(files))
         {
             logger.LogWarning("Wall Training: the file {File} of an expired visitor could not be removed.", left);
         }
-
-        return true;
     }
 
-    // One an administrator approved stays, without its owner; every other goes with its files.
     private static async Task<List<string>> RemovePhotosAsync(BlocwerkDbContext db, Guid guestId, CancellationToken ct)
     {
         var files = new List<string>();
         foreach (var project in await db.TrainingProjects.Where(p => p.OwnerGuestId == guestId).ToListAsync(ct))
         {
-            var versions = await db.TrainingBundles.Where(b => b.ProjectId == project.Id).ToListAsync(ct);
-            if (versions.Any(b => b.ApprovedAt != null))
-            {
-                project.OwnerGuestId = null;
-                continue;
-            }
-
-            files.AddRange(new[] { project.ImageFile, project.PreviewFile }.Concat(versions.Select(v => v.File)).Where(f => f.Length > 0));
-            db.TrainingBundles.RemoveRange(versions);
-            db.TrainingProjects.Remove(project);
+            project.OwnerGuestId = null;
+            files.AddRange(await KeepOnlyApprovedAsync(db, project, ct));
         }
 
         return files;

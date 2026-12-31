@@ -296,15 +296,20 @@
         described below.
     </p>
     <p>
-        <strong>Without an account.</strong> Your first upload sets the cookie <code>bw_training_guest</code>, a random
+        <strong>Without an account.</strong> Your first upload sets the cookie <code>__Host-bw_training_guest</code>, a random
         secret. We store only a hash of it, when you first uploaded and last visited, and which text you accepted and when. The
         cookie is what lets you see, label, delete or withdraw your photos: it works only in that browser, and without it
         we cannot tell that a photo is yours. The cookie and your photos are kept for 30 days after your last visit to
-        Wall Training. Then the photos are deleted, except those an administrator approved: an approved photo stays
-        without any link to your browser and can no longer be withdrawn there; of one you withdrew after it had been approved,
-        only the technical details named below stay, without that link. If you sign in on the same browser, your photos move
-        to your account and the cookie is removed. To limit misuse we count uploads per network address (for IPv6 per /64
-        network) in memory for about an hour; this count is not written to disk.
+        Wall Training. Then your photos are deleted. Of a photo an administrator had approved, what was approved stays: the
+        copy of the photo as you confirmed it, with what you marked as a person painted grey, its labels, the source and
+        credit you stated, and technical details. It has no link to your browser any more and can no longer be withdrawn
+        there; the original, its preview, your unfinished labels and versions that were not approved are deleted. If the
+        approval is taken back later, the rest is deleted too, within a day. Of a photo you had withdrawn after it had been
+        approved, only the technical details named below stay, without that link. If you sign in on the same browser, the
+        Wall Training page asks whether these photos are yours: they move to your account only if you say so, and the cookie
+        is then removed. If you say they are not, they stay with the cookie as before, you are shown nothing of them, and the
+        cookie <code>__Host-bw_training_declined</code> remembers your answer until you sign out or close the browser. To limit misuse we count
+        uploads per network address (for IPv6 per /64 network) in memory for about an hour; this count is not written to disk.
     </p>
 
     <p>
@@ -717,7 +722,8 @@
         <li><strong><code>bw_oauth_*</code></strong> (<code>__Host-bw_oauth_*</code> over https) &mdash; one per sign-in attempt, ties the provider's answer to the browser that started it; 10 minutes</li>
         <li><strong><code>bw_apple_confirm</code></strong> (<code>__Host-bw_apple_confirm</code> over https) &mdash; holds a pending Sign in with Apple confirmation; 15 minutes</li>
         <li><strong><code>bw-signout</code></strong> &mdash; remembers that this device was signed out by the server (for example after a revoked session), so it does not keep retrying; 7 days</li>
-        <li><strong><code>bw_training_guest</code></strong> &mdash; only after you uploaded a Wall Training photo without an account: what finds your photos again (see Wall Training above); 30 days after your last visit</li>
+        <li><strong><code>__Host-bw_training_guest</code></strong> &mdash; only after you uploaded a Wall Training photo without an account: what finds your photos again (see Wall Training above); 30 days after your last visit</li>
+        <li><strong><code>__Host-bw_training_declined</code></strong> &mdash; only after you answered that the photos uploaded without an account in this browser are not yours; until you sign out or close the browser</li>
         <li><strong><code>blocwerk-kiosk</code></strong> &mdash; marks a device as a registered kiosk tablet (see above); 5 years</li>
         <li><strong><code>blocwerk-visit</code>, <code>blocwerk-view3d</code></strong> &mdash; hold the access a share link gave this browser to one wall or its 3D view; they end when that link's grant ends</li>
         <li><strong><code>blocwerk-zoom-lens-mag</code>, <code>blocwerk-toolbar-placement</code>, <code>blocwerk-wall-view</code></strong> &mdash; interface preferences the server reads on first paint; 1 year</li>
