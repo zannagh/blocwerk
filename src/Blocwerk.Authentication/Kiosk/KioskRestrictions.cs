@@ -69,6 +69,7 @@ public static class KioskRestrictions
         "/account/external",
 
         // The official instance's landing pages (/about itself, the legal page, stays open to a tablet).
+        "/landing",
         "/about/features",
         "/about/docs",
         "/gym-owners",
@@ -311,6 +312,7 @@ public static class KioskRestrictions
     public static readonly IReadOnlyList<string> RefusedPageTypes =
     [
         // The official instance's landing pages are for visitors; a tablet's Home is its wall.
+        "Blocwerk.Web.Components.Pages.Landing.LandingHome",
         "Blocwerk.Web.Components.Pages.Landing.LandingFeatures",
         "Blocwerk.Web.Components.Pages.Landing.LandingDocs",
         "Blocwerk.Web.Components.Pages.Landing.LandingGymOwners",
