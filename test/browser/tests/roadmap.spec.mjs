@@ -68,12 +68,21 @@ test('the roadmap works without a script', async ({ browser }) => {
     await context.close();
 });
 
-for (const [width, size] of [[320, '100%'], [390, '200%']]) {
-    test('the roadmap fits ' + width + ' with text at ' + size, async ({ page }) => {
+// The landing pages set their type in pixels, which a root size leaves alone: every size is doubled, as a text zoom does.
+const enlarge = (page, times) => page.evaluate(by => {
+    const all = [...document.querySelectorAll('.lp, .lp *')].map(element => [element, parseFloat(getComputedStyle(element).fontSize)]);
+    for (const [element, size] of all) {
+        element.style.fontSize = size * by + 'px';
+    }
+}, times);
+
+for (const [width, times] of [[320, 1], [390, 2]]) {
+    test('the roadmap fits ' + width + ' with text ' + times + ' times its size', async ({ page }) => {
         await page.setViewportSize({ width, height: 844 });
         await page.goto(official() + '/roadmap');
-        await page.evaluate(value => { document.documentElement.style.fontSize = value; }, size);
+        await enlarge(page, times);
         await expect(chosen(page)).toBeVisible();
+        await pictures(page, width)('roadmap-text-' + times);
         expect(await sideways(page), 'the page does not scroll sideways').toBeLessThanOrEqual(0);
     });
 }
