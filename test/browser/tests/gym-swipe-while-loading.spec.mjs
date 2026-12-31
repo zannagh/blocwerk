@@ -66,6 +66,8 @@ test('a phone turned after the swipe does not change the page that was chosen', 
     await track.locator('.wall-page').nth(1).hover({ position: { x: 20, y: 20 } });
     await page.mouse.wheel(390, 0);
     await expect.poll(() => track.evaluate(el => Math.round(el.scrollLeft / el.clientWidth))).toBe(2);
+    // The browser reports a scroll a frame later: turned before that, nobody has heard of the swipe.
+    await expect.poll(() => page.evaluate(() => window.wallCarousel.held?.page)).toBe(2);
     await page.setViewportSize({ width: 600, height: 844 });
     await page.waitForTimeout(500);
 
