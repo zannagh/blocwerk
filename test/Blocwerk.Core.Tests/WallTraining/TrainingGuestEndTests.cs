@@ -16,10 +16,10 @@ public sealed class TrainingGuestEndTests : IDisposable
     public void Dispose() => h.Dispose();
 
     [Fact]
-    public async Task SigningIn_MovesEveryPhoto_PastTheAccountsLimit()
+    public async Task SigningIn_MovesEveryPhoto()
     {
         using var s = await SeedAsync();
-        s.Settings.Training.MaxProjectsPerUser = 1;
+        s.Settings.Training.MaxProjectsPerUser = 3;
         await s.Projects().CreateAsync(DrawnPhoto.Jpeg());
         var visitor = new FakeTrainingVisitor();
         await s.GuestProjects(visitor).CreateAsync(DrawnPhoto.Jpeg(2));

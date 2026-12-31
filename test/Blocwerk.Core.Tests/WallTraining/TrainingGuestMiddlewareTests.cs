@@ -18,7 +18,7 @@ public sealed class TrainingGuestMiddlewareTests : IDisposable
     public void Dispose() => h.Dispose();
 
     [Fact]
-    public async Task APageLoadOfASignedInPerson_MovesNothing()
+    public async Task APageLoadOfASignedInPerson_MovesNothing_AndCountsAsAVisit()
     {
         using var s = await SeedAsync();
         var (visitor, id) = await UploadAsync(s);
@@ -26,7 +26,8 @@ public sealed class TrainingGuestMiddlewareTests : IDisposable
         var http = await OpenAsync(s, visitor, "/wall-training", SignedIn(), Substitute.For<IKioskContext>());
 
         Assert.Null(await OwnerAsync(id));
-        Assert.Empty(http.Response.Headers.SetCookie.ToString());
+        // The cookie is renewed: the thirty days count from the last visit, signed in or not.
+        Assert.Contains(TrainingGuestCookie.Name, http.Response.Headers.SetCookie.ToString());
     }
 
     [Fact]

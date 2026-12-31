@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Authentication.Authorization;
+using Blocwerk.Authentication.Services;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.WallTraining;
 using Blocwerk.Web.Endpoints;
@@ -41,7 +42,15 @@ public static class TrainingGuestAnswerEndpoints
             return Results.BadRequest();
         }
 
-        await guests.TakeOverAsync(secret, user.Id, http.RequestAborted);
+        try
+        {
+            await guests.TakeOverAsync(secret, user.Id, http.RequestAborted);
+        }
+        catch (TrainingRefusedException ex)
+        {
+            return Results.Json(new { error = ex.Message }, statusCode: StatusCodes.Status409Conflict);
+        }
+
         TrainingGuestCookie.Delete(http);
         return Results.Ok();
     }
@@ -62,6 +71,7 @@ public static class TrainingGuestAnswerEndpoints
         await kiosk.InitializeAsync();
         return !kiosk.IsKiosk && kiosk.VisitorExpiresAt is null
             && !http.Request.Headers.ContainsKey("Authorization")
+            && !ApiKeySessionClaims.IsApiKeySession(http.User)
             && http.Request.Headers.ContainsKey(WallTrainingEndpoints.UploadHeader);
     }
 }

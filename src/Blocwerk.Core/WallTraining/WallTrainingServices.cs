@@ -16,6 +16,7 @@ public static class WallTrainingServices
         services.AddSingleton<TrainingUploadSlots>();
         services.AddSingleton<TrainingFileSweep>();
         services.AddSingleton<TrainingGuestService>();
+        services.AddSingleton<Bundles.TrainingConfirmLimit>();
         services.AddHostedService<TrainingFileSweeper>();
         services.AddScoped<TrainingGate>();
         services.AddScoped<ITrainingAccessService, TrainingAccessService>();

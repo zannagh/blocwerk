@@ -104,7 +104,7 @@ public static class WallTrainingEndpoints
         var permit = http.RequestServices.GetRequiredService<GuestUploadLimit>().TryEnter(http.Connection.RemoteIpAddress);
         if (permit is null)
         {
-            refused = Refusal("Too many uploads from here. Try again in an hour, or sign in.", StatusCodes.Status429TooManyRequests);
+            refused = Refusal("Too many uploads at the moment. Try again later, or sign in.", StatusCodes.Status429TooManyRequests);
         }
 
         return permit;

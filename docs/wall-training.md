@@ -42,13 +42,15 @@ While Wall Training is open to everybody, a visitor can upload without an accoun
 | Bytes | 500 MB, or `TRAINING__QUOTABYTES` when that is less |
 | Uploads per client address (IPv6: per /64) | 10 an hour, one at a time, counted in memory |
 | All guests together | `TRAINING__GUESTTOTALQUOTABYTES`, checked at upload and at confirm; confirming again replaces the version nobody has decided on |
+| Uploads received at the same moment, all guests together | 4 |
+| Sending a version | 10 tries an hour per guest, in memory; 20 versions per photo for everybody |
 | Waiting for recognition | a new one is refused while 20 photos of guests wait; signed-in people's photos are read first |
 
 A cleared cookie makes a new guest, so the total limit is the real guard. The address limit needs the real client address: behind a proxy see `BLOCWERK__SERVER__TRUSTEDPROXIES__0`.
 
 **Guests upload only where the client's address can be believed**: `BLOCWERK__SERVER__TRUSTEDPROXIES__0` lists the reverse proxy, no listed network is wider than /8 (IPv4) or /16 (IPv6), or `BLOCWERK__PUBLICWALLS__ALLOWUNTRUSTEDPROXY=true` says the app is reachable only through its proxy. Otherwise the page offers signing in and the start logs a warning. Accounts are not affected. A request with an `Authorization` header is never a guest's.
 
-Signing in moves nothing by itself. The Wall Training page asks a signed-in person once whether this browser's photos are theirs. "Move them to my account" moves them, past the account's limit if need be, and removes the cookie. "Not mine" leaves them with the guest and is remembered until sign-out. 30 days after the last visit a daily job deletes the guest and their photos. Of a photo with an approved version only the approved versions stay, without an owner; the original, preview, draft and other versions go. If no approval is left, the same job deletes the rest.
+Signing in moves nothing by itself. The Wall Training page asks a signed-in person once whether this browser's photos are theirs. "Move them to my account" moves all of them and removes the cookie; when the account has no room for all of them, none moves and the page says what to delete. "Not mine" leaves them with the guest and is remembered until sign-out. 30 days after the last visit a daily job deletes the guest and their photos. Of a photo with an approved version only the approved versions stay, without an owner; the original, preview, draft and other versions go. If no approval is left, the same job deletes the rest.
 
 ## Photos
 

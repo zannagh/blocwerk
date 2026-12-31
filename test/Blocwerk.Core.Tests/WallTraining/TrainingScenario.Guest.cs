@@ -26,7 +26,7 @@ internal sealed partial class TrainingScenario
             settings: Settings,
             visitor: visitor);
 
-    public TrainingGuestService Guests() => new(Harness.RootContextFactory, Store, NullLogger<TrainingGuestService>.Instance);
+    public TrainingGuestService Guests() => new(Harness.RootContextFactory, Store, Settings, NullLogger<TrainingGuestService>.Instance);
 
     /// <summary>Puts every guest's last visit this long ago.</summary>
     public async Task LastSeenAsync(TimeSpan ago)

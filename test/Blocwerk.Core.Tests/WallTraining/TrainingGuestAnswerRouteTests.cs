@@ -37,6 +37,19 @@ public sealed class TrainingGuestAnswerRouteTests : IAsyncDisposable
         Assert.False(credentials.Headers.Contains("Set-Cookie"));
     }
 
+    [Theory]
+    [InlineData(BrowserSessionTestHandler.Person, HttpStatusCode.OK, true)]
+    [InlineData(BrowserSessionTestHandler.ApiKeyLogin, HttpStatusCode.BadRequest, false)]
+    public async Task ABrowserSignedInWithAnApiKey_GivesNoAnswer(string session, HttpStatusCode expected, bool cookie)
+    {
+        await StartAsync();
+
+        var response = await PostAsync(TrainingGuestAnswerEndpoints.NotMinePath, header: true, bearer: false, session);
+
+        Assert.Equal(expected, response.StatusCode);
+        Assert.Equal(cookie, response.Headers.Contains("Set-Cookie"));
+    }
+
     public async ValueTask DisposeAsync()
     {
         client?.Dispose();
@@ -46,9 +59,14 @@ public sealed class TrainingGuestAnswerRouteTests : IAsyncDisposable
         }
     }
 
-    private async Task<HttpResponseMessage> PostAsync(string path, bool header, bool bearer)
+    private async Task<HttpResponseMessage> PostAsync(string path, bool header, bool bearer, string? session = null)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, path);
+        if (session is not null)
+        {
+            request.Headers.Add(BrowserSessionTestHandler.Header, session);
+        }
+
         if (header)
         {
             request.Headers.Add(WallTrainingEndpoints.UploadHeader, "1");
@@ -70,8 +88,12 @@ public sealed class TrainingGuestAnswerRouteTests : IAsyncDisposable
         var services = builder.Services;
         services.AddLogging();
         services.AddRouting();
-        services.AddAuthentication(BearerTestAuthenticationHandler.SchemeName)
-            .AddScheme<AuthenticationSchemeOptions, BearerTestAuthenticationHandler>(BearerTestAuthenticationHandler.SchemeName, _ => { });
+        services.AddAuthentication("either")
+            .AddPolicyScheme("either", null, o => o.ForwardDefaultSelector = http => http.Request.Headers.Authorization.Count > 0
+                ? BearerTestAuthenticationHandler.SchemeName
+                : BrowserSessionTestHandler.SchemeName)
+            .AddScheme<AuthenticationSchemeOptions, BearerTestAuthenticationHandler>(BearerTestAuthenticationHandler.SchemeName, _ => { })
+            .AddScheme<AuthenticationSchemeOptions, BrowserSessionTestHandler>(BrowserSessionTestHandler.SchemeName, _ => { });
         services.AddAuthorization();
         services.AddSingleton(Substitute.For<IKioskContext>());
         services.AddSingleton(Substitute.For<ICurrentUserService>());

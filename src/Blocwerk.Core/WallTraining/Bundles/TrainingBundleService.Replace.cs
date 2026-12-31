@@ -53,4 +53,20 @@ public sealed partial class TrainingBundleService
         var more = incomingBytes - replaced;
         return owner.IsGuest && more > 0 ? await quota.TotalRefusalAsync(db, owner, more, ct) : null;
     }
+
+    // Before anything is built a second time: the tries of the hour, and the room of everybody and of all visitors.
+    private async Task<long> AdmitVisitorAsync(Guid projectId, CancellationToken ct)
+    {
+        await using (var db = await dbContextFactory.CreateDbContextAsync(ct))
+        {
+            var owner = await gate.OwnerAsync(db, ct);
+            if (!confirms.TryCount(owner.Id))
+            {
+                throw new TrainingRefusedException(TrainingConfirmLimit.Refusal);
+            }
+        }
+
+        var (check, more) = await MeasureAsync(projectId, null, ct);
+        return check is { NoRoom: { } full } ? throw new TrainingRefusedException(full) : more;
+    }
 }

@@ -13,7 +13,8 @@
 --                      second-factor event with its time, failed-login
 --                      count and lockout reset; PasswordHash -> NULL (no password sign-in on staging: sign in with GitHub,
 --                      Google, Microsoft or Apple only; no reset either, as reset mails would go to @staging.invalid).
---                      The ghost user (system:*) is left alone, as are local__<random id> identifiers.
+--                      The ghost user (system:*) is left alone, as are local__<random id> identifiers and
+--                      the names of deleted accounts (the app wrote those).
 --                      What people typed elsewhere (comments, descriptions, notes, names of walls and boulders, file names)
 --                      stays as written and can name people.
 --   UserIdentities     KEPT as is: (Provider, ProviderUserId) is what an OAuth sign-in resolves the account by, so a tester
@@ -69,11 +70,11 @@ BEGIN;
 
 UPDATE "Users"
 SET "Email"           = CASE WHEN "Email" IS NULL THEN NULL ELSE 'user-' || "Id"::text || '@staging.invalid' END,
-    "LoginUsername"   = CASE WHEN "LoginUsername" IS NULL THEN NULL ELSE 'climber-' || replace("Id"::text, '-', '') END,
+    "LoginUsername"   = CASE WHEN "LoginUsername" IS NULL OR "DeletedAt" IS NOT NULL THEN "LoginUsername" ELSE 'climber-' || replace("Id"::text, '-', '') END,
     "Identifier"      = CASE WHEN "Identifier" LIKE 'local\_\_%' THEN "Identifier"
                              ELSE 'staging__' || (string_to_array("Identifier", '__'))[cardinality(string_to_array("Identifier", '__'))] END,
-    "DisplayName"     = 'Climber ' || left("Id"::text, 8),
-    "CustomDisplayName" = CASE WHEN "CustomDisplayName" IS NULL THEN NULL ELSE 'Climber ' || left("Id"::text, 8) END,
+    "DisplayName"     = CASE WHEN "DeletedAt" IS NOT NULL THEN "DisplayName" ELSE 'Climber ' || left("Id"::text, 8) END,
+    "CustomDisplayName" = CASE WHEN "CustomDisplayName" IS NULL OR "DeletedAt" IS NOT NULL THEN "CustomDisplayName" ELSE 'Climber ' || left("Id"::text, 8) END,
     "AvatarImage"       = NULL,
     "AvatarContentType" = NULL,
     "AvatarSha256"      = NULL,
@@ -212,7 +213,7 @@ SELECT t.name AS cleared, t.n AS rows_left FROM (
     UNION ALL SELECT 'GpuJobs with a claim token', count(*) FROM "GpuJobs" WHERE "ClaimToken" IS NOT NULL
     UNION ALL SELECT 'RecognitionJobs with a claim token', count(*) FROM "RecognitionJobs" WHERE "ClaimToken" IS NOT NULL
     UNION ALL SELECT 'Users with a real name or login', count(*) FROM "Users"
-        WHERE "Identifier" NOT LIKE 'system:%' AND ("DisplayName" <> 'Climber ' || left("Id"::text, 8)
+        WHERE "Identifier" NOT LIKE 'system:%' AND "DeletedAt" IS NULL AND ("DisplayName" <> 'Climber ' || left("Id"::text, 8)
             OR "CustomDisplayName" <> 'Climber ' || left("Id"::text, 8)
             OR "LoginUsername" <> 'climber-' || replace("Id"::text, '-', ''))
     UNION ALL SELECT 'Users with a password hash', count(*) FROM "Users" WHERE "PasswordHash" IS NOT NULL

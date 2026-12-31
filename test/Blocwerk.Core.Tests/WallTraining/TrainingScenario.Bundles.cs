@@ -13,8 +13,10 @@ namespace Blocwerk.Core.Tests.WallTraining;
 /// <summary>Projects ready to confirm, and the bundle service.</summary>
 internal sealed partial class TrainingScenario
 {
+    public TrainingConfirmLimit Confirms { get; } = new();
+
     public TrainingBundleService Bundles(TrainingGate? gate = null) =>
-        new(Harness.DbContextFactory, gate ?? Gate(), new TrainingQuota(Settings), Store, Slots, NullLogger<TrainingBundleService>.Instance);
+        new(Harness.DbContextFactory, gate ?? Gate(), new TrainingQuota(Settings), Store, Slots, Confirms, NullLogger<TrainingBundleService>.Instance);
 
     /// <summary>An uploaded photo with two detected holds; no source stated, nothing checked.</summary>
     public async Task<Guid> DetectedAsync(int seed = 1)

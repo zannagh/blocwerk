@@ -7,8 +7,8 @@ using Blocwerk.Core.WallTraining;
 namespace Blocwerk.Web.WallTraining;
 
 /// <summary>
-/// What a page load does with the guest cookie: a visitor's visit to Wall Training keeps the guest and renews the
-/// cookie. Signing in moves nothing by itself; the Wall Training page asks. A cookie whose guest is gone is removed, and
+/// What a page load does with the guest cookie: a visit to Wall Training keeps the guest and renews the cookie,
+/// signed in or not. Signing in moves nothing by itself; the Wall Training page asks. A cookie whose guest is gone is removed, and
 /// a page opened with nobody signed in forgets an earlier "Not mine". Kiosk tablets and visitor links do none of it.
 /// </summary>
 public sealed class TrainingGuestMiddleware(RequestDelegate next)
@@ -33,8 +33,7 @@ public sealed class TrainingGuestMiddleware(RequestDelegate next)
 
     private static async Task ApplyAsync(HttpContext http, string secret, TrainingGuestService guests)
     {
-        var signedIn = http.User.Identity?.IsAuthenticated == true;
-        if (!signedIn && TrainingGuestCookie.IsDeclined(http))
+        if (http.User.Identity?.IsAuthenticated != true && TrainingGuestCookie.IsDeclined(http))
         {
             TrainingGuestCookie.ForgetDecline(http);
         }
@@ -44,17 +43,13 @@ public sealed class TrainingGuestMiddleware(RequestDelegate next)
             return;
         }
 
-        // A signed-in person's page load is no visit of the visitor: it renews nothing.
-        var known = signedIn
-            ? await guests.PhotoCountAsync(secret, http.RequestAborted) is not null
-            : await guests.VisitAsync(secret, http.RequestAborted);
-        if (!known)
-        {
-            TrainingGuestCookie.Delete(http);
-        }
-        else if (!signedIn)
+        if (await guests.VisitAsync(secret, http.RequestAborted))
         {
             TrainingGuestCookie.Write(http, secret);
+        }
+        else
+        {
+            TrainingGuestCookie.Delete(http);
         }
     }
 }

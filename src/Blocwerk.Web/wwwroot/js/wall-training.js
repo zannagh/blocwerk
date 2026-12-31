@@ -52,6 +52,13 @@
                 window.location.reload();
                 return;
             }
+
+            const answer = await response.json().catch(() => ({}));
+            if (answer.error) {
+                panel.querySelector('[data-training-status]').textContent = answer.error;
+                panel.querySelectorAll('button').forEach(b => { b.disabled = false; });
+                return;
+            }
         } catch {
             // Said below.
         }

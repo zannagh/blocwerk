@@ -73,6 +73,9 @@ public sealed partial class TrainingGuestService
             : versions.Where(b => b.ApprovedAt == null && b.WithdrawnAt == null).ToList();
         var files = new[] { project.ImageFile, project.PreviewFile }.Concat(gone.Select(v => v.File)).Where(f => f.Length > 0).ToList();
         db.TrainingBundles.RemoveRange(gone);
+
+        // Who gave permission is often another person's name. It is in the row only, never in the zip.
+        approved.ForEach(b => b.RightsDetail = null);
         if (approved.Count == 0)
         {
             db.TrainingProjects.Remove(project);

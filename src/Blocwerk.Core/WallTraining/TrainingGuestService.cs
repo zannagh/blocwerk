@@ -1,7 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
-using System.Data;
+using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -15,6 +15,7 @@ namespace Blocwerk.Core.WallTraining;
 public sealed partial class TrainingGuestService(
     RootDbContextFactory dbContextFactory,
     TrainingFileStore store,
+    BlocwerkSettings settings,
     ILogger<TrainingGuestService> logger,
     TimeProvider? time = null)
 {
@@ -47,30 +48,5 @@ public sealed partial class TrainingGuestService(
         await using var db = dbContextFactory.CreateDbContext();
         var guest = await TrainingGuests.FindAsync(db, secret, ct);
         return guest is null ? null : await db.TrainingProjects.CountAsync(p => p.OwnerGuestId == guest.Id, ct);
-    }
-
-    /// <summary>
-    /// Moves every photo of the browser's guest to the account, past its limit if need be, and ends the guest. Returns
-    /// how many moved. The caller makes sure that this is the person's own browser session.
-    /// </summary>
-    public async Task<int> TakeOverAsync(string secret, Guid userId, CancellationToken ct = default)
-    {
-        await using var db = dbContextFactory.CreateDbContext();
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        var guest = await TrainingGuests.FindAsync(db, secret, ct);
-        if (guest is null)
-        {
-            return 0;
-        }
-
-        // The guest's row first: an upload that writes it at this moment is waited for, and then moved along.
-        var now = clock.GetUtcNow();
-        await db.TrainingGuests.Where(g => g.Id == guest.Id).ExecuteUpdateAsync(s => s.SetProperty(g => g.LastSeenAt, now), ct);
-        var moved = await db.TrainingProjects.Where(p => p.OwnerGuestId == guest.Id)
-            .ExecuteUpdateAsync(s => s.SetProperty(p => p.OwnerUserId, userId).SetProperty(p => p.OwnerGuestId, (Guid?)null), ct);
-        await db.TrainingGuests.Where(g => g.Id == guest.Id).ExecuteDeleteAsync(ct);
-        await transaction.CommitAsync(ct);
-        logger.LogInformation("Wall Training: {Count} photos of a visitor moved to account {UserId}.", moved, userId);
-        return moved;
     }
 }

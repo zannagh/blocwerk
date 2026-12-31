@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using System.Globalization;
+using Blocwerk.Authentication.Services;
 using Blocwerk.Core.Abstractions;
 using Microsoft.AspNetCore.Components.Server.Circuits;
 
@@ -89,7 +90,7 @@ public sealed class TrainingVisitor(IHttpContextAccessor accessor) : CircuitHand
         guest = http.User.Identity?.IsAuthenticated != true;
         if (!guest)
         {
-            unclaimed = TrainingGuestCookie.IsDeclined(http) ? null : TrainingGuestCookie.Read(http);
+            unclaimed = TrainingGuestCookie.IsDeclined(http) || ApiKeySessionClaims.IsApiKeySession(http.User) ? null : TrainingGuestCookie.Read(http);
             return;
         }
 

@@ -178,7 +178,7 @@ public sealed class TrainingWallRaceTests : IDisposable
         var factory = duringSave
             ? new InterceptedFactory(harness.DbContextFactory.ConnectionString, new BeforeSave(Off))
             : new InterceptedFactory(harness.DbContextFactory.ConnectionString, new BeforeTransaction(Off));
-        var confirming = new TrainingBundleService(factory, s.Gate(), new TrainingQuota(s.Settings), s.Store, s.Slots, NullLogger<TrainingBundleService>.Instance);
+        var confirming = new TrainingBundleService(factory, s.Gate(), new TrainingQuota(s.Settings), s.Store, s.Slots, s.Confirms, NullLogger<TrainingBundleService>.Instance);
 
         await Assert.ThrowsAnyAsync<Exception>(() => confirming.ConfirmAsync(made, stamp));
 

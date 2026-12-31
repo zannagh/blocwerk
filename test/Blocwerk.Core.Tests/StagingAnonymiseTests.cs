@@ -40,6 +40,7 @@ public class StagingAnonymiseTests
         Assert.Equal((null, null), (user.SecondFactorEvent, user.SecondFactorEventAt));
         var name = $"Climber {userId.ToString()[..8]}";
         Assert.Equal((name, name), (user.DisplayName, user.CustomDisplayName));
+        Assert.Equal("Ghost", (await db.Users.IgnoreQueryFilters().SingleAsync(u => u.Identifier == "local__gone")).DisplayName);
         Assert.Empty(await db.ApiKeys.ToListAsync());
         Assert.Empty(await db.PushSubscriptions.ToListAsync());
         Assert.Empty(await db.ApnsDevices.ToListAsync());
@@ -195,6 +196,7 @@ public class StagingAnonymiseTests
         };
         var wall = new Wall { Name = "Home", OwnerId = user.Id, ShareToken = "share-me", JoinToken = "join-me" };
         db.Users.Add(user);
+        db.Users.Add(new User { Identifier = "local__gone", DisplayName = "Ghost", DeletedAt = DateTimeOffset.UtcNow });
         db.Walls.Add(wall);
         db.UserIdentities.Add(new UserIdentity { UserId = user.Id, Provider = "github", ProviderUserId = "12345" });
         var key = new ApiKey { Name = "mine", UserId = user.Id, KeyHash = "h", Prefix = "bwk_abcd", IsDevice = true };
