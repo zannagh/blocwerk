@@ -96,7 +96,10 @@ test('a climber says a style, finds the boulder by it in the section and on the 
 
     await page.goto(`/gyms/${gym.id}`);
     await openFilter(page);
-    await like.selectOption({ label: 'Dynamic' });
+    const mapLike = page.locator('.gym-map-sheet').getByLabel('Style or holds');
+    // The title is there before the sheet has opened far enough to use the picker.
+    await expect(mapLike).toBeInViewport({ ratio: 1 });
+    await mapLike.selectOption({ label: 'Dynamic' }, { timeout: 15000 });
     await expect(page.getByText('Pale dots are what climbers say.')).toBeVisible();
     await page.getByRole('button', { name: 'Show 2 boulders' }).click();
     await expect(page.locator('.gym-map[data-card]')).toHaveCount(0);
