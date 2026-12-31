@@ -21,6 +21,7 @@ public sealed partial class PanelRedetectService
     {
         var photo = panel.Photo!;
         using var recognitionWall = RecognitionWallScope.Begin(wall.Id);
+        RecognitionWallScope.AskedBy(db.CurrentUserId);
         var detected = await holdDetectionService.DetectHoldsAsync(photo, recognitionGate, ct);
         var fresh = detected.Select(d => new Hold
         {

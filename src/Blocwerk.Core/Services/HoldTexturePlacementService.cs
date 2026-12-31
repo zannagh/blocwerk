@@ -1,3 +1,4 @@
+using Blocwerk.Core.Jobs.Priority;
 using System.Collections.Concurrent;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Capture;
@@ -100,6 +101,7 @@ public sealed partial class HoldTexturePlacementService : IHoldTexturePlacementS
         }
 
         var (db, userId) = await OpenForAdminAsync(wallId, ct);
+        using var asked = JobAsker.Begin(userId);
         await using (db)
         {
             return await ExclusiveAsync(wallId, () => ExecuteAsync(db, wallId, userId, trigger, enqueue: true, ct))
@@ -110,6 +112,7 @@ public sealed partial class HoldTexturePlacementService : IHoldTexturePlacementS
     /// <inheritdoc/>
     public async Task<HoldPlacementResult?> PlaceFromPipelineAsync(Guid wallId, Guid modelId, Guid actingUserId, CancellationToken ct = default)
     {
+        using var asked = JobAsker.Begin(actingUserId);
         if (!Enabled)
         {
             return null;

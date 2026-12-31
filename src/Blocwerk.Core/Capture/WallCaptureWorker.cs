@@ -1,3 +1,4 @@
+using Blocwerk.Core.Jobs.Priority;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -21,8 +22,11 @@ public sealed class WallCaptureWorker(
     WallCaptureQueue queue,
     WallCaptureProcessor processor,
     WallCaptureSweeper sweeper,
-    ILogger<WallCaptureWorker> logger) : BackgroundService
+    ILogger<WallCaptureWorker> logger,
+    Runners.GpuRunnerOptions? runnerOptions = null) : BackgroundService
 {
+    private readonly TimeSpan priorityStep = (runnerOptions ?? new Runners.GpuRunnerOptions()).PriorityStep;
+
     /// <summary>When this process started: follow-up marks older than this are a previous process's.</summary>
     private static readonly DateTimeOffset ProcessStart = new(System.Diagnostics.Process.GetCurrentProcess().StartTime.ToUniversalTime(), TimeSpan.Zero);
 
@@ -66,12 +70,16 @@ public sealed class WallCaptureWorker(
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         await RecoverAsync(stoppingToken);
+        var intake = new OrderedIntake(
+            queue.DequeueAsync,
+            queue.TryDequeue,
+            (id, ct) => WorkPlace.OfCaptureAsync(dbContextFactory, id, queue.Tickets.Of(id), priorityStep, logger, ct));
         while (!stoppingToken.IsCancellationRequested)
         {
             Guid captureId;
             try
             {
-                captureId = await queue.DequeueAsync(stoppingToken);
+                captureId = await intake.NextAsync(stoppingToken);
             }
             catch (OperationCanceledException)
             {
@@ -80,6 +88,7 @@ public sealed class WallCaptureWorker(
 
             try
             {
+                using var asked = JobAsker.Begin(queue.Tickets.Of(captureId).AskedBy);
                 await processor.ProcessAsync(captureId, stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

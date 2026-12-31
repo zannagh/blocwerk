@@ -25,7 +25,7 @@ public sealed partial class GpuJobQueue
 
         var walls = DeploymentServedWalls(db);
         var candidates = await queued.Where(j => j.Kind != GpuJobKind.ProcessScan && walls.Contains(j.WallId))
-            .OrderBy(j => j.CreatedAt).Take(CandidateWindow).ToListAsync(ct);
+            .OrderBy(j => j.SortAt).Take(CandidateWindow).ToListAsync(ct);
         if (candidates.Count == 0)
         {
             return null;

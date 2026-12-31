@@ -74,7 +74,7 @@ public sealed partial class WallCaptureService
                 await CaptureFollowUpRecordStore.UpdateAsync(dbContextFactory.CreateDbContext, capture.Id, r => r with { Note = null }, CancellationToken.None);
             }
 
-            queue.Enqueue(capture.Id);
+            queue.Enqueue(capture.Id, userId);
             logger.LogInformation(
                 "Photo-real view of capture {CaptureId} queued for retraining at {Quality} by {UserId}", capture.Id, quality, userId);
             return [];

@@ -2,6 +2,7 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
+using Blocwerk.Core.Jobs.Priority;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -19,10 +20,12 @@ public sealed class WallRefreshWorker(
     RootDbContextFactory dbContextFactory,
     WallRefreshQueue queue,
     WallRefreshProcessor processor,
-    ILogger<WallRefreshWorker> logger) : BackgroundService
+    ILogger<WallRefreshWorker> logger,
+    Runners.GpuRunnerOptions? runnerOptions = null) : BackgroundService
 {
     private const int MaxParallel = 3;
     private static readonly TimeSpan SweepEvery = TimeSpan.FromHours(1);
+    private readonly TimeSpan priorityStep = (runnerOptions ?? new Runners.GpuRunnerOptions()).PriorityStep;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -30,13 +33,17 @@ public sealed class WallRefreshWorker(
         var sweeping = SweepLoopAsync(stoppingToken);
         using var slots = new SemaphoreSlim(MaxParallel, MaxParallel);
         var running = new List<Task>();
+        var intake = new OrderedIntake(
+            queue.DequeueAsync,
+            queue.TryDequeue,
+            (id, ct) => WorkPlace.OfRefreshAsync(dbContextFactory, id, queue.Tickets.Of(id), priorityStep, logger, ct));
         while (!stoppingToken.IsCancellationRequested)
         {
             Guid refreshId;
             try
             {
                 await slots.WaitAsync(stoppingToken);
-                refreshId = await queue.DequeueAsync(stoppingToken);
+                refreshId = await intake.NextAsync(stoppingToken);
             }
             catch (OperationCanceledException)
             {
@@ -55,6 +62,7 @@ public sealed class WallRefreshWorker(
         try
         {
             await Task.Yield();
+            using var asked = JobAsker.Begin(queue.Tickets.Of(refreshId).AskedBy);
             await processor.ProcessAsync(refreshId, ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)

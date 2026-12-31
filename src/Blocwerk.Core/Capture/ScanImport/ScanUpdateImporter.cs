@@ -96,7 +96,7 @@ public sealed class ScanUpdateImporter(
         };
         db.WallRefreshes.Add(run);
         await db.SaveChangesAsync(ct);
-        queue.Enqueue(run.Id);
+        queue.Enqueue(run.Id, userId);
         return run.Id;
     }
 }

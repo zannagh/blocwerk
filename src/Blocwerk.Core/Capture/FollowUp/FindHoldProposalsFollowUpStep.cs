@@ -2,6 +2,7 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
+using Blocwerk.Core.Jobs.Priority;
 using System.Security.Cryptography;
 using System.Text;
 using Blocwerk.Core.Abstractions;
@@ -68,6 +69,7 @@ public sealed class FindHoldProposalsFollowUpStep(
     /// <inheritdoc />
     public async Task<CaptureFollowUpStepResult> RunAsync(CaptureFollowUpContext context, CancellationToken ct)
     {
+        using var asked = JobAsker.Begin(context.ActingUserId);
         var detected = queued is null ? null : await queued.DetectAsync(context, ct);
         detected ??= runners is null ? null : await runners.DetectAsync(context, ct);
         var result = detected is null

@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Jobs.Priority;
 using Blocwerk.Core.Capture.FollowUp;
 using Blocwerk.Core.Data;
 using Microsoft.EntityFrameworkCore;
@@ -34,7 +35,7 @@ public sealed class WallTextureRerenderWorker(
     public async Task<int> RequeueStuckAsync(CancellationToken ct)
     {
         var stuck = await CaptureRedoRescan.StuckAsync(dbContextFactory, processor, ct);
-        stuck.ForEach(queue.Enqueue);
+        stuck.ForEach(id => queue.Enqueue(id));
         return stuck.Count;
     }
 
@@ -89,6 +90,7 @@ public sealed class WallTextureRerenderWorker(
 
             try
             {
+                using var asked = JobAsker.Begin(queue.Tickets.Of(captureId).AskedBy);
                 await processor.RerenderTexturesAsync(captureId, stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

@@ -88,6 +88,9 @@ public class RecognitionJob
 
     public DateTimeOffset CreatedAt { get; set; }
 
+    /// <summary>Where the job stands in its lane: <see cref="CreatedAt"/> minus priority times a step (see <c>JobPriority</c>).</summary>
+    public DateTimeOffset SortAt { get; set; }
+
     public DateTimeOffset? CompletedAt { get; set; }
 
     /// <summary>What the caller uses to find its job again (a background job after a restart); free text, not unique.</summary>

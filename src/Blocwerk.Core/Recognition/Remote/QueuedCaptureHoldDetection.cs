@@ -134,7 +134,7 @@ public sealed class QueuedCaptureHoldDetection(
         parts.AddRange(chunk.Select((p, j) => ComputeJobPart.FromDisk("photos", names[j].File, p.Path, "image/jpeg")));
         var memory = RecognitionParts.MemoryMb(chunk.Select(p => RecognitionParts.SizeOf(p.Path)), together: false);
         var job = await queue.EnqueueAsync(
-            new RecognitionRequest(RecognitionKinds.DetectHolds, RecognitionLane.Background, context.WallId, parts, memory, key), ct);
+            new RecognitionRequest(RecognitionKinds.DetectHolds, RecognitionLane.Background, context.WallId, parts, memory, key, RequestedBy: context.ActingUserId), ct);
         return (job, names);
     }
 

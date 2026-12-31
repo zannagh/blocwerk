@@ -1,0 +1,73 @@
+@* Copyright (c) 2026, zannagh. All rights reserved.
+   See License in the project root for license information. *@
+@inject Blocwerk.Core.Services.IAccountPriorityService Priorities
+@inject ILogger<ProfileJobPriorityCard> Logger
+
+@*
+    An account's job priority. The page renders it for site admins only; the service checks that again.
+*@
+
+@if (account is not null)
+{
+    <div class="profile-card job-priority-card">
+        <h2>Job priority</h2>
+        <p class="member-since">
+            How far ahead @account.Name's photo and 3D jobs go, and the jobs of walls and gyms they own. Only site admins see this.
+        </p>
+        <UntilLive>
+            <label class="form-label" for="job-priority">Priority of @account.Name</label>
+            <select id="job-priority" class="form-input" value="@(account.Stored?.ToString() ?? string.Empty)" @onchange="SaveAsync" disabled="@saving">
+                <option value="">Default (@account.Default)</option>
+                @for (var level = Blocwerk.Core.Jobs.Priority.JobPriority.Min; level <= Blocwerk.Core.Jobs.Priority.JobPriority.Max; level++)
+                {
+                    <option value="@level">@level</option>
+                }
+            </select>
+        </UntilLive>
+        @if (message is not null)
+        {
+            <p role="status">@message</p>
+        }
+    </div>
+}
+
+@code {
+    private Blocwerk.Core.Services.AccountPriority? account;
+    private Guid loadedFor;
+    private string? message;
+    private bool saving;
+
+    [Parameter, EditorRequired]
+    public Guid UserId { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (loadedFor != UserId)
+        {
+            loadedFor = UserId;
+            message = null;
+            account = await Priorities.GetAsync(UserId);
+        }
+    }
+
+    private async Task SaveAsync(ChangeEventArgs change)
+    {
+        saving = true;
+        try
+        {
+            int? priority = int.TryParse(change.Value?.ToString(), out var level) ? level : null;
+            await Priorities.SetAsync(UserId, priority);
+            account = await Priorities.GetAsync(UserId);
+            message = "Saved. It counts for new jobs.";
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not set the job priority of {UserId}", UserId);
+            message = ex is Blocwerk.Core.Services.UserFacingException ? ex.Message : "That did not work. Try again.";
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}

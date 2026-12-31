@@ -39,6 +39,9 @@ public sealed class GpuRunnerOptions
     /// <summary>How long a claim holds without a progress report.</summary>
     public TimeSpan Lease { get; init; } = TimeSpan.FromMinutes(5);
 
+    /// <summary>How much earlier one priority step sorts a 3D or scan job (<c>RUNNERS__PRIORITYSTEPHOURS</c>).</summary>
+    public TimeSpan PriorityStep { get; init; } = TimeSpan.FromHours(6);
+
     /// <summary>Longest a claim may run, heartbeats or not: past it the lease is not renewed and the claim costs an attempt.</summary>
     public TimeSpan MaxJobDuration { get; init; } = TimeSpan.FromHours(6);
 
@@ -205,6 +208,7 @@ public sealed class GpuRunnerOptions
             MinPreviewStepGap = Int(configuration, "MinPreviewStepGap", 1, 100_000) ?? d.MinPreviewStepGap,
             MinPreviewInterval = Int(configuration, "MinPreviewIntervalSeconds", 0, 3600) is { } secs ? TimeSpan.FromSeconds(secs) : d.MinPreviewInterval,
             MaxPreviewBytes = Megabytes(configuration, "MaxPreviewMb", 16 * 1024) ?? d.MaxPreviewBytes,
+            PriorityStep = Int(configuration, "PriorityStepHours", 1, 168) is { } step ? TimeSpan.FromHours(step) : d.PriorityStep,
             Previews = bool.TryParse(Read(configuration, "Previews"), out var previews) ? previews : d.Previews,
             HoldsOnRunners = bool.TryParse(Read(configuration, "Holds"), out var holds) ? holds : d.HoldsOnRunners,
             HoldsClaimWait = Int(configuration, "HoldsClaimMinutes", 1, 24 * 60) is { } claim ? TimeSpan.FromMinutes(claim) : d.HoldsClaimWait,

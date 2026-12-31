@@ -134,6 +134,9 @@ public partial class AccountMergeService : IAccountMergeService
         target.PublicWallNoticeFirstSeenAt = Both(source.PublicWallNoticeFirstSeenAt, target.PublicWallNoticeFirstSeenAt, later: true);
         target.PublicWallNoticeSeenAt = Both(source.PublicWallNoticeSeenAt, target.PublicWallNoticeSeenAt, later: false);
         target.TimeZoneId ??= source.TimeZoneId;
+
+        // The staying account's own setting; only without one, the other's.
+        target.JobPriority ??= source.JobPriority;
         await db.SaveChangesAsync();
 
         await KeepLaterSessionEndAsync(db, sourceUserId, targetUserId);

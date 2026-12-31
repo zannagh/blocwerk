@@ -35,7 +35,7 @@ public sealed partial class GpuJobQueue
             queued = queued.Where(j => j.BundleBytes <= max);
         }
 
-        var own = await queued.Where(j => served.Contains(j.WallId)).OrderBy(j => j.CreatedAt).Take(CandidateWindow).ToListAsync(ct);
+        var own = await queued.Where(j => served.Contains(j.WallId)).OrderBy(j => j.SortAt).Take(CandidateWindow).ToListAsync(ct);
         var ownPick = await FirstNotLeftToOthersAsync(db, runner.Id, own, ct);
         if (ownPick is not null || runner.Scope == RunnerScope.Deployment)
         {
@@ -57,7 +57,7 @@ public sealed partial class GpuJobQueue
         // Only walls whose admin approved THIS runner are candidates at all.
         var approved = await Approvals(db).Where(a => a.RunnerId == runner.Id).Select(a => a.WallId).ToListAsync(ct);
         var candidates = await queued.Where(j => j.Kind != GpuJobKind.ProcessScan && !served.Contains(j.WallId) && approved.Contains(j.WallId))
-            .OrderBy(j => j.CreatedAt).Take(CandidateWindow).ToListAsync(ct);
+            .OrderBy(j => j.SortAt).Take(CandidateWindow).ToListAsync(ct);
         if (candidates.Count == 0)
         {
             return null;
@@ -78,7 +78,7 @@ public sealed partial class GpuJobQueue
     }
 
     /// <summary>
-    /// The first of <paramref name="jobs"/> (oldest first) for <paramref name="runnerId"/>: one it did not fail, or one it
+    /// The first of <paramref name="jobs"/> (in queue order) for <paramref name="runnerId"/>: one it did not fail, or one it
     /// failed that no other runner online may train (then it tries again; the attempt budget still ends it).
     /// </summary>
     private async Task<GpuJob?> FirstNotLeftToOthersAsync(BlocwerkDbContext db, Guid runnerId, List<GpuJob> jobs, CancellationToken ct)
