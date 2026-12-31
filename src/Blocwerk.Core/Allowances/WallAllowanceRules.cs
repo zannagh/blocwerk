@@ -15,6 +15,13 @@ internal static class WallAllowanceRules
     public static Task<int> OwnedAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct) =>
         db.Walls.IgnoreQueryFilters().OnlyBoards().CountAsync(w => w.OwnerId == userId && w.GymId == null && !w.IsDemo, ct);
 
+    /// <summary>As <see cref="OwnedAsync"/> for several people at once; who owns none is left out.</summary>
+    public static Task<Dictionary<Guid, int>> OwnedByAsync(BlocwerkDbContext db, IReadOnlyCollection<Guid> userIds, CancellationToken ct) =>
+        db.Walls.IgnoreQueryFilters().OnlyBoards().Where(w => userIds.Contains(w.OwnerId) && w.GymId == null && !w.IsDemo)
+            .GroupBy(w => w.OwnerId)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToDictionaryAsync(g => g.Key, g => g.Count, ct);
+
     /// <summary>The walls the person owns inside gyms; the gyms' sections are no walls.</summary>
     public static Task<int> InGymsAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct) =>
         db.Walls.IgnoreQueryFilters().OnlyBoards().CountAsync(w => w.OwnerId == userId && w.GymId != null && !w.IsDemo, ct);

@@ -16,8 +16,7 @@ public sealed partial class HoldProductAdminService
     public async Task<IReadOnlyList<HoldProductReview>> ApprovalQueueAsync()
     {
         await using var db = await AdminContextAsync();
-        var waiting = await db.HoldProducts.AsNoTracking()
-            .Where(p => p.MergedIntoId == null && (p.Approval == HoldApproval.Waiting || p.ProposalApproval == HoldApproval.Waiting))
+        var waiting = await Waiting(db).AsNoTracking()
             .OrderBy(p => p.UpdatedAt)
             .Select(p => new { p.Id, p.ManufacturerId, p.CreatedByUserId })
             .ToListAsync();
@@ -35,6 +34,10 @@ public sealed partial class HoldProductAdminService
 
         return reviews;
     }
+
+    /// <summary>The products that wait for an app admin.</summary>
+    internal static IQueryable<HoldProduct> Waiting(Data.BlocwerkDbContext db) =>
+        db.HoldProducts.Where(p => p.MergedIntoId == null && (p.Approval == HoldApproval.Waiting || p.ProposalApproval == HoldApproval.Waiting));
 
     public Task ApproveAsync(Guid productId, string reviewed) => DecideAsync(productId, reviewed, "approved", (db, row) => Approve(db, row));
 

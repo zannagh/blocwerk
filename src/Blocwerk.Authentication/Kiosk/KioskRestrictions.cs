@@ -319,6 +319,10 @@ public static class KioskRestrictions
         "Blocwerk.Web.Components.Pages.Landing.LandingGymOwners",
         "Blocwerk.Web.Components.Pages.Landing.LandingRoadmap",
 
+        // What waits for one person; a tablet answers for nobody.
+        "Blocwerk.Web.Components.Pages.Attention.AttentionPage",
+        "Blocwerk.Web.Components.Pages.Attention.AttentionWallRequestPage",
+
         // Credentials that outlive the session.
         "Blocwerk.Web.Components.Pages.Settings.ApiKeys",
 

@@ -1,0 +1,50 @@
+@page "/attention/wall-requests/{RequestId:guid}"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@attribute [Authorize]
+
+<PageTitle>Another wall - Blocwerk</PageTitle>
+
+<div class="attention-page">
+    <a href="/attention" class="attention-back">&lsaquo; Needs your attention</a>
+    <h1 class="page-title">Another wall</h1>
+    @if (message is not null)
+    {
+        <p class="attention-message" role="status">@message</p>
+    }
+    @if (!loaded)
+    {
+        <p class="loading">Loading...</p>
+    }
+    else if (detail is null)
+    {
+        <p class="hint">This request does not wait for an answer.</p>
+    }
+    else
+    {
+        var request = detail.Request;
+        <section class="attention-group">
+            <h2>@request.AskedBy</h2>
+            <p class="hint">Account made @detail.AccountCreated.ToString("MMM yyyy") · asked @TimeText.Relative(request.CreatedAt)</p>
+            <p class="attention-quote">&ldquo;@request.Reason&rdquo;</p>
+        </section>
+        <section class="attention-group">
+            <h2>Walls @request.AskedBy has now</h2>
+            @if (detail.Walls.Count == 0)
+            {
+                <p class="hint">None yet.</p>
+            }
+            @foreach (var wall in detail.Walls)
+            {
+                <div class="attention-entry">
+                    <h3>@wall.Name</h3>
+                    <p class="hint">@(wall.Boulders == 1 ? "1 boulder" : $"{wall.Boulders} boulders") · @(wall.LastClimbed is { } at ? $"last climbed {TimeText.Relative(at)}" : "never climbed")</p>
+                </div>
+            }
+        </section>
+        <section class="attention-group">
+            <h2>Your answer</h2>
+            <p class="hint">Approving allows one more wall. @request.AskedBy gets a message either way.</p>
+            <AttentionAnswers Entry="Entry()" Busy="busy" OnAnswer="AnswerAsync" />
+        </section>
+    }
+</div>

@@ -184,6 +184,7 @@ public static class CoreServices
         builder.Services.AddScoped<IAttemptService, AttemptService>();
         builder.Services.AddScoped<ICommentService, CommentService>();
         builder.Services.AddScoped<IContentReportService, ContentReportService>();
+        builder.Services.AddScoped<Attention.IAttentionService, Attention.AttentionService>();
         builder.Services.AddScoped<IUserSuspensionService, UserSuspensionService>();
         builder.Services.AddSingleton<IAccountSessionStates, AccountSessionStates>();
         builder.Services.AddScoped<ISignOutEverywhereService, SignOutEverywhereService>();

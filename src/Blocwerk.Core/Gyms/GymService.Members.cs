@@ -9,6 +9,7 @@ using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.Gyms;
@@ -198,6 +199,8 @@ public sealed partial class GymService
         Log(db, gym, admin, hidden ? GymLogType.Hidden : GymLogType.Shown, null, null);
         if (hidden)
         {
+            // Hiding a gym is looking at it: it leaves the app admins' list of new ones for good.
+            (gym.LookedAtAt, gym.LookedAtById) = (gym.LookedAtAt ?? DateTimeOffset.UtcNow, gym.LookedAtById ?? admin);
             await GymWallRevocation.RecordAsync(db, gymId, ct);
         }
         else
@@ -205,8 +208,14 @@ public sealed partial class GymService
             await Access.PublicWalls.NoteShownGymAsync(db, gymId, ct);
         }
 
-        // Takes the gym's walls away from visitors or gives them back, and tells their viewers in the same transaction, as
-        // making a wall private does: wall.updated, so open streams decide again, and the walls' public documents dropped.
+        await SaveAndCloseWallsAsync(db, gymId, transaction, ct);
+        logger.LogWarning("Gym {GymId} {Change} by {AdminId}", gymId, hidden ? "hidden" : "shown", admin);
+    }
+
+    // Takes the gym's walls away from visitors or gives them back, and tells their viewers in the same transaction, as
+    // making a wall private does: wall.updated, so open streams decide again, and the walls' public documents dropped.
+    private async Task SaveAndCloseWallsAsync(BlocwerkDbContext db, Guid gymId, IDbContextTransaction transaction, CancellationToken ct)
+    {
         var walls = await GymWallRevocation.WallsAsync(db, gymId, ct);
         await db.SaveChangesAsync(ct);
         await HiddenGymHomes.ClearAsync(db, gymId, logger, ct);
@@ -216,8 +225,6 @@ public sealed partial class GymService
         {
             documents.Drop(wall.Id, DocumentAudience.Public);
         }
-
-        logger.LogWarning("Gym {GymId} {Change} by {AdminId}", gymId, hidden ? "hidden" : "shown", admin);
     }
 
     private static void Grant(BlocwerkDbContext db, Gym gym, Guid userId, GymRole role)

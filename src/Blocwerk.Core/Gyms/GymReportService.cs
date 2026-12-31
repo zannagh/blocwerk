@@ -33,13 +33,19 @@ public sealed class GymReportService(
     private const int ListLimit = 200;
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<GymReportView>> ListAsync(Guid gymId, bool openOnly, CancellationToken ct = default)
+    public Task<IReadOnlyList<GymReportView>> ListAsync(Guid gymId, bool openOnly, CancellationToken ct = default) =>
+        QueueAsync(gymId, openOnly, oldestFirst: false, ct);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<GymReportView>> OldestOpenAsync(Guid gymId, CancellationToken ct = default) =>
+        QueueAsync(gymId, openOnly: true, oldestFirst: true, ct);
+
+    private async Task<IReadOnlyList<GymReportView>> QueueAsync(Guid gymId, bool openOnly, bool oldestFirst, CancellationToken ct)
     {
         var (db, userId) = await OpenAsync(gymId, ct);
         await using var held = db;
-        var rows = await Visible(db, gymId, userId)
-            .Where(r => !openOnly || r.Status == ReportStatus.Open)
-            .OrderByDescending(r => r.CreatedAt)
+        var shown = Visible(db, gymId, userId).Where(r => !openOnly || r.Status == ReportStatus.Open);
+        var rows = await (oldestFirst ? shown.OrderBy(r => r.CreatedAt) : shown.OrderByDescending(r => r.CreatedAt))
             .Take(ListLimit)
             .AsNoTracking()
             .ToListAsync(ct);
@@ -86,8 +92,15 @@ public sealed class GymReportService(
 
     /// <summary>The reports a gym's queue holds for one of its people: not those about themselves, nor those for the app admins alone.</summary>
     internal static IQueryable<ContentReport> Visible(BlocwerkDbContext db, Guid gymId, Guid viewerId) =>
-        db.ContentReports.Where(r => !r.AppAdminsOnly && (r.TargetUserId == null || r.TargetUserId != viewerId)
-            && db.Walls.IgnoreQueryFilters().Any(w => w.Id == r.WallId && w.GymId == gymId && w.Kind == WallKind.Section));
+        ForStaff(db, viewerId).Where(r => db.Walls.IgnoreQueryFilters().Any(w => w.Id == r.WallId && w.GymId == gymId && w.Kind == WallKind.Section));
+
+    /// <summary>The same rule over every gym the person helps run, as one query. No kiosk gate: ask only outside one.</summary>
+    internal static IQueryable<ContentReport> OnGymsRunBy(BlocwerkDbContext db, Guid viewerId) =>
+        ForStaff(db, viewerId).Where(r => db.Walls.IgnoreQueryFilters().Any(w => w.Id == r.WallId && w.Kind == WallKind.Section
+            && db.GymMembers.IgnoreQueryFilters().Any(m => m.GymId == w.GymId && m.UserId == viewerId)));
+
+    private static IQueryable<ContentReport> ForStaff(BlocwerkDbContext db, Guid viewerId) =>
+        db.ContentReports.Where(r => !r.AppAdminsOnly && (r.TargetUserId == null || r.TargetUserId != viewerId));
 
     private async Task HandleAsync(Guid gymId, Guid reportId, ReportStatus outcome, CancellationToken ct)
     {

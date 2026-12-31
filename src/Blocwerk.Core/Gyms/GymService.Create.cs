@@ -61,6 +61,7 @@ public sealed partial class GymService
         {
             Name = name, Address = address, Kind = draft.Kind, Latitude = draft.Latitude, Longitude = draft.Longitude,
             ExternalGymId = draft.ExternalGymId, OwnerId = user.Id,
+            LookedAtAt = appAdmin ? DateTimeOffset.UtcNow : null, LookedAtById = appAdmin ? user.Id : null,
         };
         await using (var transaction = await LimitLock.HoldNameAsync(db, AddLock, ct))
         {

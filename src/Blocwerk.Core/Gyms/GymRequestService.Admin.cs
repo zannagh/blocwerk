@@ -53,7 +53,10 @@ public sealed partial class GymRequestService
             throw new UserFacingException(AccountMessage);
         }
 
-        var gym = new Gym { Name = gymName, Address = gymAddress, OwnerId = askedBy };
+        var gym = new Gym
+        {
+            Name = gymName, Address = gymAddress, OwnerId = askedBy, LookedAtAt = DateTimeOffset.UtcNow, LookedAtById = admin,
+        };
         db.Gyms.Add(gym);
         db.GymMembers.Add(new GymMember { GymId = gym.Id, UserId = askedBy, Role = GymRole.Admin });
         await db.SaveChangesAsync(ct);

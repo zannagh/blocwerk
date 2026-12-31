@@ -1920,6 +1920,9 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("BoulderId", "UserId", "Lap")
                         .IsUnique();
 
+                    b.HasIndex(new[] { "BoulderId" }, "IX_GradeVotes_Disputing")
+                        .HasFilter("NOT \"Settled\" AND \"Against\" IS NOT NULL AND \"Grade\" <> \"Against\"");
+
                     b.ToTable("GradeVotes");
                 });
 
@@ -1967,6 +1970,12 @@ namespace Blocwerk.Core.Migrations
 
                     b.Property<double?>("Longitude")
                         .HasColumnType("double precision");
+
+                    b.Property<DateTimeOffset?>("LookedAtAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LookedAtById")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Name")
                         .IsRequired()

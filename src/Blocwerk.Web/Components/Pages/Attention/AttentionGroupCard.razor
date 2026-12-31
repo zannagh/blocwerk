@@ -1,0 +1,26 @@
+@* One group of the page: its heading with the number, and its entries. *@
+<section class="attention-group" aria-label="@AttentionGroups.Title(Group)">
+    <h2>@AttentionGroups.Title(Group) <span>(@Entries.Count)</span></h2>
+    @if (Group == AttentionGroup.NewGyms)
+    {
+        <p class="hint">Already open. Nobody waits for an answer.</p>
+    }
+    @foreach (var entry in Entries)
+    {
+        <AttentionEntryRow @key="(entry.Kind, entry.Id, entry.Grade?.Lap)" Entry="entry" Busy="Busy" OnAnswer="OnAnswer" />
+    }
+</section>
+
+@code {
+    [Parameter]
+    public AttentionGroup Group { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<AttentionEntry> Entries { get; set; } = [];
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public EventCallback<AttentionReply> OnAnswer { get; set; }
+}

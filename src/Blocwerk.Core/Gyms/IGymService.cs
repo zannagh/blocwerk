@@ -81,6 +81,17 @@ public interface IGymService
     /// <summary>Hides the gym or shows it again, with an audit entry; app admins only.</summary>
     Task SetHiddenAsync(Guid gymId, bool hidden, CancellationToken ct = default);
 
+    /// <summary>
+    /// "Looks fine" for a newly opened gym; app admins only, once: it then waits for no other administrator.
+    /// </summary>
+    Task MarkLookedAtAsync(Guid gymId, CancellationToken ct = default);
+
+    /// <summary>Hides a newly opened gym and marks it looked at, together; refused when somebody else was first.</summary>
+    /// <param name="gymId">The gym.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>A task that completes when it is hidden.</returns>
+    Task HideNewAsync(Guid gymId, CancellationToken ct = default);
+
     /// <summary>What deleting the gym for good would touch. App admins only.</summary>
     Task<GymRemovalPreview> PreviewDeleteAsync(Guid gymId, CancellationToken ct = default);
 

@@ -1,0 +1,23 @@
+@* "Needs your attention", under the name on every tab of the own profile. *@
+@inject AttentionCountState State
+@implements IDisposable
+
+<nav class="profile-link-list" aria-label="Waiting for you">
+    <a class="profile-link-row attention-row" href="/attention">
+        <span class="profile-link-text">
+            <span class="profile-link-title">Needs your attention</span>
+            <span class="profile-link-hint">@(State.Known && State.Count == 0 ? "Nothing waits for you" : "Requests, reports, updates and grades")</span>
+        </span>
+        <AttentionCount Big="true" />
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+    </a>
+</nav>
+
+@code {
+    public void Dispose() => State.Changed -= OnChanged;
+
+    protected override void OnInitialized() => State.Changed += OnChanged;
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+}

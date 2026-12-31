@@ -11,6 +11,9 @@ public partial class BlocwerkDbContext
 {
     public DbSet<GradeVote> GradeVotes => Set<GradeVote>();
 
+    /// <summary>The votes of the partial index on disputes.</summary>
+    internal const string DisputingVotes = "NOT \"Settled\" AND \"Against\" IS NOT NULL AND \"Grade\" <> \"Against\"";
+
     private static void ConfigureGradeVote(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<GradeVote>(entity =>
@@ -32,6 +35,9 @@ public partial class BlocwerkDbContext
                 .OnDelete(DeleteBehavior.SetNull);
 
             entity.HasIndex(v => new { v.BoulderId, v.UserId, v.Lap }).IsUnique();
+
+            // What "Needs your attention" counts on every page: the open votes against a grade, however many were cast.
+            entity.HasIndex(v => v.BoulderId, "IX_GradeVotes_Disputing").HasFilter(DisputingVotes);
         });
     }
 }

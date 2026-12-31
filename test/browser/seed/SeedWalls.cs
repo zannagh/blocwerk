@@ -185,6 +185,13 @@ internal sealed class SeedWalls
         var updateReady = AddWall("Update ready", quinn, panels: 1, seed: 145);
         SeedUpdateReady.Add(db, updateReady.Wall, quinn.Id, remy.Id);
         var updateReadyKiosk = AddKioskKey(updateReady.Wall.Id, quinn.Id);
+        var ottilie = AddUser("ottilie@browser.test", "Ottilie");
+        var waiting = new[] { "chromium", "webkit" }.ToDictionary(e => e, e => AddUser($"nando-{e}@browser.test", $"Nando {e}"));
+        foreach (var (engine, owner) in waiting)
+        {
+            SeedAttention.Add(db, AddWall($"Waiting {engine}", owner, panels: 1, seed: 145).Wall.Id, ottilie.Id);
+        }
+
         var sina = AddUser("sina@browser.test", "Sina");
         var timo = AddUser("timo@browser.test", "Timo");
         var scanRuns = AddWall("Scan runs", sina, panels: 0, seed: 0);
@@ -310,6 +317,8 @@ internal sealed class SeedWalls
                 ["neva"] = new(neva.Id, neva.DisplayName),
                 ["nuno"] = new(nuno.Id, nuno.DisplayName),
                 ["nick"] = new(nick.Id, nick.DisplayName),
+                ["nandoChromium"] = new(waiting["chromium"].Id, waiting["chromium"].DisplayName),
+                ["nandoWebkit"] = new(waiting["webkit"].Id, waiting["webkit"].DisplayName),
                 ["quinn"] = new(quinn.Id, quinn.DisplayName),
                 ["remy"] = new(remy.Id, remy.DisplayName),
                 ["sina"] = new(sina.Id, sina.DisplayName),
