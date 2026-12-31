@@ -4209,13 +4209,18 @@
               "string"
             ]
           },
+          "changedForWall": {
+            "default": false,
+            "description": "True when the wall asked for shows its own version of some of it.",
+            "type": "boolean"
+          },
           "id": {
             "description": "The product.",
             "format": "uuid",
             "type": "string"
           },
           "imageSha": {
-            "description": "The picture's SHA-256 in lower-case hex, if it has one.",
+            "description": "The SHA-256, in lower-case hex, of the picture the plain address serves, if it has one.",
             "type": [
               "null",
               "string"
@@ -4230,9 +4235,45 @@
             "format": "uuid",
             "type": "string"
           },
+          "mounts": {
+            "description": "The ways to mount it, \"Screw\" and \"Bolt\"; null when nobody said.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
           "name": {
             "description": "The product's name.",
             "type": "string"
+          },
+          "prices": {
+            "description": "At most one price per region; null without one.",
+            "items": {
+              "$ref": "#/components/schemas/HoldsDocumentPrice"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "set": {
+            "description": "The holds of the set in order; null when it is not a set.",
+            "items": {
+              "$ref": "#/components/schemas/HoldsDocumentSetHold"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "wallImageSha": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "required": [
@@ -4761,6 +4802,16 @@
               "string"
             ]
           },
+          "mount": {
+            "description": "How it is mounted, \"Screw\" and \"Bolt\", or null.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
           "name": {
             "description": "The hold's name, if any.",
             "type": [
@@ -4817,6 +4868,14 @@
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
+              "string"
+            ]
+          },
+          "setMemberId": {
+            "description": "Which hold of the product's set it is, or null.",
+            "format": "uuid",
+            "type": [
+              "null",
               "string"
             ]
           },
@@ -4975,6 +5034,16 @@
               }
             ]
           },
+          "mount": {
+            "description": "How it is mounted, \"Screw\" and \"Bolt\"; null or left out, not said.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
           "name": {
             "description": "The name, if any.",
             "type": [
@@ -5007,6 +5076,14 @@
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
             "type": [
               "number",
+              "string"
+            ]
+          },
+          "setMemberId": {
+            "description": "Which hold of the product's set it is, by the set member's id; null or left out, not said.",
+            "format": "uuid",
+            "type": [
+              "null",
               "string"
             ]
           },
@@ -5401,6 +5478,16 @@
               }
             ]
           },
+          "mount": {
+            "description": "How it is mounted, \"Screw\" and \"Bolt\"; left out, it is kept, also without bool DevicePanelHoldUpdate.KeepAbsent.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
           "name": {
             "description": "The name; left out, it is kept.",
             "type": [
@@ -5443,6 +5530,14 @@
           "resetToCircle": {
             "description": "True to drop the outline and make the hold a circle again.",
             "type": "boolean"
+          },
+          "setMemberId": {
+            "description": "Which hold of the set; left out, it is kept, also without bool DevicePanelHoldUpdate.KeepAbsent. An explicit null clears it.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "shapeControlPoints": {
             "description": "For a smooth outline, the points the user placed.",
@@ -11987,6 +12082,16 @@
             "description": "True for a hold kept unconfirmed from an earlier generation (`KeptUnconfirmedGeneration` set, the Server's\n`PanelHold.Kept`): the wall view hides it, and a boulder that uses one draws it faded and dashed.",
             "type": "boolean"
           },
+          "mount": {
+            "description": "How it is mounted, \"Screw\" and \"Bolt\"; the product's way when it takes only one; left out when unknown.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
           "onKickboard": {
             "description": "True when it sits on the kickboard.",
             "type": "boolean"
@@ -12035,6 +12140,14 @@
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
             "type": [
               "number",
+              "string"
+            ]
+          },
+          "setMember": {
+            "description": "Which hold of the product's set it is, if said: one of that product's `set`.",
+            "format": "uuid",
+            "type": [
+              "null",
               "string"
             ]
           },
@@ -12107,6 +12220,53 @@
           "shape",
           "control",
           "holes"
+        ],
+        "type": "object"
+      },
+      "HoldsDocumentPrice": {
+        "description": "What a product's whole set (or the single hold) costs in one region.",
+        "properties": {
+          "amount": {
+            "description": "The amount.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "currency": {
+            "description": "EUR, CHF, GBP or USD.",
+            "type": "string"
+          },
+          "region": {
+            "description": "Eu, Switzerland, UnitedKingdom or Usa.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "region",
+          "amount",
+          "currency"
+        ],
+        "type": "object"
+      },
+      "HoldsDocumentSetHold": {
+        "description": "One hold of a product's set (Guid? HoldsDocumentHold.SetMember).",
+        "properties": {
+          "id": {
+            "description": "Stays the same when the member is renamed.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name, such as \"Hold A\" or \"3/12\".",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
         ],
         "type": "object"
       },
@@ -20462,7 +20622,7 @@
   "info": {
     "description": "A client names the contract version it was built against in the request header X-Blocwerk-Client: ios/0.3.0 (contract 1.1.0). Every answer carries X-Blocwerk-Contract and X-Blocwerk-Contract-Oldest. An /api request from a client older than the oldest served is answered 426 with the code client-update-required.",
     "title": "Blocwerk API",
-    "version": "1.24.0"
+    "version": "1.25.0"
   },
   "openapi": "3.1.1",
   "paths": {
@@ -21084,6 +21244,28 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "in": "query",
+            "name": "wall",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "v",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "token",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -21123,6 +21305,28 @@
             "name": "proposed",
             "schema": {
               "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "wall",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "v",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "token",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -36472,6 +36676,62 @@
           }
         ],
         "summary": "The product of these names, made when there is none yet (names match by their letters and digits).",
+        "tags": [
+          "DeviceHoldProducts"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/hold-products/{productId}": {
+      "get": {
+        "operationId": "getApiV1WallsByWallIdHoldProductsByProductId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "productId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceHoldProduct"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "The product as a wall shows it, with the wall's own changes. A 404 for none, and for a wall the caller may not read.",
         "tags": [
           "DeviceHoldProducts"
         ]
