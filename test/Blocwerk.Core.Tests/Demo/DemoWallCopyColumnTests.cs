@@ -40,7 +40,7 @@ public sealed class DemoWallCopyColumnTests
         "Wall.Description", "Wall.StagedPhotoContentType", "Wall.ShareToken", "Wall.JoinToken",
         "WallPanel.StagedPhotoContentType",
         "Hold.Name", "Hold.ProposedColor", "Hold.DiscardReason", "Hold.FingerprintJson",
-        "Boulder.CustomRule", "Boulder.HoldColor", "Attempt.Notes", "WallGeometryModel.Notes", "WallGeometrySplat.UncleanedStoredPath",
+        "Boulder.CustomRule", "Boulder.HoldColor", "Boulder.KeptPoints", "Attempt.Notes", "WallGeometryModel.Notes", "WallGeometrySplat.UncleanedStoredPath",
     ];
 
     /// <summary>Times the copy takes over, each cut to a shifted day.</summary>

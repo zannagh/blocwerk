@@ -33,7 +33,7 @@ internal static class AttentionWaiting
 
     /// <summary>The newly opened gyms nobody has looked at.</summary>
     public static IQueryable<Gym> NewGyms(BlocwerkDbContext db) =>
-        db.Gyms.IgnoreQueryFilters().Where(g => g.LookedAtAt == null && !g.IsHidden);
+        db.Gyms.Where(g => g.LookedAtAt == null && !g.IsHidden);
 
     /// <summary>
     /// The boulders with an open vote that the viewer could decide: their own, those of walls they administer and those of

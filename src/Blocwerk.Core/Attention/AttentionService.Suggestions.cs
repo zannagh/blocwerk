@@ -20,7 +20,7 @@ public sealed partial class AttentionService
             return;
         }
 
-        var listed = await db.Gyms.IgnoreQueryFilters().Where(g => !g.IsHidden).Select(g => new { g.Name, g.Address }).ToListAsync(ct);
+        var listed = await db.Gyms.Where(g => !g.IsHidden).Select(g => new { g.Name, g.Address }).ToListAsync(ct);
         foreach (var request in requests)
         {
             // The rule of the gym search: the name holds the suggested one, the address its town.
