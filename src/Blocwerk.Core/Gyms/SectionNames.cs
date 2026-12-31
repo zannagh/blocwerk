@@ -36,6 +36,11 @@ public sealed class SectionNames(GuestNameParts? nameParts = null, SectionNameHa
     public string? HandOff(Guid readerId, Guid boulderId) =>
         handoff?.Keep(readerId, boulderId, visits.GetOrAdd(boulderId, _ => new GuestVisit()));
 
+    /// <summary>What this reader's session remembers of one boulder.</summary>
+    /// <param name="boulderId">The boulder.</param>
+    /// <returns>The visit.</returns>
+    internal GuestVisit VisitOf(Guid boulderId) => visits.GetOrAdd(boulderId, _ => new GuestVisit());
+
     /// <summary>Takes over the names of the page this one follows, before anything is read.</summary>
     /// <param name="ticket">What <see cref="HandOff"/> answered.</param>
     /// <param name="readerId">The reader.</param>
@@ -48,7 +53,8 @@ public sealed class SectionNames(GuestNameParts? nameParts = null, SectionNameHa
             return false;
         }
 
-        visits[boulderId] = visit;
+        // Joined, never put in its place: who this session has seen by name stays so, and is left out.
+        VisitOf(boulderId).Join(visit);
         return true;
     }
 

@@ -5,8 +5,9 @@ namespace Blocwerk.Core.Public;
 
 /// <summary>
 /// What the server remembers of one visit to public walls: which made-up name each person has in it, and who was shown by
-/// their real name. It lives as long as the page's connection and is never sent, stored or logged, so the next visit and
-/// every other visitor get other names.
+/// their real name. It lives as long as the page's connection and is never sent, written to disk or logged, so the next
+/// visit and every other visitor get other names. In a gym's section one page's names wait in memory, for a short while,
+/// for that page to go live (SectionNameHandoff).
 /// </summary>
 public sealed class GuestVisit
 {
@@ -53,6 +54,34 @@ public sealed class GuestVisit
             }
 
             return new GuestCast(shown, people);
+        }
+    }
+
+    /// <summary>
+    /// Takes in the names of a page that was drawn for this visit: its made-up names count from now on. Whoever either of
+    /// the two has seen by their real name stays seen, so <see cref="Meet"/> still leaves them out once they stop sharing.
+    /// </summary>
+    /// <param name="drawn">The visit the page was drawn with.</param>
+    internal void Join(GuestVisit drawn)
+    {
+        lock (gate)
+        {
+            lock (drawn.gate)
+            {
+                foreach (var (id, name) in drawn.names)
+                {
+                    // Nobody else keeps a name the page shows for this person.
+                    foreach (var other in names.Where(n => n.Key != id && n.Value == name).Select(n => n.Key).ToList())
+                    {
+                        names.Remove(other);
+                    }
+
+                    names[id] = name;
+                }
+
+                taken.UnionWith(drawn.taken);
+                named.UnionWith(drawn.named);
+            }
         }
     }
 

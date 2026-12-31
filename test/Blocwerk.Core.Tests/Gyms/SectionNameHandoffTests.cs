@@ -42,4 +42,46 @@ public class SectionNameHandoffTests
 
         Assert.Null(handoff.Take(ticket, reader, boulder));
     }
+
+    [Fact]
+    public void OnlySoManyWait_AndTheOldestGoesFirst()
+    {
+        var handoff = new SectionNameHandoff(clock);
+        var oldest = handoff.Keep(reader, boulder, new GuestVisit());
+        clock.Advance(TimeSpan.FromSeconds(1));
+
+        for (var i = 0; i < SectionNameHandoff.Most; i++)
+        {
+            handoff.Keep(reader, boulder, new GuestVisit());
+        }
+
+        Assert.Equal(SectionNameHandoff.Most, handoff.Waiting);
+        Assert.Null(handoff.Take(oldest, reader, boulder));
+    }
+
+    [Fact]
+    public async Task AnExpiredPage_GoesWithoutAnotherOneComing()
+    {
+        var timers = new HandTimers();
+        var handoff = new SectionNameHandoff(timers);
+        handoff.Keep(reader, boulder, new GuestVisit());
+
+        timers.Fire();
+
+        await CircuitCacheFixture.WaitUntilAsync(() => handoff.Waiting == 0);
+    }
+
+    // Timers that go off when the test says so.
+    private sealed class HandTimers : TimeProvider
+    {
+        private readonly List<(TimerCallback Callback, object? State)> made = [];
+
+        public void Fire() => made.ForEach(t => t.Callback(t.State));
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            made.Add((callback, state));
+            return System.CreateTimer(callback, state, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        }
+    }
 }
