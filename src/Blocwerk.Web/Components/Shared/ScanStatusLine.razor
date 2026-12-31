@@ -1,5 +1,6 @@
 @using Blocwerk.Core.Capture.Scan.Processing
 @using Blocwerk.Core.Capture.Scan.Progress
+@using Blocwerk.Core.Runners
 @using Blocwerk.Web.Components.Pages.Walls
 @* The wall page's line about a 3D scan that is on its way to the wall, in the look of the photo's line
    (InitialPhotoStatus). Members see it while the scan makes the wall; the buttons are for the wall's admins. An update that
@@ -37,6 +38,10 @@
             <span>The Blocwerk app for the iPhone records and uploads scans.</span>
         }
     </WallStatusLine>
+    @if (Admin && s.CanStart && photoChoicesFor == s.ScanId)
+    {
+        <WallScanProcessPanel @key="s.ScanId" WallId="WallId" ScanId="s.ScanId" OnStarted="StartedWithPhotosAsync" OnClose="() => photoChoicesFor = null" />
+    }
     @if (refusal is not null)
     {
         <p class="error-msg" role="alert">@refusal</p>
@@ -62,6 +67,7 @@
     private bool underWay;
     private readonly CancellationTokenSource stopping = new();
     private ScanProgress? scan;
+    private Guid? photoChoicesFor;
     private bool starting;
     private string? refusal;
 
@@ -161,6 +167,12 @@
             return;
         }
 
+        if (s is { Step: ScanProgressStep.Failed, Reason: RunnerFailureWords.PhotoNotPlaced })
+        {
+            (photoChoicesFor, refusal) = (s.ScanId, null);
+            return;
+        }
+
         (starting, refusal) = (true, null);
         try
         {
@@ -180,6 +192,12 @@
         {
             starting = false;
         }
+    }
+
+    private async Task StartedWithPhotosAsync()
+    {
+        photoChoicesFor = null;
+        await ReadAsync(stopping.Token);
     }
 
     public void Dispose()

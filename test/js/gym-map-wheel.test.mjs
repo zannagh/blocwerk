@@ -45,10 +45,13 @@ const near = (actual, expected) => actual.forEach((v, i) => assert.ok(Math.abs(v
 const where = v => [v.x, v.y, v.s];
 
 test('gym-map-wheel: a plain wheel moves the map and keeps the scale', () => {
-    const { view: v, wheel } = view();
+    const { view: v, wheel, finger, taps } = view();
     const [x, y, s] = where(v);
     assert.equal(wheel(30, -20), true);
     near(where(v), [x - 30, y + 20, s]);
+    finger('pointerdown', 50, 60);
+    finger('pointerup', 50, 60);
+    assert.deepEqual(taps, [[50, 60]]);
 });
 
 test('gym-map-wheel: lines and pages are turned into pixels', () => {
@@ -152,6 +155,8 @@ test('gym-map-wheel: else the wheel moves the map: nothing to scroll, a part sho
     const cases = [
         () => view({ scrolls: true }),
         () => view({ scrolls: true }, { parent: { ...long, overflowY: 'visible', parentElement: null } }),
+        () => view({ scrolls: true }, { page: { ...long, overflowY: 'hidden' } }),
+        () => view({ scrolls: true }, { page: { ...long, overflowY: 'clip' } }),
         () => view({}, { page: long }),
         part,
     ];

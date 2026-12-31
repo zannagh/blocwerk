@@ -44,6 +44,9 @@ public sealed class DeviceVirtualHoldsController(
     /// <summary>The refusal for a virtual hold named as the detected one.</summary>
     public const string DetectedIsVirtual = "The detected hold is virtual too. Join two virtual holds instead.";
 
+    /// <summary>The refusal for a detected hold that is on another photo than the virtual one.</summary>
+    public const string OnDifferentPhotos = "These holds are on different photos, so they cannot be merged.";
+
     /// <summary>The refusal for a join without both holds.</summary>
     public const string JoinShape = "Send firstId (the hold that stays) and secondId (the hold joined into it).";
 
@@ -85,27 +88,32 @@ public sealed class DeviceVirtualHoldsController(
 
         var detected = body?.DetectedHoldId;
         var live = await LiveAsync(wallId, ct);
-        if (!live.TryGetValue(holdId, out var isVirtual))
+        if (!live.TryGetValue(holdId, out var hold))
         {
             return Bad(NotThisWalls);
         }
 
         // Sent again after a lost answer: the hold is actual and the detected one is gone.
-        if (!isVirtual && (detected is null || !await ExistsAsync(detected.Value, ct)))
+        if (!hold.IsVirtual && (detected is null || !await ExistsAsync(detected.Value, ct)))
         {
             return Ok(new DeviceVirtualHoldResult(holdId));
         }
 
         if (detected is { } other && other != holdId)
         {
-            if (!live.TryGetValue(other, out var otherIsVirtual))
+            if (!live.TryGetValue(other, out var target))
             {
                 return Bad(NotThisWalls);
             }
 
-            if (otherIsVirtual)
+            if (target.IsVirtual)
             {
                 return Bad(DetectedIsVirtual);
+            }
+
+            if (hold.IsVirtual && hold.PanelId != target.PanelId)
+            {
+                return Bad(OnDifferentPhotos);
             }
         }
 
@@ -179,14 +187,21 @@ public sealed class DeviceVirtualHoldsController(
         return caller.CanEditHolds ? null : DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, EditorsOnly);
     }
 
-    /// <summary>The wall's live holds (no older photo, nothing staged): each id with whether it is virtual.</summary>
-    private async Task<Dictionary<Guid, bool>> LiveAsync(Guid wallId, CancellationToken ct)
+    /// <summary>The wall's live holds, with their virtual flag and photo. Legacy unstamped holds use the center photo.</summary>
+    private async Task<Dictionary<Guid, (bool IsVirtual, Guid? PanelId)>> LiveAsync(Guid wallId, CancellationToken ct)
     {
         var user = await currentUser.GetCurrentUserAsync();
         await using var db = await contexts.CreateDbContextAsync(ct);
         db.CurrentUserId = user.Id;
         var holds = await LiveWallHolds.QueryAsync(db, wallId, ct);
-        return await holds.AsNoTracking().ToDictionaryAsync(h => h.Id, h => h.IsVirtual, ct);
+        return await holds.AsNoTracking()
+            .Select(h => new
+            {
+                h.Id,
+                h.IsVirtual,
+                PanelId = h.WallPanel != null && h.WallPanel.Col == 0 && h.WallPanel.Row == 0 ? null : h.WallPanelId,
+            })
+            .ToDictionaryAsync(h => h.Id, h => (h.IsVirtual, h.PanelId), ct);
     }
 
     /// <summary>True when <paramref name="id"/> is still a hold anywhere.</summary>

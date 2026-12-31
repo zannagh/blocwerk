@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Capture.Scan.Processing;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
@@ -32,8 +33,13 @@ public sealed class ScanProgressService(
         var user = await currentUserService.GetCurrentUserAsync();
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         db.CurrentUserId = user.Id;
-        if (user.Id == Guid.Empty || KioskViewing.IsVisitor(kioskContext) || !await db.Walls.AnyAsync(w => w.Id == wallId, ct)
-            || await db.WallMembers.AnyAsync(m => m.WallId == wallId && m.UserId == user.Id && m.Role == WallRole.Guest, ct))
+        if (user.Id == Guid.Empty || KioskViewing.IsVisitor(kioskContext) || !await db.Walls.AnyAsync(w => w.Id == wallId, ct))
+        {
+            return null;
+        }
+
+        if (await db.WallMembers.AnyAsync(m => m.WallId == wallId && m.UserId == user.Id && m.Role == WallRole.Guest, ct)
+            && await GymWallAccess.RoleAsync(db, wallId, user.Id, ct) is null)
         {
             return null;
         }

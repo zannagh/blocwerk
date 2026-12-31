@@ -6,6 +6,7 @@ using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Refresh;
+using Blocwerk.Core.Runners;
 using Blocwerk.Core.WallUndo;
 
 namespace Blocwerk.Browser.Seed;
@@ -128,7 +129,16 @@ internal static class SeedScanLine
     {
         AddScan(runs, WallCaptureStatus.Processing);
         AddScan(model, WallCaptureStatus.ModelProposed);
-        AddScan(failed, WallCaptureStatus.ProcessingFailed, "A photo could not be placed on the scan");
+        var failedScan = AddScan(failed, WallCaptureStatus.ProcessingFailed, RunnerFailureWords.PhotoNotPlaced);
+        db.WallScans.Add(new WallScan
+        {
+            CaptureId = failedScan.Id, SchemaVersion = "blocwerk-scan/1", ReceivedAt = DateTimeOffset.UtcNow,
+            ManifestJson = $$"""
+                {"schemaVersion":"blocwerk-scan/1","scanId":"{{failedScan.Id}}",
+                 "files":[{"name":"photos/front.jpg"},{"name":"photos/side.jpg"}],
+                 "panelPhotos":[{"file":"photos/front.jpg","col":0,"row":0}]}
+                """,
+        });
         AddRun(updateFailed, WallRefreshStatus.Failed, "The holds could not be saved. Please try again.");
         AddRun(notChecked, WallRefreshStatus.Discarded, "Discarded after a day without activity.");
 

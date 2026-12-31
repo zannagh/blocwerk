@@ -21,7 +21,7 @@ async function pictures(page, name) {
 const states = {
     scanRuns: { text: 'The 3D scan of this wall is being processed', role: 'status', spins: true },
     scanModel: { text: "The wall's 3D model is ready. Check it and confirm it.", role: 'status', spins: false, check: true },
-    scanFailed: { text: 'could not be used yet: A photo could not be placed on the scan.', role: 'alert', spins: false, button: 'Retry' },
+    scanFailed: { text: 'could not be used yet: one of the photos could not be placed on the scan.', role: 'alert', spins: false, button: 'Retry' },
     scanUpdateFailed: { text: 'could not be put on the wall: The holds could not be saved.', role: 'alert', spins: false, button: 'Process again', link: true },
     scanNotChecked: { text: 'Nobody checked the holds found by the 3D scan for a day', role: 'alert', spins: false, button: 'Process again' },
 };
@@ -57,18 +57,22 @@ test('a member sees that the scan failed, without its reason and without a butto
     await signIn(page, world.users.timo, `/walls/${world.walls.scanFailed.id}`);
 
     await expect(line(page)).toContainText('The 3D scan of this wall could not be used yet.');
-    await expect(line(page)).not.toContainText('A photo');
+    await expect(line(page)).not.toContainText('could not be placed');
     await expect(line(page).getByRole('button')).toHaveCount(0);
     await pictures(page, 'member');
 });
 
-test('Retry says why it cannot start, and the line stays', async ({ page, world }) => {
+test('Retry after a photo could not be placed offers the photos before starting', async ({ page, world }) => {
     await signIn(page, world.users.sina, `/walls/${world.walls.scanFailed.id}`);
     // The page is live once its own content is; a click before that would be lost.
     await expect(page.locator('.wall-carousel:not(.carousel-pending)')).toBeAttached();
 
     await line(page).getByRole('button', { name: 'Retry' }).click();
 
-    await expect(page.locator('.photo-status + .error-msg')).toBeVisible();
+    const choices = page.getByRole('group', { name: 'Process this scan' });
+    await expect(choices.getByRole('checkbox', { name: 'photos/front.jpg' })).toBeChecked();
+    await expect(choices.getByRole('checkbox', { name: 'photos/side.jpg' })).not.toBeChecked();
+    await choices.getByRole('button', { name: 'Cancel' }).click();
+    await expect(choices).toHaveCount(0);
     await expect(line(page)).toContainText('could not be used yet');
 });

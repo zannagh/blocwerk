@@ -40,12 +40,14 @@ public sealed class VirtualHoldRoutesTests
         Assert.StartsWith($"{ApiWriteAudit.LabelPrefix}{DeviceVirtualHoldsController.MakeActualAction} key:", batch.Label);
     }
 
-    [Fact]
-    public async Task MakeActual_OntoADetectedHold_TakesItsPlace_AndAResendIsDone()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task MakeActual_OntoADetectedHold_TakesItsPlace_AndAResendIsDone(bool legacyCentre)
     {
         using var f = new PanelCropFixture();
         await f.SeedAsync();
-        var id = await AddVirtualAsync(f);
+        var id = await AddVirtualAsync(f, change: h => h.WallPanelId = legacyCentre ? null : f.PanelId);
         await using (var db = f.Harness.CreateContext())
         {
             db.BoulderHolds.Add(new BoulderHold { BoulderId = f.BoulderId, HoldId = id });
@@ -63,6 +65,25 @@ public sealed class VirtualHoldRoutesTests
         Assert.Null(await FindAsync(f.Harness, f.Centre.Id));
         await using var check = f.Harness.CreateContext();
         Assert.True(await check.BoulderHolds.AnyAsync(b => b.BoulderId == f.BoulderId && b.HoldId == id));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task MakeActual_RefusesADetectedHoldOnAnotherPhoto(bool legacyCentre)
+    {
+        using var f = new PanelCropFixture();
+        await f.SeedAsync();
+        var id = await AddVirtualAsync(f, change: h => h.WallPanelId = legacyCentre ? null : f.PanelId);
+        await using var db = f.Harness.CreateContext();
+        var neighbour = await db.Holds.SingleAsync(h => h.WallPanelId != null && h.WallPanelId != f.PanelId);
+
+        var body = new DeviceMakeActualRequest { DetectedHoldId = neighbour.Id };
+        var result = await HoldsApi(f).MakeActual(f.Harness.WallId, id, body, default);
+
+        Refused(result, 400, "These holds are on different photos, so they cannot be merged.");
+        Assert.True((await FindAsync(f.Harness, id))!.IsVirtual);
+        Assert.NotNull(await FindAsync(f.Harness, neighbour.Id));
     }
 
     [Theory]

@@ -5,7 +5,7 @@
 import path from 'node:path';
 import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
 import { GROUPS } from '../harness/wall-phone.mjs';
-import { openWideEditor, startEditing, top, rail, railTool, menu, save, done, wallMenu, showLayers, pickWide } from '../harness/wall-wide.mjs';
+import { dismissCookieNote, openWideEditor, startEditing, top, rail, railTool, menu, save, done, wallMenu, showLayers, pickWide } from '../harness/wall-wide.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
 
@@ -219,7 +219,7 @@ test('Select pressed in the moment before the editor turns it on by itself stays
     });
     // Not startEditing: that waits until Select is on, to keep clear of this very moment.
     await signIn(page, world.users.wes, `/walls/${world.walls.large.id}`);
-    await page.getByRole('button', { name: 'OK', exact: true }).click({ timeout: 2000 }).catch(() => {});
+    await dismissCookieNote(page);
     await clickUntil(page.getByTitle('Edit wall'), () => expect(top(page)).toBeVisible({ timeout: 1500 }));
     const select = railTool(page, 'Select');
     await expect.poll(() => holding && held.length > 0).toBe(true);

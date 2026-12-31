@@ -44,7 +44,7 @@ public partial class WallBigUpdateService
                 await db.SaveChangesAsync();
             }
 
-            logger.LogInformation("Colour proposals after the promote of wall {WallId}: {Summary}", wallId, report.Summary());
+            logger.LogInformation("Colour proposals after the promote of wall {WallId}: {Summary}", wallId, report.LogSummary());
         }
         catch (Exception ex)
         {

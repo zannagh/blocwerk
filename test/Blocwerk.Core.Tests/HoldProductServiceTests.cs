@@ -7,6 +7,7 @@ using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Services.HoldProducts;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using SkiaSharp;
@@ -36,6 +37,25 @@ public sealed class HoldProductServiceTests
         Assert.Equal(first.Id, again.Id);
         Assert.Equal("Euro Holds", again.Manufacturer);
         Assert.Single(await products.ListManufacturersAsync());
+    }
+
+    [Fact]
+    public async Task AddingAProduct_LogsIdsWithoutNames()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        const string maker = "Sample Maker";
+        const string name = "Sample Jug";
+        var logger = new CapturingLogger<HoldProductService>();
+        var service = new HoldProductService(h.DbContextFactory, h.CurrentUser, Substitute.For<IKioskContext>(), logger);
+
+        var product = await service.EnsureAsync(h.WallId, maker, name);
+
+        var line = Assert.Single(logger.Lines.Where(l => l.Level == LogLevel.Information)).Message;
+        Assert.DoesNotContain(maker, line);
+        Assert.DoesNotContain(name, line);
+        Assert.Contains(product.Id.ToString(), line);
+        Assert.Contains(product.ManufacturerId.ToString(), line);
     }
 
     [Fact]

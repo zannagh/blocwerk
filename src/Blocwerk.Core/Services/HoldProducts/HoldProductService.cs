@@ -96,7 +96,7 @@ public sealed partial class HoldProductService(
             };
             db.HoldProducts.Add(product);
             await db.SaveChangesAsync();
-            logger.LogInformation("Hold product {ProductId} ({Manufacturer} {Product}) added by {UserId}", product.Id, maker.Name, product.Name, user.Id);
+            logger.LogInformation("Hold product {ProductId} from manufacturer {ManufacturerId} added by {UserId}", product.Id, maker.Id, user.Id);
         }
 
         await transaction.CommitAsync();
