@@ -50,7 +50,7 @@ public sealed partial class WallCaptureService
 
             capture.TexturesJobId = CaptureTextureOutcome.Mark(quality, null, route == TextureRoute.Runner);
             await db.SaveChangesAsync();
-            textureQueue?.Enqueue(capture.Id);
+            textureQueue?.Enqueue(capture.Id, userId);
             logger.LogInformation(
                 "Textures of capture {CaptureId} queued to be rendered again ({Quality}, on {Route}) by {UserId}", capture.Id, quality, route, userId);
             return [];

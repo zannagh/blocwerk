@@ -1,3 +1,4 @@
+using Blocwerk.Core.Jobs.Priority;
 using System.Text.Json;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Recognition.Remote;
@@ -18,7 +19,7 @@ public sealed partial class WallCaptureProcessor
         }
 
         using var recognitionWall = RecognitionWallScope.Begin(run.Capture.WallId);
-        RecognitionWallScope.AskedBy(run.Capture.CreatedByUserId);
+        RecognitionWallScope.AskedBy(JobAsker.Current ?? run.Capture.CreatedByUserId);
         for (var i = 0; i < pending.Count; i++)
         {
             await SetStageAsync(

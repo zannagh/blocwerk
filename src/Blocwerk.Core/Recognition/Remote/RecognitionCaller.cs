@@ -221,14 +221,15 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
 
     /// <summary>
     /// Cancels a still queued background job nobody claimed for <see cref="RecognitionQueueOptions.BackgroundClaimWait"/>, or in
-    /// <c>queue+fallback</c> whose pod is gone. In <c>queue</c> that throws: the recognition worker is not running.
+    /// <c>queue+fallback</c> whose pod is gone; never while a runner that may take it is online (jobs of a higher priority may
+    /// pass it for longer). In <c>queue</c> giving up throws: the recognition worker is not running.
     /// </summary>
     private async Task<bool> GiveUpAsync(RecognitionJob row, CancellationToken ct)
     {
         var fallback = queue.Options.Mode == RecognitionMode.QueueWithFallback;
         var unclaimed = row.Attempts == 0 && queue.Now - row.CreatedAt > queue.Options.BackgroundClaimWait;
         var podGone = fallback && !await queue.InstanceRunnerAliveAsync(ct);
-        if (!unclaimed && !podGone)
+        if ((!unclaimed && !podGone) || await queue.RunnerOnlineForAsync(row, ct))
         {
             return false;
         }

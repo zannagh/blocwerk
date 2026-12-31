@@ -41,7 +41,7 @@ public sealed partial class WallCaptureService
             capture.Progress = 0;
             capture.CreatedAt = DateTimeOffset.UtcNow;
             await db.SaveChangesAsync();
-            queue.Enqueue(capture.Id);
+            queue.Enqueue(capture.Id, userId);
             logger.LogInformation("Capture {CaptureId} of wall {WallId} started by {UserId}", capture.Id, capture.WallId, userId);
             return [];
         }

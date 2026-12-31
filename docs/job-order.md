@@ -17,3 +17,11 @@ The order in a queue:
 |---|---|---|---|
 | Recognition (photos) | `RECOGNITION__PRIORITYSTEPMINUTES` | 30 | 2.5 hours older |
 | 3D and scans, captures, wall updates | `RUNNERS__PRIORITYSTEPHOURS` | 6 | 30 hours older |
+
+## Who counts, and since when
+
+- A job takes the priority of who asked for it now (a retrain, a re-run, a search), not of who made the capture.
+- Captures and wall updates waiting in the app stand by when they were put in line, so an old capture trained again
+  does not pass newer work.
+- A background recognition job is not given up while a runner that may take it is online, however long others pass it.
+- Joining two accounts keeps the staying account's setting; if it has none, the other's. Deleting an account removes it.

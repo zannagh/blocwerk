@@ -64,6 +64,28 @@ public sealed class ShapeRecognitionQueueTests
     }
 
     [Fact]
+    public async Task ABackgroundJob_IsNotGivenUp_WhileARunnerThatMayTakeItIsOnline()
+    {
+        using var h = new WallTestHarness();
+        using var f = await FakeRecognitionClaimant.FixtureAsync(h, RecognitionMode.Queue);
+        var runner = await f.RunnerAsync("own");
+        var caller = new RecognitionCaller(f.Queue, NullLogger<RecognitionCaller>.Instance) { BackgroundSlice = TimeSpan.FromMilliseconds(100) };
+        var shapes = new ShapeStepFixture(h, outlineBatch: new QueuedHoldOutlineBatch(Substitute.For<IHoldOutlineBatch>(), caller));
+        await shapes.StageAsync(Staged, ShapeStepFixture.AutoHold(0.9));
+
+        var run = shapes.RecogniseAsync();
+        var job = Assert.Single(await FakeRecognitionClaimant.QueuedAsync(f, call: run));
+        f.Clock.Advance(f.Options.BackgroundClaimWait + TimeSpan.FromMinutes(1));
+        await f.Runners.MarkOnlineAsync(runner, f.Clock.GetUtcNow());
+        await Task.Delay(500);
+        Assert.Equal(GpuJobStatus.Queued, (await f.RowAsync(job.Id)).Status);
+
+        f.Clock.Advance(f.Runners.Queue.Options.OnlineWindow + TimeSpan.FromSeconds(1));
+        Assert.Equal(ShapeRecognitionStatus.Failed, (await run).Status);
+        Assert.Equal(GpuJobStatus.Cancelled, (await f.RowAsync(job.Id)).Status);
+    }
+
+    [Fact]
     public async Task InQueueMode_AJobNobodyClaimsWithinTheClaimWait_FailsTheRun_AsWorkerNotRunning()
     {
         using var h = new WallTestHarness();

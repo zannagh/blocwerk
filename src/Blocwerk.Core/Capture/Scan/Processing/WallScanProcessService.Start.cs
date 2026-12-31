@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Jobs.Priority;
 using Blocwerk.Core.Capture.Replay;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
@@ -97,6 +98,7 @@ public sealed partial class WallScanProcessService
             : await BuildJobAsync(db, wallId, scanId, model, chosen, ct);
         try
         {
+            using var asked = JobAsker.Begin(db.CurrentUserId);
             db.GpuJobs.Add(await queue.PrepareScanJobAsync(db, job, ct));
             capture.Status = WallCaptureStatus.ProcessingQueued;
             capture.Stage = QueuedStage;

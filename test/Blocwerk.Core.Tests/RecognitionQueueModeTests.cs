@@ -5,6 +5,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Detection.Gating;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Recognition;
 using Blocwerk.Core.Recognition.Remote;
 using Blocwerk.Core.Runners;
@@ -101,6 +102,23 @@ public sealed class RecognitionQueueModeTests : IDisposable
         await stop.CancelAsync();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => search);
         Assert.Equal(GpuJobStatus.Queued, (await f.RowAsync(job.Id)).Status);
+    }
+
+    [Fact]
+    public async Task ACapturesHoldSearch_TakesThePriorityOfWhoStartedIt()
+    {
+        using var h = new WallTestHarness();
+        using var f = await FakeRecognitionClaimant.FixtureAsync(h, RecognitionMode.Queue);
+        var admin = await JobPriorityOrderTests.AddUserAsync(h, IdentityRole.Admin, null);
+        var context = await RunnerHoldDetectionTests.SeedAsync(f.Runners);
+        using var stop = new CancellationTokenSource();
+
+        var search = Detection(f).DetectAsync(context with { ActingUserId = admin }, stop.Token);
+        var job = Assert.Single(await FakeRecognitionClaimant.QueuedAsync(f, call: search));
+
+        Assert.Equal(job.CreatedAt - (5 * f.Options.PriorityStep), job.SortAt);
+        await stop.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => search);
     }
 
     private QueuedCaptureHoldDetection Detection(RecognitionFixture f)

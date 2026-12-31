@@ -152,7 +152,8 @@ public sealed partial class RecognitionQueue
     /// Whether a runner that did not fail <paramref name="job"/>, may serve its wall and could take it is online and not paused.
     /// The deployment runner counts only while it holds no job: it may train for hours, and still calls all that time.
     /// </summary>
-    private async Task<bool> AnotherRunnerOnlineAsync(BlocwerkDbContext db, RecognitionJob job, IReadOnlyList<Guid> failed, CancellationToken ct)
+    private async Task<bool> AnotherRunnerOnlineAsync(
+        BlocwerkDbContext db, RecognitionJob job, IReadOnlyList<Guid> failed, CancellationToken ct, bool busyToo = false)
     {
         var online = Now - gpuQueue.Options.OnlineWindow;
         var own = await gpuQueue.Assignments(db)
@@ -164,11 +165,18 @@ public sealed partial class RecognitionQueue
         var instance = await gpuQueue.ActiveRunners(db)
             .Where(r => r.Scope == RunnerScope.Instance && r.LastSeenAt >= online && r.Paused != true && !failed.Contains(r.Id))
             .Select(r => new { r.Capabilities, r.MemoryBudgetMb }).ToListAsync(ct);
-        var deployment = await IdleRunners(db)
+        var deployment = await (busyToo ? gpuQueue.ActiveRunners(db).Where(r => r.LastSeenAt >= online && r.Paused != true) : IdleRunners(db))
             .Where(r => r.Scope == RunnerScope.Deployment && !failed.Contains(r.Id)
                         && GpuJobQueue.DeploymentServedWalls(db).Contains(job.WallId))
             .Select(r => new { r.Capabilities, r.MemoryBudgetMb }).ToListAsync(ct);
         return own.Concat(shared).Concat(instance).Concat(deployment).Any(r => Able(job, r.Capabilities, r.MemoryBudgetMb));
+    }
+
+    /// <summary>Whether a runner that may take the job is online, busy or not: it then only waits its turn.</summary>
+    public async Task<bool> RunnerOnlineForAsync(RecognitionJob job, CancellationToken ct)
+    {
+        await using var db = dbContextFactory.CreateDbContext();
+        return await AnotherRunnerOnlineAsync(db, job, GpuJobFailedRunners.Parse(job.FailedRunnerIdsJson), ct, busyToo: true);
     }
 
     private async Task<RecognitionJob?> ClaimPickAsync(BlocwerkDbContext db, GpuRunner runner, RecognitionJob pick, CancellationToken ct)

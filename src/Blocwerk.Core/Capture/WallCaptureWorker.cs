@@ -73,7 +73,7 @@ public sealed class WallCaptureWorker(
         var intake = new OrderedIntake(
             queue.DequeueAsync,
             queue.TryDequeue,
-            (id, ct) => WorkPlace.OfCaptureAsync(dbContextFactory, id, priorityStep, logger, ct));
+            (id, ct) => WorkPlace.OfCaptureAsync(dbContextFactory, id, queue.Tickets.Of(id), priorityStep, logger, ct));
         while (!stoppingToken.IsCancellationRequested)
         {
             Guid captureId;
@@ -88,6 +88,7 @@ public sealed class WallCaptureWorker(
 
             try
             {
+                using var asked = JobAsker.Begin(queue.Tickets.Of(captureId).AskedBy);
                 await processor.ProcessAsync(captureId, stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

@@ -36,7 +36,7 @@ public sealed class WallRefreshWorker(
         var intake = new OrderedIntake(
             queue.DequeueAsync,
             queue.TryDequeue,
-            (id, ct) => WorkPlace.OfRefreshAsync(dbContextFactory, id, priorityStep, logger, ct));
+            (id, ct) => WorkPlace.OfRefreshAsync(dbContextFactory, id, queue.Tickets.Of(id), priorityStep, logger, ct));
         while (!stoppingToken.IsCancellationRequested)
         {
             Guid refreshId;
@@ -62,6 +62,7 @@ public sealed class WallRefreshWorker(
         try
         {
             await Task.Yield();
+            using var asked = JobAsker.Begin(queue.Tickets.Of(refreshId).AskedBy);
             await processor.ProcessAsync(refreshId, ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)

@@ -2,6 +2,7 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
+using Blocwerk.Core.Jobs.Priority;
 using System.Diagnostics;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Geometry.Proposals;
@@ -40,7 +41,7 @@ public sealed partial class WallCaptureProcessor
         await SetStageAsync(captureId, WallCaptureStatus.Solving, 0.55, "Finding the holds in the photos", ct);
         var detector = new InAppCaptureHoldDetector(holdDetection, settings);
         using var recognitionWall = RecognitionWallScope.Begin(capture.WallId);
-        RecognitionWallScope.AskedBy(capture.CreatedByUserId);
+        RecognitionWallScope.AskedBy(JobAsker.Current ?? capture.CreatedByUserId);
         var watch = Stopwatch.StartNew();
         foreach (var photo in photos)
         {

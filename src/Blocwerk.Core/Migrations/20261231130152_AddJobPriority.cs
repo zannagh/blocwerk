@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -30,14 +30,14 @@ namespace Blocwerk.Core.Migrations
                 table: "RecognitionJobs",
                 type: "timestamp with time zone",
                 nullable: false,
-                defaultValue: new DateTimeOffset(new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)));
+                defaultValueSql: "now()");
 
             migrationBuilder.AddColumn<DateTimeOffset>(
                 name: "SortAt",
                 table: "GpuJobs",
                 type: "timestamp with time zone",
                 nullable: false,
-                defaultValue: new DateTimeOffset(new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)));
+                defaultValueSql: "now()");
 
             migrationBuilder.UpdateData(
                 table: "Users",
@@ -46,6 +46,7 @@ namespace Blocwerk.Core.Migrations
                 column: "JobPriority",
                 value: null);
 
+            // The default is for an older version of the app after a roll-back: its new jobs stand where they were made.
             // Jobs already there keep the order they had: by age.
             migrationBuilder.Sql("""UPDATE "RecognitionJobs" SET "SortAt" = "CreatedAt";""");
             migrationBuilder.Sql("""UPDATE "GpuJobs" SET "SortAt" = "CreatedAt";""");

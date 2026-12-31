@@ -1,5 +1,6 @@
 using System.Threading.Channels;
 
+using Blocwerk.Core.Jobs.Priority;
 namespace Blocwerk.Core.Capture;
 
 /// <summary>
@@ -12,7 +13,14 @@ public sealed class WallCaptureQueue
     private readonly Channel<Guid> channel = Channel.CreateUnbounded<Guid>(
         new UnboundedChannelOptions { SingleReader = true });
 
-    public void Enqueue(Guid captureId) => channel.Writer.TryWrite(captureId);
+    /// <summary>When each id was put in line, and by whom.</summary>
+    public WorkTickets Tickets { get; } = new();
+
+    public void Enqueue(Guid captureId, Guid? askedBy = null)
+    {
+        Tickets.Put(captureId, askedBy);
+        channel.Writer.TryWrite(captureId);
+    }
 
     public ValueTask<Guid> DequeueAsync(CancellationToken ct) => channel.Reader.ReadAsync(ct);
 
