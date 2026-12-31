@@ -95,6 +95,18 @@ window.wallCarousel = {
     watchHand(el) {
         const touched = () => { el._bwHand = true; };
         ['pointerdown', 'touchstart', 'wheel'].forEach(type => el.addEventListener(type, touched, { passive: true, once: true }));
+        // Pages in the finished HTML are replaced by new elements when the page goes live: where they were turned to is kept
+        // for those (heldPage).
+        el.addEventListener('scroll', () => {
+            if (el._bwHand && !el._bwCarousel) {
+                this.held = { path: location.pathname, page: this.currentPage(el) };
+            }
+        }, { passive: true });
+    },
+    // The page somebody turned to on the pages that stood here a moment ago, or null.
+    heldPage(el) {
+        const held = this.held;
+        return held && held.path === location.pathname && held.page < el.children.length ? held.page : null;
     },
     // The page the component starts from: `idx`, unless somebody has turned the carousel already.
     seedPage(el, idx) {
@@ -228,6 +240,8 @@ window.wallCarousel = {
         if (!el || el._bwCarousel) {
             return;
         }
+        // Live from here on: nothing is carried over any more.
+        this.held = null;
         // Momentum scrolling continues after the finger lifts, so this is only the floor for a settle
         // that the idle timer — not scrollend — has to decide on its own.
         const idleMs = 450;
