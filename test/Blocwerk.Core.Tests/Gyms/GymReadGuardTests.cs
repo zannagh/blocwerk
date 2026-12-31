@@ -14,6 +14,9 @@ public sealed class GymReadGuardTests
     private static readonly Dictionary<string, (int Reads, string Why)> Skipping = new()
     {
         ["Blocwerk.Core/Grades/GradeVoteQuery.cs"] = (1, "refuses a change of a deleted gym's boulder"),
+        ["Blocwerk.Core/Demo/DemoWallCopy.cs"] = (1, "takes the source gym's \"only our own runners\" over to the demo wall, no gym is shown"),
+        ["Blocwerk.Core/OwnRunners/OwnRunnersOnlyStatus.cs"] = (1, "whether the wall's gym has the switch; the page has checked who may see the wall"),
+        ["Blocwerk.Core/OwnRunners/OwnRunnersOnlyWalls.cs"] = (2, "which walls only use their own runners, ids only; a deleted gym's walls stay switched"),
         ["Blocwerk.Core/Services/Sessions/SessionDetails.cs"] = (1, "names the gym on the climber's own session, also SessionService's"),
         ["Blocwerk.Core/Gyms/SectionPlaces.cs"] = (3, "names the place in the climber's own log"),
         ["Blocwerk.Core/Services/Activities/AscentLog.cs"] = (1, "names the gym of the climber's own climb"),

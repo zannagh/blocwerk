@@ -247,6 +247,7 @@ internal static class FeedBulkSites
         Excluded("Recognition/RecognitionQueue.End.cs", typeof(RecognitionJob), 2, RecognitionQueue),
         Excluded("Recognition/RecognitionQueue.Reattach.cs", typeof(RecognitionJob), 1, RecognitionQueue),
         Excluded("Recognition/RecognitionQueue.Report.cs", typeof(RecognitionJob), 1, RecognitionQueue),
+        Excluded("Recognition/RecognitionQueue.Sweep.cs", typeof(RecognitionJob), 1, RecognitionQueue),
         Excluded("Runners/GpuJobQueue.Failures.cs", typeof(GpuRunnerFailure), 1, "runner failure retention, runner administration"),
         Excluded("WallTraining/Walls/TrainingWallConsents.cs", typeof(WallTrainingConsent), 3, TrainingConsent),
         Excluded("Visits/WallVisitService.cs", typeof(WallVisitLink), 2, "visit link redemption and expiry cleanup, never in the feed"),
