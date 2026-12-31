@@ -25,8 +25,8 @@ public sealed class HoldInventoryProductDetailTests
         Assert.Contains("Screws or bolt", html);
         Assert.Contains("1 of 2 on this wall", html);
         Assert.Contains("Missing: 2/2", html);
-        Assert.Contains("89.00 EUR", html);
-        Assert.DoesNotContain("95.00 CHF", html);
+        Assert.Contains("89 &#x20AC;", html);
+        Assert.DoesNotContain("CHF 95", html);
         Assert.DoesNotContain(">Edit</button>", html);
     }
 

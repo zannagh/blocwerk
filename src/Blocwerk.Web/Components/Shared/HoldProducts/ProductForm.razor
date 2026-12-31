@@ -8,86 +8,102 @@
 @inject ILogger<ProductForm> Logger
 
 <div class="product-form">
-    <label>Name <input class="form-input" maxlength="96" @ref="nameField" @bind="Draft.Name" /></label>
-    @if (Manufacturers is null)
-    {
-        <p class="product-form-hint">Manufacturer: @Draft.Loaded.Manufacturer</p>
-    }
-    else
-    {
-        <label>Manufacturer
-            <select class="form-input" @bind="Draft.ManufacturerId">
-                @foreach (var m in Manufacturers) { <option value="@m.Id">@m.Name</option> }
-            </select>
-        </label>
-    }
-    <label>Buy link <input class="form-input" type="url" maxlength="512" placeholder="https://…" @bind="Draft.BuyUrl" /></label>
-
-    <fieldset>
-        <legend>Picture</legend>
-        @if (ShownPicture is { } picture)
-        {
-            <img class="hold-product-thumb" src="@picture" alt="Picture of @Draft.Name" />
-            <button type="button" class="btn-secondary" disabled="@Busy" @onclick="Draft.RemovePicture">Remove picture</button>
-        }
-        <SafeInputFile OnChange="UploadAsync" accept="image/jpeg,image/png,image/webp" disabled="@(Busy || uploading)" aria-label="Upload a picture" />
-    </fieldset>
-
-    <fieldset>
-        <legend>Ways to mount it</legend>
-        <label class="product-form-check"><input type="checkbox" @bind="Draft.Screw" /> Screws (Spax)</label>
-        <label class="product-form-check"><input type="checkbox" @bind="Draft.Bolt" /> Bolt</label>
-        <span class="product-form-hint">Pick both if both are possible.</span>
-    </fieldset>
-
-    <fieldset>
-        <legend>Set</legend>
-        <label class="product-form-check"><input type="checkbox" @bind="Draft.IsSet" /> A set of several holds</label>
-        @if (Draft.IsSet)
-        {
-            @if (Draft.Naming != SetNaming.Own)
+    <div class="product-col">
+        <section class="settings-panel product-card">
+            <label>Name <input class="form-input" maxlength="96" @ref="nameField" @bind="Draft.Name" /></label>
+            @if (Manufacturers is null)
             {
-                <label>How many holds <input class="form-input" type="number" min="2" max="99" @bind="Draft.Count" /></label>
+                <p class="product-form-hint">Manufacturer: @Draft.Loaded.Manufacturer</p>
             }
-            <label>Their names
-                <select class="form-input" value="@Draft.Naming" @onchange="e => Name(e.Value?.ToString())">
-                    <option value="@SetNaming.Numbers">1/12, 2/12</option>
-                    <option value="@SetNaming.Letters">Hold A, B</option>
-                    <option value="@SetNaming.Own">Own names</option>
-                </select>
-            </label>
-            @if (Draft.Naming == SetNaming.Own)
+            else
             {
-                <label>One name per line <textarea class="form-input" rows="5" @bind="Draft.OwnNames"></textarea></label>
+                <label>Manufacturer
+                    <select class="form-input" @bind="Draft.ManufacturerId">
+                        @foreach (var m in Manufacturers) { <option value="@m.Id">@m.Name</option> }
+                    </select>
+                </label>
             }
-        }
-    </fieldset>
-
-    <fieldset>
-        <legend>Prices (for the whole set)</legend>
-        @foreach (var row in Draft.Prices)
-        {
-            <div class="product-form-price" @key="row">
-                <select class="form-input" aria-label="Region" value="@row.Region" @onchange="e => row.Region = Enum.Parse<HoldPriceRegion>(e.Value!.ToString()!)">
-                    @foreach (var (value, label) in HoldProductText.Regions) { <option value="@value">@label</option> }
-                </select>
-                <input class="form-input" inputmode="decimal" aria-label="Amount" placeholder="89.00" @bind="row.Amount" />
-                <select class="form-input" aria-label="Currency" @bind="row.Currency">
-                    @foreach (var currency in Currencies) { <option value="@currency">@currency</option> }
-                </select>
-                <button type="button" class="btn-secondary" @onclick="() => Draft.Prices.Remove(row)">Remove price</button>
+            <label>Buy link <input class="form-input" type="url" maxlength="512" placeholder="https://…" @bind="Draft.BuyUrl" /></label>
+            <div class="product-picture" role="group" aria-label="Picture">
+                <span class="product-label">Picture</span>
+                @if (ShownPicture is { } picture)
+                {
+                    <img class="hold-product-thumb" src="@picture" alt="Picture of @Draft.Name" />
+                }
+                <SafeInputFile id="@inputId" class="visually-hidden" OnChange="UploadAsync" accept="image/jpeg,image/png,image/webp" disabled="@(Busy || uploading)" />
+                <label class="btn-secondary" for="@inputId">@(ShownPicture is null ? "Upload a picture" : "Change picture")</label>
+                @if (ShownPicture is not null)
+                {
+                    <button type="button" class="btn-secondary" disabled="@Busy" @onclick="Draft.RemovePicture">Remove picture</button>
+                }
             </div>
-        }
-        @if (Draft.Prices.Count < HoldProductText.Regions.Count)
-        {
-            <button type="button" class="btn-secondary" @onclick="Draft.AddPrice">Add a price</button>
-        }
-    </fieldset>
+            @if (uploading)
+            {
+                <p class="product-form-hint" role="status"><progress aria-label="Uploading the picture"></progress> Uploading the picture…</p>
+            }
+        </section>
 
-    @if (uploading)
-    {
-        <p class="product-form-hint" role="status"><progress aria-label="Uploading the picture"></progress> Uploading the picture…</p>
-    }
+        <fieldset class="settings-panel product-card">
+            <legend>Ways to mount it</legend>
+            <label class="product-form-check"><input type="checkbox" @bind="Draft.Screw" /> Screws (Spax)</label>
+            <label class="product-form-check"><input type="checkbox" @bind="Draft.Bolt" /> Bolt</label>
+            <span class="product-form-hint">Pick both if both are possible.</span>
+        </fieldset>
+    </div>
+
+    <div class="product-col">
+        <fieldset class="settings-panel product-card">
+            <legend>Set</legend>
+            <label class="product-form-check"><input type="checkbox" @bind="Draft.IsSet" /> A set of several holds</label>
+            @if (Draft.IsSet)
+            {
+                <div class="product-set">
+                    @if (Draft.Naming != SetNaming.Own)
+                    {
+                        <label>How many holds <input class="form-input" type="number" min="2" max="99" @bind="Draft.Count" @bind:event="oninput" /></label>
+                    }
+                    <label>Their names
+                        <select class="form-input" value="@Draft.Naming" @onchange="e => Name(e.Value?.ToString())">
+                            <option value="@SetNaming.Numbers">Numbers</option>
+                            <option value="@SetNaming.Letters">Letters</option>
+                            <option value="@SetNaming.Own">Own names</option>
+                        </select>
+                    </label>
+                </div>
+                @if (Draft.Naming == SetNaming.Own)
+                {
+                    <label>One name per line <textarea class="form-input" rows="5" @bind="Draft.OwnNames" @bind:event="oninput"></textarea></label>
+                }
+                <p class="product-form-hint product-set-preview" role="status">@Preview</p>
+            }
+        </fieldset>
+
+        <fieldset class="settings-panel product-card">
+            <legend>Prices</legend>
+            @if (Draft.IsSet)
+            {
+                <p class="product-form-hint">For the whole set.</p>
+            }
+            @foreach (var row in Draft.Prices)
+            {
+                <div class="product-form-price" @key="row">
+                    <select class="form-input" aria-label="Region" value="@row.Region" @onchange="e => row.Region = Enum.Parse<HoldPriceRegion>(e.Value!.ToString()!)">
+                        @foreach (var (value, label) in HoldProductText.Regions) { <option value="@value">@label</option> }
+                    </select>
+                    <input class="form-input" inputmode="decimal" aria-label="Amount" placeholder="Amount" @bind="row.Amount" />
+                    <select class="form-input" aria-label="Currency" @bind="row.Currency">
+                        @foreach (var currency in Currencies) { <option value="@currency">@currency</option> }
+                    </select>
+                    <button type="button" class="btn-secondary product-price-remove" aria-label="Remove price" title="Remove price" @onclick="() => Draft.Prices.Remove(row)">×</button>
+                </div>
+            }
+            @if (Draft.Prices.Count < HoldProductText.Regions.Count)
+            {
+                <button type="button" class="btn-secondary" @onclick="Draft.AddPrice">Add a price</button>
+            }
+        </fieldset>
+    </div>
+
     @if (error is not null)
     {
         <p class="product-form-error" role="alert">@error</p>
@@ -103,6 +119,7 @@
 @code {
     private const long MaxUploadBytes = 15 * 1024 * 1024;
     private static readonly string[] Currencies = ["EUR", "CHF", "GBP", "USD"];
+    private readonly string inputId = $"pf-{Guid.NewGuid():N}";
     private string? error;
     private bool uploading;
     private ElementReference nameField;
@@ -130,6 +147,10 @@
     private string? ShownPicture => Draft.NewPicture is { } added
         ? $"data:image/webp;base64,{Convert.ToBase64String(added)}"
         : Draft.PictureRemoved ? null : PictureUrl;
+
+    private string Preview => Draft.SetNames is { Count: > 0 } names
+        ? names.Count <= 4 ? string.Join(", ", names) : $"{names[0]}, {names[1]} … {names[^1]}"
+        : "No names yet.";
 
     // The form opens where the reader asked for it: the focus goes to its first field.
     protected override async Task OnAfterRenderAsync(bool firstRender)

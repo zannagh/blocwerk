@@ -24,9 +24,44 @@ public static class HoldProductText
         return screw && bolt ? "Screws or bolt" : screw ? "Screws" : bolt ? "Bolt" : null;
     }
 
-    /// <summary>"89.00 EUR" for the region, or null without a price there.</summary>
+    /// <summary>The price for the region ("89 €"), or null without a price there.</summary>
     public static string? Price(IReadOnlyList<HoldsDocumentPrice>? prices, string region) =>
-        prices?.FirstOrDefault(p => p.Region == region) is { } p
-            ? $"{p.Amount.ToString("0.00", CultureInfo.InvariantCulture)} {p.Currency}"
+        prices?.FirstOrDefault(p => p.Region == region) is { } p ? Money(p.Amount, p.Currency) : null;
+
+    /// <summary>"89 €", "CHF 95", "£80", "$99"; cents only where there are some.</summary>
+    public static string Money(decimal amount, string currency)
+    {
+        var number = amount.ToString(amount == decimal.Truncate(amount) ? "0" : "0.00", CultureInfo.InvariantCulture);
+        return currency switch
+        {
+            "EUR" => $"{number} €",
+            "GBP" => $"£{number}",
+            "USD" => $"${number}",
+            _ => $"{currency} {number}",
+        };
+    }
+
+    /// <summary>A link only when it is an http or https address.</summary>
+    public static string? SafeLink(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
+            ? url
             : null;
+
+    /// <summary>Where a link goes, short: the host always, the end of a long path.</summary>
+    public static string ShortLink(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Host.Length == 0)
+        {
+            return url;
+        }
+
+        var path = uri.AbsolutePath.TrimEnd('/');
+        if (path.Length <= 24)
+        {
+            return uri.Host + path;
+        }
+
+        var last = path[(path.LastIndexOf('/') + 1)..];
+        return $"{uri.Host}/…/{(last.Length > 20 ? last[^20..] : last)}";
+    }
 }

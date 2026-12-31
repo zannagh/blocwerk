@@ -2,6 +2,22 @@
    nobody. *@
 @using Blocwerk.Core.Entities
 @using Blocwerk.Core.Services.HoldProducts
+@using Blocwerk.Shared.Ui.Inventory
+
+@if (Summary is { Length: > 0 } || Link is not null)
+{
+    <p class="option-hint hold-product-line">
+        @Summary
+        @if (Link is { } url)
+        {
+            @if (Summary.Length > 0)
+            {
+                <span aria-hidden="true">·</span>
+            }
+            <a href="@url" target="_blank" rel="noopener noreferrer nofollow">Buy</a>
+        }
+    </p>
+}
 
 @if (Product.SetMembers.Count > 0)
 {
@@ -53,6 +69,15 @@ else
     [Parameter] public IReadOnlySet<Guid> Taken { get; set; } = new HashSet<Guid>();
 
     [Parameter] public EventCallback<(Guid? Member, HoldMounts? Mount)> OnPlaced { get; set; }
+
+    private string? Link => HoldProductText.SafeLink(Product.BuyUrl);
+
+    // The price of the first region that has one, in the order the regions are offered.
+    private string Summary => string.Join(" · ", new[]
+    {
+        Product.SetMembers.Count > 0 ? $"Set of {Product.SetMembers.Count}" : null,
+        Product.Prices.OrderBy(p => p.Region).Select(p => HoldProductText.Money(p.Amount, p.Currency)).FirstOrDefault(),
+    }.OfType<string>());
 
     private Task ToggleAsync(HoldMounts way)
     {

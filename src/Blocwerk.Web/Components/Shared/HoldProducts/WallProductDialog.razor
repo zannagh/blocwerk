@@ -19,7 +19,7 @@
         <ProductForm Draft="draft" PictureUrl="@PictureUrl" Busy="busy" OnSave="() => SaveAsync(0)" OnCancel="() => OnClose.InvokeAsync(false)">
             @if (draft.Loaded.Own != WallProductFields.None)
             {
-                <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => ResetAsync(0)">Back to the shared data</button>
+                <button type="button" class="product-form-reset" disabled="@busy" @onclick="() => ResetAsync(0)">Back to the shared data</button>
             }
         </ProductForm>
         @if (losses is { } lost)

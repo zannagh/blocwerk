@@ -11,7 +11,7 @@
             <span>@p.Name</span>
             @if (p.BuyUrl is { } url && p.Approval == Blocwerk.Core.Enums.HoldApproval.Approved)
             {
-                <a href="@url" target="_blank" rel="noopener noreferrer nofollow">link</a>
+                <a href="@url" target="_blank" rel="noopener noreferrer nofollow" title="@url">@HoldProductText.ShortLink(url)</a>
             }
             else if (p.Approval != Blocwerk.Core.Enums.HoldApproval.Approved)
             {

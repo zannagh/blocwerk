@@ -50,63 +50,77 @@ else
                 }
             </div>
 
-            <ul class="hi-groups">
-                @foreach (var group in inventory.Shown(manufacturer, sort))
-                {
-                    <li @key="group.Product.Id" class="hi-group">
-                        @if (HoldProductPictureAddress.Of(group.Product, Holds.WallId, ShareToken) is { } picture)
-                        {
-                            <img src="@picture" alt="" loading="lazy" width="56" height="56" />
-                        }
-                        else
-                        {
-                            <span class="hi-no-picture" aria-hidden="true"></span>
-                        }
-                        <div class="hi-body">
+            <div class="hi-table">
+                <div class="hi-group hi-head" aria-hidden="true">
+                    <span></span><span>Product</span><span>Mount</span><span>Holds</span><span>Set</span><span>Price</span><span></span>
+                </div>
+                <ul class="hi-groups">
+                    @foreach (var group in inventory.Shown(manufacturer, sort))
+                    {
+                        <li @key="group.Product.Id" class="hi-group">
+                            @if (HoldProductPictureAddress.Of(group.Product, Holds.WallId, ShareToken) is { } picture)
+                            {
+                                <img src="@picture" alt="" loading="lazy" width="72" height="72" />
+                            }
+                            else
+                            {
+                                <span class="hi-no-picture" aria-hidden="true"></span>
+                            }
                             <span class="hi-name">@group.Product.Manufacturer · @group.Product.Name</span>
-                            <span class="hi-count">@HoldCountText(group.Count)</span>
-                            <HoldInventoryPanelLine Panels="group.Panels" />
-                            @if (HoldProductText.Mounts(group.Product.Mounts) is { } mounts)
-                            {
-                                <span class="hi-mounts">@mounts</span>
-                            }
-                            @if (group.Product.Set is { Count: > 0 } set && group.Recorded == 0)
-                            {
-                                <span class="hi-set">Set of @set.Count, not recorded which ones</span>
-                            }
-                            else if (group.Product.Set is { Count: > 0 } known)
-                            {
-                                <span class="hi-set">@group.Recorded of @known.Count on this wall</span>
-                                @if (group.Missing.Count > 0)
+                            <span class="hi-mounts">@HoldProductText.Mounts(group.Product.Mounts)</span>
+                            <div class="hi-holds">
+                                <span class="hi-count">@HoldCountText(group.Count)</span>
+                                <HoldInventoryPanelLine Panels="group.Panels" />
+                            </div>
+                            <div class="hi-setcell">
+                                @if (group.Product.Set is { Count: > 0 } set && group.Recorded == 0)
                                 {
-                                    <span class="hi-missing">Missing: @string.Join(", ", group.Missing)</span>
+                                    <span class="hi-single">Set of @set.Count, not recorded which ones</span>
                                 }
-                            }
-                            @if (HoldProductText.Price(group.Product.Prices, region) is { } price)
-                            {
-                                <span class="hi-price">@price</span>
-                            }
-                        </div>
-                        <div class="hi-actions">
-                            @if (SafeLink(group.Product.BuyUrl) is { } url)
-                            {
-                                <a class="hi-buy" href="@url" target="_blank" rel="noopener noreferrer nofollow">Buy</a>
-                            }
-                            @if (OnEdit.HasDelegate)
-                            {
-                                <button type="button" class="btn-secondary" aria-label="Edit @group.Product.Name" @ref="editButtons[group.Product.Id]" @onclick="() => OnEdit.InvokeAsync(group.Product.Id)">Edit</button>
-                            }
-                        </div>
-                    </li>
-                }
-            </ul>
+                                else if (group.Product.Set is { Count: > 0 } known)
+                                {
+                                    <span class="hi-set @(group.Recorded == known.Count ? "hi-complete" : null)">@group.Recorded of @known.Count on this wall</span>
+                                    @if (group.Missing.Count > 0)
+                                    {
+                                        <span class="hi-missing">Missing: @string.Join(", ", group.Missing)</span>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="hi-single">Single hold</span>
+                                }
+                            </div>
+                            <div class="hi-foot">
+                                @if (HoldProductText.Price(group.Product.Prices, region) is { } price)
+                                {
+                                    <span class="hi-price">@price</span>
+                                }
+                                else
+                                {
+                                    <span class="hi-price hi-no-price">No price yet</span>
+                                }
+                                <div class="hi-actions">
+                                    @if (HoldProductText.SafeLink(group.Product.BuyUrl) is { } url)
+                                    {
+                                        <a class="hi-buy" href="@url" target="_blank" rel="noopener noreferrer nofollow">Buy</a>
+                                    }
+                                    @if (OnEdit.HasDelegate)
+                                    {
+                                        <button type="button" class="hi-button" aria-label="Edit @group.Product.Name" @ref="editButtons[group.Product.Id]" @onclick="() => OnEdit.InvokeAsync(group.Product.Id)">Edit</button>
+                                    }
+                                </div>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            </div>
         }
 
         @if (inventory.Unassigned is { } rest && string.IsNullOrEmpty(manufacturer))
         {
             <div class="hi-group hi-unassigned">
                 <span class="hi-no-picture" aria-hidden="true"></span>
-                <div class="hi-body">
+                <div class="hi-rest">
                     <span class="hi-name">No product yet</span>
                     <span class="hi-count">@HoldCountText(rest.Count)</span>
                     <HoldInventoryPanelLine Panels="rest.Panels" />

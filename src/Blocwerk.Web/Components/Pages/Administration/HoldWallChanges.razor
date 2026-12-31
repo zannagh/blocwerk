@@ -20,20 +20,25 @@
                 <tbody>
                     @foreach (var (label, shared, wall) in Rows(c))
                     {
-                        <tr><th scope="row">@label</th><td>@shared</td><td>@wall</td></tr>
+                        <tr><th scope="row">@label</th><td data-label="Shared">@shared</td><td data-label="This wall">@wall</td></tr>
                     }
                     @if (c.Changed.HasFlag(WallProductFields.Image))
                     {
                         <tr>
                             <th scope="row">Picture</th>
-                            <td>@Thumb(c.Shared.ImageSha is { } a ? $"/api/hold-products/{c.Shared.Id}/image?v={a}" : null, "Shared picture")</td>
-                            <td>@Thumb(c.Wall.WallImageSha is { } b ? $"/api/hold-products/{c.Shared.Id}/image?wall={c.WallId}&v={b}" : null, "The wall's picture")</td>
+                            <td data-label="Shared">@Thumb(c.Shared.ImageSha is { } a ? $"/api/hold-products/{c.Shared.Id}/image?v={a}" : null, "Shared picture")</td>
+                            <td data-label="This wall">@Thumb(c.Wall.WallImageSha is { } b ? $"/api/hold-products/{c.Shared.Id}/image?wall={c.WallId}&v={b}" : null, "The wall's picture")</td>
                         </tr>
                     }
                 </tbody>
             </table>
+            <button type="button" class="apikey-btn" disabled="@(busy || editing is not null)" aria-label="Edit @c.Shared.Name" @onclick="() => editing = (c.WallId, c.Shared.Id)">Edit</button>
             <button type="button" class="apikey-btn" disabled="@busy" aria-label="Take over @c.Shared.Name from @c.WallName" @onclick="() => TakeOverAsync(c, 0)">Take over</button>
             <button type="button" class="apikey-btn" disabled="@busy" aria-label="Decline @c.Shared.Name from @c.WallName" @onclick="() => DeclineAsync(c)">Decline</button>
+            @if (editing == (c.WallId, c.Shared.Id))
+            {
+                <SharedProductDialog Product="c.Shared" OnClose="CloseEditAsync" />
+            }
             @if (losses is { } lost && lost.Change == c)
             {
                 <span role="alert">
@@ -54,6 +59,7 @@
     private (WallProductChange Change, int Holds)? losses;
     private string? message;
     private bool busy;
+    private (Guid Wall, Guid Product)? editing;
     private int? readAt;
 
     /// <summary>A change was taken over: the shared list is different now.</summary>
@@ -68,6 +74,15 @@
         {
             readAt = Stamp;
             changes = await Admin.WallChangesAsync();
+        }
+    }
+
+    private async Task CloseEditAsync(bool saved)
+    {
+        editing = null;
+        if (saved)
+        {
+            await OnChanged.InvokeAsync();
         }
     }
 
@@ -113,10 +128,10 @@
         (WallProductFields Field, string Label, Func<HoldProductView, string?> Value)[] fields =
         [
             (WallProductFields.Name, "Name", p => p.Name),
-            (WallProductFields.BuyUrl, "Buy link", p => p.BuyUrl),
+            (WallProductFields.BuyUrl, "Buy link", p => p.BuyUrl is { } url ? HoldProductText.ShortLink(url) : null),
             (WallProductFields.Mounts, "Ways to mount", p => HoldProductText.Mounts(HoldMountNames.Of(p.Mounts))),
             (WallProductFields.SetMembers, "Set", p => string.Join(", ", p.SetMembers.Select(m => m.Name))),
-            (WallProductFields.Prices, "Prices", p => string.Join(", ", p.Prices.Select(x => $"{HoldProductText.RegionName(x.Region.ToString())}: {x.Amount:0.00} {x.Currency}"))),
+            (WallProductFields.Prices, "Prices", p => string.Join(", ", p.Prices.Select(x => $"{HoldProductText.RegionName(x.Region.ToString())}: {HoldProductText.Money(x.Amount, x.Currency)}"))),
         ];
         return fields.Where(f => c.Changed.HasFlag(f.Field))
             .Select(f => (f.Label, Said(f.Value(c.Shared)), Said(f.Value(c.Wall))));

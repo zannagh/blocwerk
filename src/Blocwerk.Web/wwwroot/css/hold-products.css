@@ -1,0 +1,45 @@
+/* The hold products' form (Shared/HoldProducts/ProductForm.razor), the panel it opens in, and the walls' changes on the
+   administrators' page. */
+.wall-product-dialog { display: grid; gap: 0.75rem; max-width: 64rem; margin-top: 1rem; container-type: inline-size; }
+.wall-product-dialog h2 { margin: 0; }
+.product-form { display: grid; gap: 0.75rem; align-items: start; }
+.product-col { display: grid; gap: 0.75rem; align-content: start; min-width: 0; }
+@container (min-width: 46rem) {
+    .product-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .product-form > :not(.product-col) { grid-column: 1 / -1; }
+}
+.product-form .product-card { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin: 0; padding: 1rem; min-width: 0; }
+.product-card > * { flex: 1 1 100%; min-width: 0; }
+/* A floated legend sits inside the card as its heading, not on its border. */
+.product-card > legend { float: left; width: 100%; padding: 0; font: 600 1.05rem var(--font-display); color: var(--text-heading); }
+.product-form label:not(.btn-secondary) { display: grid; gap: 0.25rem; font-weight: 600; font-size: 0.9rem; }
+.product-card > .product-form-check, .product-form .product-form-check { display: flex; align-items: center; gap: 0.5rem; min-height: 40px; font-weight: 400; flex: 0 0 auto; }
+.product-form .product-card > .product-form-hint { flex: 1 1 100%; }
+.product-picture { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.product-label { flex: 1 1 100%; font-weight: 600; font-size: 0.9rem; }
+.product-form .hold-product-thumb { width: 112px; height: 112px; object-fit: contain; }
+.product-picture input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
+.product-form .btn-secondary, .product-form .btn-primary, .product-form-confirm button { width: auto; margin: 0; padding: 0.6rem 1rem; font-size: 0.95rem; min-height: 44px; }
+.product-card > button.btn-secondary { flex: 0 0 auto; }
+.product-set { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.product-set label { flex: 1 1 9rem; }
+.product-form-price { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.product-form-price .form-input { width: auto; min-width: 0; padding-inline: 0.5rem; }
+.product-form-price > :nth-child(1) { flex: 1 1 7rem; }
+.product-form-price > :nth-child(2) { flex: 1 1 4rem; width: 4rem; }
+.product-form-price > :nth-child(3) { flex: 0 0 5rem; }
+.product-form .product-price-remove { flex: none; min-width: 44px; padding: 0; }
+.product-form-actions, .product-form-confirm { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.product-form-reset { margin-left: auto; min-height: 44px; padding: 0 0.25rem; border: none; background: none; color: var(--text-secondary); text-decoration: underline; cursor: pointer; font: inherit; }
+.product-form-hint { margin: 0; color: var(--text-secondary); font-size: 0.9rem; }
+.product-form-error { margin: 0; color: var(--danger-text); }
+.hold-product-line { margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; flex: 1 1 100%; }
+.hold-wall-diff { flex: 1 1 100%; width: 100%; border-collapse: collapse; table-layout: fixed; }
+.hold-wall-diff th, .hold-wall-diff td { text-align: left; vertical-align: top; padding: 0.3rem 0.5rem 0.3rem 0; overflow-wrap: anywhere; }
+.hold-wall-diff tbody tr { border-top: 1px solid var(--border-light); }
+.hold-wall-diff .hold-product-thumb { width: 72px; height: 72px; object-fit: contain; }
+@media (max-width: 600px) {
+    .hold-wall-diff thead { display: none; }
+    .hold-wall-diff tr, .hold-wall-diff th, .hold-wall-diff td { display: block; }
+    .hold-wall-diff td::before { content: attr(data-label) ": "; color: var(--text-secondary); font-size: 0.85rem; }
+}

@@ -152,32 +152,51 @@
 .hold-inventory { display: grid; gap: 0.75rem; }
 .hold-inventory .hi-totals { margin: 0; font-weight: 600; }
 .hold-inventory .hi-controls { display: flex; flex-wrap: wrap; gap: 0.75rem; }
-.hold-inventory .hi-controls label { display: flex; align-items: center; gap: 0.4rem; }
-.hold-inventory .hi-groups { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
-.hold-inventory .hi-group { display: flex; align-items: center; gap: 0.75rem; }
-.hold-inventory .hi-group img, .hold-inventory .hi-no-picture {
-    width: 56px; height: 56px; flex: none; object-fit: contain; border-radius: 6px; background: rgba(127, 127, 127, 0.12);
+.hold-inventory .hi-controls label { display: grid; gap: 0.2rem; white-space: nowrap; font-size: 0.85rem; font-weight: 600; flex: 1 1 9rem; max-width: 14rem; }
+.hold-inventory .hi-controls select { width: 100%; }
+.hold-inventory .hi-groups { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+/* A card on a phone: the picture beside the words, price and buttons below. */
+.hold-inventory .hi-group {
+    display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); column-gap: 0.75rem; row-gap: 0.2rem; align-content: start;
+    padding: 0.75rem; border: 1px solid var(--border-light); border-radius: var(--r-lg); background: var(--bg-surface);
 }
-.hold-inventory .hi-body { display: flex; flex-direction: column; min-width: 0; }
-.hold-inventory .hi-name { overflow-wrap: anywhere; }
-.hold-inventory .hi-count, .hold-inventory .hi-panels { opacity: 0.7; font-size: 0.9em; }
+.hold-inventory .hi-group > * { grid-column: 2; min-width: 0; }
+.hold-inventory .hi-group > img, .hold-inventory .hi-group > .hi-no-picture {
+    grid-column: 1; grid-row: 1 / span 4; width: 4.5rem; height: 4.5rem; object-fit: contain; border-radius: 8px; background: rgba(127, 127, 127, 0.12);
+}
+.hold-inventory .hi-group > .hi-foot, .hold-inventory .hi-group > .hi-edit { grid-column: 1 / -1; }
+.hold-inventory .hi-head { display: none; }
+.hold-inventory .hi-name { font-weight: 700; color: var(--text-heading); overflow-wrap: anywhere; }
+.hold-inventory .hi-holds, .hold-inventory .hi-setcell, .hold-inventory .hi-rest { display: flex; flex-direction: column; align-items: flex-start; }
+.hold-inventory .hi-panels, .hold-inventory .hi-missing, .hold-inventory .hi-single, .hold-inventory .hi-mounts { font-size: 0.9em; color: var(--text-secondary); }
 .hold-inventory .hi-panel + .hi-panel::before { content: " · "; }
-.hold-inventory .hi-edit { margin-left: auto; flex: none; }
-.hold-inventory .hi-actions { margin-left: auto; flex: none; display: flex; align-items: center; gap: 0.6rem; }
-.hold-inventory .hi-mounts, .hold-inventory .hi-set, .hold-inventory .hi-missing { font-size: 0.9em; }
-.hold-inventory .hi-missing { opacity: 0.7; overflow-wrap: anywhere; }
+.hold-inventory .hi-set { padding: 0 0.55rem; border-radius: 999px; font-size: 0.82em; font-weight: 600; background: var(--warning-bg); color: var(--warning-text); }
+.hold-inventory .hi-set.hi-complete { background: var(--success-bg); color: var(--success-text); }
+.hold-inventory .hi-missing { overflow-wrap: anywhere; }
+.hold-inventory .hi-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.4rem; }
+.hold-inventory .hi-price { font-weight: 700; color: var(--text-heading); }
+.hold-inventory .hi-no-price { font-weight: 400; color: var(--text-secondary); font-size: 0.9em; }
+.hold-inventory .hi-actions { display: flex; gap: 0.5rem; }
+.hold-inventory :is(.hi-buy, .hi-button) {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 3.5rem; padding: 0 0.9rem;
+    border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-surface); color: var(--text-heading);
+    font: 600 0.9rem var(--font-body); text-decoration: none; cursor: pointer;
+}
+.hold-inventory .hi-edit { justify-self: start; }
+/* A table on a desktop. */
+@media (min-width: 900px) {
+    .hold-inventory .hi-table { border: 1px solid var(--border-light); border-radius: var(--r-lg); background: var(--bg-surface); padding: 0.5rem 0.75rem; }
+    .hold-inventory .hi-groups { gap: 0; }
+    .hold-inventory .hi-table .hi-group {
+        grid-template-columns: 4.5rem minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1.5fr) 5rem 9rem; align-items: center; align-content: center;
+        border: none; border-top: 1px solid var(--border-light); border-radius: 0; padding: 0.6rem 0;
+    }
+    .hold-inventory .hi-table .hi-group > * { grid-column: auto; grid-row: 1; }
+    .hold-inventory .hi-table .hi-foot { display: contents; }
+    .hold-inventory .hi-table .hi-price { grid-column: 6; grid-row: 1; }
+    .hold-inventory .hi-table .hi-actions { grid-column: 7; grid-row: 1; justify-content: flex-end; }
+    .hold-inventory .hi-table .hi-head { display: grid; border-top: none; font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); padding: 0.25rem 0; }
+}
 
-/* The product form (Web, HoldProducts/ProductForm.razor) and the panel a wall opens it in. */
-.product-form, .wall-product-dialog { display: grid; gap: 0.75rem; max-width: 32rem; }
-.product-form label { display: grid; gap: 0.25rem; }
-.product-form fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; border: 1px solid rgba(127, 127, 127, 0.3); border-radius: 8px; min-width: 0; }
-.product-form fieldset > label:not(.product-form-check) { flex: 1 1 100%; }
-.product-form .product-form-check { display: flex; align-items: center; gap: 0.4rem; min-height: 32px; }
-.product-form-price { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; flex: 1 1 100%; }
-.product-form-actions, .product-form-confirm { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
-.product-form-hint { margin: 0; opacity: 0.75; font-size: 0.9em; }
-.product-form-error { margin: 0; color: var(--danger-text); }
-.product-form .hold-product-thumb { width: 64px; height: 64px; object-fit: contain; }
-.hold-inventory .hi-unassigned { padding-top: 0.5rem; border-top: 1px solid rgba(127, 127, 127, 0.25); }
 
-.hold-inventory-page { padding: 0.5rem 16px 6rem; max-width: 60rem; margin-inline: auto; }
+.hold-inventory-page { padding: 0.5rem 16px 6rem; max-width: 70rem; margin-inline: auto; }

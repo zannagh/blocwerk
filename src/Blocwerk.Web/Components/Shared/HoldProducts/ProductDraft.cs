@@ -88,7 +88,7 @@ public sealed class ProductDraft
         draft.Prices.AddRange(view.Prices.Select(p => new PriceRow
         {
             Region = p.Region,
-            Amount = p.Amount.ToString("0.00", CultureInfo.InvariantCulture),
+            Amount = p.Amount.ToString(p.Amount == decimal.Truncate(p.Amount) ? "0" : "0.00", CultureInfo.InvariantCulture),
             Currency = p.Currency,
         }));
         return draft;

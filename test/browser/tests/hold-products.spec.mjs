@@ -43,7 +43,7 @@ test('the inventory shows the set, the price and what the wall changed, and Edit
     const crimp = page.locator('.hi-group', { hasText: 'Technical Crimp' });
     await expect(crimp).toContainText('3 of 4 on this wall');
     await expect(crimp).toContainText('Missing: 3/4');
-    await expect(crimp).toContainText('94.00 EUR');
+    await expect(crimp).toContainText('94 €');
     await shots(page, 'inventory', browserName);
 
     const form = page.locator('.product-form');
@@ -55,7 +55,7 @@ test('the inventory shows the set, the price and what the wall changed, and Edit
     await form.getByLabel('Amount').first().fill('99');
     await form.getByLabel('Amount').first().blur();
     await form.getByRole('button', { name: 'Save' }).click();
-    await expect(page.locator('.hi-group', { hasText: 'Technical Crimp' })).toContainText('99.00 EUR');
+    await expect(page.locator('.hi-group', { hasText: 'Technical Crimp' })).toContainText('99 €');
 });
 
 test('the wall editor says which one of the set a hold is, and opens the product data', async ({ page, world, browserName }) => {

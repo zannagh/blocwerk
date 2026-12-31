@@ -56,14 +56,6 @@ public partial class HoldInventoryList
     /// <returns>The text.</returns>
     internal static string HoldCountText(int count) => Count(count, "hold");
 
-    /// <summary>A buy link only when it is an http or https address (the server checks it on save as well).</summary>
-    /// <param name="url">The document's link.</param>
-    /// <returns>The link, or null.</returns>
-    internal static string? SafeLink(string? url) =>
-        Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
-            ? url
-            : null;
-
     /// <inheritdoc />
     protected override void OnParametersSet()
     {
