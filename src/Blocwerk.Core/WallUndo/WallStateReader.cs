@@ -39,7 +39,8 @@ internal static class WallStateReader
     /// Only what a person edits: 3D placement and measurements are rewritten by the app on its own. The pull direction and
     /// the squeeze axis are appended only when set, so the print of a hold without one is what it was before pull directions existed (stored
     /// states compare equal). The product is left out: an app admin's merge repoints holds on every wall, and that is not
-    /// an edit of this wall that should keep an earlier wall update from being undone.
+    /// an edit of this wall that should keep an earlier wall update from being undone. The set member is left out for the
+    /// same reason (a merge gives holds the other product's ids), so a set name changed by hand does not count either.
     /// </summary>
     public static string Print(Hold h) => Hash(JsonSerializer.Serialize(Printed(h)));
 
@@ -52,7 +53,10 @@ internal static class WallStateReader
         object?[] pulled = h.PullDx is null && h.PullDy is null ? edited : [.. edited, h.PullDx, h.PullDy];
 
         // Marked, so a hold with only a squeeze axis never prints like one with only a pull direction.
-        return h.SqueezeDx is null && h.SqueezeDy is null ? pulled : [.. pulled, "squeeze", h.SqueezeDx, h.SqueezeDy];
+        object?[] squeezed = h.SqueezeDx is null && h.SqueezeDy is null ? pulled : [.. pulled, "squeeze", h.SqueezeDx, h.SqueezeDy];
+
+        // Added only when set, so a hold recorded without them still prints as it did.
+        return h.Mount is null ? squeezed : [.. squeezed, "mount", h.Mount];
     }
 
     private static string Hash(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..16];

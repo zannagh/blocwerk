@@ -54,18 +54,18 @@ public partial class HoldProductsAdmin
     private IReadOnlyList<(Guid Id, string Name)> OthersThan(Guid id) =>
         [.. manufacturers.Where(m => m.Id != id).Select(m => (m.Id, m.Name))];
 
-    private Task MergeManufacturersAsync(HoldManufacturerView from, Guid intoId) =>
+    private Task MergeManufacturersAsync(HoldManufacturerView from, HoldMergeRequest request) =>
         RunAsync(async () =>
         {
-            var into = manufacturers.FirstOrDefault(m => m.Id == intoId)?.Name ?? "the other manufacturer";
-            var moved = await Admin.MergeManufacturersAsync(from.Id, intoId);
+            var into = manufacturers.FirstOrDefault(m => m.Id == request.Into)?.Name ?? "the other manufacturer";
+            var moved = await Admin.MergeManufacturersAsync(from.Id, request.Into, request.ConfirmedLosses, request.Seen);
             return $"{from.Name} is now {into}; {moved} holds moved to a product of it.";
         });
 
-    private Task MergeProductsAsync((HoldProductView From, HoldProductView Into) pair) =>
+    private Task MergeProductsAsync((HoldProductView From, HoldProductView Into, HoldMergeRequest Request) pair) =>
         RunAsync(async () =>
         {
-            var moved = await Admin.MergeProductsAsync(pair.From.Id, pair.Into.Id);
+            var moved = await Admin.MergeProductsAsync(pair.From.Id, pair.Into.Id, pair.Request.Take, pair.Request.ConfirmedLosses, pair.Request.Seen);
             return $"{pair.From.Name} is now {pair.Into.Name}; {moved} holds moved.";
         });
 
@@ -90,7 +90,8 @@ public partial class HoldProductsAdmin
         {
             message = await change();
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        // The picker shows what changed and asks again.
+        catch (Exception ex) when (ex is not OperationCanceledException and not HoldMergeChangedException)
         {
             message = ActionErrorText.Sentence(ex, Logger, "That did not work. Reload the page and try again.");
 

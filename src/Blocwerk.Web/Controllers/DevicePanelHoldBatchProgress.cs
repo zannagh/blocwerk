@@ -3,6 +3,8 @@
 
 using Blocwerk.Core.Services;
 
+using System.Text.Json.Serialization;
+
 namespace Blocwerk.Web.Controllers;
 
 /// <summary>What a hold batch saved so far, step by step: after a failure, a retry sends only what is not in here.</summary>
@@ -10,6 +12,10 @@ public sealed class DevicePanelHoldBatchProgress
 {
     /// <summary>Each added hold's saved id, by its clientId: rewrite the local ids and never add these again.</summary>
     public Dictionary<Guid, Guid> SavedIds { get; } = [];
+
+    /// <summary>The product each of them was saved with; not part of the answer.</summary>
+    [JsonIgnore]
+    public Dictionary<Guid, Guid?> Products { get; } = [];
 
     /// <summary>The holds whose new state was written.</summary>
     public List<Guid> Updated { get; } = [];

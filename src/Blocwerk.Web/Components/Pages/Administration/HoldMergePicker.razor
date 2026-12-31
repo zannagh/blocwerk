@@ -1,9 +1,13 @@
-@* Merge one entry of the hold products page into another: pick the target, then "Merge…", then confirm a sentence naming
-   both entries and how many holds move. Picking alone never merges (HoldMergeChoice). *@
+@* Merge one entry of the hold products page into another: pick the target, then "Merge…", then confirm what is shown:
+   what differs (and which to keep), how many holds move and how many lose their set name, on how many walls, and what
+   else goes away. Picking alone never merges (HoldMergeChoice). *@
+@using Blocwerk.Core.Entities
+@using Blocwerk.Core.Services.HoldProducts
+@inject ILogger<HoldMergePicker> Logger
 
 <span class="hold-merge-picker">
     <label class="visually-hidden" for="@selectId">Merge @FromName into</label>
-    <select id="@selectId" disabled="@Busy" value="@(choice.Target?.ToString() ?? string.Empty)" @onchange="e => choice.Pick(e.Value?.ToString())">
+    <select id="@selectId" disabled="@Busy" value="@(choice.Target?.ToString() ?? string.Empty)" @onchange="e => Pick(e.Value?.ToString())">
         <option value="">Merge into…</option>
         @foreach (var (id, name) in Targets) { <option value="@id">@name</option> }
     </select>
@@ -11,17 +15,26 @@
     {
         <button type="button" class="apikey-btn" disabled="@(Busy || choice.Target is null)" @onclick="AskAsync">Merge…</button>
     }
-    else
+    else if (preview is { } what)
     {
-        <span role="alert">Merge <strong>@FromName</strong> into <strong>@TargetName</strong>? @PlainCopy.Plural(choice.HoldCount, "hold") will move. This can't be undone.</span>
-        <button type="button" class="apikey-btn danger" disabled="@Busy" @onclick="ConfirmAsync">Merge</button>
+        <HoldMergeConfirmText FromName="@FromName" IntoName="@TargetName" Preview="what" Take="take" Busy="Busy" OnTake="p => TakeAsync(p.Field, p.Taken)" />
+        <button type="button" class="apikey-btn danger" disabled="@(Busy || loading)" @onclick="ConfirmAsync">Merge</button>
         <button type="button" class="apikey-btn" disabled="@Busy" @onclick="choice.Reset">Cancel</button>
+    }
+    @if (error is not null)
+    {
+        <span class="option-hint error" role="alert">@error</span>
     }
 </span>
 
 @code {
     private readonly string selectId = $"merge-{Guid.NewGuid():N}";
     private readonly HoldMergeChoice choice = new();
+    private ProductMergePreview? preview;
+    private WallProductFields take;
+    private string? error;
+    private bool loading;
+    private int reads;
 
     /// <summary>The name of the entry that would go.</summary>
     [Parameter, EditorRequired] public string FromName { get; set; } = string.Empty;
@@ -29,30 +42,81 @@
     /// <summary>The entries it can be merged into.</summary>
     [Parameter] public IReadOnlyList<(Guid Id, string Name)> Targets { get; set; } = [];
 
-    /// <summary>Counts the holds a merge into the given target moves.</summary>
-    [Parameter, EditorRequired] public Func<Guid, Task<int>> CountHolds { get; set; } = default!;
+    /// <summary>What a merge into the given target would do, with these fields taken from this one.</summary>
+    [Parameter, EditorRequired] public Func<Guid, WallProductFields, Task<ProductMergePreview>> Preview { get; set; } = default!;
 
-    /// <summary>Merges into the confirmed target.</summary>
-    [Parameter] public EventCallback<Guid> OnMerge { get; set; }
+    /// <summary>Merges as confirmed.</summary>
+    [Parameter] public EventCallback<HoldMergeRequest> OnMerge { get; set; }
 
     /// <summary>True while a change is being saved.</summary>
     [Parameter] public bool Busy { get; set; }
 
     private string TargetName => Targets.FirstOrDefault(t => t.Id == choice.Target).Name ?? string.Empty;
 
+    private void Pick(string? value)
+    {
+        choice.Pick(value);
+        (preview, take, error) = (null, WallProductFields.None, null);
+    }
+
     private async Task AskAsync()
     {
-        if (choice.Target is { } target)
+        take = WallProductFields.None;
+        await ReadAsync();
+    }
+
+    private Task TakeAsync(WallProductFields field, bool taken)
+    {
+        take = taken ? take | field : take & ~field;
+        return ReadAsync();
+    }
+
+    // Read again after each pick: which set stays decides which holds lose their name.
+    private async Task ReadAsync()
+    {
+        if (choice.Target is not { } target)
         {
-            choice.Ask(await CountHolds(target));
+            return;
+        }
+
+        (error, loading) = (null, true);
+        var read1 = ++reads;
+        try
+        {
+            var read = await Preview(target, take);
+            if (choice.Target == target && read1 == reads)
+            {
+                preview = read;
+                choice.Ask(read.Holds);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            choice.Reset();
+            error = ActionErrorText.Sentence(ex, Logger, "That merge could not be read. Reload the page.");
+        }
+        finally
+        {
+            loading = read1 != reads;
         }
     }
 
     private async Task ConfirmAsync()
     {
-        if (choice.Confirm() is { } target)
+        if (loading || preview is not { } shown || choice.Confirm() is not { } target)
         {
-            await OnMerge.InvokeAsync(target);
+            return;
+        }
+
+        try
+        {
+            await OnMerge.InvokeAsync(new HoldMergeRequest(target, take, shown.HoldsLosingName, shown.Seen));
+        }
+        catch (HoldMergeChangedException changed)
+        {
+            choice.Pick(target.ToString());
+            await ReadAsync();
+            error = changed.Message;
         }
     }
 }

@@ -37,6 +37,51 @@ public sealed class DevicePanelHoldBatchMarkedValuesTests
         }
     }
 
+    [Fact]
+    public async Task ASetNameAndMountTheUpdateSends_SurviveTheMark()
+    {
+        using var f = new PanelCropFixture();
+        await f.SeedAsync();
+        var product = await SeedAsync(f);
+        var member = Guid.NewGuid();
+        await using (var db = f.Harness.CreateContext())
+        {
+            var stored = await db.HoldProducts.SingleAsync();
+            (stored.Approval, stored.SetMembers) = (Enums.HoldApproval.Approved, [new HoldSetMember(member, "A")]);
+            await db.SaveChangesAsync();
+        }
+
+        await SaveAsync(f, $$"""
+            "productId": "{{product}}", "setMemberId": "{{member}}", "mount": ["Bolt"]
+            """, 200);
+
+        var hold = await f.LoadHoldAsync(f.Edge.Id);
+        Assert.True(hold.NeedsReview);
+        Assert.Equal((product, member, HoldMounts.Bolt), (hold.HoldProductId, hold.SetMemberId, hold.Mount));
+    }
+
+    [Fact]
+    public async Task ASetNameSentOnItsOwn_KeepsTheProductThroughTheMark()
+    {
+        using var f = new PanelCropFixture();
+        await f.SeedAsync();
+        var product = await SeedAsync(f);
+        var member = Guid.NewGuid();
+        await using (var db = f.Harness.CreateContext())
+        {
+            var stored = await db.HoldProducts.SingleAsync();
+            (stored.Approval, stored.SetMembers) = (Enums.HoldApproval.Approved, [new HoldSetMember(member, "A")]);
+            await db.SaveChangesAsync();
+        }
+
+        await SaveAsync(f, $$"""
+            "setMemberId": "{{member}}"
+            """, 200);
+
+        var hold = await f.LoadHoldAsync(f.Edge.Id);
+        Assert.Equal((product, member), (hold.HoldProductId, hold.SetMemberId));
+    }
+
     [Theory]
     [InlineData("\"pull\": { \"dx\": -0.1, \"dy\": 0.05 }", -0.1)]
     [InlineData("\"pull\": null", null)]

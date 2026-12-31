@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Services;
+using Blocwerk.Core.Services.HoldProducts;
 using Blocwerk.Web.Components.Shared.HoldTools;
 
 namespace Blocwerk.Web.Controllers;
@@ -38,6 +39,7 @@ public sealed partial class DevicePanelHoldsController
             {
                 var saved = await walls.UpdateHoldAsync(hold.Id, hold.ToEdit(done.SavedIds));
                 done.Updated.Add(hold.Id);
+                done.Products[hold.Id] = saved.HoldProductId;
                 if (hold.PullWasSuggested && !HoldPullSuggestion.SameWay(saved.GetPull(), hold.Pull))
                 {
                     lapsed.Add(hold.Id);
@@ -58,6 +60,10 @@ public sealed partial class DevicePanelHoldsController
         await MarkAsync(body, lapsed, done);
     }
 
+    // A set name or a mount sent on its own is about the product the hold had: it goes back with them.
+    private static Guid? ProductToKeep(DevicePanelHoldUpdate sent, DevicePanelHoldBatchProgress done) =>
+        sent.ProductId ?? (sent.SetMemberId is not null || sent.Mount is { Count: > 0 } ? done.Products.GetValueOrDefault(sent.Id) : null);
+
     /// <summary>
     /// "Mark changed", then "Mark unchanged". The first mark forgets the pull, squeeze and product, so what a written
     /// update of this batch sent for the hold is written again; not a kept suggestion that had <paramref name="lapsed"/>.
@@ -69,7 +75,9 @@ public sealed partial class DevicePanelHoldsController
             await walls.MarkHoldModifiedAsync(holdId);
             done.MarkedChanged.Add(holdId);
             if (done.Updated.Contains(holdId) && body.Updated!.First(u => u.Id == holdId) is var sent
-                && HoldEditAfterChange.Of(lapsed.Contains(holdId) ? null : sent.Pull, sent.ProductId, sent.Squeeze) is { } again)
+                && HoldEditAfterChange.Of(
+                    lapsed.Contains(holdId) ? null : sent.Pull, ProductToKeep(sent, done), sent.Squeeze, sent.SetMemberId, HoldMountNames.Parse(sent.Mount))
+                    is { } again)
             {
                 await walls.UpdateHoldAsync(holdId, again);
             }

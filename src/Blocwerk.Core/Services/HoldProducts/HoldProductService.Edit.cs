@@ -47,10 +47,10 @@ public sealed partial class HoldProductService
 
     public Task<HoldProductView> SetImageAsync(Guid productId, byte[]? image)
     {
-        var contentType = image is null ? null : HoldProductImage.Check(image);
+        var (stored, contentType) = image is null ? (null, null) : ((byte[]?, string?))HoldProductImage.Clean(image);
         return EditAsync(productId, (_, row, admin) =>
         {
-            HoldProductEdits.Picture(row, admin, image, contentType);
+            HoldProductEdits.Picture(row, admin, stored, contentType);
             return Task.CompletedTask;
         });
     }
@@ -101,6 +101,7 @@ public sealed partial class HoldProductService
         await HoldProductFeed.RunAsync(db, async () =>
         {
             await db.SaveChangesAsync();
+            await HoldProductWallMerge.PruneAsync(db, row);
             return (true, (IReadOnlyCollection<Guid>)walls);
         }, logger);
         logger.LogInformation("Hold product {ProductId} edited by {UserId} (app admin: {Admin})", row.Id, userId, admin);

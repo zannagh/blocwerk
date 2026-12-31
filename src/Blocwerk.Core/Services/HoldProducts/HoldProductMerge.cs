@@ -14,30 +14,35 @@ namespace Blocwerk.Core.Services.HoldProducts;
 /// </summary>
 internal static class HoldProductMerge
 {
-    /// <summary>Merges product <paramref name="from"/> into <paramref name="into"/> (both tracked). Returns the holds moved.</summary>
-    public static async Task<int> ProductAsync(BlocwerkDbContext db, HoldProduct from, HoldProduct into)
+    /// <summary>
+    /// Merges product <paramref name="from"/> into <paramref name="into"/> (both tracked). <paramref name="take"/> names
+    /// the fields that differ where the merged product's value is the one to keep.
+    /// </summary>
+    public static async Task<MergeOutcome> ProductAsync(
+        BlocwerkDbContext db, HoldProduct from, HoldProduct into, WallProductFields take = WallProductFields.None)
     {
+        var sets = await HoldProductWallMerge.SetsAsync(db, from, into);
         from.MergedIntoId = into.Id;
         await HoldProductLocks.ProductsAsync(db, await db.HoldProducts.Where(p => p.MergedIntoId == from.Id).Select(p => p.Id).ToListAsync());
         await db.HoldProducts.Where(p => p.MergedIntoId == from.Id)
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.MergedIntoId, into.Id));
 
-        // The one that stays keeps its own link and picture; the merged one's fill only what it lacks.
-        into.BuyUrl ??= from.BuyUrl;
-        if (into.Image is null && from.Image is not null)
-        {
-            (into.Image, into.ImageContentType, into.ImageSha256) = (from.Image, from.ImageContentType, from.ImageSha256);
-        }
-
+        // The one that stays keeps what it says; the merged one's fills what it lacks, or what the admin picked.
+        var (buyUrl, image) = (into.BuyUrl, into.Image);
+        WallProductValues.Merge(from, into, take);
+        WallProductValues.ToProposalAfterMerge(into, buyUrl, image, take);
         into.UpdatedAt = DateTimeOffset.UtcNow;
-        return await HoldProductFeed.RepointHoldsAsync(db, from.Id, into.Id);
+        await HoldProductWallMerge.MoveVersionsAsync(db, from, into);
+        await db.SaveChangesAsync();
+        var (lost, walls) = await HoldProductWallMerge.RemapAsync(db, into, sets);
+        return new MergeOutcome(await HoldProductFeed.RepointHoldsAsync(db, from.Id, into.Id), lost, walls);
     }
 
     /// <summary>
     /// Merges manufacturer <paramref name="from"/> into <paramref name="into"/> (both tracked): its products move over,
-    /// and one whose name the target already has is merged into the target's. Returns the holds moved.
+    /// and one whose name the target already has is merged into the target's.
     /// </summary>
-    public static async Task<int> ManufacturerAsync(BlocwerkDbContext db, HoldManufacturer from, HoldManufacturer into)
+    public static async Task<MergeOutcome> ManufacturerAsync(BlocwerkDbContext db, HoldManufacturer from, HoldManufacturer into)
     {
         from.MergedIntoId = into.Id;
         await HoldProductLocks.ManufacturersAsync(db, await db.HoldManufacturers.Where(m => m.MergedIntoId == from.Id).Select(m => m.Id).ToListAsync());
@@ -46,18 +51,18 @@ internal static class HoldProductMerge
 
         var moving = await db.HoldProducts.Where(p => p.ManufacturerId == from.Id).ToListAsync();
         var targets = await db.HoldProducts.Where(p => p.ManufacturerId == into.Id && p.MergedIntoId == null).ToListAsync();
-        var moved = 0;
+        var outcome = MergeOutcome.None;
         foreach (var product in moving)
         {
             var twin = product.MergedIntoId is null ? targets.FirstOrDefault(t => t.MatchKey == product.MatchKey) : null;
             if (twin is not null)
             {
-                moved += await ProductAsync(db, product, twin);
+                outcome = outcome.Add(await ProductAsync(db, product, twin));
             }
 
             product.ManufacturerId = into.Id;
         }
 
-        return moved;
+        return outcome;
     }
 }

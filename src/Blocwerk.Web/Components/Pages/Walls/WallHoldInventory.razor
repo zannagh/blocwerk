@@ -41,7 +41,7 @@
     else
     {
         <h1 class="page-title">@read.WallName: hold inventory</h1>
-        <HoldInventoryList Holds="read.Holds" Panels="read.Panels" EditorHref="@(read.CanEditHolds ? $"/walls/{WallId}" : null)" />
+        <HoldInventoryList Holds="read.Holds" Panels="read.Panels" ShareToken="@ShareToken" EditorHref="@(read.CanEditHolds ? $"/walls/{WallId}" : null)" />
     }
 </div>
 

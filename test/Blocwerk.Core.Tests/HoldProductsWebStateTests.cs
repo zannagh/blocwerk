@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services.HoldProducts;
 using Blocwerk.Core.Tests.OverlaySnapshots;
 using Blocwerk.Web.Components.Pages.Administration;
@@ -43,13 +44,32 @@ public sealed class HoldProductsWebStateTests
         {
             [nameof(HoldMergePicker.FromName)] = "Euro Holds Ltd",
             [nameof(HoldMergePicker.Targets)] = new List<(Guid, string)> { (Guid.NewGuid(), "Euro Holds") },
-            [nameof(HoldMergePicker.CountHolds)] = (Func<Guid, Task<int>>)(_ => Task.FromResult(0)),
+            [nameof(HoldMergePicker.Preview)] = (Func<Guid, WallProductFields, Task<ProductMergePreview>>)(
+                (_, _) => Task.FromResult(new ProductMergePreview([], 0, 0, 0, 0, []))),
         });
 
         Assert.Contains("Merge…</button>", html);
         Assert.Contains("disabled", html);
         Assert.DoesNotContain(">Merge</button>", html);
         Assert.Contains("<label", html);
+    }
+
+    [Fact]
+    public async Task TheMergeConfirm_ShowsWhatDiffers_WhatGoes_AndHowManyHoldsOnHowManyWalls()
+    {
+        var difference = new ProductMergeDifference(WallProductFields.BuyUrl, "Buy link", "https://kept.example/", "https://goes.example/");
+
+        var html = await OverlaySnapshotRenderer.RenderAsync<HoldMergeConfirmText>(new()
+        {
+            [nameof(HoldMergeConfirmText.FromName)] = "Jug",
+            [nameof(HoldMergeConfirmText.IntoName)] = "Big Jug",
+            [nameof(HoldMergeConfirmText.Preview)] = new ProductMergePreview([difference], 12, 3, 4, 2, ["A change of Jug is dropped."]),
+        });
+
+        Assert.Contains("12 holds on 3 walls will move", html);
+        Assert.Contains("4 holds on 2 walls will lose the set name", html);
+        Assert.Contains("keeps https://kept.example/. Tick to take https://goes.example/ instead.", html);
+        Assert.Contains("A change of Jug is dropped.", html);
     }
 
     [Fact]

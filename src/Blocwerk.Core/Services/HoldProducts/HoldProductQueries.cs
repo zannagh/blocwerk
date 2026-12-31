@@ -69,7 +69,17 @@ internal static class HoldProductQueries
         var live = await ResolveManyAsync(db, holds.Select(h => h.HoldProductId!.Value), ct);
         foreach (var hold in holds)
         {
-            hold.HoldProductId = live.TryGetValue(hold.HoldProductId!.Value, out var id) ? id : null;
+            var was = hold.HoldProductId!.Value;
+            hold.HoldProductId = live.TryGetValue(was, out var id) ? id : null;
+            if (hold.SetMemberId is not { } member)
+            {
+                continue;
+            }
+
+            var now = hold.HoldProductId is { } kept ? await HoldSetRemap.MemberAsync(db, hold.WallId, was, kept, member, ct) : null;
+
+            // Of the same product, a name that is nowhere any more stays: it reads as none.
+            hold.SetMemberId = now ?? (hold.HoldProductId == was ? member : null);
         }
     }
 

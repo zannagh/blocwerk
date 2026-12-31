@@ -38,6 +38,13 @@ internal static class HoldProductFeed
                 .SetProperty(h => h.HoldProductId, intoId)
                 .SetProperty(h => h.Revision, h => h.Revision + 1));
 
+    /// <summary>Gives a wall's holds of a product that name set member <paramref name="from"/> the member <paramref name="to"/>, like <see cref="RepointHoldsAsync"/>.</summary>
+    public static Task<int> RenameSetAsync(BlocwerkDbContext db, Guid wallId, Guid productId, Guid from, Guid? to) =>
+        db.Holds.Where(h => h.WallId == wallId && h.HoldProductId == productId && h.SetMemberId == from)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(h => h.SetMemberId, to)
+                .SetProperty(h => h.Revision, h => h.Revision + 1));
+
     /// <summary>
     /// Runs <paramref name="change"/> in one transaction (its locks, checks and writes) and appends a resync for every
     /// wall it names; they commit together.
