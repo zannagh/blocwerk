@@ -6,14 +6,14 @@
     <span class="option-hint">@Product.Manufacturer: this product is shared by every wall that uses it.
         @(Product.Approval == Blocwerk.Core.Enums.HoldApproval.Approved
             ? "A change you save waits for an app admin; until then everyone sees the approved version."
-            : "It waits for an app admin; until then only you see its picture and link.")</span>
+            : "It waits for an app admin; until then other walls don't show its picture and link.")</span>
     <div class="option-group">
         <label for="@($"{idPrefix}-name")">Name:</label>
-        <input id="@($"{idPrefix}-name")" class="name-input" maxlength="96" @bind="draft.Name" />
+        <input id="@($"{idPrefix}-name")" class="name-input" maxlength="96" @bind="draft.Name" @bind:event="oninput" />
     </div>
     <div class="option-group">
         <label for="@($"{idPrefix}-url")">Buy link:</label>
-        <input id="@($"{idPrefix}-url")" class="name-input" type="url" maxlength="512" placeholder="https://…" @bind="draft.BuyUrl" />
+        <input id="@($"{idPrefix}-url")" class="name-input" type="url" maxlength="512" placeholder="https://…" @bind="draft.BuyUrl" @bind:event="oninput" />
     </div>
     <div class="option-group">
         <label for="@($"{idPrefix}-picture")">Picture:</label>
@@ -26,9 +26,12 @@
             <img class="hold-product-thumb" src="@($"/api/hold-products/{Product.Id}/image?v={sha}")" alt="@Product.Name" />
             <button type="button" class="opt-btn" disabled="@busy" @onclick="RemovePictureAsync">Remove</button>
         }
-        <SafeInputFile id="@($"{idPrefix}-picture")" OnChange="UploadAsync" accept="image/jpeg,image/png,image/webp" disabled="@busy" />
+        <SafeInputFile id="@($"{idPrefix}-picture")" class="visually-hidden" OnChange="UploadAsync" accept="image/jpeg,image/png,image/webp" disabled="@busy" />
+        <label class="btn-secondary" for="@($"{idPrefix}-picture")">Upload a picture</label>
     </div>
     <button type="button" class="opt-btn active" disabled="@busy" @onclick="SaveAsync">Save</button>
+    <button type="button" class="opt-btn" disabled="@busy" @onclick="OnCancel">Cancel</button>
+    <Blocwerk.Web.Components.Shared.HoldProducts.DiscardGuard @ref="guard" Dirty="draft.IsDirty" />
     @if (error is not null)
     {
         <span class="option-hint error" role="alert">@error</span>

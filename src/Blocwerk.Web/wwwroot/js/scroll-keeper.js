@@ -156,6 +156,7 @@
     });
 
     window.bwScrollKeeper = {
+        y: function () { return window.scrollY; },
         back: function () {
             const saved = returning;
             returning = null;

@@ -1,0 +1,41 @@
+@* A wall's own change of a hold product (ProductForm), saved for this wall at once. When holds would lose their set
+   name, it asks first. A product with a wall's own fields can go back to the shared data. *@
+@using Blocwerk.Authentication.Authorization
+@using Blocwerk.Core.Entities
+
+<Modal PanelClass="product-modal" AriaLabel="Edit product" OnClose="LeaveAsync">
+<section class="wall-product-dialog" aria-label="Edit product">
+    <h2>Edit product</h2>
+    @if (draft is null)
+    {
+        <p role="status">@(error ?? "Loading...")</p>
+        <button type="button" class="btn-secondary" @onclick="() => OnClose.InvokeAsync(false)">Close</button>
+    }
+    else
+    {
+        <p class="product-form-hint">What you save shows on this wall at once; an administrator is asked to take it over for every wall.</p>
+        <AuthorizeView Policy="@BlocwerkPolicies.AppAdmin">
+            <a href="/administration/hold-products">Open the shared product</a>
+        </AuthorizeView>
+        <ProductForm @ref="form" Draft="draft" PictureUrl="@PictureUrl" Busy="busy" OnSave="() => SaveAsync(0)" OnCancel="() => OnClose.InvokeAsync(false)"
+                     OnUploading="now => uploading = now">
+            @if (draft.Loaded.Own != WallProductFields.None)
+            {
+                <button type="button" class="product-form-reset" disabled="@(busy || uploading)" @onclick="() => ResetAsync(0)">Back to the shared data</button>
+            }
+        </ProductForm>
+        @if (losses is { } lost)
+        {
+            <div class="product-form-confirm" role="alert">
+                <span>@lost.Holds @(lost.Holds == 1 ? "hold" : "holds") on this wall would lose the name from the set.</span>
+                <button type="button" class="btn-danger" disabled="@(busy || uploading)" @onclick="() => lost.Again(lost.Holds)">Do it anyway</button>
+                <button type="button" class="btn-secondary" @onclick="() => losses = null">Keep editing</button>
+            </div>
+        }
+        @if (error is not null)
+        {
+            <p class="product-form-error" role="alert">@error</p>
+        }
+    }
+</section>
+</Modal>

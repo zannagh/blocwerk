@@ -72,13 +72,13 @@ public sealed class WallProductRouteTests
         var seen = (await s.ChangeAsync(s.H.WallId, Link("https://one.example/"))).OwnVersion;
         await s.ChangeAsync(s.H.WallId, Link("https://two.example/"));
 
-        await Assert.ThrowsAsync<UserFacingException>(() => s.Walls().UpdateAsync(s.H.WallId, s.ProductId, Link("https://late.example/"), seen));
-        await Assert.ThrowsAsync<UserFacingException>(() => s.Walls().ResetAsync(s.H.WallId, s.ProductId, seen));
+        await Assert.ThrowsAsync<WallProductChangedException>(() => s.Walls().UpdateAsync(s.H.WallId, s.ProductId, Link("https://late.example/"), seen));
+        await Assert.ThrowsAsync<WallProductChangedException>(() => s.Walls().ResetAsync(s.H.WallId, s.ProductId, seen));
 
         // After a reset the counter starts again; the row does not.
         await s.ResetAsync(s.H.WallId);
         await s.ChangeAsync(s.H.WallId, Link("https://three.example/"));
-        await Assert.ThrowsAsync<UserFacingException>(() => s.Walls().UpdateAsync(s.H.WallId, s.ProductId, Link("https://late.example/"), seen));
+        await Assert.ThrowsAsync<WallProductChangedException>(() => s.Walls().UpdateAsync(s.H.WallId, s.ProductId, Link("https://late.example/"), seen));
     }
 
     [Fact]

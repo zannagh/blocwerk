@@ -1,0 +1,222 @@
+@* The form for a hold product, the same from the wall editor, the Hold inventory and the administrator's page: name,
+   buy link, picture, ways to mount, the set and its names, prices. It only edits the draft; the host saves it. The
+   manufacturer is offered only where it can be changed (the administrator's page). *@
+@using Blocwerk.Authentication.Services
+@using Blocwerk.Core.Entities
+@using Blocwerk.Core.Services.HoldProducts
+@using Blocwerk.Shared.Ui.Inventory
+@using Blocwerk.Web.Components.Shared
+@inject ILogger<ProductForm> Logger
+
+<div class="product-form-box">
+<div class="product-form">
+    <div class="product-col">
+        <section class="settings-panel product-card">
+            <label>Name <input class="form-input" maxlength="96" @ref="nameField" @bind="Draft.Name" @bind:event="oninput" /></label>
+            @if (Manufacturers is null)
+            {
+                <p class="product-form-hint">Manufacturer: @Draft.Loaded.Manufacturer</p>
+            }
+            else
+            {
+                <label>Manufacturer
+                    <select class="form-input" @bind="Draft.ManufacturerId">
+                        @foreach (var m in Manufacturers) { <option value="@m.Id">@m.Name</option> }
+                    </select>
+                </label>
+            }
+            <label>Buy link <input class="form-input" type="url" maxlength="512" placeholder="https://…" @bind="Draft.BuyUrl" @bind:event="oninput" /></label>
+            <div class="product-picture" role="group" aria-label="Picture">
+                <span class="product-label">Picture</span>
+                @if (ShownPicture is { } picture)
+                {
+                    <img class="hold-product-thumb" src="@picture" alt="Picture of @Draft.Name" />
+                }
+                <SafeInputFile id="@inputId" class="visually-hidden" OnChange="UploadAsync" accept="image/jpeg,image/png,image/webp" disabled="@(Busy || uploading)" />
+                <label class="btn-secondary" for="@inputId">@(ShownPicture is null ? "Upload a picture" : "Change picture")</label>
+                @if (ShownPicture is not null)
+                {
+                    <button type="button" class="btn-secondary" disabled="@(Busy || uploading)" @onclick="Draft.RemovePicture">Remove picture</button>
+                }
+            </div>
+            @if (uploading)
+            {
+                <p class="product-form-hint" role="status"><progress aria-label="Uploading the picture"></progress> Uploading the picture…</p>
+            }
+        </section>
+
+        <fieldset class="settings-panel product-card">
+            <legend>Ways to mount it</legend>
+            <label class="product-form-check"><input type="checkbox" @bind="Draft.Screw" /> Screws (Spax)</label>
+            <label class="product-form-check"><input type="checkbox" @bind="Draft.Bolt" /> Bolt</label>
+            <span class="product-form-hint">Pick both if both are possible.</span>
+        </fieldset>
+    </div>
+
+    <div class="product-col">
+        <fieldset class="settings-panel product-card">
+            <legend>Set</legend>
+            <label class="product-form-check"><input type="checkbox" @bind="Draft.IsSet" /> A set of several holds</label>
+            @if (Draft.IsSet)
+            {
+                <div class="product-set">
+                    @if (Draft.Naming != SetNaming.Own)
+                    {
+                        <label>How many holds <input class="form-input" type="number" min="2" max="99" @bind="Draft.Count" @bind:event="oninput" /></label>
+                    }
+                    <label>Their names
+                        <select class="form-input" value="@Draft.Naming" @onchange="e => Name(e.Value?.ToString())">
+                            <option value="@SetNaming.Numbers">Numbers</option>
+                            <option value="@SetNaming.Letters">Letters</option>
+                            <option value="@SetNaming.Own">Own names</option>
+                        </select>
+                    </label>
+                </div>
+                @if (Draft.Naming == SetNaming.Own)
+                {
+                    <label>One name per line <textarea class="form-input" rows="5" @bind="Draft.OwnNames" @bind:event="oninput"></textarea></label>
+                }
+                <p class="product-form-hint product-set-preview" role="status">@Preview</p>
+            }
+        </fieldset>
+
+        <fieldset class="settings-panel product-card">
+            <legend>Prices</legend>
+            @if (Draft.IsSet)
+            {
+                <p class="product-form-hint">For the whole set.</p>
+            }
+            @foreach (var row in Draft.Prices)
+            {
+                <div class="product-form-price" @key="row">
+                    <select class="form-input" aria-label="Region" value="@row.Region" @onchange="e => row.Region = Enum.Parse<HoldPriceRegion>(e.Value!.ToString()!)">
+                        @foreach (var (value, label) in HoldProductText.Regions) { <option value="@value">@label</option> }
+                    </select>
+                    <input class="form-input" inputmode="decimal" aria-label="Amount" placeholder="Amount" @bind="row.Amount" @bind:event="oninput" />
+                    <select class="form-input" aria-label="Currency" @bind="row.Currency">
+                        @foreach (var currency in Currencies) { <option value="@currency">@currency</option> }
+                    </select>
+                    <button type="button" class="btn-secondary product-price-remove" aria-label="Remove price" title="Remove price" @onclick="() => Draft.Prices.Remove(row)">×</button>
+                </div>
+                @if (string.IsNullOrWhiteSpace(row.Amount))
+                {
+                    <p class="product-form-hint">No amount yet: type one, or remove this row with ×.</p>
+                }
+            }
+            @if (Draft.Prices.Count < HoldProductText.Regions.Count)
+            {
+                <button type="button" class="btn-secondary" @onclick="Draft.AddPrice">Add a price</button>
+            }
+        </fieldset>
+    </div>
+
+    @if (error is not null)
+    {
+        <p class="product-form-error" role="alert">@error</p>
+    }
+    <div class="product-form-actions">
+        <button type="button" class="btn-primary" disabled="@(Busy || uploading)" @onclick="OnSave">Save</button>
+        <button type="button" class="btn-secondary" disabled="@(Busy || uploading)" @onclick="CancelAsync">Cancel</button>
+        @ChildContent
+    </div>
+</div>
+</div>
+@* Outside the box: a size container would keep the question's fixed backdrop inside it in older browsers. *@
+<DiscardGuard @ref="guard" Dirty="Draft.IsDirty" />
+
+@code {
+    private const long MaxUploadBytes = 15 * 1024 * 1024;
+    private static readonly string[] Currencies = ["EUR", "CHF", "GBP", "USD"];
+    private readonly string inputId = $"pf-{Guid.NewGuid():N}";
+    private string? error;
+    private bool uploading;
+    private ElementReference nameField;
+    private DiscardGuard guard = default!;
+
+    /// <summary>What is being edited.</summary>
+    [Parameter, EditorRequired] public ProductDraft Draft { get; set; } = default!;
+
+    /// <summary>The address of the picture the product has now, or null.</summary>
+    [Parameter] public string? PictureUrl { get; set; }
+
+    /// <summary>The manufacturers to choose from; null where it cannot be changed.</summary>
+    [Parameter] public IReadOnlyList<HoldManufacturerView>? Manufacturers { get; set; }
+
+    /// <summary>True while saving.</summary>
+    [Parameter] public bool Busy { get; set; }
+
+    [Parameter] public EventCallback OnSave { get; set; }
+
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    /// <summary>A picture is being uploaded, or no longer: whatever saves or closes waits meanwhile.</summary>
+    [Parameter] public EventCallback<bool> OnUploading { get; set; }
+
+    /// <summary>More buttons beside Save and Cancel.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private string? ShownPicture => Draft.NewPicture is { } added
+        ? $"data:image/webp;base64,{Convert.ToBase64String(added)}"
+        : Draft.PictureRemoved ? null : PictureUrl;
+
+    private string Preview => Draft.SetNames is { Count: > 0 } names
+        ? names.Count <= 4 ? string.Join(", ", names) : $"{names[0]}, {names[1]} … {names[^1]}"
+        : "No names yet.";
+
+    /// <summary>True when the typed input may be thrown away: there is none, or the reader says so.</summary>
+    public Task<bool> MayDiscardAsync() => guard.AskAsync();
+
+    // The form opens where the reader asked for it: the focus goes to its first field.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await SafeFocus.TryAsync(nameField);
+        }
+    }
+
+    private async Task CancelAsync()
+    {
+        if (await guard.AskAsync())
+        {
+            await OnCancel.InvokeAsync();
+        }
+    }
+
+    private void Name(string? value)
+    {
+        if (Enum.TryParse<SetNaming>(value, out var naming))
+        {
+            Draft.UseNaming(naming);
+        }
+    }
+
+    // Scaled here so that little is sent; the service encodes it anew before it stores it.
+    private async Task UploadAsync(InputFileChangeEventArgs e)
+    {
+        (error, uploading) = (null, true);
+        await OnUploading.InvokeAsync(true);
+        try
+        {
+            if (e.File.Size > MaxUploadBytes)
+            {
+                error = "That file is larger than 15 MB.";
+                return;
+            }
+
+            await using var stream = e.File.OpenReadStream(MaxUploadBytes);
+            using var buffer = new MemoryStream();
+            await stream.CopyToAsync(buffer);
+            Draft.SetPicture(AvatarImageEncoder.Scale(buffer.ToArray()).Image);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            error = ActionErrorText.Sentence(ex, Logger, "That picture could not be read.");
+        }
+        finally
+        {
+            uploading = false;
+            await OnUploading.InvokeAsync(false);
+        }
+    }
+}

@@ -278,6 +278,14 @@ internal sealed class SeedWalls
         {
             SeedTrainingWall.Add(db, unread[browser].Wall.Id, owner.Id, tara.Id, noticeRead: false);
         }
+        var productOwners = new[] { "chromium", "webkit" }.ToDictionary(b => b, b => AddUser($"products-{b}@browser.test", $"Products {b}"));
+        var productWalls = productOwners.ToDictionary(o => o.Key, o => AddWall($"Products {o.Key}", o.Value, panels: 1, seed: 230));
+        foreach (var (engine, built) in productWalls)
+        {
+            SeedHoldProducts.Add(
+                db, built.Wall, db.WallPanels.Local.Single(p => p.WallId == built.Wall.Id), productOwners[engine].Id, engine);
+        }
+
         await db.SaveChangesAsync();
 
         return new SeededWorld(
@@ -341,9 +349,13 @@ internal sealed class SeedWalls
                 ["health-webkit"] = new(heidi.Id, heidi.DisplayName),
                 ["tick-chromium"] = new(tamsin.Id, tamsin.DisplayName),
                 ["tick-webkit"] = new(tove.Id, tove.DisplayName),
+                ["products-chromium"] = new(productOwners["chromium"].Id, productOwners["chromium"].DisplayName),
+                ["products-webkit"] = new(productOwners["webkit"].Id, productOwners["webkit"].DisplayName),
             },
             new Dictionary<string, SeededWall>(modelChecks)
             {
+                ["products-chromium"] = new(productWalls["chromium"].Wall.Id, productWalls["chromium"].Shas, null, null, null, null),
+                ["products-webkit"] = new(productWalls["webkit"].Wall.Id, productWalls["webkit"].Shas, null, null, null, null),
                 ["spray-chromium"] = new(lookedChromium.Wall.Id, lookedChromium.Shas, null, null, null, null),
                 ["spray-webkit"] = new(lookedWebkit.Wall.Id, lookedWebkit.Shas, null, null, null, null),
                 ["unread-chromium"] = new(unread["chromium"].Wall.Id, unread["chromium"].Shas, null, null, null, null),

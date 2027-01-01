@@ -123,7 +123,7 @@ public sealed partial class WallHoldProductService(
     {
         if ((own is null ? null : new WallProductVersion(own.Id, own.Version)) != read)
         {
-            throw new UserFacingException("Somebody else changed this product on the wall meanwhile. Reload and change it again.");
+            throw new WallProductChangedException();
         }
     }
 

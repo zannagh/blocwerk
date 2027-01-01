@@ -1,0 +1,96 @@
+@* An app admin's edit of the shared product (ProductForm, with the manufacturer). It shows on every wall at once,
+   except for the fields a wall changed for itself. *@
+@using Blocwerk.Core.Services.HoldProducts
+@using Blocwerk.Web.Components.Shared.HoldProducts
+@inject IHoldProductService Products
+@inject IHoldProductAdminService Admin
+@inject ILogger<SharedProductDialog> Logger
+
+<Modal PanelClass="product-modal" AriaLabel="Edit shared product" OnClose="LeaveAsync">
+<section class="wall-product-dialog" aria-label="Edit shared product">
+    <h2>Edit product</h2>
+    <p class="product-form-hint">Every wall that uses this product shows what you enter here.</p>
+    <ProductForm @ref="form" @key="draft" Draft="draft" PictureUrl="@PictureUrl" Manufacturers="manufacturers" Busy="busy"
+                 OnSave="() => SaveAsync(0)" OnCancel="() => OnClose.InvokeAsync(conflicted)" OnUploading="now => uploading = now" />
+    @if (losses > 0)
+    {
+        <div class="product-form-confirm" role="alert">
+            <span>@PlainCopy.Plural(losses, "hold") would lose the name from the set.</span>
+            <button type="button" class="btn-danger" disabled="@(busy || uploading)" @onclick="() => SaveAsync(losses)">Do it anyway</button>
+        </div>
+    }
+    @if (error is not null)
+    {
+        <p class="product-form-error" role="alert">@error</p>
+    }
+</section>
+</Modal>
+
+@code {
+    private ProductDraft draft = default!;
+    private IReadOnlyList<HoldManufacturerView> manufacturers = [];
+    private string? error;
+    private int losses;
+    private bool busy;
+    private bool uploading;
+    private bool conflicted;
+    private ProductForm? form;
+
+    [Parameter, EditorRequired] public HoldProductView Product { get; set; } = default!;
+
+    /// <summary>Closed; true when the list has to be read again: something was saved, here or by somebody else.</summary>
+    [Parameter] public EventCallback<bool> OnClose { get; set; }
+
+    private string? PictureUrl => draft.Loaded.ImageSha is { } sha ? $"/api/hold-products/{Product.Id}/image?v={sha}" : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        draft = ProductDraft.From(Product);
+        manufacturers = await Products.ListManufacturersAsync();
+    }
+
+    private async Task SaveAsync(int confirmed)
+    {
+        (busy, error, losses) = (true, null, 0);
+        try
+        {
+            await Admin.UpdateSharedAsync(Product.Id, draft.ToSharedEdit(), confirmed);
+            await OnClose.InvokeAsync(true);
+        }
+        catch (HoldSetNamesWouldBeLostException ex)
+        {
+            losses = ex.Holds;
+        }
+        catch (SharedProductChangedException ex)
+        {
+            (error, conflicted) = (ex.Message, true);
+            if (await Products.GetAsync(Product.Id) is { } now)
+            {
+                var theirs = draft.ChangedSince(now);
+                if (theirs.Count > 0)
+                {
+                    error = $"{ex.Message} In the meantime {string.Join("; ", theirs)}. What you typed is kept: save again to put it on top.";
+                }
+
+                draft = draft.Onto(now);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            error = ActionErrorText.Sentence(ex, Logger, "The product could not be saved. Try again.");
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    // Escape and a click beside the dialog: not while it saves or uploads, and not over typed input unasked.
+    private async Task LeaveAsync()
+    {
+        if (!busy && !uploading && (form is null || await form.MayDiscardAsync()))
+        {
+            await OnClose.InvokeAsync(conflicted);
+        }
+    }
+}

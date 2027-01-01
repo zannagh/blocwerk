@@ -674,6 +674,8 @@
             @if (WallHoldToolsAvailable)
             {
                 <Blocwerk.Web.Components.Shared.HoldTools.HoldProductPicker WallId="WallId" HoldId="sel.Id" ProductId="sel.HoldProductId"
+                                                                         SetMemberId="sel.SetMemberId" Mount="sel.Mount" Taken="TakenMembers(sel)"
+                                                                         OnPlaced="p => SetSelectedPlace(sel, p.Member, p.Mount)" CorrectPlaces="CorrectPlaces"
                                                                          OnChanged="id => SetSelectedProduct(sel, id)" />
             }
             <div class="option-group"><label>Size:</label><input type="range" min="3" max="80" value="@((int)(_selectedRadius * 1000))" @oninput="OnRadiusChange" /></div>

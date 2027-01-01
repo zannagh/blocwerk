@@ -1,8 +1,10 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services.HoldProducts;
+using Blocwerk.Web.Components.Shared.HoldProducts;
 using Microsoft.AspNetCore.Components;
 
 namespace Blocwerk.Web.Components.Shared.HoldTools;
@@ -15,6 +17,10 @@ public partial class HoldProductPicker
     private IReadOnlyList<HoldManufacturerView> manufacturers = [];
     private IReadOnlyList<HoldProductView> products = [];
     private HoldProductView? current;
+    private HoldProductView? shared;
+    private ElementReference opener;
+    private bool focusOpener;
+    private string? dropped;
     private bool canEdit;
     private bool busy;
     private int detailsGeneration;
@@ -23,6 +29,9 @@ public partial class HoldProductPicker
 
     [Inject]
     private IHoldProductService Products { get; set; } = default!;
+
+    [Inject]
+    private IWallHoldProductService Walls { get; set; } = default!;
 
     [Inject]
     private ILogger<HoldProductPicker> Logger { get; set; } = default!;
@@ -36,12 +45,39 @@ public partial class HoldProductPicker
     public Guid HoldId { get; set; }
 
     /// <summary>The selected hold's product, or null.</summary>
+    private HoldProductDetails? details;
+
     [Parameter]
     public Guid? ProductId { get; set; }
+
+    /// <summary>Which hold of the product's set it is, or null.</summary>
+    [Parameter]
+    public Guid? SetMemberId { get; set; }
+
+    /// <summary>How it is mounted, or null.</summary>
+    [Parameter]
+    public HoldMounts? Mount { get; set; }
+
+    /// <summary>The members of the selected product that other holds of the wall are already.</summary>
+    [Parameter]
+    public IReadOnlySet<Guid> Taken { get; set; } = new HashSet<Guid>();
+
+    /// <summary>Which one and how mounted, to set on the hold (a pending edit).</summary>
+    [Parameter]
+    public EventCallback<(Guid? Member, HoldMounts? Mount)> OnPlaced { get; set; }
 
     /// <summary>The product to set on the hold (a pending edit), or null to clear it.</summary>
     [Parameter]
     public EventCallback<Guid?> OnChanged { get; set; }
+
+    /// <summary>Takes from every hold of the product what is no longer possible for it, and says on how many.</summary>
+    [Parameter]
+    public Func<HoldProductView, ClearedPlaces>? CorrectPlaces { get; set; }
+
+    [Inject]
+    private IKioskContext KioskContext { get; set; } = default!;
+
+    private bool CanSendAgain => canEdit && current is { Approval: not Core.Enums.HoldApproval.Approved };
 
     private string? MatchHint => manufacturers.FirstOrDefault(m =>
         HoldMatchKey.Of(m.Name) == HoldMatchKey.Of(manufacturer) && m.Name != manufacturer.Trim()) is { } m
@@ -55,12 +91,52 @@ public partial class HoldProductPicker
             return;
         }
 
+        dropped = null;
         var generation = session.Generation;
-        var shown = ProductId is { } id ? await Products.GetAsync(id) : null;
+        var shown = ProductId is { } id ? await SeenAsync(id) : null;
         var editable = shown is not null && await Products.CanEditAsync(shown.Id);
         if (session.IsCurrent(generation))
         {
             (current, canEdit) = (shown, editable);
+        }
+    }
+
+    // As the wall shows it; the shared one where the wall may not be read (nothing of it is edited then).
+    private async Task<HoldProductView?> SeenAsync(Guid id) => await Walls.GetAsync(WallId, id) ?? await Products.GetAsync(id);
+
+    private void OpenDialog()
+    {
+        detailsGeneration = session.Generation;
+        session.DetailsOpen = true;
+        dropped = null;
+    }
+
+    private async Task CloseDialogAsync(Guid productId, bool saved)
+    {
+        (session.DetailsOpen, focusOpener) = (false, session.IsCurrent(detailsGeneration));
+        if (!saved || await SeenAsync(productId) is not { } seen)
+        {
+            return;
+        }
+
+        // Every hold of that product, whichever is selected by now.
+        dropped = CorrectPlaces?.Invoke(seen).Said;
+        if (current?.Id == seen.Id)
+        {
+            current = seen;
+        }
+    }
+
+    // Only what is drawn is focused: the button that opened the dialog may be gone by now.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusOpener && !session.DetailsOpen)
+        {
+            focusOpener = false;
+            if (!session.Editing && current is not null && !CanSendAgain && !KioskContext.IsKiosk)
+            {
+                await SafeFocus.TryAsync(opener);
+            }
         }
     }
 
@@ -98,6 +174,7 @@ public partial class HoldProductPicker
 
     private async Task ClearAsync()
     {
+        session.DetailsOpen = false;
         session.Chose(null);
         current = null;
         canEdit = false;
@@ -120,8 +197,14 @@ public partial class HoldProductPicker
                 return;
             }
 
+            var seen = await SeenAsync(chosen.Id) ?? chosen;
+            if (!session.IsCurrent(generation))
+            {
+                return;
+            }
+
             session.Chose(chosen.Id);
-            (current, canEdit) = (chosen, editable);
+            (current, canEdit) = (seen, editable);
             await OnChanged.InvokeAsync(chosen.Id);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -136,7 +219,7 @@ public partial class HoldProductPicker
         }
     }
 
-    private void OnDetailsSaved(HoldProductView saved)
+    private async Task OnDetailsSaved(HoldProductView saved)
     {
         // Saved for the hold the details were opened on: when another hold was selected meanwhile, it is not this one's.
         if (!session.IsCurrent(detailsGeneration))
@@ -144,13 +227,35 @@ public partial class HoldProductPicker
             return;
         }
 
-        current = saved;
         session.DetailsOpen = false;
+        var seen = await SeenAsync(saved.Id) ?? saved;
+        if (session.IsCurrent(detailsGeneration))
+        {
+            current = seen;
+        }
     }
 
-    private void ToggleDetails()
+    // The details write the shared product, so they are filled from it: what the wall changed for itself stays its own.
+    private async Task LeaveDetailsAsync()
+    {
+        if (details is null || await details.MayCloseAsync())
+        {
+            session.DetailsOpen = false;
+        }
+    }
+
+    private async Task ToggleDetails()
     {
         detailsGeneration = session.Generation;
         session.DetailsOpen = !session.DetailsOpen;
+        shared = null;
+        if (session.DetailsOpen && current is not null)
+        {
+            var read = await Products.GetAsync(current.Id);
+            if (session.IsCurrent(detailsGeneration))
+            {
+                shared = read;
+            }
+        }
     }
 }

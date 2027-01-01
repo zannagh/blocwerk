@@ -155,3 +155,13 @@
 .wall-hold-card > .opt-btn { margin: 6px 0; }
 .wall-hold-card > :is(.hold-product-picker, .hold-stack-controls) { display: flex; flex-wrap: wrap; }
 .wall-hold-card > .hold-product-picker > .option-label, .wall-hold-card .hold-stack-pair > label { min-width: var(--field-name, 6.25rem); }
+
+/* The product form opened from a hold's card: its own surface, readable on the editor's dark one. */
+.wall-product-dialog { flex: 1 1 100%; padding: 0.75rem; border-radius: 8px; background: var(--bg-surface); color: var(--text); }
+.option-bar .wall-product-dialog label, .option-group .wall-product-dialog label { color: var(--text); }
+.hold-place { flex-wrap: wrap; }
+.hold-place-choices { display: flex; flex: 1 1 0; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.hold-place-choices .option-hint { flex: 1 1 100%; }
+/* In the admin list the form has the line under its product to itself. */
+.hold-products-admin-list .wall-product-dialog { max-width: none; }
+.hold-product-picker .hold-product-thumb { width: 40px; height: 40px; object-fit: contain; }

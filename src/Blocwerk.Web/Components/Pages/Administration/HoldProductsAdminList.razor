@@ -2,28 +2,83 @@
    and then confirmed (HoldMergePicker). *@
 @using Blocwerk.Core.Entities
 @using Blocwerk.Core.Services.HoldProducts
+@using Blocwerk.Shared.Ui.Inventory
+@using Blocwerk.Web.Components.Shared
 
 <ul class="hold-products-admin-list">
     @foreach (var p in Products)
     {
         <li @key="p.Id">
-            <span>@p.Name</span>
-            @if (p.BuyUrl is { } url && p.Approval == Blocwerk.Core.Enums.HoldApproval.Approved)
+            @if (p.ImageSha is { } sha)
             {
-                <a href="@url" target="_blank" rel="noopener noreferrer nofollow">link</a>
+                <img class="hold-product-thumb" alt="" src="@($"/api/hold-products/{p.Id}/image?v={sha}")" />
             }
-            else if (p.Approval != Blocwerk.Core.Enums.HoldApproval.Approved)
+            else
             {
-                <span class="hold-product-status">@(p.Approval == Blocwerk.Core.Enums.HoldApproval.Waiting ? "waiting" : "rejected")</span>
+                <span class="hold-product-no-picture" aria-hidden="true"></span>
             }
+            <span class="hold-product-row-words">
+                <strong>@p.Name</strong>
+                <span class="hold-product-summary">@Summary(p)</span>
+                @if (p.BuyUrl is { } url && p.Approval == Blocwerk.Core.Enums.HoldApproval.Approved)
+                {
+                    <a href="@url" target="_blank" rel="noopener noreferrer nofollow" title="@url">@HoldProductText.ShortLink(url)</a>
+                }
+                else if (p.Approval != Blocwerk.Core.Enums.HoldApproval.Approved)
+                {
+                    <span class="hold-product-status">@(p.Approval == Blocwerk.Core.Enums.HoldApproval.Waiting ? "waiting" : "rejected")</span>
+                }
+            </span>
+            <button type="button" class="apikey-btn" aria-label="Edit @p.Name" disabled="@(Busy || editing is not null)" @ref="openers[p.Id]" @onclick="() => editing = p.Id">Edit</button>
             <HoldMergePicker FromName="@p.Name" Busy="Busy" Preview="(id, take) => Preview(p.Id, id, take)"
                              Targets="@([.. Products.Where(o => o.Id != p.Id).Select(o => (o.Id, o.Name))])"
                              OnMerge="r => OnMerge.InvokeAsync((p, Products.First(o => o.Id == r.Into), r))" />
+            @if (editing == p.Id)
+            {
+                <SharedProductDialog Product="p" OnClose="CloseAsync" />
+            }
         </li>
     }
 </ul>
 
 @code {
+    private readonly Dictionary<Guid, ElementReference> openers = [];
+    private Guid? editing;
+    private Guid? focus;
+
+    /// <summary>A shared product was saved: read the list again.</summary>
+    [Parameter] public EventCallback OnEdited { get; set; }
+
+    // Back to the button the form was opened from, once it is enabled again.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focus is { } id && editing is null && !Busy)
+        {
+            focus = null;
+            // A product that moved to another manufacturer is no longer in this list, nor is its button.
+            if (Products.Any(p => p.Id == id) && openers.TryGetValue(id, out var opener))
+            {
+                await SafeFocus.TryAsync(opener);
+            }
+        }
+    }
+
+    private async Task CloseAsync(bool saved)
+    {
+        (focus, editing) = (editing, null);
+        if (saved)
+        {
+            await OnEdited.InvokeAsync();
+        }
+    }
+
+    private static string Summary(HoldProductView p) => string.Join(" · ", new[]
+    {
+        p.SetMembers.Count > 0 ? $"Set of {p.SetMembers.Count}" : "Single hold",
+        HoldProductText.Mounts(HoldMountNames.Of(p.Mounts)),
+        p.Prices.Count > 0 ? PlainCopy.Plural(p.Prices.Count, "price") : null,
+    }.OfType<string>());
+
     /// <summary>The manufacturer's current products.</summary>
     [Parameter] public IReadOnlyList<HoldProductView> Products { get; set; } = [];
 

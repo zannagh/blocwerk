@@ -15,7 +15,7 @@ public static class HoldProductStatus
     public static string? Of(HoldProductView? product) => product switch
     {
         null => null,
-        { Approval: HoldApproval.Waiting } => "Waiting for approval: only you see its picture and link.",
+        { Approval: HoldApproval.Waiting } => "Waiting for approval: until then other walls don't show its picture and link.",
         { Approval: HoldApproval.Rejected } => "Rejected: fix it and save to send it again.",
         { Proposal.Approval: HoldApproval.Waiting } => "Your change waits for approval.",
         { Proposal.Approval: HoldApproval.Rejected } => "Your last change was rejected; the approved version stays.",
