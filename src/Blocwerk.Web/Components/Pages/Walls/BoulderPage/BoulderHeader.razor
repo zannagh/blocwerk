@@ -1,0 +1,99 @@
+@using Blocwerk.Core.Grades
+@using Blocwerk.Web.Components.Shared
+@using Blocwerk.Web.State
+@* The boulder's name, grade and badges with the actions on it, and who set it. *@
+
+<div class="page-header">
+    @{ var backUrl = (!string.IsNullOrEmpty(ShareToken) ? $"/walls/{WallId}/shared/{ShareToken}?view=boulders" : $"/walls/{WallId}?view=boulders") + BackStyleQuery; }
+    @* A step back in history when the list is the page this boulder was opened from (bwNav.backTo), so the
+       list returns as it was left and the browser's back button agrees; a plain link otherwise. *@
+    <a href="@backUrl" class="back-link" aria-label="Back to boulder list"
+       onclick="return bwNav.backTo(event, this.href)"><span aria-hidden="true">&larr;</span><span class="back-link-text"> Back to boulder list</span></a>
+    <div class="title-row">
+        <h1 title="@Boulder.Name">@Boulder.Name</h1>
+        @if (!string.IsNullOrEmpty(Boulder.Grade))
+        {
+            var gradeLabel = Blocwerk.Core.Helpers.LapGrades.Label(Boulder.Grade, Boulder.LapGrades);
+            <Blocwerk.Shared.Ui.Grades.DisputedGradeBubble Mark="DisputeMarks.On(gradeLabel, Boulder.Id, Boulder.LapGrades)"><span class="grade-badge">@gradeLabel</span></Blocwerk.Shared.Ui.Grades.DisputedGradeBubble>
+        }
+        @if (!Viewer.IsAnonymous)
+        {
+            <BoulderStatusIcon Summary="Summary" />
+        }
+        @if (Boulder.IsDraft)
+        {
+            <span class="draft-badge">draft</span>
+        }
+        @if (Boulder.IsHistoric)
+        {
+            <span class="historic-badge">historic</span>
+        }
+        @if (Boulder.IsArchived)
+        {
+            <span class="archived-badge">archived</span>
+        }
+        <div class="title-actions">
+            @* The pencil opens the full editor (name, grade, holds, rules); same permission as before. *@
+            @if (Viewer.CanFullRevise(Boulder))
+            {
+                @* A boulder marked for review opens as a review: saving it unchanged signs it off. *@
+                <a href="@Blocwerk.Web.State.BoulderReviseLink.For(WallId, BoulderId, Boulder.NeedsReview)" class="btn-icon boulder-edit-btn"
+                   title="Edit boulder" aria-label="Edit boulder">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" aria-hidden="true">
+                        <path d="M12 20h9" />
+                        <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                    </svg>
+                </a>
+            }
+            @* Only when the wall has a measured 3D model: flips the view between the photos and the
+               inline 3D view with this boulder's holds highlighted. *@
+            <WallViewToggle WallId="WallId" Pill="true" Show3D="Show3D" Show3DChanged="Show3DChanged" />
+            @if (!Viewer.IsAnonymous && !Viewer.IsGuest && string.IsNullOrEmpty(ShareToken) && Boulder.CreatedByUserId != Viewer.UserId)
+            {
+                <ContentMenu Kind="ReportTargetKind.Boulder" TargetId="BoulderId" WallId="WallId" OnReported="OnReported" />
+            }
+        </div>
+    </div>
+
+    @if (Boulder.Setters.Count > 0)
+    {
+        <p class="meta">Set by @SettersDisplay &middot; added by @CreatorDisplay &middot; @CreatedOn</p>
+    }
+    else
+    {
+        <p class="meta">by @CreatorDisplay &middot; @CreatedOn</p>
+    }
+
+</div>
+
+@* Phone tier only: the first screen is the wall view plus the ascent buttons, so the setter line
+   leaves the header and follows below the fold (CSS hides these two
+   everywhere else, and hides their header twins on the phone). *@
+<div class="boulder-below-meta">
+    <p class="boulder-full-name">@Boulder.Name</p>
+    @if (Boulder.Setters.Count > 0)
+    {
+        <p class="meta">Set by @SettersDisplay &middot; added by @CreatorDisplay &middot; @CreatedOn</p>
+    }
+    else
+    {
+        <p class="meta">by @CreatorDisplay &middot; @CreatedOn</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Boulder Boulder { get; set; } = default!;
+    [Parameter, EditorRequired] public BoulderViewer Viewer { get; set; } = default!;
+    [Parameter, EditorRequired] public Guid WallId { get; set; }
+    [Parameter, EditorRequired] public Guid BoulderId { get; set; }
+    [Parameter, EditorRequired] public string? ShareToken { get; set; }
+    [Parameter, EditorRequired] public string BackStyleQuery { get; set; } = default!;
+    [Parameter, EditorRequired] public AttemptSummary Summary { get; set; } = default!;
+    [Parameter, EditorRequired] public GradeMarks DisputeMarks { get; set; } = default!;
+    [Parameter, EditorRequired] public RenderFragment CreatedOn { get; set; } = default!;
+    [Parameter, EditorRequired] public string CreatorDisplay { get; set; } = default!;
+    [Parameter, EditorRequired] public string SettersDisplay { get; set; } = default!;
+    [Parameter, EditorRequired] public bool Show3D { get; set; }
+    [Parameter, EditorRequired] public EventCallback<bool> Show3DChanged { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnReported { get; set; }
+}

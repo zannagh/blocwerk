@@ -76,7 +76,7 @@ public sealed class GymRoleOnWallsWebTests
     {
         var root = FeedBulkSiteScanner.RepoRoot();
         var direct = new Regex(@"Role\s*==\s*WallRole\.(Admin|Moderator|Guest)|Members\.Any\(m => m\.UserId == user\.Id && m\.Role");
-        foreach (var file in new[] { "Components/Pages/Walls/BoulderDetail.razor", "Components/Pages/Walls/BoulderRevise.razor", "Components/Pages/Walls/WallDetail.razor",
+        foreach (var file in new[] { "Components/Pages/Walls/BoulderDetail.Route.cs", "Components/Pages/Walls/BoulderRevise.razor", "Components/Pages/Walls/WallDetail.razor",
                      "Components/Pages/Walls/WallMarkerPlanner.razor.cs", "State/KioskPairingApprover.cs" })
         {
             var source = File.ReadAllText(Path.Combine(root, "src", "Blocwerk.Web", file));

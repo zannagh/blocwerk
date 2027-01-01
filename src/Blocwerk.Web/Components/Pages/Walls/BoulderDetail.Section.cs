@@ -16,7 +16,7 @@ public partial class BoulderDetail
     // may not read it there gets the same "not found" as for a boulder that does not exist.
     private async Task LeadToSectionAsync()
     {
-        if (_boulder is not null || _currentUserId == Guid.Empty || KioskContext.IsKiosk || !string.IsNullOrEmpty(ShareToken))
+        if (_boulder is not null || _viewer.UserId == Guid.Empty || KioskContext.IsKiosk || !string.IsNullOrEmpty(ShareToken))
         {
             return;
         }

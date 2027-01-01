@@ -11,6 +11,7 @@ using Blocwerk.Web.Components.Layout;
 using Blocwerk.Web.Components.Pages.Sessions;
 using Blocwerk.Web.Components.Pages.Settings;
 using Blocwerk.Web.Components.Pages.Walls;
+using Blocwerk.Web.Components.Pages.Walls.BoulderPage;
 using Blocwerk.Web.Components.Shared;
 using Blocwerk.Web.Components.Shared.ProfilePanes;
 using Blocwerk.Web.State;
@@ -113,10 +114,20 @@ public class QuietFailureLogTests
         Exception error = notSignedIn ? new UnauthorizedAccessException() : Broken;
         panels.GetPanelsAsync(default).ThrowsAsyncForAnyArgs(error);
         panels.GetPanelHoldsAsync(default, default, default).ThrowsAsyncForAnyArgs(error);
-        var page = new BoulderDetail();
-        Set(page, "_boulder", new Boulder { Name = "Slab" });
+        var logger = new CapturingLogger<BoulderDetail>();
+        var route = new LoneBoulderRoute(new Boulder { Name = "Slab" });
+        var shown = new BoulderShownHolds(route, null!, null!, panels, null!, null!, logger);
 
-        AssertOne(await RunAsync(page, method, method == "LoadPanelHoldsAsync" ? [Guid.NewGuid()] : []), level, said);
+        if (method == "LoadPanelHoldsAsync")
+        {
+            await new BoulderPanelView(route, shown, null!, panels, null!, logger).LoadPanelHoldsAsync(Guid.NewGuid());
+        }
+        else
+        {
+            await shown.RendersOnCurrentPanelsAsync();
+        }
+
+        AssertOne(logger.Lines, level, said);
     }
 
     [Fact]

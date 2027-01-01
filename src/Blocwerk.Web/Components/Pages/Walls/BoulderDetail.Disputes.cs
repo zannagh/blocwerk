@@ -16,7 +16,7 @@ public partial class BoulderDetail
     {
         get
         {
-            if (_isAnonymous || _boulder is not { IsDraft: false } boulder)
+            if (_viewer.IsAnonymous || _boulder is not { IsDraft: false } boulder)
             {
                 return GradeMarks.None;
             }

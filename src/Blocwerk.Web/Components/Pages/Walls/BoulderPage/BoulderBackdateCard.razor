@@ -1,0 +1,29 @@
+@using Blocwerk.Web.Components.Shared
+@using Blocwerk.Web.State
+@* Logging an ascent at a time the climber picks. The page keeps the time and does the logging. *@
+
+<details class="backdate-card">
+    <summary>Log at a specific time</summary>
+    <div class="backdate-body">
+        <label class="backdate-label" for="bw-backdate">When did you climb it?</label>
+        <input id="bw-backdate" type="datetime-local" class="backdate-input" disabled="@(!RendererInfo.IsInteractive)" @bind:get="Time" @bind:set="TimeChanged.InvokeAsync" />
+        <LapPicker @key="Boulder.Id" @ref="_laps" Grade="@Boulder.Grade" LapGrades="Boulder.LapGrades" OnServer="true" />
+        <div class="attempt-buttons" role="group" aria-label="@(RendererInfo.IsInteractive ? "Log at this time" : "Connecting…")">
+            <button type="button" class="attempt-btn try" disabled="@(!RendererInfo.IsInteractive)" @onclick="() => OnLog.InvokeAsync(AttemptType.Attempt)">Attempt</button>
+            <button type="button" class="attempt-btn send" disabled="@(!RendererInfo.IsInteractive)" @onclick="() => OnLog.InvokeAsync(AttemptType.Send)">Send</button>
+            <button type="button" class="attempt-btn flash" disabled="@(!RendererInfo.IsInteractive)" @onclick="() => OnLog.InvokeAsync(AttemptType.Flash)">Flash</button>
+        </div>
+    </div>
+</details>
+
+@code {
+    [Parameter, EditorRequired] public Boulder Boulder { get; set; } = default!;
+    [Parameter, EditorRequired] public DateTime Time { get; set; }
+    [Parameter, EditorRequired] public EventCallback<DateTime> TimeChanged { get; set; }
+    [Parameter, EditorRequired] public EventCallback<AttemptType> OnLog { get; set; }
+
+    private LapPicker? _laps;
+
+    /// <summary>Gets the laps picked on the card.</summary>
+    public int? Laps => _laps?.Laps;
+}

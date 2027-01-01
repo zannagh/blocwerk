@@ -93,12 +93,12 @@ public partial class BoulderDetail
 
         var (id, token) = (boulder.Id, ShareToken);
         await Task.WhenAll(
-            _isAnonymous || boulder.IsDraft
+            _viewer.IsAnonymous || boulder.IsDraft
                 ? Task.CompletedTask
                 : ReadFirstAsync("grade votes", id, async end => _firstVotes = new GradeVotesRead(id, await GradeVoteService.GetAsync(id, end).WaitAsync(end))),
             ReadFirstAsync("comments", id, async end => _firstComments = await ReadCommentsAsync(id, token).WaitAsync(end)),
             ReadFirstAsync("clips", id, async end => _firstVideos = new BetaVideosRead(
-                id, await BetaVideosRead.ForViewerAsync(BetaVideoService, id, token, _isAnonymous).WaitAsync(end))),
+                id, await BetaVideosRead.ForViewerAsync(BetaVideoService, id, token, _viewer.IsAnonymous).WaitAsync(end))),
             ReadFirstAsync("variants", id, async end => _firstVariants = new BoulderVariantsRead(
                 id, await BoulderService.GetVariantsAsync(id, token, end).WaitAsync(end))));
     }

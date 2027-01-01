@@ -1,0 +1,25 @@
+# first drawing
+IKioskContext.InitializeAsync
+ICircuitFeedViewer.ResolveAsync
+ICurrentUserService.GetCurrentUserAsync
+IBoulderService.GetBoulderAsync
+IBoulderService.GetHistoricGenerationAsync
+IAssetHashReader.WallPhotoAsync
+IWallService.GetLiveHoldPlacesAsync
+IWallPanelService.GetPanelsAsync
+IWallPanelService.GetHoldLinksAsync
+IPhotoShapeReader.AspectsAsync
+ICommentService.GetCommentsAsync
+IBoulderService.GetVariantsAsync
+ICommentService.GetCommentsAsync
+IBoulderService.CanCreateAnonymouslyAsync
+IActivityLogService.GetBoulderActivityAsync
+IWall3DViewService.HasActiveGeometryAsync
+IScanViewService.GetAsync
+IWallStyleService.GetCatalogAsync
+IWallHoldTypeService.GetCatalogAsync
+# wall changed
+IActivityLogService.GetBoulderActivityAsync
+IBoulderService.CanCreateAnonymouslyAsync
+ICommentService.GetCommentsAsync
+# live feed calls: 8

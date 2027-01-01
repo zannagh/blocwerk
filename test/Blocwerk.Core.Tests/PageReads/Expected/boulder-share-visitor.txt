@@ -1,0 +1,7 @@
+# first drawing
+IKioskContext.InitializeAsync
+ICurrentUserService.GetCurrentUserAsync
+IGuestReadBudget.TryTake
+IGuestReadBudget.TryTake
+# wall changed
+# live feed calls: 0

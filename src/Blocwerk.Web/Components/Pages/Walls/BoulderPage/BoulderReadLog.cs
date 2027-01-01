@@ -1,17 +1,16 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
-namespace Blocwerk.Web.Components.Pages.Walls;
+namespace Blocwerk.Web.Components.Pages.Walls.BoulderPage;
 
-/// <summary>The log line of a read this page can do without.</summary>
-public partial class BoulderDetail
+internal static class BoulderReadLog
 {
     // A share link's viewer who is not signed in is refused the panels on every view: that is no failure.
-    private void LogFailedRead(Exception ex, string what) => Logger.Log(
+    public static void LogFailedRead(this ILogger logger, Exception ex, string what, IBoulderPageRoute route) => logger.Log(
         ex is UnauthorizedAccessException ? LogLevel.Debug : LogLevel.Warning,
         ex,
         "Could not read the {What} of boulder {BoulderId} on wall {WallId}",
         what,
-        BoulderId,
-        WallId);
+        route.BoulderId,
+        route.WallId);
 }

@@ -301,7 +301,9 @@ public sealed partial class GuestWallDemoTests
         Assert.Equal(8, mounted.Count);
         Assert.All(mounted, l => Assert.StartsWith("@if (IsPublicGuest) { <Guest", l.TrimStart(), StringComparison.Ordinal));
 
-        var onBoulder = File.ReadAllLines(Path.Combine(web, "Pages", "Walls", "BoulderDetail.razor")).Where(l => l.Contains("<Guest", StringComparison.Ordinal)).ToList();
+        var onBoulder = Directory.GetFiles(Path.Combine(web, "Pages", "Walls", "BoulderPage"), "*.razor")
+            .Prepend(Path.Combine(web, "Pages", "Walls", "BoulderDetail.razor"))
+            .SelectMany(File.ReadAllLines).Where(l => l.Contains("<Guest", StringComparison.Ordinal)).ToList();
         Assert.Equal(4, onBoulder.Count);
         Assert.All(onBoulder, l => Assert.Contains("if (IsPublicGuest) { <Guest", l, StringComparison.Ordinal));
     }

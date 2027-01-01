@@ -1,0 +1,34 @@
+# first drawing
+IKioskContext.InitializeAsync
+ICurrentUserService.GetCurrentUserAsync
+ICircuitFeedViewer.ResolveAsync
+IWallService.GetWallAsync
+ICurrentUserService.GetCurrentUserAsync
+IWallPanelService.GetPanelsAsync
+IWallPanelService.GetHoldLinksAsync
+IBoulderFeedbackService.GetBoulderListAsync
+IWallStyleService.GetCatalogAsync
+IWallHoldTypeService.GetCatalogAsync
+IActivityLogService.GetWallActivityAsync
+IWallService.GetMemberListAsync
+IKioskService.HasConsentedAsync
+IWallService.GetMeasuredAnglesAsync
+IProgressionService.GetWallLeaderboardAsync
+IWallPanelService.GetPanelHoldsAsync
+IScanViewService.GetAsync
+IWall3DViewService.HasActiveGeometryAsync
+ISessionService.GetActiveSessionAsync
+ISessionService.GetLoggingSessionAsync
+IWallTemperatureService.GetLatestReadingAsync
+IWallImageService.GetGalleryAsync
+IWall3DViewService.HasActiveGeometryAsync
+# wall changed
+IBoulderFeedbackService.GetBoulderListAsync
+ICurrentUserService.GetCurrentUserAsync
+IWallHoldTypeService.GetCatalogAsync
+IWallImageService.GetGalleryAsync
+IWallPanelService.GetHoldLinksAsync
+IWallPanelService.GetPanelsAsync
+IWallService.GetWallAsync
+IWallStyleService.GetCatalogAsync
+# live feed calls: 4

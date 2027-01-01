@@ -12,7 +12,7 @@ public partial class BoulderDetail
 
     private async Task LoadPublicBoulderAsync()
     {
-        _isAnonymous = true;
+        _viewer.IsAnonymous = true;
         _summary = new(0, false, false);
         _activityFeed = null;
         _commentList = null;
@@ -40,9 +40,9 @@ public partial class BoulderDetail
         }
 
         guestContent = content;
-        _livePhotoSha = page.PhotoSha;
-        await ResolveRenderHoldsAsync();
-        await LoadWallHolds();
-        await LoadPanelData();
+        ShownHolds.LivePhotoSha = page.PhotoSha;
+        await ShownHolds.ResolveRenderHoldsAsync();
+        await ShownHolds.LoadWallHoldsAsync();
+        await PanelView.LoadAsync();
     }
 }
