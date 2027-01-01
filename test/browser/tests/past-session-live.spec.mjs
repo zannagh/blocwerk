@@ -69,10 +69,10 @@ test('a past session in a gym: from Activity to its entry, with the red dot on t
     await item(page, 'Log a past session').click();
     await expect(page).toHaveURL(/\/session\/past$/);
 
-    // Three days back: the Mushroom was set five days ago.
+    // Four days back: the Mushroom was set five days ago, the Sawtooth two. Midnight may pass between the seed and this.
     const start = page.locator('#bw-past-start');
     await expect(start).not.toHaveValue('');
-    await start.fill(await page.evaluate(() => window.bwTime.localInput(3 * 24 * 60)));
+    await start.fill(await page.evaluate(() => window.bwTime.localInput(4 * 24 * 60)));
     await start.press('Tab');
     await shoot(page, '1-when');
     await page.getByRole('button', { name: 'Next', exact: true }).click();
