@@ -11,7 +11,7 @@ using Blocwerk.Web.State;
 namespace Blocwerk.Web.Components.Pages.Walls.BoulderPage;
 
 /// <content>What a load of the panels reads.</content>
-internal sealed partial class BoulderPanelView
+public sealed partial class BoulderPanelView
 {
     // Null when a later load has begun meanwhile.
     private async Task<BoulderPanels?> ReadPanelsAsync(int load)

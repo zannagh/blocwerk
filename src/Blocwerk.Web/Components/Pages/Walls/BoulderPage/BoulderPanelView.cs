@@ -14,7 +14,7 @@ namespace Blocwerk.Web.Components.Pages.Walls.BoulderPage;
 /// The panels, the boulder's holds on them and the comparison. They are read aside and put in place in one go: until then,
 /// and when the panels cannot be read again, the page keeps showing what it has.
 /// </summary>
-internal sealed partial class BoulderPanelView(
+public sealed partial class BoulderPanelView(
     IBoulderPageRoute route, BoulderShownHolds shown, IBoulderService boulders, IWallPanelService panelService,
     IPhotoShapeReader photoShapes, ILogger logger)
 {

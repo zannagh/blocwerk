@@ -1,0 +1,88 @@
+@using Blocwerk.Core.Grades
+@using Blocwerk.Web.Components.Shared
+@using Blocwerk.Web.State
+@* What the page says of a draft, a historic, an archived and a moved boulder, with the buttons for it. *@
+
+@if (Boulder.IsDraft)
+{
+    <div class="bw-draft-notice">
+        @* Drafts are visible to every wall member now, but can't be climbed until published.
+           Only the creator sees the edit/publish actions. *@
+        <p>This is a draft — it can't be climbed until it is published.</p>
+        @if (Viewer.SetOrRuns)
+        {
+            <div class="draft-actions">
+                <a href="/walls/@WallId/boulders/@BoulderId/revise" class="btn-revise">Edit</a>
+                <UntilLive>
+                    <button class="btn-publish" @onclick="OnPublish"
+                            disabled="@(Boulder.BoulderHolds.Count == 0)">
+                        Publish
+                    </button>
+                </UntilLive>
+            </div>
+            @if (!string.IsNullOrEmpty(PublishError))
+            {
+                <div class="error-msg">@PublishError</div>
+            }
+        }
+    </div>
+}
+
+@if (Boulder.IsHistoric && Viewer.SetOrRuns)
+{
+    <div class="bw-revision-notice">
+        <p>
+            @(HasThen
+                ? "The wall was rebuilt since this boulder was set. Compare \"Then\" and \"Now\" on the photo, then remap it onto the new holds."
+                : "The wall has changed since this boulder was created. Some holds may no longer exist.")
+        </p>
+        <div class="revision-actions">
+            <a href="/walls/@WallId/boulders/@BoulderId/revise" class="btn-revise">Revise boulder</a>
+            @* Archive follows the same rule as revise and publish: creator, any setter, or a
+               wall admin. Creator-only left a kiosk-set boulder — whose creator is the Ghost
+               system row, i.e. nobody — impossible to archive when the gym reset the wall. *@
+            @if (Viewer.CanManage)
+            {
+                @if (Boulder.IsArchived)
+                {
+                    <UntilLive>
+                        <button class="btn-archive" @onclick="OnUnarchive">Restore from archive</button>
+                    </UntilLive>
+                }
+                else
+                {
+                    <UntilLive>
+                        <button class="btn-archive" @onclick="OnArchive">Archive</button>
+                    </UntilLive>
+                }
+            }
+        </div>
+    </div>
+}
+
+@if (Boulder is { IsArchived: true, IsHistoric: false } && Viewer.CanManage && !Viewer.IsAnonymous)
+{
+    <BoulderArchivedNotice NeedsReview="Boulder.NeedsReview" OnRestore="OnUnarchive" />
+}
+
+@if (!IsPublicGuest && !Boulder.IsHistoric && !Boulder.IsArchived)
+{
+    <BoulderMovesNotice WallId="WallId" BoulderId="BoulderId" ShareToken="@ShareToken" NeedsReview="Boulder.NeedsReview"
+                        CanManage="Viewer.CanManage && !Viewer.IsAnonymous" HasThen="HasThen" OnArchive="OnArchive"
+                        CanArchive="BoulderArchiving.Allows(Boulder)" OnConfirm="OnConfirm" />
+}
+
+@code {
+    [Parameter, EditorRequired] public Boulder Boulder { get; set; } = default!;
+    [Parameter, EditorRequired] public BoulderViewer Viewer { get; set; } = default!;
+    [Parameter, EditorRequired] public Guid WallId { get; set; }
+    [Parameter, EditorRequired] public Guid BoulderId { get; set; }
+    [Parameter, EditorRequired] public string? ShareToken { get; set; }
+    [Parameter, EditorRequired] public bool IsPublicGuest { get; set; }
+    [Parameter, EditorRequired] public bool HasThen { get; set; }
+    [Parameter, EditorRequired] public string? PublishError { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnPublish { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnArchive { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnUnarchive { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnConfirm { get; set; }
+}

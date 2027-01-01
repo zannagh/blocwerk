@@ -7,7 +7,7 @@ using Blocwerk.Core.Public;
 namespace Blocwerk.Web.Components.Pages.Walls.BoulderPage;
 
 /// <summary>What the boulder page shows right now. Read live at each use: a load that is still running sees the next route.</summary>
-internal interface IBoulderPageRoute
+public interface IBoulderPageRoute
 {
     Guid WallId { get; }
 

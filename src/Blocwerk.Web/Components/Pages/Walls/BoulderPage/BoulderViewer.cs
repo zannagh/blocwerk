@@ -9,7 +9,7 @@ namespace Blocwerk.Web.Components.Pages.Walls.BoulderPage;
 /// Who is looking at the boulder page, as far as it decides what is <em>shown</em>. No check of the services depends on
 /// this: every action is allowed or refused there.
 /// </summary>
-internal sealed class BoulderViewer
+public sealed class BoulderViewer
 {
     public Guid UserId { get; set; }
 

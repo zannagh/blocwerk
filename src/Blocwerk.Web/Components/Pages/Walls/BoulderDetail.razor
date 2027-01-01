@@ -62,301 +62,18 @@ else
            display:contents on the phone tier, so they are absent from the layout there and the
            page stays the single stack it has always been. *@
         <div class="boulder-photo-col">
-        <div class="page-header">
-            @{ var backUrl = (!string.IsNullOrEmpty(ShareToken) ? $"/walls/{WallId}/shared/{ShareToken}?view=boulders" : $"/walls/{WallId}?view=boulders") + BackStyleQuery; }
-            @* A step back in history when the list is the page this boulder was opened from (bwNav.backTo), so the
-               list returns as it was left and the browser's back button agrees; a plain link otherwise. *@
-            <a href="@backUrl" class="back-link" aria-label="Back to boulder list"
-               onclick="return bwNav.backTo(event, this.href)"><span aria-hidden="true">&larr;</span><span class="back-link-text"> Back to boulder list</span></a>
-            <div class="title-row">
-                <h1 title="@_boulder.Name">@_boulder.Name</h1>
-                @if (!string.IsNullOrEmpty(_boulder.Grade))
-                {
-                    var gradeLabel = Blocwerk.Core.Helpers.LapGrades.Label(_boulder.Grade, _boulder.LapGrades);
-                    <Blocwerk.Shared.Ui.Grades.DisputedGradeBubble Mark="DisputeMarks.On(gradeLabel, _boulder.Id, _boulder.LapGrades)"><span class="grade-badge">@gradeLabel</span></Blocwerk.Shared.Ui.Grades.DisputedGradeBubble>
-                }
-                @if (!_viewer.IsAnonymous)
-                {
-                    <BoulderStatusIcon Summary="_summary" />
-                }
-                @if (_boulder.IsDraft)
-                {
-                    <span class="draft-badge">draft</span>
-                }
-                @if (_boulder.IsHistoric)
-                {
-                    <span class="historic-badge">historic</span>
-                }
-                @if (_boulder.IsArchived)
-                {
-                    <span class="archived-badge">archived</span>
-                }
-                <div class="title-actions">
-                    @* The pencil opens the full editor (name, grade, holds, rules); same permission as before. *@
-                    @if (_viewer.CanFullRevise(_boulder))
-                    {
-                        @* A boulder marked for review opens as a review: saving it unchanged signs it off. *@
-                        <a href="@Blocwerk.Web.State.BoulderReviseLink.For(WallId, BoulderId, _boulder.NeedsReview)" class="btn-icon boulder-edit-btn"
-                           title="Edit boulder" aria-label="Edit boulder">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" aria-hidden="true">
-                                <path d="M12 20h9" />
-                                <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-                            </svg>
-                        </a>
-                    }
-                    @* Only when the wall has a measured 3D model: flips the view between the photos and the
-                       inline 3D view with this boulder's holds highlighted. *@
-                    <WallViewToggle WallId="WallId" Pill="true" Show3D="_show3D" Show3DChanged="SetShow3DAsync" />
-                    @if (!_viewer.IsAnonymous && !_viewer.IsGuest && string.IsNullOrEmpty(ShareToken) && _boulder.CreatedByUserId != _viewer.UserId)
-                    {
-                        <ContentMenu Kind="ReportTargetKind.Boulder" TargetId="BoulderId" WallId="WallId" OnReported="LeaveReportedBoulder" />
-                    }
-                </div>
-            </div>
+        <BoulderHeader Boulder="_boulder" Viewer="_viewer" WallId="WallId" BoulderId="BoulderId" ShareToken="@ShareToken"
+                       BackStyleQuery="@BackStyleQuery" Summary="_summary" DisputeMarks="DisputeMarks" CreatedOn="CreatedOn"
+                       CreatorDisplay="@CreatorDisplay" SettersDisplay="@SettersDisplay" Show3D="_show3D" Show3DChanged="SetShow3DAsync"
+                       OnReported="LeaveReportedBoulder" />
 
-            @if (_boulder.Setters.Count > 0)
-            {
-                <p class="meta">Set by @SettersDisplay &middot; added by @CreatorDisplay &middot; @CreatedOn</p>
-            }
-            else
-            {
-                <p class="meta">by @CreatorDisplay &middot; @CreatedOn</p>
-            }
+        <BoulderStateNotices Boulder="_boulder" Viewer="_viewer" WallId="WallId" BoulderId="BoulderId" ShareToken="@ShareToken"
+                             IsPublicGuest="IsPublicGuest" HasThen="ShownHolds.CanViewHistoric" PublishError="@_publishError"
+                             OnPublish="PublishDraft" OnArchive="ArchiveBoulder" OnUnarchive="UnarchiveBoulder" OnConfirm="ConfirmReview" />
 
-        </div>
-
-        @* Phone tier only: the first screen is the wall view plus the ascent buttons, so the setter line
-           leaves the header and follows below the fold (CSS hides these two
-           everywhere else, and hides their header twins on the phone). *@
-        <div class="boulder-below-meta">
-            <p class="boulder-full-name">@_boulder.Name</p>
-            @if (_boulder.Setters.Count > 0)
-            {
-                <p class="meta">Set by @SettersDisplay &middot; added by @CreatorDisplay &middot; @CreatedOn</p>
-            }
-            else
-            {
-                <p class="meta">by @CreatorDisplay &middot; @CreatedOn</p>
-            }
-        </div>
-
-        @if (_boulder.IsDraft)
-        {
-            <div class="bw-draft-notice">
-                @* Drafts are visible to every wall member now, but can't be climbed until published.
-                   Only the creator sees the edit/publish actions. *@
-                <p>This is a draft — it can't be climbed until it is published.</p>
-                @if (_viewer.SetOrRuns)
-                {
-                    <div class="draft-actions">
-                        <a href="/walls/@WallId/boulders/@BoulderId/revise" class="btn-revise">Edit</a>
-                        <UntilLive>
-                            <button class="btn-publish" @onclick="PublishDraft"
-                                    disabled="@(_boulder.BoulderHolds.Count == 0)">
-                                Publish
-                            </button>
-                        </UntilLive>
-                    </div>
-                    @if (!string.IsNullOrEmpty(_publishError))
-                    {
-                        <div class="error-msg">@_publishError</div>
-                    }
-                }
-            </div>
-        }
-
-        @if (_boulder.IsHistoric && _viewer.SetOrRuns)
-        {
-            <div class="bw-revision-notice">
-                <p>
-                    @(ShownHolds.CanViewHistoric
-                        ? "The wall was rebuilt since this boulder was set. Compare \"Then\" and \"Now\" on the photo, then remap it onto the new holds."
-                        : "The wall has changed since this boulder was created. Some holds may no longer exist.")
-                </p>
-                <div class="revision-actions">
-                    <a href="/walls/@WallId/boulders/@BoulderId/revise" class="btn-revise">Revise boulder</a>
-                    @* Archive follows the same rule as revise and publish: creator, any setter, or a
-                       wall admin. Creator-only left a kiosk-set boulder — whose creator is the Ghost
-                       system row, i.e. nobody — impossible to archive when the gym reset the wall. *@
-                    @if (_viewer.CanManage)
-                    {
-                        @if (_boulder.IsArchived)
-                        {
-                            <UntilLive>
-                                <button class="btn-archive" @onclick="UnarchiveBoulder">Restore from archive</button>
-                            </UntilLive>
-                        }
-                        else
-                        {
-                            <UntilLive>
-                                <button class="btn-archive" @onclick="ArchiveBoulder">Archive</button>
-                            </UntilLive>
-                        }
-                    }
-                </div>
-            </div>
-        }
-
-        @if (_boulder is { IsArchived: true, IsHistoric: false } && _viewer.CanManage && !_viewer.IsAnonymous)
-        {
-            <BoulderArchivedNotice NeedsReview="_boulder.NeedsReview" OnRestore="UnarchiveBoulder" />
-        }
-
-        @if (!IsPublicGuest && !_boulder.IsHistoric && !_boulder.IsArchived)
-        {
-            <BoulderMovesNotice WallId="WallId" BoulderId="BoulderId" ShareToken="@ShareToken" NeedsReview="_boulder.NeedsReview"
-                                CanManage="_viewer.CanManage && !_viewer.IsAnonymous" HasThen="ShownHolds.CanViewHistoric" OnArchive="ArchiveBoulder"
-                                CanArchive="BoulderArchiving.Allows(_boulder)" OnConfirm="ConfirmReview" />
-        }
-
-        @* The historic Then/Now toggle, only where the photo cannot show the comparison slider (BoulderDetail.Compare).
-           The photo / 3D switch is the header's "3D" button: the 3D model is today's wall, so going to "Then" leaves
-           the 3D view, and asking for 3D on "Then" goes to "Now". *@
-        <div class="boulder-toggle-row">
-        @* Only for a boulder that needs revision or is historic (or while the historic view is up, so it can be left). *@
-        @if (PanelView.Compare is null && BoulderReviseRules.OfferGenerationToggle(ShownHolds.CanViewHistoric, _boulder.NeedsReview, _boulder.IsHistoric, ShownHolds.ShowHistoric))
-        {
-            @* Both states are rendered, with the active one marked. A single button labelled with the
-               CURRENT state reads as a status label, so nobody could tell whether "Then" meant "you
-               are in Then" or "go to Then" — the two-button form is unambiguous either way round. *@
-            <UntilLive>
-                <div class="view-toggle" role="group" aria-label="Wall generation">
-                    <button class="toggle-btn @(!ShownHolds.ShowHistoric ? "active" : "")" aria-pressed="@(ShownHolds.ShowHistoric ? "false" : "true")"
-                            @onclick="() => ShowGenerationAsync(historic: false)"
-                            title="Show the wall as it is today">
-                        Now
-                    </button>
-                    <button class="toggle-btn @(ShownHolds.ShowHistoric ? "active" : "")" aria-pressed="@(ShownHolds.ShowHistoric ? "true" : "false")"
-                            @onclick="() => ShowGenerationAsync(historic: true)"
-                            title="Show the wall as it was when this boulder was set">
-                        Then
-                    </button>
-                </div>
-            </UntilLive>
-        }
-        </div>
-
-        @if (!string.IsNullOrEmpty(_boulder.FootColorOnly) || _boulder.NoMatch || !string.IsNullOrEmpty(_boulder.CustomRule))
-        {
-            <div class="boulder-info-banners">
-                @if (!string.IsNullOrEmpty(_boulder.FootColorOnly))
-                {
-                    <div class="boulder-info-banner">
-                        All @HoldPalette.DisplayName(_boulder.FootColorOnly).ToLowerInvariant() holds may be used as footholds.
-                        @if (ShownHolds.ColorRuleHolds.Count == 0)
-                        {
-                            <span class="rule-warn">— no such holds on this wall</span>
-                        }
-                    </div>
-                }
-                @if (_boulder.NoMatch)
-                {
-                    <div class="boulder-info-banner">
-                        No matching — you may not use two hands, or a hand and a foot, on the same hold.
-                    </div>
-                }
-                @if (!string.IsNullOrEmpty(_boulder.CustomRule))
-                {
-                    @* Plain text: @-expression output is HTML-encoded, never MarkupString. *@
-                    <div class="boulder-info-banner boulder-custom-rule">@_boulder.CustomRule</div>
-                }
-            </div>
-        }
-
-        @if (HistoricHoldsMissing > 0)
-        {
-            @* Fix: a partial translation used to be silent. Some of the boulder's holds have no
-               row at the generation on screen (they were added later, or their lineage was never
-               recorded), so the overlay is genuinely incomplete — say so rather than letting a
-               climber read a start or top that isn't drawn as "not part of the boulder". *@
-            @* The first number is BoulderHolds.Count - HistoricHoldsMissing, NOT ShownHolds.RenderHolds.Count:
-               several of the boulder's holds can converge on one older row, so the rendered list is
-               SHORTER than the holds it accounts for and "3 of 8 ... the other 1" read as broken
-               arithmetic. Subtracting the genuine misses makes the two numbers always sum to M.
-               No "switch to Now" advice here either: for a boulder whose holds are spread over
-               several generations "Now" can draw FEWER holds — sometimes none — so the tip made
-               the very situation it was offered for worse. *@
-            <p class="boulder-outdated-note" role="status">
-                Only @(_boulder.BoulderHolds.Count - HistoricHoldsMissing) of this boulder's
-                @_boulder.BoulderHolds.Count holds can be shown on the wall as it was then — the other
-                @HistoricHoldsMissing were set on holds that aren't on these photos.
-            </p>
-        }
-        @if (PanelView.ThenPhotoRemoved)
-        {
-            <p class="boulder-outdated-note" role="status">The photo from then was removed. The holds are where they were.</p>
-        }
-        <div class="boulder-view-slot" style="@PanelView.PhotoShapeStyle">
-        @if (_show3D && !ShownHolds.ShowHistoric)
-        {
-            <Wall3DInline WallId="WallId" BoulderId="BoulderId" ShareToken="@ShareToken" />
-        }
-        else if (UsingMultiPanel)
-        {
-            @if (PanelView.OnOutdatedPanel)
-            {
-                <p class="boulder-outdated-note" role="status">
-                    Some of this boulder's holds are on a panel awaiting update.
-                </p>
-            }
-            @* Big wall: show the panel holding most of the boulder's holds and let the user
-               step to the neighbouring panels that carry its other holds. *@
-            @* @key on a DATA EPOCH, never on the user's intent. ShowGenerationAsync sets ShownHolds.ShowHistoric SYNCHRONOUSLY and
-               then awaits, and ComponentBase renders at that first yield: a key on (ShownHolds.ShowHistoric, ShownHolds.HistoricGeneration)
-               re-created the viewer while the panels and holds were still the OLD ones, and it kept them for good, so the
-               boulder was invisible. PanelView.Epoch moves together with the new data (BoulderDetail.Panels.cs), and only when
-               another state of the wall is shown: a fresh viewer opens on the start panel, unzoomed.
-               The same state read again keeps the viewer, and with it the panel and the zoom somebody is looking at;
-               OverlayVersion then has it take the new panels and holds in place. BoulderId stays in the key because this
-               page is retained across a navigation between two boulders on the same route template. *@
-            <MultiPanelViewer @key="(BoulderId, PanelView.Epoch)"
-                              WallId="WallId" ShareToken="@ShareToken" Panels="PanelView.Live"
-                              OverlayVersion="PanelView.Version"
-                              StartCol="PanelView.StartCol" StartRow="PanelView.StartRow"
-                              ArrowMode="MultiPanelViewer.ArrowDisplayMode.HoldsOnly"
-                              HoldsByPanel="PanelView.HoldsByPanel"
-                              HoldsProvider="PanelView.LoadPanelHoldsAsync"
-                              HighlightedHoldIds="PanelView.HighlightedHoldIds"
-                              FootHoldIds="ShownHolds.FootHoldIds"
-                              HoldColor="PanelView.HoldColorOf"
-                              HighlightedPanelIds="PanelView.HighlightedPanelIds"
-                              EnableSwipe="true"
-                              HistoricMode="ShownHolds.ShowHistoric"
-                              Compare="PanelView.Compare"
-                              LensOverlay="true"
-                              BoulderFocus="true"
-                              Fullscreen="true" />
-        }
-        else
-        {
-            @* bw-stage-anchor is the positioning context the floating full-screen button needs:
-               .boulder-photo-col is static below the desktop tier. *@
-            <div class="bw-stage-anchor">
-                @* Zoom geometry is owned by JS via `--zoom` (wwwroot/js/viewport.js). *@
-                <div class="photo-viewport photo-section@(ShownHolds.Frame != null ? " bw-framed" : "")" @ref="_photoViewportRef">
-                    @* data-lens-overlay marks this editor so the long-press magnifier bakes the marked-hold
-                       overlay into the lens — boulder detail only; the wall view's editor is never marked. *@
-                    <div class="photo-editor" data-lens-overlay="true">
-                        @PhotoLayers
-                    </div>
-                </div>
-                <StageOpenButton OnOpen="() => _stageOpen = true" />
-                @* Dims the photo around the boulder; the 3D view carries the same lightbulb (Wall3DInline). *@
-                <BoulderFocusButton />
-                @if (_stageOpen)
-                {
-                    @* The SAME layers again inside the takeover. Deliberately a second render of one
-                       fragment rather than moving the live nodes: the inline viewport keeps its
-                       @ref and its own zoom engine, so closing the overlay leaves it exactly as it
-                       was. *@
-                    <StageOverlay OnClose="() => _stageOpen = false" Label="Boulder in full screen"
-                                  ContentKey="@ShownHolds.PhotoUrl" LensOverlay="true" Chrome="FocusChrome">
-                        @PhotoLayers
-                    </StageOverlay>
-                }
-            </div>
-        }
-        </div>
+        <BoulderPhotoView Boulder="_boulder" WallId="WallId" BoulderId="BoulderId" ShareToken="@ShareToken" Show3D="_show3D"
+                          ShownHolds="ShownHolds" PanelView="PanelView"
+                          ShowNow="() => ShowGenerationAsync(historic: false)" ShowThen="() => ShowGenerationAsync(historic: true)" />
         </div>
 
         @* Right column on the desktop tier: everything you DO with the boulder. On the phone tier the columns are
@@ -552,40 +269,6 @@ else
 }
 
 @code {
-    /// <summary>Whether the full-screen landscape takeover is up over the legacy single image.</summary>
-    private bool _stageOpen;
-
-    /// <summary>
-    /// The photo and its hold overlay, as one fragment, so the inline viewport and the full-screen
-    /// takeover draw exactly the same thing without the markup existing twice. Deliberately just the
-    /// two layers: the wrapper differs between the two.
-    /// </summary>
-    private RenderFragment PhotoLayers => @<text>
-        <img src="@ResponsiveImage.Initial(ShownHolds.PhotoUrl)" data-bw-res alt="Wall" class="wall-photo boulder-photo" />
-        <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none">
-            @* The "feet of one colour only" rule is shown as an info banner above the image, not by
-               painting every wall hold of that colour. Only the boulder's own holds (including
-               dedicated orange footholds) are drawn here. *@
-            @* ShownHolds.RenderHolds, not the boulder's raw holds: in the historic view they are the SAME
-               holds translated to the generation on screen. *@
-            @foreach (var bh in HoldStackOrder.BackToFront(ShownHolds.RenderHolds, bh => bh.HoldId, bh => bh.Hold.StackedOnHoldId, bh => HoldBoxArea.Of(bh.Hold)))
-            {
-                @* The same glowing, unfilled, lightly rounded outline as MultiPanelViewer draws a boulder's
-                   holds in; dashed for a virtual hold or one the last update did not find. Foot is
-                   deliberately NOT set: this legacy single-image branch has always drawn every hold as a
-                   plain circle. *@
-                var subdued = bh.Hold.IsVirtual || bh.Hold.KeptUnconfirmedGeneration is not null;
-                <HoldShine @key="bh.HoldId" X="bh.Hold.X" Y="bh.Hold.Y" Radius="bh.Hold.Radius"
-                           ShapePoints="bh.Hold.ShapePoints.AsDocumentRing()" ShapeHoles="bh.Hold.ShapeHoles.AsDocumentRings()"
-                           Color="@BoulderHoldColors.Outline(bh.Type, bh.Usage)" Smooth="true"
-                           Look="@(subdued ? "base" : null)" />
-            }
-        </svg>
-    </text>;
-
-    /// <summary>The focus lightbulb, again inside the full-screen takeover so focus can be toggled there.</summary>
-    private static RenderFragment FocusChrome => @<BoulderFocusButton />;
-
     [Parameter] public Guid WallId { get; set; }
     [Parameter] public Guid BoulderId { get; set; }
     [Parameter] public string? ShareToken { get; set; }
@@ -626,11 +309,6 @@ else
 
     // A reported boulder drops out of the reporter's view: back to the list, the report is with the admins.
     private void LeaveReportedBoulder() => Navigation.NavigateTo($"/walls/{WallId}?view=boulders");
-    // Every wall is a big wall now; the panel viewer is used whenever live panels are present. A
-    // failed panel read leaves the panels empty, and the single-image arm is kept as the
-    // fallback renderer for that case (the centre-panel photo is still served by /photo).
-    private bool UsingMultiPanel => _boulder is not null && PanelView.Live.Count > 0;
-
     // Of two reads of the boulder at once the later one counts (LoadBoulder).
     private int _boulderReads;
     private int _boulderLanded;
@@ -646,8 +324,6 @@ else
     private DateTime _backdateTime = DateTime.Now;
     private LapPicker? _backdateLaps;
 
-    private ElementReference _photoViewportRef;
-    private string? _fitBoxForUrl;
     private DotNetObjectReference<BoulderDetail>? _selfRef;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -666,41 +342,6 @@ else
             {
                 // Never let a missing/failed interop take the page down: without the callback
                 // the queue still delivers, the page just needs a manual reload to catch up.
-            }
-        }
-
-        if (_boulder != null && !UsingMultiPanel)
-        {
-            try
-            {
-                // Re-attach every render, unconditionally. setupScroll is idempotent in JS (it
-                // bails when the engine is already bound to this exact node), so the common case
-                // is a cheap no-op — but after a reconnect or a re-render that rebuilds the photo
-                // viewport, the fresh node has no engine and this is what re-binds it. A one-shot
-                // gate here would leave that fresh DOM with no gesture handlers and zoom silently
-                // dead. No .NET callback: this page shows no zoom read-out.
-                await JS.InvokeVoidAsync("bwViewport.setupScroll", _photoViewportRef, null);
-
-                // Pin the box to the framed wall region (or the whole photo when there is nothing to
-                // frame) so zooming scrolls inside a fixed box instead of growing the card. Re-run only
-                // when the image or the frame changes — the Then/Now toggle swaps PhotoUrl and holds, and
-                // the box (plus its one-time framing scroll) must track the new region.
-                var fitKey = ShownHolds.PhotoUrl + "|" + (ShownHolds.Frame == null ? string.Empty : string.Join(",", ShownHolds.Frame));
-                if (_fitBoxForUrl != fitKey)
-                {
-                    _fitBoxForUrl = fitKey;
-                    await JS.InvokeVoidAsync("bwViewport.fitBox", _photoViewportRef, true, ShownHolds.Frame);
-                }
-            }
-            catch (JSException)
-            {
-                // Stale element reference after a re-render/reconnect: allow a retry on the next
-                // render instead of taking the circuit down with an unhandled exception.
-                _fitBoxForUrl = null;
-            }
-            catch (JSDisconnectedException)
-            {
-                _fitBoxForUrl = null;
             }
         }
 
@@ -776,12 +417,6 @@ else
 
         await InvokeAsync(StateHasChanged);
     }
-
-    /// <summary>
-    /// How many of the boulder's holds the view on screen cannot draw because the generation shown
-    /// has no row for them (on "Now": on the slider's "Then" side). Zero whenever the translation was complete.
-    /// </summary>
-    private int HistoricHoldsMissing => ShownHolds.ShowHistoric ? ShownHolds.UntranslatedHoldCount : PanelView.Compare?.MissingHolds ?? 0;
 
     /// <summary>
     /// The boulder's setters as a human list: "A", "A &amp; B", or "A, B &amp; C". Empty when the

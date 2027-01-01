@@ -18,7 +18,6 @@ ICommentService.GetCommentsAsync
 IBetaVideoService.GetVideosAsync
 IBetaVideoService.GetVideosByShareTokenAsync
 IBoulderService.GetVariantsAsync
-IWall3DViewService.HasActiveGeometryAsync
 ISessionService.GetActiveSessionAsync
 ISessionService.GetLoggingSessionAsync
 ICurrentUserService.GetCurrentUserAsync
@@ -26,6 +25,7 @@ ICommentService.GetCommentsAsync
 IBetaVideoService.GetVideosAsync
 IBetaVideoService.GetVideosByShareTokenAsync
 IActivityLogService.GetBoulderActivityAsync
+IWall3DViewService.HasActiveGeometryAsync
 IWallStyleService.GetCatalogAsync
 IWallHoldTypeService.GetCatalogAsync
 IGradeDisputeThreadService.GetAsync

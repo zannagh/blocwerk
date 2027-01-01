@@ -11,11 +11,11 @@ IWallPanelService.GetHoldLinksAsync
 IPhotoShapeReader.AspectsAsync
 ICommentService.GetCommentsAsync
 IBoulderService.GetVariantsAsync
-IWall3DViewService.HasActiveGeometryAsync
-IScanViewService.GetAsync
 ICommentService.GetCommentsAsync
 IBoulderService.CanCreateAnonymouslyAsync
 IActivityLogService.GetBoulderActivityAsync
+IWall3DViewService.HasActiveGeometryAsync
+IScanViewService.GetAsync
 IWallStyleService.GetCatalogAsync
 IWallHoldTypeService.GetCatalogAsync
 IWallFeed.CurrentAsync

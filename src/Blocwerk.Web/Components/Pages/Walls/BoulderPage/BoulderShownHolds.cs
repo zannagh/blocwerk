@@ -15,7 +15,7 @@ namespace Blocwerk.Web.Components.Pages.Walls.BoulderPage;
 /// Which state of the wall the boulder is shown on ("Now", or "Then") and its holds on it, with what the single photo
 /// needs: its address, the framed region and the holds of the foot colour rule.
 /// </summary>
-internal sealed partial class BoulderShownHolds(
+public sealed partial class BoulderShownHolds(
     IBoulderPageRoute route, IBoulderService boulders, IWallService walls, IWallPanelService panels, IAssetHashReader assetHashes,
     WallCacheState cache, ILogger logger)
 {

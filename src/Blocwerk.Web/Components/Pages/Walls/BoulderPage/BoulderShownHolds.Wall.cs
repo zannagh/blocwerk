@@ -8,7 +8,7 @@ using Blocwerk.Web.Components.Shared;
 namespace Blocwerk.Web.Components.Pages.Walls.BoulderPage;
 
 /// <content>The wall behind the shown holds: its holds' places and the hashes of its photos.</content>
-internal sealed partial class BoulderShownHolds
+public sealed partial class BoulderShownHolds
 {
     private async Task LoadPhotoShasAsync()
     {

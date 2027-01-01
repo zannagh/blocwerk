@@ -1,0 +1,36 @@
+@using Blocwerk.Core.Grades
+@using Blocwerk.Web.Components.Shared
+@using Blocwerk.Web.State
+@* The boulder's rules, above the photo. *@
+
+@if (!string.IsNullOrEmpty(Boulder.FootColorOnly) || Boulder.NoMatch || !string.IsNullOrEmpty(Boulder.CustomRule))
+{
+    <div class="boulder-info-banners">
+        @if (!string.IsNullOrEmpty(Boulder.FootColorOnly))
+        {
+            <div class="boulder-info-banner">
+                All @HoldPalette.DisplayName(Boulder.FootColorOnly).ToLowerInvariant() holds may be used as footholds.
+                @if (NoColorRuleHolds)
+                {
+                    <span class="rule-warn">— no such holds on this wall</span>
+                }
+            </div>
+        }
+        @if (Boulder.NoMatch)
+        {
+            <div class="boulder-info-banner">
+                No matching — you may not use two hands, or a hand and a foot, on the same hold.
+            </div>
+        }
+        @if (!string.IsNullOrEmpty(Boulder.CustomRule))
+        {
+            @* Plain text: @-expression output is HTML-encoded, never MarkupString. *@
+            <div class="boulder-info-banner boulder-custom-rule">@Boulder.CustomRule</div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public Boulder Boulder { get; set; } = default!;
+    [Parameter, EditorRequired] public bool NoColorRuleHolds { get; set; }
+}
