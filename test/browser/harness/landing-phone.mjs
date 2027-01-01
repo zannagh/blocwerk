@@ -1,5 +1,6 @@
 // What the landing page's phone tests share (tests/landing-phone.spec.mjs).
 import { expect } from './fixtures.mjs';
+import { finger } from './finger.mjs';
 
 export const PHONES = [[375, 667], [390, 844], [430, 932], [844, 390]];
 export const SCREENS = 8;
@@ -15,14 +16,26 @@ export async function open(page, url, width, height) {
     await expect(page.locator('.lp h1')).toBeVisible();
 }
 
-/**
- * The cookie notice on the page. It comes with the page's live connection, and a test server that already holds many
- * visitors' pages refuses another; then the same markup is put there, as what is tested is where its styles put it.
- */
+/** The cookie notice, which comes with the page's live connection. */
 export async function withNotice(page) {
-    await page.locator('.bw-consent').waitFor({ timeout: 8000 }).catch(() => page.evaluate(() => document.body.insertAdjacentHTML('beforeend',
-        '<div class="bw-consent"><p>Only cookies the site needs, none for tracking. <a href="/privacy">Learn more</a></p>' +
-        '<button class="bw-consent-accept" onclick="this.parentElement.remove()">OK</button></div>')));
+    await expect(page.locator('.bw-consent')).toBeVisible();
+}
+
+/** One screen's worth of scrolling on: a flick of a finger where the browser takes one from a test, else the wheel. */
+export async function flick(page, browserName) {
+    if (browserName !== 'chromium') {
+        await page.mouse.wheel(0, 400);
+        return;
+    }
+
+    const hand = await finger(page, 'touch');
+    await hand.down({ x: 180, y: 560 });
+    for (let i = 1; i <= 10; i++) {
+        await hand.move({ x: 180, y: 560 - 20 * i });
+        await page.waitForTimeout(16);
+    }
+
+    await hand.up();
 }
 
 /** Screen n at the top of the window. */

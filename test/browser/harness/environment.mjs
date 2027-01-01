@@ -273,11 +273,15 @@ export async function startEnvironment() {
         const app = await startApp(webOut, pg, runDir, storage, github.url, world, stops, kills);
         const proxy = await startProxy(app.port);
         stops.push(proxy.close);
-        // The project's own server: the landing page at "/" (landing.spec.mjs). The same data, a port of its own, no proxy.
+        // The project's own server: the landing page at "/" (landing.spec.mjs). The same data, a port of its own.
         const official = await startApp(webOut, pg, runDir, storage, github.url, world, stops, kills,
             { extra: { Blocwerk__OfficialInstance: 'true' }, logName: 'official.log' });
+        // Behind a proxy of its own: the app limits by address what a stranger opens, and each test is its own (proxy.mjs).
+        const officialProxy = await startProxy(official.port);
+        stops.push(officialProxy.close);
         const state = {
-            baseURL: `http://127.0.0.1:${proxy.port}`, controlURL: `http://127.0.0.1:${proxy.controlPort}`, appPort: app.port, officialURL: `http://127.0.0.1:${official.port}`, world
+            baseURL: `http://127.0.0.1:${proxy.port}`, controlURL: `http://127.0.0.1:${proxy.controlPort}`, appPort: app.port, officialURL: `http://127.0.0.1:${officialProxy.port}`,
+            officialControlURL: `http://127.0.0.1:${officialProxy.controlPort}`, world
         };
         fs.writeFileSync(stateFile, JSON.stringify(state, null, 2));
         guard.ready();

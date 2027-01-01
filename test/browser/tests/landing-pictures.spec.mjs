@@ -61,6 +61,13 @@ test('the app views, light and dark', async ({ browser }) => {
         await page.waitForTimeout(3000);
         await shoot('gym');
         await page.goto('/activity');
+        // The grid opens on this calendar year, nearly empty early in it: take the year the climbing is mostly in.
+        const year = page.getByRole('button', { name: String(new Date(Date.now() - 180 * 864e5).getFullYear()), exact: true });
+        await page.waitForTimeout(2000);
+        if (await year.count()) {
+            await year.click();
+        }
+
         await shoot('activity');
         await page.goto('/profile?tab=account');
         const question = page.getByText('Public walls', { exact: true }).first();

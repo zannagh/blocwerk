@@ -10,6 +10,8 @@
 .lp .lp-hero h1 { font-size: clamp(56px, 9vw, 120px); letter-spacing: -0.04em; font-weight: 700; }
 .lp .lp-hero h1 span { color: var(--accent); }
 .lp-tag { font-size: clamp(22px, 3vw, 34px); color: var(--text-secondary); margin: 12px 0 30px; }
+/* In a narrower window the photo reaches under the line: the lighter grey is then too faint on it. */
+@media (max-width: 1100px) { .lp-hero .lp-tag { color: var(--text); } }
 @media (max-width: 700px) {
     .lp-hero-in { padding-top: 64px; padding-bottom: 56px; }
     .lp-stage { min-width: 700px; opacity: 0.8; }

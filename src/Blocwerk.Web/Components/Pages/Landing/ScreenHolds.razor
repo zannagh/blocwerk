@@ -26,10 +26,11 @@
 
     private static int Count => LandingScreens.Names.Count;
 
-    // The page is at "/" or at "/landing", and <base> is "/": a bare "#s2" on "/landing" would leave for "/".
+    // The page is at "/" or at "/landing", and <base> is "/": a bare "#s2" on "/landing" would leave for "/". The query
+    // stays, or the first tap would load the page anew.
     private string Target(string id)
     {
-        var path = Navigation.ToBaseRelativePath(Navigation.Uri).Split('#', '?')[0];
+        var path = Navigation.ToBaseRelativePath(Navigation.Uri).Split('#')[0];
         return $"{path}#{id}";
     }
 }

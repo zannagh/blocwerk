@@ -6,13 +6,15 @@
 
 @media (max-width: 700px), (max-width: 1000px) and (max-height: 500px) {
     html:has(.lp-home) { scroll-snap-type: y mandatory; }
+    /* The notch at a phone's sides, as properties: everything here that keeps clear of it reads these. */
+    html:has(.lp-home) { --lp-safe-l: env(safe-area-inset-left, 0px); --lp-safe-r: env(safe-area-inset-right, 0px); }
     .lp.lp-home { --lp-bar: 3.5rem; --lp-side: 1.125rem; }
     .lp-home .lp-wrap { padding: 0 var(--lp-side); }
     .lp.lp-home .lp-wd, .lp.lp-home .lp-wd-flex, .lp.lp-home .lp-wd-inline, .lp-home .lp-values { display: none; }
     .lp.lp-home .lp-ph { display: block; }
 
     /* top bar: name, Menu, Open the app */
-    .lp-home .lp-bar { margin-bottom: calc(-1 * var(--lp-bar)); background: color-mix(in srgb, var(--bg) 94%, transparent); padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+    .lp-home .lp-bar { margin-bottom: calc(-1 * var(--lp-bar)); background: color-mix(in srgb, var(--bg) 94%, transparent); padding: 0 var(--lp-safe-r) 0 var(--lp-safe-l); }
     .lp-home .lp-bar .lp-wrap { flex-wrap: wrap; gap: 0 .25rem; min-height: var(--lp-bar); height: auto; padding-top: 0; padding-bottom: 0; }
     .lp.lp-home .lp-mark { font-size: min(1.5rem, 8vw); margin-right: auto; }
     .lp-home .lp-tabs { display: none; }
@@ -26,7 +28,7 @@
 
     /* One screen */
     .lp-home .lp-scene { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; min-height: 100vh; min-height: 100svh; padding: calc(var(--lp-bar) + 11rem) 0 0; scroll-snap-align: start; scroll-snap-stop: always; background: var(--bg); border: 0; border-radius: 0; box-shadow: none; margin: 0; max-width: none; }
-    .lp-home .lp-scene .lp-words { position: relative; max-width: none; margin: 0; padding: 5.5rem calc(var(--lp-side) + env(safe-area-inset-right)) calc(.5rem + env(safe-area-inset-bottom)) calc(var(--lp-side) + env(safe-area-inset-left));
+    .lp-home .lp-scene .lp-words { position: relative; max-width: none; margin: 0; padding: 5.5rem calc(var(--lp-side) + var(--lp-safe-r)) calc(.5rem + env(safe-area-inset-bottom)) calc(var(--lp-side) + var(--lp-safe-l));
         background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--bg) 55%, transparent) 2rem, color-mix(in srgb, var(--bg) 94%, transparent) 4.25rem, var(--bg) 5.25rem); }
     .lp.lp-home .lp-scene .lp-words :is(h2, h3) { font-size: min(2.125rem, 10.5vw); margin: 0 0 .5rem; letter-spacing: -.03em; text-wrap: balance; overflow-wrap: anywhere; }
     .lp.lp-home .lp-scene .lp-words p { font-size: 1.0625rem; line-height: 1.45; color: var(--text); margin: 0; max-width: 34rem; text-wrap: balance; }
@@ -103,6 +105,8 @@
 
     /* The cookie notice lies over the picture, under the bar: never over the holds, the buttons or the words. */
     body:has(.lp-home) .bw-consent { top: 3.75rem; bottom: auto; }
+    /* The open menu has the screen: the notice would lie on its first link. */
+    body:has(.lp-home .lp-menu[open]) .bw-consent { display: none; }
 }
 
 /* A phone on its side: the picture left, the words right. */
@@ -118,7 +122,7 @@
     .lp.lp-home .lp-scene .lp-words :is(h2, h3) { font-size: 1.75rem; }
     .lp.lp-home .lp-scene .lp-words p { font-size: 1rem; }
     .lp-home .lp-where { margin-top: .5rem; width: 100%; }
-    .lp-home .lp-tile .pic { inset: var(--lp-bar) 46% 0 0; order: 0; padding-left: env(safe-area-inset-left); overflow: hidden; }
+    .lp-home .lp-tile .pic { inset: var(--lp-bar) 46% 0 0; order: 0; padding-left: var(--lp-safe-l); overflow: hidden; }
     .lp-home .lp-device img { margin-top: calc(var(--ly) / 1206 * -100%); }
     /* The whole map beside the words. */
     .lp-home .lp-tile[data-shot="gym"] img { width: 54%; margin: calc(var(--ly) / 1206 * -54%) auto 0; }
@@ -127,14 +131,14 @@
     .lp-home .lp-compare figure { min-height: 0; }
     .lp-home .lp-compare img { width: 130%; left: -20%; transform: translateY(-40%); }
     .lp-home .lp-stage { inset: 0 auto 0 0; }
-    .lp-home .lp-scene.lp-hero .lp-words { width: 100%; margin-left: 0; padding-right: 40%; padding-left: calc(var(--lp-side) + env(safe-area-inset-left));
+    .lp-home .lp-scene.lp-hero .lp-words { width: 100%; margin-left: 0; padding-right: 40%; padding-left: calc(var(--lp-side) + var(--lp-safe-l));
         background: linear-gradient(90deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 94%, transparent) 56%, color-mix(in srgb, var(--bg) 60%, transparent) 72%, transparent 96%); }
     .lp.lp-home .lp-hero h1 { font-size: 3.25rem; }
     .lp.lp-home .lp-scene .lp-words .lp-tag { font-size: 1.25rem; margin-bottom: .375rem; }
     .lp-home .lp-hero .lp-cta { margin-top: .75rem; }
     .lp-home .lp-tail .lp-two { grid-template-columns: 1fr 1fr; }
     .lp-lanes { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
-    body:has(.lp-home) .bw-consent { top: .25rem; left: 10.5rem; right: 14rem; }
+    body:has(.lp-home) .bw-consent { top: .25rem; left: calc(10.5rem + var(--lp-safe-l)); right: calc(14rem + var(--lp-safe-r)); }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,8 +1,6 @@
 @using Blocwerk.Core.Roadmap
-@using Blocwerk.Core.WhatsNew
 @inject BlocwerkSettings Settings
-@inject IRoadmapService Roadmap
-@inject IReleaseNotesService Releases
+@inject FrontPageRoadmap Roadmap
 @inject TimeProvider Clock
 @* The roadmap in short: per lane what is out last and what is coming. The whole of it is on /roadmap. *@
 
@@ -60,10 +58,9 @@
         }
 
         today = DateOnly.FromDateTime(Clock.GetUtcNow().UtcDateTime);
-        var releases = Releases.GetAsync();
-        if (await Roadmap.GetAsync() is { } data)
+        if (await Roadmap.GetAsync() is var (data, feed))
         {
-            view = RoadmapView.Of(data, (await releases).Releases);
+            view = RoadmapView.Of(data, feed.Releases);
         }
     }
 

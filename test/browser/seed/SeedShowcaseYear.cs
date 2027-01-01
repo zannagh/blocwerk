@@ -55,7 +55,7 @@ internal static class SeedShowcaseYear
             db.Attempts.Add(new Attempt
             {
                 BoulderId = byGrade[top - 1 - i].Id, UserId = userId, ActivityId = activity.Id,
-                Type = i % 4 == 3 ? AttemptType.Flash : AttemptType.Send, Timestamp = start.AddMinutes(8 * i),
+                Type = i % 3 == 1 ? AttemptType.Flash : AttemptType.Send, Timestamp = start.AddMinutes(8 * i),
             });
         }
 

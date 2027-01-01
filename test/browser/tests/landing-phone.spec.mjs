@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { test, expect } from '../harness/fixtures.mjs';
 import { stateFile } from '../harness/environment.mjs';
 import { pictures } from '../harness/pictures.mjs';
-import { box, inside, open, goTo, coveredByNotice, PHONES, SCREENS, withNotice } from '../harness/landing-phone.mjs';
+import { box, inside, open, goTo, coveredByNotice, PHONES, SCREENS, withNotice, flick } from '../harness/landing-phone.mjs';
 
 const official = () => JSON.parse(fs.readFileSync(stateFile, 'utf8')).officialURL;
 
@@ -13,7 +13,6 @@ for (const [width, height] of PHONES) {
     test(`at ${width}x${height} every screen is whole and the notice covers nothing`, async ({ page }) => {
         await open(page, official(), width, height);
         await withNotice(page);
-        await expect(page.locator('.bw-consent-accept')).toBeVisible();
         await expect(page.locator('.lp-scene')).toHaveCount(SCREENS);
         for (let n = 1; n <= SCREENS; n++) {
             await goTo(page, n);
@@ -56,6 +55,89 @@ test('the holds say where one is and lead there, the arrow goes one on, and afte
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await page.waitForTimeout(800);
     await expect(page.locator('.lp-foot a').last()).toBeInViewport();
+});
+
+test('on its side, a notch at either side: the notice covers neither the name nor the menu', async ({ page }) => {
+    await open(page, official(), 844, 390);
+    await withNotice(page);
+    for (const inset of ['47px', '59px']) {
+        await page.evaluate(value => {
+            document.documentElement.style.setProperty('--lp-safe-l', value);
+            document.documentElement.style.setProperty('--lp-safe-r', value);
+        }, inset);
+        expect(await coveredByNotice(page, '#s1'), `with insets of ${inset}`).toEqual([]);
+        expect((await box(page.locator('.lp-mark'))).x).toBeGreaterThanOrEqual(Number.parseInt(inset, 10));
+    }
+});
+
+for (const [width, height] of PHONES) {
+    test(`at ${width}x${height} the open menu is not under the notice`, async ({ page }) => {
+        await open(page, official(), width, height);
+        await withNotice(page);
+        await page.locator('.lp-menu summary').click();
+        await expect(page.locator('.lp-menu nav a').first()).toBeVisible();
+        expect(await coveredByNotice(page, '.lp-menu')).toEqual([]);
+    });
+}
+
+test('the holds keep the query of the address, and a tap stays on the page', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(official() + '/?utm_source=x');
+    await withNotice(page);
+    await page.evaluate(() => { window.stayed = true; });
+    await page.locator('#s1 .lp-dot').nth(1).click();
+    await expect(page).toHaveURL(/\?utm_source=x#s2$/);
+    expect(await page.evaluate(() => window.stayed), 'the page was not loaded anew').toBe(true);
+});
+
+/** The number of the screen that stands at the top of the window, 0 for none. */
+const atTop = page => page.evaluate(() => [...document.querySelectorAll('.lp-scene')].findIndex(e => Math.abs(e.getBoundingClientRect().top) < 2) + 1);
+
+test('scrolling goes through every screen one by one and on past the last to the footer', async ({ page }) => {
+    await open(page, official(), 390, 844);
+    await withNotice(page);
+    await page.mouse.move(195, 400);
+    for (let n = 2; n <= SCREENS; n++) {
+        await page.mouse.wheel(0, 500);
+        await expect.poll(() => atTop(page), `screen ${n}`).toBe(n);
+        await page.waitForTimeout(400);
+    }
+
+    const foot = page.locator('.lp-foot a').last();
+    await expect(async () => {
+        await page.mouse.wheel(0, 700);
+        await expect(foot).toBeInViewport({ timeout: 300 });
+    }).toPass();
+});
+
+test.describe('with a finger', () => {
+    test.use({ hasTouch: true });
+
+    test('with text at 200 % a screen taller than the window can be scrolled through', async ({ page, browserName }) => {
+        await open(page, official(), 375, 667);
+        await withNotice(page);
+        await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+        const tall = await page.evaluate(() => [...document.querySelectorAll('.lp-scene')]
+            .findIndex((e, i, all) => i < all.length - 1 && e.getBoundingClientRect().height > innerHeight + 40) + 1);
+        expect(tall, 'a screen taller than the window').toBeGreaterThan(0);
+        await goTo(page, tall);
+        await page.mouse.move(187, 400);
+        const bottom = () => page.locator(`#s${tall}`).evaluate(e => Math.round(e.getBoundingClientRect().bottom - innerHeight));
+        // Small steps: the end of the tall screen is reached, not jumped over, and then the next screen comes.
+        await expect(async () => {
+            await page.mouse.wheel(0, 60);
+            await page.waitForTimeout(300);
+            expect(await bottom()).toBeLessThanOrEqual(2);
+        }).toPass();
+        const end = await page.locator(`#s${tall}`).evaluate(e => e.offsetTop + e.offsetHeight - innerHeight);
+        await expect(async () => {
+            await page.evaluate(top => window.scrollTo({ top, behavior: 'instant' }), end);
+            await page.waitForTimeout(300);
+            await flick(page, browserName);
+            await page.waitForTimeout(900);
+            expect(await atTop(page)).toBe(tall + 1);
+        }).toPass();
+    });
 });
 
 test('the faults the page had on a phone are gone', async ({ page }) => {
