@@ -29,6 +29,7 @@ public static class ReleaseNotesServices
 
         // The /roadmap page reads the same repository the same way, over the same client.
         services.AddSingleton<Roadmap.IRoadmapService, Roadmap.GitHubRoadmapService>();
+        services.AddSingleton<Roadmap.FrontPageRoadmap>();
         return services;
     }
 }

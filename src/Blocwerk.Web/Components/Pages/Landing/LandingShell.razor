@@ -5,18 +5,30 @@
 
 @if (Settings.OfficialInstance)
 {
-    <div class="lp">
+    <div class="lp @(Screens ? "lp-home" : null)">
         <header class="lp-bar">
             <div class="lp-wrap">
                 @* "/landing", not "/": that one sends a signed-in person into the app while they are reading. *@
                 <a class="lp-mark" href="/landing">Blocwerk<span>.</span></a>
                 <nav class="lp-tabs" aria-label="Main">
-                    <a href="/landing" aria-current="@Current("home")">Home</a>
-                    <a href="/about/features" aria-current="@Current("features")">Features</a>
-                    <a href="/about/docs" aria-current="@Current("docs")">Docs</a>
-                    <a href="/gym-owners" aria-current="@Current("gyms")">For gym owners</a>
-                    <a href="/roadmap" aria-current="@Current("roadmap")">Roadmap</a>
+                    @foreach (var (tab, href, name) in Tabs)
+                    {
+                        <a href="@href" aria-current="@Current(tab)">@name</a>
+                    }
                 </nav>
+                @if (Screens)
+                {
+                    @* On a phone the screens take the room the tabs had: the same links, behind "Menu". No script. *@
+                    <details class="lp-menu">
+                        <summary>Menu</summary>
+                        <nav aria-label="Main">
+                            @foreach (var (tab, href, name) in Tabs)
+                            {
+                                <a href="@href" aria-current="@Current(tab)">@name</a>
+                            }
+                        </nav>
+                    </details>
+                }
                 @* Beside the tabs, not in them: on a phone it takes the name's row, or one of its own when the text is large. *@
                 <OpenAppLink Class="lp-open" />
             </div>
@@ -40,9 +52,19 @@
 }
 
 @code {
+    private static readonly (string Tab, string Href, string Name)[] Tabs =
+    [
+        ("home", "/landing", "Home"), ("features", "/about/features", "Features"), ("docs", "/about/docs", "Docs"),
+        ("gyms", "/gym-owners", "For gym owners"), ("roadmap", "/roadmap", "Roadmap"),
+    ];
+
     /// <summary>Which tab is open: home, features, docs, gyms or roadmap.</summary>
     [Parameter, EditorRequired]
     public string Active { get; set; } = "home";
+
+    /// <summary>The page is shown a screen at a time on a phone (the home tab).</summary>
+    [Parameter]
+    public bool Screens { get; set; }
 
     [Parameter]
     public RenderFragment? ChildContent { get; set; }

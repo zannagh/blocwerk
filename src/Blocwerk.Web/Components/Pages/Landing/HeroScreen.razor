@@ -1,0 +1,31 @@
+@inject BlocwerkSettings Settings
+@* The first thing on the landing page, and on a phone its first screen. *@
+
+<div class="lp-hero lp-scene" id="s1">
+    <div class="lp-stage">
+        <picture>
+            <source media="(max-width: 700px) and (orientation: portrait)" type="image/webp" srcset="@Assets["img/landing/phone/wall-portrait.webp"]" />
+            <source media="(max-width: 700px) and (orientation: portrait)" srcset="@Assets["img/landing/phone/wall-portrait.jpg"]" />
+            <img class="photo" src="@Assets["img/landing/wall.jpg"]" alt="A home climbing wall full of holds" />
+        </picture>
+        <picture>
+            <source media="(max-width: 700px) and (orientation: portrait)" srcset="@Assets["img/landing/phone/holds-portrait.svg"]" />
+            <img src="@Assets["img/landing/holds.svg"]" alt="" />
+        </picture>
+    </div>
+    <div class="lp-fade"></div>
+    <div class="lp-wrap lp-hero-in lp-words">
+        <h1>Blocwerk<span>.</span></h1>
+        <p class="lp-tag">Your wall, hold by hold.</p>
+        <p class="lp-ph">Set boulders on your wall, log what you climb at home or in a gym, and decide what others see.</p>
+        <div class="lp-cta">
+            <OpenAppLink Class="lp-btn" Hint="Look around without an account." />
+            <a class="lp-btn ghost lp-wd" href="/about/features">See what it does</a>
+            @if (Settings.AppStoreUrl is { } appStore)
+            {
+                <a class="lp-badge" href="@appStore" aria-label="Download on the App Store"><span>Download on the<b>App Store</b></span></a>
+            }
+        </div>
+        <ScreenHolds Number="1" />
+    </div>
+</div>

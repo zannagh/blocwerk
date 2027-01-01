@@ -1,0 +1,37 @@
+@* The app's own views: cards on a wide page, a full screen each on a phone. Light and dark pictures follow the theme. *@
+
+<section class="lp-blk lp-get">
+    <div class="lp-wrap">
+        <h2 class="lp-get-title">What you get</h2>
+        <p class="sub lp-wd">From the app, as it is today.</p>
+        <div class="lp-tiles">
+            @foreach (var view in LandingScreens.Views)
+            {
+                <div class="lp-tile lp-scene" id="@($"s{view.Screen}")" data-shot="@view.Image" data-focus="@(view.Image == "gym" ? "810 2340" : null)" style="@($"--y:{view.Y};--ly:{view.Ly}")">
+                    <div class="pic">
+                        <div class="lp-device">
+                            @foreach (var theme in Themes)
+                            {
+                                var name = $"img/landing/phone/{view.Image}-{theme}";
+                                <picture class="@($"lp-shot-{theme}")">
+                                    <source type="image/webp" srcset="@($"{Assets[$"{name}-804.webp"]} 804w, {Assets[$"{name}-1206.webp"]} 1206w")" sizes="(max-width: 700px) 100vw, 400px" />
+                                    <img src="@Assets[$"{name}.jpg"]" width="1206" height="2622" loading="lazy" decoding="async" alt="@view.Alt" />
+                                </picture>
+                            }
+                        </div>
+                    </div>
+                    <div class="tx lp-words">
+                        <h3>@view.Title</h3>
+                        <p>@view.Text</p>
+                        <ScreenHolds Number="view.Screen" />
+                    </div>
+                </div>
+            }
+        </div>
+        <p class="lp-more lp-wd"><a href="/about/features">All features</a></p>
+    </div>
+</section>
+
+@code {
+    private static readonly string[] Themes = ["light", "dark"];
+}

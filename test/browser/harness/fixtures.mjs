@@ -61,6 +61,7 @@ export const test = base.extend({
             .filter(([name, value]) => JSON.stringify(value) !== JSON.stringify(testInfo.project.use[name])));
         const options = { baseURL, serviceWorkers, javaScriptEnabled, ...asked };
         await proxyClient(readState().controlURL).person();
+        await proxyClient(readState().officialControlURL).person();
         const device = name => {
             const { defaultBrowserType, ...descriptor } = devices[phone || name];
             return descriptor;

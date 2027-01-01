@@ -286,9 +286,20 @@ internal sealed class SeedWalls
                 db, built.Wall, db.WallPanels.Local.Single(p => p.WallId == built.Wall.Id), productOwners[engine].Id, engine);
         }
 
+        // Only for the landing page's pictures: the seeder runs from the repository's root (harness/environment.mjs).
+        var showcase = Environment.GetEnvironmentVariable("BW_SHOWCASE") == "1" ? AddUser("alex@browser.test", "Alex") : null;
+        var showcaseWall = Guid.Empty;
+        var showcaseGym = Guid.Empty;
+        if (showcase is not null)
+        {
+            var friends = new[] { "Sam", "Kim", "Robin", "Charlie" }.Select(n => AddUser($"{n.ToLowerInvariant()}-show@browser.test", n)).ToList();
+            showcaseWall = SeedShowcase.Add(db, showcase, friends, Directory.GetCurrentDirectory());
+            showcaseGym = SeedShowcaseGym.Add(db, showcase);
+        }
+
         await db.SaveChangesAsync();
 
-        return new SeededWorld(
+        var world = new SeededWorld(
             new Dictionary<string, SeededUser>(readers.Concat(walkers))
             {
                 ["alice"] = new(alice.Id, alice.DisplayName),
@@ -413,6 +424,14 @@ internal sealed class SeedWalls
             layerGyms,
             tablet,
             training);
+        if (showcase is not null)
+        {
+            world.Users["showcase"] = new(showcase.Id, showcase.DisplayName);
+            world.Walls["showcase"] = new(showcaseWall, [], null, null, null, null);
+            world.MapGyms["showcase"] = new(showcaseGym, SeedShowcaseGym.Name, [], []);
+        }
+
+        return world;
     }
 
     // One boulder per browser project for the specs that log on a boulder (boulder-page-cleanup): the browsers share this

@@ -25,13 +25,21 @@ for (const width of [320, 360, 390, 1280]) {
         for (const [at, shot] of [['/', 'home'], ['/about/features', 'features'], ['/about/docs', 'docs'], ['/gym-owners', 'gym-owners'], ['/roadmap', 'roadmap']]) {
             await page.goto(official() + at);
             await expect(page.locator('.lp-bar a.lp-open')).toBeVisible();
+            // On a phone the home tab has its links behind "Menu" (the screens take the tabs' room); the rest keep the tabs.
+            const folded = at === '/' && width <= 700;
+            if (folded) {
+                await expect(page.locator('.lp-tabs')).toBeHidden();
+                await page.locator('.lp-menu summary').click();
+                await expect(page.locator('.lp-menu nav a')).toHaveText(['Home', 'Features', 'Docs', 'For gym owners', 'Roadmap']);
+                await page.locator('.lp-menu summary').click();
+            }
 
             // All in one look: the name and the tabs, as they lie at one moment.
-            const boxes = await page.locator('.lp-bar a').evaluateAll(all => all.map(one => {
+            const boxes = await page.locator('.lp-bar a').evaluateAll(all => all.filter(one => one.checkVisibility()).map(one => {
                 const { x, y, width: wide, height } = one.getBoundingClientRect();
                 return { name: one.textContent.trim(), x, y, width: wide, height };
             }));
-            expect(boxes.map(box => box.name)).toEqual(['Blocwerk.', 'Home', 'Features', 'Docs', 'For gym owners', 'Roadmap', 'Open the app']);
+            expect(boxes.map(box => box.name)).toEqual(folded ? ['Blocwerk.', 'Open the app'] : ['Blocwerk.', 'Home', 'Features', 'Docs', 'For gym owners', 'Roadmap', 'Open the app']);
             for (const box of boxes) {
                 expect(box.width, `${box.name} shows at ${at}`).toBeGreaterThan(0);
                 expect(box.x, `${box.name} starts on the screen at ${at}`).toBeGreaterThanOrEqual(0);
@@ -113,7 +121,13 @@ for (const width of [390, 1280]) {
 
         // Reading on keeps a signed-in person on the landing pages, by the Home tab and by the name.
         for (const way of [page.locator('.lp-tabs').getByRole('link', { name: 'Home' }), page.locator('.lp-mark')]) {
-            await page.locator('.lp-tabs').getByRole('link', { name: 'Features' }).click();
+            if (width <= 700) {
+                await page.locator('.lp-menu summary').click();
+                await page.locator('.lp-menu').getByRole('link', { name: 'Features' }).click();
+            } else {
+                await page.locator('.lp-tabs').getByRole('link', { name: 'Features' }).click();
+            }
+
             await expect(page.locator('.lp h1')).toHaveText('Features');
             await way.click();
             await expect(page).toHaveURL(/\/landing$/);

@@ -1,0 +1,69 @@
+@using Blocwerk.Core.Roadmap
+@inject BlocwerkSettings Settings
+@inject FrontPageRoadmap Roadmap
+@inject TimeProvider Clock
+@* The roadmap in short: per lane what is out last and what is coming. The whole of it is on /roadmap. *@
+
+<section class="lp-blk lp-ph">
+    <div class="lp-wrap">
+        <h2>Roadmap</h2>
+        <p class="sub">What is out now, what comes next and how far it is.</p>
+        @if (view is not null)
+        {
+            <div class="lp-lanes">
+                @foreach (var lane in view.Lanes)
+                {
+                    <div class="lp-lane">
+                        <h3>@lane.Title</h3>
+                        <ol>
+                            @foreach (var (stop, i) in Shown(lane).Select((s, i) => (s, i)))
+                            {
+                                var shape = $"#rm-hold-{i % 5}";
+                                <li class="@(stop.Kind == RoadmapStopKind.Coming && stop.Day is null ? "loose" : null)">
+                                    <svg class="@($"lp-hold {RoadmapWords.Look(stop)}")" viewBox="0 0 30 26" aria-hidden="true"><use href="@shape" /></svg>
+                                    <div>
+                                        <b>@stop.Name</b>
+                                        <span>@RoadmapWords.When(stop, today)</span>
+                                        @if (stop.Kind != RoadmapStopKind.Out)
+                                        {
+                                            <span>@RoadmapWords.Count(stop)</span>
+                                        }
+                                        @if (stop.Kind == RoadmapStopKind.Coming && !stop.Talk && stop.Items.Count > 0)
+                                        {
+                                            <span class="lp-meter" aria-hidden="true"><i style="@($"width:{100 * stop.Ready / stop.Items.Count}%")"></i></span>
+                                        }
+                                    </div>
+                                </li>
+                            }
+                        </ol>
+                    </div>
+                }
+            </div>
+        }
+        <p><a class="lp-tap" href="/roadmap">What is in each release</a></p>
+        <p class="sub">Dates are plans, not promises.</p>
+    </div>
+</section>
+
+@code {
+    private RoadmapView? view;
+    private DateOnly today;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // LandingShell sends every other instance to "/": such a one never asks GitHub for this.
+        if (!Settings.OfficialInstance)
+        {
+            return;
+        }
+
+        today = DateOnly.FromDateTime(Clock.GetUtcNow().UtcDateTime);
+        if (await Roadmap.GetAsync() is var (data, feed))
+        {
+            view = RoadmapView.Of(data, feed.Releases);
+        }
+    }
+
+    private static IEnumerable<RoadmapStop> Shown(RoadmapLane lane) =>
+        lane.Stops.Where(s => s.Kind == RoadmapStopKind.Out).TakeLast(1).Concat(lane.Stops.Where(s => s.Kind != RoadmapStopKind.Out));
+}

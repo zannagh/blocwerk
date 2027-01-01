@@ -2,15 +2,15 @@
    site's tokens from app.css, so light, dark and the theme switch all follow. */
 .lp {
     --lp-fill: var(--accent-fill);
-    --lp-photo: 0.22;
+    --lp-photo: 0.8;
     --lp-wrap: 1160px;
     min-height: 100vh;
     background: var(--bg);
     color: var(--text);
     font: 17px/1.55 var(--font-body);
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lp { --lp-photo: 0.3; } }
-[data-theme="dark"] .lp { --lp-photo: 0.3; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lp { --lp-photo: 0.6; } }
+[data-theme="dark"] .lp { --lp-photo: 0.6; }
 
 .lp *, .lp *::before, .lp *::after { box-sizing: border-box; }
 .lp h1, .lp h2, .lp h3 { font-family: var(--font-display); color: var(--text-heading); line-height: 1.12; letter-spacing: -0.02em; margin: 0; }
@@ -39,6 +39,13 @@
     .lp-tabs { gap: 0; order: 1; flex: 1 0 100%; }
     .lp .lp-mark { line-height: 36px; }
     .lp .lp-bar a.lp-open { padding: 7px 14px; font-size: 14px; }
+}
+@media (min-width: 701px) and (max-width: 900px) {
+    /* The name, five tabs and the button in one row: smaller, or the last tab is cut off. */
+    .lp-bar .lp-wrap { gap: 10px; }
+    .lp-tabs { gap: 0; }
+    .lp .lp-tabs a { padding: 9px 6px; font-size: 14px; }
+    .lp .lp-bar a.lp-open { padding: 9px 12px; font-size: 14px; }
 }
 @media (max-width: 480px) {
     /* Five tabs are more than the narrowest phones hold in one row. */
