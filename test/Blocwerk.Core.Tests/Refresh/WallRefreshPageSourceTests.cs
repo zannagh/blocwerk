@@ -54,7 +54,8 @@ public class WallRefreshPageSourceTests
         var adminsOnly = markup.LastIndexOf("@if (_isAdmin)", wallSettings, StringComparison.Ordinal);
         Assert.True(adminsOnly > rail, "the Wall Settings card is mounted for wall admins");
         Assert.True(activityEnd > 0 && rail > activityEnd && rail < wallSettings, "\"Update wall\" sits between the Activity and Wall Settings cards");
-        var overview = Read("src/Blocwerk.Web/Components/Pages/Walls/WallPage/WallRail.razor");
+        var overview = string.Concat(new[] { "WallRail", "WallViewerNotice", "WallPhotoStage", "WallPanelSelector", "PanelLinkCallout" }
+            .Select(part => Read($"src/Blocwerk.Web/Components/Pages/Walls/WallPage/{part}.razor")));
         Assert.Contains("<Wall3DLink", overview, StringComparison.Ordinal);
         Assert.DoesNotContain("/update", overview, StringComparison.Ordinal);
 

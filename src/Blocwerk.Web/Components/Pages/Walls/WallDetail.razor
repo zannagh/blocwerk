@@ -220,7 +220,7 @@ else
             }
             <div class="wall-main">
                 <div class="wall-detail-card">
-                    <WallViewerNotice IsAnonymous="_isAnonymous" IsGuest="_isGuest" IsPublicGuest="IsPublicGuest" IsDemo="_wall.IsDemo"
+                    <WallViewerNotice IsAnonymous="_isAnonymous" IsGuest="_isGuest" IsVisitor="KioskViewing.IsVisitor(KioskContext)" IsPublicGuest="IsPublicGuest" IsDemo="_wall.IsDemo"
                                       AccessHref="@GuestAccessHref(WallId)" AccessLabel="@GuestAccessLabel" />
 
                     @* Members know which wall they opened; a guest often comes by a link. *@

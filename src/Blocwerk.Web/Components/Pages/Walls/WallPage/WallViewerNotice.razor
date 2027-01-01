@@ -12,7 +12,7 @@
         <a href="/kiosk/users">Pick yourself</a> to log attempts and set boulders.
     </div>
 }
-else if (IsAnonymous && KioskViewing.IsVisitor(KioskContext))
+else if (IsAnonymous && IsVisitor)
 {
     <div class="bw-anon-notice">
         <span>You're visiting as a guest</span> until
@@ -38,6 +38,13 @@ else if (IsAnonymous && !IsPublicGuest)
 @code {
     [Parameter, EditorRequired] public bool IsAnonymous { get; set; }
     [Parameter, EditorRequired] public bool IsGuest { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether a visitor's link is still on. It runs out by the clock, so the page asks
+    /// at each redraw: asked here it would not be, since an unchanged set of parameters leaves this component as it is.
+    /// </summary>
+    [Parameter, EditorRequired] public bool IsVisitor { get; set; }
+
     [Parameter, EditorRequired] public bool IsPublicGuest { get; set; }
     [Parameter, EditorRequired] public bool IsDemo { get; set; }
     [Parameter, EditorRequired] public string AccessHref { get; set; } = default!;
