@@ -20,10 +20,14 @@ public sealed class EditorPlaceParametersTests
         // Today's, and the one in the new editor's window.
         Assert.Equal(2, border.Count);
         Assert.Equal(2, editors.Count);
+        // The border's place is on the Wall Shape card: what the card passes, and what the page gives the card for it.
         AssertGiven(
-            Assert.Single(Editors("Pages/Walls/WallDetail.razor", "WallBorderSetting")),
-            "WallId=_wall.Id", "Holds=_holds", "BorderPoints=_borderPoints", "CanEditShape=_isAdmin",
+            Assert.Single(Editors("Pages/Walls/WallPage/WallShapeCard.razor", "WallBorderSetting")),
+            "WallId=Wall.Id", "Holds=Holds", "BorderPoints=BorderPoints", "CanEditShape=IsAdmin",
             "OnBorderChanged=OnBorderChanged");
+        Assert.Superset(
+            new HashSet<string> { "Wall=_wall", "Holds=_holds", "BorderPoints=_borderPoints", "IsAdmin=_isAdmin", "OnBorderChanged=OnBorderChanged" },
+            Assert.Single(Editors("Pages/Walls/WallDetail.razor", "WallShapeCard")));
         AssertGiven(
             border[0],
             "WallId=WallId", "Holds=Holds", "BorderPoints=BorderPoints", "CanEdit=false", "CanEditShape=CanEditShape", "BorderOnly=true",

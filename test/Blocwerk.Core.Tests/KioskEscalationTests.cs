@@ -578,14 +578,14 @@ public class KioskEscalationTests
     public void TheWallPageHidesTheApiKeyAndPairingCardsFromAKiosk()
     {
         var wall = Path.Combine(
-            RepositoryRoot(), "src", "Blocwerk.Web", "Components", "Pages", "Walls", "WallDetail.razor");
-        Assert.True(File.Exists(wall), $"WallDetail.razor not found at '{wall}'.");
+            RepositoryRoot(), "src", "Blocwerk.Web", "Components", "Pages", "Walls", "WallPage", "WallAccessCards.razor");
+        Assert.True(File.Exists(wall), $"WallAccessCards.razor not found at '{wall}'.");
 
         var source = File.ReadAllText(wall);
         foreach (var card in new[] { "<WallApiKeyPanel", "<WallKioskPairingPanel" })
         {
             var at = source.IndexOf(card, StringComparison.Ordinal);
-            Assert.True(at > 0, $"{card} not found in WallDetail.razor.");
+            Assert.True(at > 0, $"{card} not found in WallAccessCards.razor.");
             Assert.Contains(
                 "KioskContext.IsKiosk",
                 source[Math.Max(0, at - 600)..at],

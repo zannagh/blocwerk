@@ -24,6 +24,7 @@
 @implements IDisposable
 @using Blocwerk.Web.Components.Shared
 @using Blocwerk.Web.Components.Shared.Live
+@using Blocwerk.Web.Components.Pages.Walls.WallPage
 @using Blocwerk.Core.Detection.Outlines
 @using Blocwerk.Core.Helpers
 
@@ -81,46 +82,8 @@ else
             @if (IsPublicGuest) { <GuestWallBanner WallId="WallId" SignedIn="PublicReader.SignedIn" /> }
             @if (!IsPublicGuest)
             {
-            @* Activity is visible to all wall members; settings/shape/API keys stay admin-only. A kiosk tablet reads
-               activity per boulder only (BoulderActivityFeed), never this wall-wide log. Starts closed on every visit. *@
-            <details class="settings-panel settings-card">
-                <summary class="settings-card-summary"><h2>Activity</h2></summary>
-                <div class="settings-card-body">
-                    @if (_isAnonymous)
-                    {
-                        <p class="empty-activity">Sign in to see this wall's activity.</p>
-                    }
-                    else if (_activityItems == null)
-                    {
-                        <p class="loading-small">Loading...</p>
-                    }
-                    else
-                    {
-                        @foreach (var item in _activityItems)
-                        {
-                            <div class="activity-row">
-                                <span class="attempt-type activity-chip @WallActivityText.ChipTone(item.Type)">@WallActivityText.Chip(item.Type)</span>
-                                <span class="activity-text">@ActivityAuthor(item) @ActivityVerb(item)</span>
-                                <span class="activity-time"><LocalTime Value="@item.Timestamp" Format="LocalTimeFormat.Relative" /></span>
-                            </div>
-                        }
-                        @if (_activityTotal > _activityItems.Count)
-                        {
-                            <div class="activity-pager">
-                                @if (_activityPage > 0)
-                                {
-                                    <button class="pager-btn" @onclick="() => LoadActivity(_activityPage - 1)">&larr; Newer</button>
-                                }
-                                <button class="pager-btn" @onclick="() => LoadActivity(_activityPage + 1)">Older &rarr;</button>
-                            </div>
-                        }
-                        @if (_activityItems.Count == 0)
-                        {
-                            <p class="empty-activity">No activity yet.</p>
-                        }
-                    }
-                </div>
-            </details>
+            <WallActivityCard IsAnonymous="_isAnonymous" Items="_activityItems" Total="_activityTotal" Page="_activityPage" CurrentUserId="_currentUserId"
+                              OnNewer="ShowNewerActivity" OnOlder="ShowOlderActivity" />
 
             }
             @* The one way into a wall update: upload, one review, apply (wall admins, own device only). Here on the
@@ -140,106 +103,11 @@ else
 
             @if (_isAdmin)
             {
-                <LazySettingsCard Title="Wall Settings" Reveals="wall-panels start-again-title" Eager="@(_showBigUpdate || _resumePanelId is not null)">
-
-                    <div class="form-group">
-                        <label class="filter-check">
-                            <input type="checkbox" checked="@_wall.UnderMaintenance" @onchange="OnToggleMaintenance" />
-                            Update mode: hide this wall from others
-                        </label>
-                        <p class="field-hint">Optional, and separate from the updates below. Turn it on while you work if climbers should not see a half-updated wall: everyone except you sees a "being updated" notice. It does not update anything by itself.</p>
-                    </div>
-
-                    @if (!KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
-                    {
-                        <WallScanList WallId="WallId" />
-                    }
-
-                    @* Anchor for "where panel photos are managed" (linked from the capture section). *@
-                    <div id="wall-panels">
-                    <OwnRunnersHint WallId="WallId" />
-                    @if (_showBigUpdate)
-                    {
-                        <BigWallUpdate WallId="WallId" Prefill="_bigUpdatePrefill"
-                                       OnClose="CloseBigUpdate" OnPromoted="OnBigUpdatePromoted" />
-                    }
-                    else
-                    {
-                        <div class="form-group">
-                            <WallPanelGrid @key="_panelGridKey" WallId="WallId" AutoResumePanelId="_resumePanelId" />
-                            @* An update session belongs to the wall, so a second moderator should JOIN
-                               it rather than collide with it — say who has it open and since when. *@
-                            @if (_openUpdate is { } openUpdate)
-                            {
-                                <p class="staged-hint">
-                                    An update is already in progress, started by
-                                    @(openUpdate.CreatedByName ?? "another admin") on
-                                    @openUpdate.CreatedAt.ToLocalTime().ToString("d MMM yyyy, HH:mm").
-                                    @if (openUpdate.LastActiveByUserId is not null
-                                         && openUpdate.LastActiveByUserId != openUpdate.CreatedByUserId)
-                                    {
-                                        <span>
-                                            Last continued by @(openUpdate.LastActiveByName ?? "another admin")
-                                            on @openUpdate.UpdatedAt.ToLocalTime().ToString("d MMM yyyy, HH:mm").
-                                        </span>
-                                    }
-                                    <span>Opening it continues where they left off.</span>
-                                </p>
-                            }
-                            @* The wall page's "Update wall" button is the one way in; this card repeats it next to the panel
-                               grid. Not on the wall tablet (the page refuses kiosks too), not behind a share link. The
-                               step-by-step wizard is no longer offered here; one already open can still be continued. *@
-                            <div class="update-actions" role="group" aria-labelledby="update-actions-title">
-                                <h3 class="update-actions-title" id="update-actions-title">Update the wall</h3>
-                                <p class="field-hint">After a visit: upload the new panel photos (and the photos and videos for 3D, if you have them), check everything in one review, then apply.</p>
-                                @if (!KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
-                                {
-                                    <a class="btn-primary update-action" href="/walls/@WallId/update">Update wall</a>
-                                }
-                                @* The step-by-step update is no longer offered. One that is still open can be continued
-                                   (to finish or discard it); its code stays. A session an "Update wall" run staged and owns
-                                   is that run's work, not a step-by-step update: never offered here. *@
-                                @if (_openStepByStep)
-                                {
-                                    <details class="update-advanced" open>
-                                        <summary>Step-by-step update in progress</summary>
-                                        <p class="field-hint">An update was started step by step. Continue it to finish or discard it.</p>
-                                        <button class="btn-secondary update-action" @onclick="OpenBigUpdate">Continue the step-by-step update</button>
-                                    </details>
-                                }
-                            </div>
-                            <WallUpdateUndo WallId="WallId" ShareToken="@ShareToken" OnUndone="OnUpdateUndone" />
-                            <ScanStartAgainSection WallId="WallId" ShareToken="@ShareToken" OnStartedAgain="OnUpdateUndone" />
-                        </div>
-                    }
-                    </div>
-
-                    @* While the big-wall update wizard is open, hide the rest of the settings so its
-                       Continue/Done buttons don't sit one tap above the destructive Delete Wall control.
-                       _showBigUpdate is the parent's own "in the flow" flag (set in OpenBigUpdate, cleared
-                       by every wizard exit through CloseBigUpdate), so these restore on discard/Not now/Done. *@
-                    @if (!_showBigUpdate)
-                    {
-                        @* A share link is membership that outlives the 30-minute session, so WallService
-                           refuses to mint one from a tablet. Hiding the button keeps it from rendering a
-                           control whose only outcome is an error; the service guard is still the gate. *@
-                        @if (KioskContext.IsKiosk)
-                        {
-                            <p class="hint">Share links are generated from your own device, not from this wall tablet.</p>
-                        }
-                        else if (string.IsNullOrEmpty(_shareLink))
-                        {
-                            <button class="btn-secondary" @onclick="GenerateShareLink">Generate Share Link</button>
-                        }
-                        else
-                        {
-                            <div class="share-link">
-                                <input value="@_shareLink" readonly class="form-input" />
-                            </div>
-                        }
-
-                    }
-                </LazySettingsCard>
+                <WallSettingsCard Wall="_wall" WallId="WallId" ShareToken="@ShareToken" ShowBigUpdate="_showBigUpdate" Prefill="_bigUpdatePrefill"
+                                  PanelGridKey="_panelGridKey" ResumePanelId="_resumePanelId" OpenUpdate="_openUpdate" OpenStepByStep="_openStepByStep"
+                                  ShareLink="@_shareLink" OnToggleMaintenance="OnToggleMaintenance" OnOpenBigUpdate="OpenBigUpdate"
+                                  OnCloseBigUpdate="CloseBigUpdate" OnBigUpdatePromoted="OnBigUpdatePromoted" OnUpdateUndone="OnUpdateUndone"
+                                  OnGenerateShareLink="GenerateShareLink" />
 
                 @* Hidden alongside the controls above while the big-wall update wizard is open;
                    restored when it closes. See the note on the guard inside the Wall Settings card. *@
@@ -249,64 +117,9 @@ else
                 {
                     <button class="btn-secondary" @onclick="SuggestColorsAsync">Find colours for uncoloured holds</button>
                 }
-                <LazySettingsCard Title="Wall Shape" Reveals="wall-3d-runners" Open="SwitchAsked">
-                    <div class="form-group">
-                        <label>Fallback angle: @_wall.Angle&deg; <span class="segment-angle-word">@WallAngleRange.Label(_wall.Angle)</span></label>
-                        <input type="range" min="@WallAngleRange.Min" max="@WallAngleRange.Max" value="@_wall.Angle"
-                               @oninput="OnWallAngleInput" @onchange="SaveWallAngle" class="angle-slider" />
-                        <p class="hint">
-                            Used for every part of the wall that no segment covers. If the whole
-                            wall is one plane you only need this; add segments when the photo
-                            captures planes at different angles.
-                        </p>
-                    </div>
-
-                    @if (_wall.PhotoContentType != null)
-                    {
-                        @* The wall border is one polygon per wall, drawn over the centre-panel image
-                           (/api/walls/{id}/photo). It feeds the schematic/projection views and is
-                           separate from the per-panel hold editing on the overview page. *@
-                        <details class="segment-settings">
-                            <summary>
-                                Wall border &amp; shape
-                                @if (_borderPoints.Count >= 3)
-                                {
-                                    <span class="segment-settings-count">@_borderPoints.Count</span>
-                                }
-                            </summary>
-                            <WallBorderSetting WallId="_wall.Id" Holds="_holds" BorderPoints="_borderPoints"
-                                               CanEditShape="_isAdmin" OnBorderChanged="OnBorderChanged" />
-                        </details>
-                    }
-                    else
-                    {
-                        <p class="empty-msg">Upload a wall photo to draw the border and segments on it.</p>
-                    }
-
-                    @* Opt-in printed ArUco markers and the solved wall geometry. Admin-only like the
-                       rest of this card; the component hides itself on a kiosk tablet. *@
-                    <WallMarkerSettings WallId="_wall.Id" OnPanelStaged="OnCapturePanelStaged"
-                                        OnStartWallUpdate="OnCaptureWallUpdate" OnShowPanels="RevealPanelsAsync" />
-                    @* GPU machines that pull this wall's photo-real training. Admin desk task, never a tablet one. *@
-                    @if (_isAdmin && !KioskContext.IsKiosk)
-                    {
-                        <details class="segment-settings" id="wall-3d-runners" open="@SwitchAsked">
-                            <summary>Your own runners (3D view, finding holds)</summary>
-                            <WallGpuRunnersPanel WallId="_wall.Id" />
-                        </details>
-                        @* This wall's long-running work; it refreshes only while open. *@
-                        <details class="segment-settings" id="wall-jobs" open="@_jobsOpen">
-                            <summary>Background jobs (photos, captures, 3D, follow-ups)</summary>
-                            <JobProgressList WallId="_wall.Id" />
-                        </details>
-                    }
-                    @* The 3D model's volumes, its existing holds placed on it, and the holds seen in its photos; only with hold
-                       detection on. *@
-                    <WallModelHolds WallId="_wall.Id" ShareToken="@ShareToken" />
-                    @* "3D model: holds placed" (Wall3DHoldStats) is no longer shown: a diagnosis figure. *@
-                    <WallPhotoPrivacy WallId="_wall.Id" ShareToken="@ShareToken" />
-                    <EarlierWallPhotos WallId="_wall.Id" ShareToken="@ShareToken" />
-                </LazySettingsCard>
+                <WallShapeCard Wall="_wall" ShareToken="@ShareToken" Holds="_holds" BorderPoints="_borderPoints" IsAdmin="_isAdmin" JobsOpen="_jobsOpen"
+                               SwitchAsked="SwitchAsked" OnAngleInput="OnWallAngleInput" OnAngleSave="SaveWallAngle" OnBorderChanged="OnBorderChanged"
+                               OnPanelStaged="OnCapturePanelStaged" OnStartWallUpdate="OnCaptureWallUpdate" OnShowPanels="RevealPanelsAsync" />
                 }
             }
 
@@ -334,22 +147,8 @@ else
                 @* Hidden while the update wizard is open, like the admins' cards above. *@
                 @if (!_showBigUpdate)
                 {
-                @if (_isAdmin && !KioskContext.IsKiosk)
-                {
-                    <LazySettingsCard Title="Boulder styles">
-                        <WallStylesPanel WallId="WallId" OnChanged="c => _styleCatalog = c" />
-                    </LazySettingsCard>
-                    <LazySettingsCard Title="Hold types">
-                        <WallHoldTypesPanel WallId="WallId" OnChanged="c => _holdTypeCatalog = c" />
-                    </LazySettingsCard>
-                }
-
-                @if (_isAdmin && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
-                {
-                    <LazySettingsCard Title="Linked holds">
-                        <WallLinkedHoldWinner WallId="WallId" />
-                    </LazySettingsCard>
-                }
+                <WallListSettingsCards WallId="WallId" ShareToken="@ShareToken" IsAdmin="_isAdmin" OnStylesChanged="c => _styleCatalog = c"
+                                       OnHoldTypesChanged="c => _holdTypeCatalog = c" />
 
                 @* Reports on this wall's content and members (remove, remove the member, dismiss). Not on the wall tablet:
                    a public screen. *@
@@ -359,40 +158,7 @@ else
                     <WallRequestsCard WallId="WallId" OnApproved="LoadMembersAsync" />
                 }
 
-                @if (_currentUserId != Guid.Empty)
-                {
-                    @* KioskGuardedApiKeyService refuses every key mint from a tablet, so this card
-                       could only render controls that fail on tap. Hidden here; the service guard
-                       is still the gate. *@
-                    @if (KioskContext.IsKiosk)
-                    {
-                        <p class="hint">API keys are managed from your own device, not from this wall tablet.</p>
-                    }
-                    else
-                    {
-                        <LazySettingsCard Title="API key">
-                                <WallApiKeyPanel WallId="WallId" CurrentUserId="_currentUserId" />
-                        </LazySettingsCard>
-                    }
-
-                    @* Pairing a tablet by code, so nobody has to type a bwk_ key on an on-screen
-                       keyboard. Admin-only, and scoped to this wall: the card can never approve a
-                       tablet for anything else. A kiosk approver is refused at the service, so on a
-                       tablet the card is hidden rather than left to fail. *@
-                    @if (_isAdmin)
-                    {
-                        @if (KioskContext.IsKiosk)
-                        {
-                            <p class="hint">Kiosk registration is approved from your own device, not from this wall tablet.</p>
-                        }
-                        else
-                        {
-                            <LazySettingsCard Title="Kiosk Registration">
-                                    <WallKioskPairingPanel WallId="WallId" CurrentUserId="_currentUserId" />
-                            </LazySettingsCard>
-                        }
-                    }
-                }
+                <WallAccessCards WallId="WallId" CurrentUserId="_currentUserId" IsAdmin="_isAdmin" />
                 }
 
                 @* The app admin's demo card: renders nothing for anybody else, and the service checks the admin again. *@
@@ -403,21 +169,8 @@ else
                     <PublicWallCard WallId="WallId" />
                 }
 
-                @* Deleting the wall is a card of its own at the very bottom, collapsed, far from every update control. Only the
-                   owner can delete a wall (WallService.DeleteWallAsync), so only the owner sees it; other admins leave instead. *@
-                @if (_isAdmin && _currentUserId != Guid.Empty && _wall.OwnerId == _currentUserId && !_showBigUpdate && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
-                {
-                    <LazySettingsCard Title="Delete this wall" Class="settings-panel settings-card danger-card">
-                            <section class="danger-zone" aria-labelledby="danger-zone-title">
-                                <h3 id="danger-zone-title">Danger zone</h3>
-                                <p class="hint">Deleting a wall removes its boulders, ascents, photos, beta videos and members for good. This cannot be undone.</p>
-                                <ConfirmAction Label="Delete Wall" TriggerClass="btn-danger" ConfirmLabel="Delete this wall for good"
-                                               RequiredText="@_wall.Name"
-                                               Question="@($"Delete \"{_wall.Name}\" with all its boulders, ascents, photos and beta videos?")"
-                                               OnConfirm="DeleteWall" />
-                            </section>
-                    </LazySettingsCard>
-                }
+                <WallDeleteCard Wall="_wall" ShareToken="@ShareToken" CurrentUserId="_currentUserId" IsAdmin="_isAdmin" ShowBigUpdate="_showBigUpdate"
+                                OnDelete="DeleteWall" />
             }
             @* An admin's settings as greyed-out look-alikes; none of the real panels above is mounted for a guest. *@
             @if (IsPublicGuest) { <GuestWallSettings /> }
@@ -941,199 +694,13 @@ else
             @* Boulders *@
             <div class="boulder-section" @ref="_boulderSection">
                 @if (!_isAnonymous) { <SessionWallsLink WallId="WallId" /> }
-                @if (ShowBrowseCards)
-                {
-                    @* The browser's card screens: the landing and the two card pages (WallDetail.Browse.cs). *@
-                    var browseRows = BrowseRows;
-                    <div class="browse-landing-block">
-                    <div class="boulder-list-head">
-                        <div class="section-header">
-                            <h2>Boulders<span class="list-count">@browseRows.Count</span></h2>
-                            @if (ShowNewBoulderLink)
-                            {
-                                <a href="/walls/@WallId/boulders/create" class="btn-add-boulder">+ New</a>
-                            }
-                            @if (IsPublicGuest) { <GuestBoulderTools Visitor="IsVisitorSignedOut" /> }
-                        </div>
-                    </div>
-                    <BoulderBrowser Browse="Browsing" Rows="browseRows" HrefFor="BrowseHref" MineCounts="MineCounts" Styles="_styleCatalog" HoldTypes="_holdTypeCatalog" />
-                    </div>
-                }
-                @if (ShowBoulderList)
-                {
-                var atLanding = Browsing.Level == BoulderBrowseLevel.Landing;
-                @* A list level's rows join the section's grid (display: contents); under the landing's cards the
-                   whole list is a block of its own that only the desktop tier shows (pages.css). *@
-                <div class="boulder-list-block@(atLanding ? " browse-landing-list" : string.Empty)" data-browse-list="@(atLanding ? "landing" : "level")">
-                @if (atLanding)
-                {
-                    <div class="browse-list-divider" role="separator"><span>All boulders</span></div>
-                }
-                @* Header + filters are ONE sticky head: on a list this long they used to scroll away
-                   within the first flick and never come back. Under the landing's cards the title and
-                   "+ New" are the cards' own, so only search and the filters repeat here. *@
-                <div class="boulder-list-head">
-                @if (!atLanding)
-                {
-                <div class="section-header">
-                    <h2>Boulders<span class="list-count">@ActiveBoulders.Count</span></h2>
-                    @* Anonymous kiosk setting is opt-in per wall, so the button mirrors exactly what
-                       BoulderCreate and BoulderService.EnsureAnonymousKioskCreateAllowedAsync accept:
-                       this tablet's own wall, with the setting on. Without the kiosk branch a tablet
-                       with nobody picked could never reach the create flow the server already allows. *@
-                    @if (_holds.Count > 0 && !_isGuest && (!_isAnonymous || _canCreateAnonymously))
-                    {
-                        <a href="/walls/@WallId/boulders/create" class="btn-add-boulder">+ New</a>
-                    }
-                    @if (IsPublicGuest) { <GuestBoulderTools Visitor="IsVisitorSignedOut" /> }
-                </div>
-
-                var (browseLabel, browseIcon) = BrowseIcons.Describe(Browsing, _styleCatalog, _holdTypeCatalog);
-                <BrowseBar BackHref="@BrowseHref(Browsing.Up)" BackLabel="@Browsing.UpLabel" Label="@browseLabel" Icon="@browseIcon" />
-                }
-
-                @if (_items.Count > 0)
-                {
-                    @* Search: a lens chip beside Filters opens a field in the sticky head. list-search.js shows
-                       and focuses it inside the tap, so a phone raises its keyboard. See WallDetail.ListFilters.cs. *@
-                    <button type="button" class="list-search-chip@(searchOpen || !string.IsNullOrEmpty(_searchText) ? " active" : string.Empty)"
-                            @ref="searchToggle" @onclick="ToggleSearch" data-bw-search-toggle
-                            aria-label="Search boulders" title="Search boulders"
-                            aria-expanded="@(searchOpen ? "true" : "false")" aria-controls="@SearchRowId">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                             stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true">
-                            <circle cx="11" cy="11" r="7"></circle>
-                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                        </svg>
-                    </button>
-                    <div class="list-search-row" id="@SearchRowId" hidden="@(!searchOpen)" role="search"
-                         @onkeydown="OnSearchKeyDownAsync">
-                        <input type="search" class="filter-input list-search-input" @ref="searchInput"
-                               @bind="_searchText" @bind:event="oninput"
-                               placeholder="Search name, grade, setter" aria-label="Search boulders"
-                               inputmode="search" enterkeyhint="search" autocomplete="off"
-                               autocapitalize="off" autocorrect="off" spellcheck="false" />
-                        <button type="button" class="list-search-close" @onclick="CloseSearch"
-                                aria-label="Close search" title="Close search">&times;</button>
-                    </div>
-                    @* All boulder filters live in one collapsible card (collapsed by default), reusing
-                       the page's settings-card/summary chrome. The chip carries a filter icon, a
-                       "Filters" label and — when any filter is active — a count badge, so a collapsed
-                       card still signals that the list below is filtered.
-                       Deliberately NOT <details>/<summary>: a <summary> must be the first child of its
-                       <details>, which pins the chip and the body into one box. Here the chip lives in
-                       the sticky bar while the body hangs off it (see .filter-card.open in pages.css),
-                       and an explicit flag is also what gives us aria-expanded and Escape-to-close. *@
-                    <div class="settings-panel settings-card filter-card@(filtersOpen ? " open" : string.Empty)"
-                         @onkeydown="OnFilterKeyDownAsync">
-                        <button type="button" class="settings-card-summary" @ref="filtersToggle"
-                                @onclick="ToggleFilters" aria-expanded="@(filtersOpen ? "true" : "false")"
-                                aria-controls="boulder-filter-panel">
-                            <span class="filter-card-title">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                     stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
-                                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
-                                </svg>
-                                Filters
-                                @if (ActiveFilterCount > 0)
-                                {
-                                    <span class="filter-count">@ActiveFilterCount</span>
-                                }
-                            </span>
-                        </button>
-                        @if (filtersOpen)
-                        {
-                        <div class="settings-card-body" id="boulder-filter-panel">
-                            <div class="filter-bar">
-                                <div class="sort-row">
-                                    <label class="sort-label">Sort</label>
-                                    <select @bind="_sort" class="filter-select">
-                                        <option value="@SortMode.Newest">Newest</option>
-                                        <option value="@SortMode.Oldest">Oldest</option>
-                                        <option value="@SortMode.GradeAsc">Grade ↑ (easy first)</option>
-                                        <option value="@SortMode.GradeDesc">Grade ↓ (hard first)</option>
-                                        <option value="@SortMode.Rating">Rating</option>
-                                        @if (!_isAnonymous)
-                                        {
-                                            <option value="@SortMode.MyAttempts">Most attempts by me</option>
-                                        }
-                                    </select>
-                                </div>
-                                <div class="grade-range-row">
-                                    <label class="sort-label">Grade</label>
-                                    <GradeRangePicker @bind-Min="_gradeMin" @bind-Max="_gradeMax" />
-                                </div>
-                                @* Every checkbox filter needs per-user or beta data that only the
-                                   signed-in boulder list carries; the anonymous/kiosk share view builds
-                                   its rows without it, so these stay hidden there (search/sort/grade
-                                   remain). "Not done by me" also needs a "me" to be meaningful. *@
-                                @if (!_isAnonymous)
-                                {
-                                    <div class="filter-checks">
-                                        <label class="filter-check"><input type="checkbox" @bind="_fAttempted" /> Attempted by me</label>
-                                        <label class="filter-check"><input type="checkbox" @bind="_fDone" /> Done by me</label>
-                                        <label class="filter-check"><input type="checkbox" @bind="_fNotDone" /> Not done by me</label>
-                                        <label class="filter-check"><input type="checkbox" @bind="_fFavorites" /> My favourites</label>
-                                        <label class="filter-check"><input type="checkbox" @bind="_fCreated" /> Created by me</label>
-                                        <label class="filter-check"><input type="checkbox" @bind="_fBeta" /> Has beta video</label>
-                                        <label class="filter-check"><input type="checkbox" @bind="_fNeedsReview" /> Needs review</label>
-                                    </div>
-                                }
-                                @if (IsPublicGuest) { <GuestBoulderTools Filters="true" Visitor="IsVisitorSignedOut" /> }
-                                <button type="button" class="btn-primary filter-show" @onclick="CloseFiltersAsync">
-                                    @(ActiveBoulders.Count switch { 0 => "No boulders match", 1 => "Show 1 boulder", var n => $"Show {n} boulders" })
-                                </button>
-                            </div>
-                        </div>
-                        }
-                    </div>
-                }
-                </div>
-
-                @if (_items.Count == 0)
-                {
-                    <div class="empty-boulders">
-                        <p>No boulders yet. @FirstBoulderAdvice</p>
-                    </div>
-                }
-                else if (ActiveBoulders.Count == 0 && ArchivedBoulders.Count == 0)
-                {
-                    <div class="empty-boulders">
-                        <p>@(string.IsNullOrWhiteSpace(_searchText) ? "No boulders match your filters." : "No boulders match your search.")</p>
-                    </div>
-                }
-                else
-                {
-                    @foreach (var item in ActiveBoulders)
-                    {
-                        <BoulderCard @key="item.Boulder.Id" Item="item" Family="FamilyOf(item)" Marks="gradeMarks" WallId="WallId" ShareToken="@ShareToken" ListQuery="@Browsing.ListQuery"
-                                     CurrentUserId="_currentUserId" IsAnonymous="_isAnonymous"
-                                     IsWallAdmin="_isAdmin"
-                                     ShowArchiveAction="true" ReconciledHoldCount="ReconciledHoldCount(item.Boulder)"
-                                     OnPublish="PublishBoulder" OnArchive="ArchiveBoulder" OnUnarchive="UnarchiveBoulder" />
-                    }
-
-                    @if (ArchivedBoulders.Count > 0)
-                    {
-                        <details class="archive-section">
-                            <summary class="archive-summary">Archive (@ArchivedBoulders.Count)</summary>
-                            @foreach (var item in ArchivedBoulders)
-                            {
-                                <BoulderCard @key="item.Boulder.Id" Item="item" Family="FamilyOf(item)" Marks="gradeMarks" WallId="WallId" ShareToken="@ShareToken" ListQuery="@Browsing.ListQuery"
-                                             CurrentUserId="_currentUserId" IsAnonymous="_isAnonymous"
-                                             IsWallAdmin="_isAdmin"
-                                             ReconciledHoldCount="ReconciledHoldCount(item.Boulder)"
-                                             OnPublish="PublishBoulder" OnArchive="ArchiveBoulder" OnUnarchive="UnarchiveBoulder" />
-                            }
-                        </details>
-                    }
-                }
-                @* Fold marker: the slide is its own scroller, so its bottom edge otherwise reads as
-                   the end of the page. wall-carousel.js toggles `has-more` on the slide; this fades
-                   in only while there really is more below. *@
-                <div class="list-fade" aria-hidden="true"></div>
-                </div>
-                }
+                <WallBoulderList State="boulderList" WallId="WallId" ShareToken="@ShareToken" CurrentUserId="_currentUserId" IsAnonymous="_isAnonymous"
+                                 IsAdmin="_isAdmin" IsPublicGuest="IsPublicGuest" Visitor="IsVisitorSignedOut" Browsing="Browsing" ShowCards="ShowBrowseCards"
+                                 ShowList="ShowBoulderList" BrowseRows="ShowBrowseCards ? BrowseRows : null" BrowseHref="BrowseHref" MineCounts="MineCounts"
+                                 Styles="_styleCatalog" HoldTypes="_holdTypeCatalog" ShowNewLink="ShowNewBoulderLink" ItemCount="_items.Count"
+                                 Active="ActiveBoulders" Archived="ArchivedBoulders" Advice="@FirstBoulderAdvice" Family="FamilyOf" Marks="gradeMarks"
+                                 ReconciledHoldCount="ReconciledHoldCount" OnPublish="PublishBoulder" OnArchive="ArchiveBoulder"
+                                 OnUnarchive="UnarchiveBoulder" Changed="RedrawList" OnToggleSearch="ToggleSearch" OnCloseSearch="CloseSearch" />
             </div>
         </Page4>
 
@@ -1292,7 +859,7 @@ else
     {
         // Every render, not just the first: the lease toggles when edit mode is entered or left.
         _editGuardActive = await EditGuardInterop.SyncAsync(JS, "wall-edit", _editLease is not null, _editGuardActive, EditActivity);
-        await AfterListRenderAsync();
+        await SaveListFiltersAsync();
         await ShowAskedSwitchAsync();
         if (firstRender)
         {
@@ -1345,73 +912,6 @@ else
     private bool _showInviteLink;
     private string _inviteCopyLabel = string.Empty;
     private string? _toast;
-    private string _searchText = string.Empty;
-    private string? _gradeMin;
-    private string? _gradeMax;
-    private bool _fAttempted;
-    private bool _fDone;
-    private bool _fNotDone;
-    private bool _fFavorites;
-    private bool _fCreated;
-    private bool _fBeta;
-    private bool _fNeedsReview;
-    private SortMode _sort = SortMode.Newest;
-
-    private enum SortMode { Newest, Oldest, GradeAsc, GradeDesc, Rating, MyAttempts }
-
-    // The filter card is driven by this flag rather than by <details>, so the chip can sit in the
-    // sticky bar while the body hangs off it. Open, the body is an OVERLAY anchored under the bar,
-    // not a block in the list's flow: a panel in flow that is opened at scroll offset 900 is
-    // inserted above the viewport, so the tap appears to do nothing and the controls are
-    // unreachable without throwing away the reader's place in the list.
-    private bool filtersOpen;
-
-    // Focus goes back to the chip when Escape closes the panel, so keyboard users are not dropped
-    // at the top of the document.
-    private ElementReference filtersToggle;
-
-    private void ToggleFilters()
-    {
-        filtersOpen = !filtersOpen;
-    }
-
-    // Escape DISMISSES the overlay; it never clears a filter. Handled on the card itself rather
-    // than through bwKeys because the dispatcher stands down on typing targets, which is exactly
-    // where focus sits while the search box is in use.
-    private async Task OnFilterKeyDownAsync(KeyboardEventArgs e)
-    {
-        if (filtersOpen && e.Key == "Escape")
-        {
-            await CloseFiltersAsync();
-        }
-    }
-
-    private async Task CloseFiltersAsync()
-    {
-        filtersOpen = false;
-        await filtersToggle.FocusAsync(preventScroll: true);
-    }
-
-    // Active-filter badge for the collapsed filter card: a grade bound and each checked box count
-    // once. Sort is an ordering, not a filter, so it is deliberately excluded, and the search has
-    // its own chip.
-    private int ActiveFilterCount
-    {
-        get
-        {
-            var count = 0;
-            if (!string.IsNullOrEmpty(_gradeMin) || !string.IsNullOrEmpty(_gradeMax)) { count++; }
-            if (_fAttempted) { count++; }
-            if (_fDone) { count++; }
-            if (_fNotDone) { count++; }
-            if (_fFavorites) { count++; }
-            if (_fCreated) { count++; }
-            if (_fBeta) { count++; }
-            if (_fNeedsReview) { count++; }
-            return count;
-        }
-    }
-
     private List<WallMember>? _members;
     private HashSet<Guid> _blockedIds = [];
 
@@ -1434,121 +934,13 @@ else
     private int _activityTotal;
     private int _activityPage;
 
-    // ActiveBoulders/ArchivedBoulders are read several times per render (empty-check, count,
-    // foreach), and the page re-renders on every unrelated state change (toasts, activity). The
-    // filter+sort chain parses grades per item, so recomputing it 6x/render was pure waste. Cache
-    // the results and only recompute when the underlying data (_items is always *reassigned*, never
-    // mutated in place) or a filter/sort field actually changes.
-    private List<BoulderListItem>? _activeCache;
-    private List<BoulderListItem>? _archivedCache;
-    private object? _boulderCacheItemsRef;
-    private (string?, bool, bool, bool, bool, bool, bool, bool, string?, string?, SortMode, Guid?, BoulderBrowse) _boulderCacheKey;
-
-    private void EnsureBoulderLists()
-    {
-        var key = (_searchText, _fAttempted, _fDone, _fNotDone, _fFavorites, _fCreated, _fBeta, _fNeedsReview, _gradeMin, _gradeMax, _sort, _currentUserId, Browsing);
-        if (_activeCache is not null && _archivedCache is not null
-            && ReferenceEquals(_boulderCacheItemsRef, _items) && key.Equals(_boulderCacheKey))
-        {
-            return;
-        }
-
-        _boulderCacheItemsRef = _items;
-        _boulderCacheKey = key;
-
-        // Historic boulders always sink to the bottom of the active list; OrderBy is a stable
-        // sort in LINQ-to-objects, so the chosen sort order is preserved within each group.
-        _activeCache = ApplySort(ApplyFilters(VisibleItems()))
-            .OrderBy(i => i.Boulder.IsHistoric)
-            .ToList();
-        _archivedCache = Blocwerk.Core.Helpers.ArchiveOrder.LatestFirst(
-            ApplySort(ApplyFilters(_items.Where(i => i.Boulder.IsArchived && FamilyRows.ContainsKey(i.Boulder.Id)))),
-            i => i.Boulder.ArchivedAt,
-            i => i.Boulder.Generation).ToList();
-    }
-
     // The overview's count is every active boulder the list holds, variants included (drafts only where the list loads
     // them), never _wall.Boulders: the count must not tell a share or anonymous-kiosk viewer that drafts exist.
     private int ActiveBoulderCount => _items.Count(i => !i.Boulder.IsArchived);
 
-    private List<BoulderListItem> ActiveBoulders
-    {
-        get { EnsureBoulderLists(); return _activeCache!; }
-    }
+    private List<BoulderListItem> ActiveBoulders => listFiltering.Active(_items, boulderList, _currentUserId, Browsing);
 
-    private List<BoulderListItem> ArchivedBoulders
-    {
-        get { EnsureBoulderLists(); return _archivedCache!; }
-    }
-
-    private IEnumerable<BoulderListItem> ApplyFilters(IEnumerable<BoulderListItem> src)
-    {
-        src = src.Where(MatchesBrowse);
-
-        var terms = BoulderListSearch.Terms(_searchText);
-        if (terms.Length > 0)
-        {
-            src = src.Where(i => BoulderListSearch.Matches(i, terms, FamilyOf(i)));
-        }
-
-        if (_fAttempted)
-        {
-            src = src.Where(i => AnyMember(i, m => m.AttemptedByMe));
-        }
-
-        if (_fDone)
-        {
-            src = src.Where(i => AnyMember(i, m => m.DoneByMe));
-        }
-
-        if (_fNotDone)
-        {
-            src = src.Where(i => AnyMember(i, m => !m.DoneByMe));
-        }
-
-        if (_fBeta)
-        {
-            src = src.Where(i => i.HasBetaVideo);
-        }
-
-        // The flag a wall update sets when one of the boulder's holds changed; it is independent of
-        // IsHistoric, so a boulder can need review without being historic and vice versa.
-        if (_fNeedsReview)
-        {
-            src = src.Where(i => AnyMember(i, m => m.Boulder.NeedsReview));
-        }
-
-        if (_fFavorites)
-        {
-            src = src.Where(i => AnyMember(i, m => m.IsFavorite));
-        }
-
-        if (_fCreated)
-        {
-            src = src.Where(i => _currentUserId != Guid.Empty && AnyMember(i, m => m.Boulder.CreatedByUserId == _currentUserId));
-        }
-
-        var minScore = BoulderFamilies.LowestOf(_gradeMin);
-        var maxScore = BoulderFamilies.HighestOf(_gradeMax);
-        if (minScore.HasValue || maxScore.HasValue)
-        {
-            src = src.Where(i => BoulderFamilies.MatchesGradeRange(FamilyOf(i), minScore, maxScore));
-        }
-
-        return src;
-    }
-
-    private IEnumerable<BoulderListItem> ApplySort(IEnumerable<BoulderListItem> src) => _sort switch
-    {
-        SortMode.Newest => src.OrderByDescending(i => i.Boulder.CreatedAt),
-        SortMode.Oldest => src.OrderBy(i => i.Boulder.CreatedAt),
-        // Ungraded (score 0) sinks to the bottom of the easy-first order.
-        SortMode.GradeAsc => src.OrderBy(i => FamilyOf(i).LowestScore is 0 ? int.MaxValue : FamilyOf(i).LowestScore),
-        SortMode.GradeDesc => src.OrderByDescending(i => FamilyOf(i).LowestScore),
-        SortMode.Rating => src.OrderByDescending(i => i.AverageRating ?? -1),
-        SortMode.MyAttempts => src.OrderByDescending(i => i.MyAttemptCount),
-        _ => src,
-    };
+    private List<BoulderListItem> ArchivedBoulders => listFiltering.Archived(_items, boulderList, _currentUserId, Browsing);
 
     // The load is over and this person can't read the wall.
     private bool _unavailable;

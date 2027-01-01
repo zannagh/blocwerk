@@ -1,0 +1,63 @@
+@using Blocwerk.Core.Feed
+@using Blocwerk.Web.State.Live
+@* Activity is visible to all wall members; settings/shape/API keys stay admin-only. A kiosk tablet reads
+   activity per boulder only (BoulderActivityFeed), never this wall-wide log. Starts closed on every visit. *@
+<details class="settings-panel settings-card">
+    <summary class="settings-card-summary"><h2>Activity</h2></summary>
+    <div class="settings-card-body">
+        @if (IsAnonymous)
+        {
+            <p class="empty-activity">Sign in to see this wall's activity.</p>
+        }
+        else if (Items == null)
+        {
+            <p class="loading-small">Loading...</p>
+        }
+        else
+        {
+            @foreach (var item in Items)
+            {
+                <div class="activity-row">
+                    <span class="attempt-type activity-chip @WallActivityText.ChipTone(item.Type)">@WallActivityText.Chip(item.Type)</span>
+                    <span class="activity-text">@ActivityAuthor(item) @ActivityVerb(item)</span>
+                    <span class="activity-time"><LocalTime Value="@item.Timestamp" Format="LocalTimeFormat.Relative" /></span>
+                </div>
+            }
+            @if (Total > Items.Count)
+            {
+                <div class="activity-pager">
+                    @if (Page > 0)
+                    {
+                        <button class="pager-btn" @onclick="OnNewer">&larr; Newer</button>
+                    }
+                    <button class="pager-btn" @onclick="OnOlder">Older &rarr;</button>
+                </div>
+            }
+            @if (Items.Count == 0)
+            {
+                <p class="empty-activity">No activity yet.</p>
+            }
+        }
+    </div>
+</details>
+
+@code {
+    /// <summary>Gets or sets a value indicating whether nobody is signed in: then the card only says so.</summary>
+    [Parameter, EditorRequired] public bool IsAnonymous { get; set; }
+
+    /// <summary>Gets or sets the entries of the page shown; null until they are read.</summary>
+    [Parameter] public List<ActivityLogEntry>? Items { get; set; }
+
+    [Parameter, EditorRequired] public int Total { get; set; }
+    [Parameter, EditorRequired] public int Page { get; set; }
+    [Parameter, EditorRequired] public Guid CurrentUserId { get; set; }
+    [Parameter] public EventCallback OnNewer { get; set; }
+    [Parameter] public EventCallback OnOlder { get; set; }
+
+    private string ActivityAuthor(ActivityLogEntry item) =>
+        LeafAuthors.Describe(item.User, FeedViewer.Member(CurrentUserId)).Name;
+
+    // The member an entry is about ("removed X"), under the same byline rule as its author.
+    private string ActivityVerb(ActivityLogEntry item) =>
+        WallActivityText.Verb(item.Type, item.SubjectUser is null ? null : LeafAuthors.Describe(item.SubjectUser, FeedViewer.Member(CurrentUserId)).Name);
+}

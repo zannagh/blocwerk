@@ -1,8 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
+using Blocwerk.Web.Components.Pages.Walls.WallPage;
 using Microsoft.JSInterop;
 
 namespace Blocwerk.Web.Components.Pages.Walls;
@@ -24,12 +23,8 @@ namespace Blocwerk.Web.Components.Pages.Walls;
 /// </summary>
 public partial class WallDetail
 {
-    private const string SearchRowId = "boulder-search-row";
-
-    private bool searchOpen;
-    private bool focusSearch;
-    private ElementReference searchToggle;
-    private ElementReference searchInput;
+    private readonly BoulderListState boulderList = new();
+    private WallListFiltering? filtering;
 
     // The filters the cookie holds for this user and wall, as last read or written: a render whose filters differ
     // writes. Null until the first read has finished (nothing is written before it).
@@ -40,25 +35,10 @@ public partial class WallDetail
     private bool PersistsListFilters => !IsPublicGuest && string.IsNullOrEmpty(ShareToken) && !KioskContext.IsKiosk;
 
     private static WallListFilter DefaultListFilter { get; } =
-        new(string.Empty, null, null, false, false, false, false, false, false, false, (int)SortMode.Newest);
+        new(string.Empty, null, null, false, false, false, false, false, false, false, (int)BoulderSortMode.Newest);
 
-    private WallListFilter CurrentListFilter() => new(
-        _searchText, _gradeMin, _gradeMax, _fAttempted, _fDone, _fNotDone, _fFavorites, _fCreated, _fBeta, _fNeedsReview, (int)_sort);
-
-    private void ApplyListFilter(WallListFilter filter)
-    {
-        _searchText = filter.SearchText;
-        _gradeMin = filter.GradeMin;
-        _gradeMax = filter.GradeMax;
-        _fAttempted = filter.Attempted;
-        _fDone = filter.Done;
-        _fNotDone = filter.NotDone;
-        _fFavorites = filter.Favorites;
-        _fCreated = filter.Created;
-        _fBeta = filter.Beta;
-        _fNeedsReview = filter.NeedsReview;
-        _sort = Enum.IsDefined((SortMode)filter.Sort) ? (SortMode)filter.Sort : SortMode.Newest;
-    }
+    private WallListFiltering listFiltering =>
+        filtering ??= new WallListFiltering(MatchesBrowse, i => FamilyRows.ContainsKey(i.Boulder.Id), FamilyOf, AnyMember);
 
     // Loads the wall with the cookie read running beside it; LoadWall puts the filters on (ApplyStoredListFilterAsync)
     // once it knows the user and before it loads the boulders. A page restored from memory keeps the filters it was
@@ -81,10 +61,10 @@ public partial class WallDetail
             if (!read.Restored)
             {
                 var filter = BoulderListFilterCookie.Read(await read.Cookie, _currentUserId, wallId) ?? DefaultListFilter;
-                ApplyListFilter(filter with { SearchText = _searchText });
+                boulderList.Apply(filter with { SearchText = boulderList.SearchText });
             }
 
-            savedFilter = BoulderListFilterCookie.Normalize(CurrentListFilter());
+            savedFilter = BoulderListFilterCookie.Normalize(boulderList.Snapshot());
         }
 
         return _loadedWallId == wallId;
@@ -114,7 +94,7 @@ public partial class WallDetail
             return;
         }
 
-        var current = BoulderListFilterCookie.Normalize(CurrentListFilter());
+        var current = BoulderListFilterCookie.Normalize(boulderList.Snapshot());
         if (current == savedFilter)
         {
             return;
@@ -133,55 +113,12 @@ public partial class WallDetail
         }
     }
 
-    // list-search.js has already shown the row and focused the field inside the tap, which is what raises a phone's
-    // keyboard (a focus that arrives after the round trip does not); the focus below is for everything else.
-    private void ToggleSearch()
+    // Nothing to do: that the page is the receiver draws it again, which filters and, after the drawing, remembers.
+    private void RedrawList()
     {
-        if (searchOpen)
-        {
-            CloseSearch();
-            return;
-        }
-
-        searchOpen = true;
-        focusSearch = true;
     }
 
-    private void CloseSearch()
-    {
-        searchOpen = false;
-        _searchText = string.Empty;
-    }
+    private void ToggleSearch() => boulderList.ToggleSearch();
 
-    // Escape closes the search. Element-scoped rather than through bwKeys: the dispatcher stands down on typing
-    // targets, which is exactly where focus is while searching.
-    private async Task OnSearchKeyDownAsync(KeyboardEventArgs e)
-    {
-        if (!searchOpen || e.Key != "Escape")
-        {
-            return;
-        }
-
-        CloseSearch();
-        await searchToggle.FocusAsync();
-    }
-
-    private async Task AfterListRenderAsync()
-    {
-        await SaveListFiltersAsync();
-        if (!focusSearch || !searchOpen)
-        {
-            return;
-        }
-
-        focusSearch = false;
-        try
-        {
-            await searchInput.FocusAsync();
-        }
-        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException or InvalidOperationException)
-        {
-            Logger.LogDebug(ex, "Could not focus the boulder search");
-        }
-    }
+    private void CloseSearch() => boulderList.CloseSearch();
 }

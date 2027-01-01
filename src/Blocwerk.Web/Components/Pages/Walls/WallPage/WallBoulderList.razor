@@ -1,0 +1,120 @@
+@using Blocwerk.Core.Grades
+@using Blocwerk.Core.Services
+@using Blocwerk.Web.Components.Shared
+@* The wall's boulder list: the browser's cards, and the list with its sticky head. *@
+
+@if (ShowCards)
+{
+    @* The browser's card screens: the landing and the two card pages (WallDetail.Browse.cs). *@
+    var browseRows = BrowseRows!;
+    <div class="browse-landing-block">
+    <div class="boulder-list-head">
+        <div class="section-header">
+            <h2>Boulders<span class="list-count">@browseRows.Count</span></h2>
+            @if (ShowNewLink)
+            {
+                <a href="/walls/@WallId/boulders/create" class="btn-add-boulder">+ New</a>
+            }
+            @if (IsPublicGuest) { <GuestBoulderTools Visitor="Visitor" /> }
+        </div>
+    </div>
+    <BoulderBrowser Browse="Browsing" Rows="browseRows" HrefFor="BrowseHref" MineCounts="MineCounts" Styles="Styles" HoldTypes="HoldTypes" />
+    </div>
+}
+@if (ShowList)
+{
+var atLanding = Browsing.Level == BoulderBrowseLevel.Landing;
+@* A list level's rows join the section's grid (display: contents); under the landing's cards the
+   whole list is a block of its own that only the desktop tier shows (pages.css). *@
+<div class="boulder-list-block@(atLanding ? " browse-landing-list" : string.Empty)" data-browse-list="@(atLanding ? "landing" : "level")">
+@if (atLanding)
+{
+    <div class="browse-list-divider" role="separator"><span>All boulders</span></div>
+}
+@* Header + filters are ONE sticky head: on a list this long they used to scroll away
+   within the first flick and never come back. Under the landing's cards the title and
+   "+ New" are the cards' own, so only search and the filters repeat here. *@
+    <WallListHead State="State" AtLanding="atLanding" WallId="WallId" Browsing="Browsing" BrowseHref="BrowseHref" Styles="Styles" HoldTypes="HoldTypes"
+                  ShowNewLink="ShowNewLink" ItemCount="ItemCount" ShownCount="Active.Count" IsAnonymous="IsAnonymous" IsPublicGuest="IsPublicGuest"
+                  Visitor="Visitor" Changed="Changed" OnToggleSearch="OnToggleSearch" OnCloseSearch="OnCloseSearch" />
+
+@if (ItemCount == 0)
+{
+    <div class="empty-boulders">
+        <p>No boulders yet. @Advice</p>
+    </div>
+}
+else if (Active.Count == 0 && Archived.Count == 0)
+{
+    <div class="empty-boulders">
+        <p>@(string.IsNullOrWhiteSpace(State.SearchText) ? "No boulders match your filters." : "No boulders match your search.")</p>
+    </div>
+}
+else
+{
+    @foreach (var item in Active)
+    {
+        <BoulderCard @key="item.Boulder.Id" Item="item" Family="Family(item)" Marks="Marks" WallId="WallId" ShareToken="@ShareToken" ListQuery="@Browsing.ListQuery"
+                     CurrentUserId="CurrentUserId" IsAnonymous="IsAnonymous"
+                     IsWallAdmin="IsAdmin"
+                     ShowArchiveAction="true" ReconciledHoldCount="ReconciledHoldCount(item.Boulder)"
+                     OnPublish="OnPublish" OnArchive="OnArchive" OnUnarchive="OnUnarchive" />
+    }
+
+    @if (Archived.Count > 0)
+    {
+        <details class="archive-section">
+            <summary class="archive-summary">Archive (@Archived.Count)</summary>
+            @foreach (var item in Archived)
+            {
+                <BoulderCard @key="item.Boulder.Id" Item="item" Family="Family(item)" Marks="Marks" WallId="WallId" ShareToken="@ShareToken" ListQuery="@Browsing.ListQuery"
+                             CurrentUserId="CurrentUserId" IsAnonymous="IsAnonymous"
+                             IsWallAdmin="IsAdmin"
+                             ReconciledHoldCount="ReconciledHoldCount(item.Boulder)"
+                             OnPublish="OnPublish" OnArchive="OnArchive" OnUnarchive="OnUnarchive" />
+            }
+        </details>
+    }
+}
+@* Fold marker: the slide is its own scroller, so its bottom edge otherwise reads as
+   the end of the page. wall-carousel.js toggles `has-more` on the slide; this fades
+   in only while there really is more below. *@
+<div class="list-fade" aria-hidden="true"></div>
+</div>
+}
+
+@code {
+    [Parameter, EditorRequired] public BoulderListState State { get; set; } = default!;
+    [Parameter, EditorRequired] public Guid WallId { get; set; }
+    [Parameter] public string? ShareToken { get; set; }
+    [Parameter, EditorRequired] public Guid CurrentUserId { get; set; }
+    [Parameter, EditorRequired] public bool IsAnonymous { get; set; }
+    [Parameter, EditorRequired] public bool IsAdmin { get; set; }
+    [Parameter, EditorRequired] public bool IsPublicGuest { get; set; }
+    [Parameter, EditorRequired] public bool Visitor { get; set; }
+    [Parameter, EditorRequired] public BoulderBrowse Browsing { get; set; } = default!;
+    [Parameter, EditorRequired] public bool ShowCards { get; set; }
+    [Parameter, EditorRequired] public bool ShowList { get; set; }
+
+    /// <summary>Gets or sets the families the browser's cards count; null where no cards show.</summary>
+    [Parameter] public IReadOnlyCollection<BoulderFamilyRow>? BrowseRows { get; set; }
+
+    [Parameter, EditorRequired] public Func<BoulderBrowse, string> BrowseHref { get; set; } = default!;
+    [Parameter] public IReadOnlyDictionary<BoulderMine, int>? MineCounts { get; set; }
+    [Parameter, EditorRequired] public BoulderStyleCatalog Styles { get; set; } = default!;
+    [Parameter, EditorRequired] public BoulderHoldTypeCatalog HoldTypes { get; set; } = default!;
+    [Parameter, EditorRequired] public bool ShowNewLink { get; set; }
+    [Parameter, EditorRequired] public int ItemCount { get; set; }
+    [Parameter, EditorRequired] public List<BoulderListItem> Active { get; set; } = default!;
+    [Parameter, EditorRequired] public List<BoulderListItem> Archived { get; set; } = default!;
+    [Parameter] public string? Advice { get; set; }
+    [Parameter, EditorRequired] public Func<BoulderListItem, BoulderFamilyRow> Family { get; set; } = default!;
+    [Parameter, EditorRequired] public GradeMarks Marks { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<Boulder, int?> ReconciledHoldCount { get; set; } = default!;
+    [Parameter] public EventCallback<Boulder> OnPublish { get; set; }
+    [Parameter] public EventCallback<Boulder> OnArchive { get; set; }
+    [Parameter] public EventCallback<Boulder> OnUnarchive { get; set; }
+    [Parameter] public EventCallback Changed { get; set; }
+    [Parameter] public EventCallback OnToggleSearch { get; set; }
+    [Parameter] public EventCallback OnCloseSearch { get; set; }
+}

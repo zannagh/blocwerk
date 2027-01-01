@@ -33,7 +33,7 @@ public partial class WallDetail
         _kioskDialogOpen = false;
         if (!keepFilters)
         {
-            ApplyListFilter(DefaultListFilter);
+            boulderList.Apply(DefaultListFilter);
         }
 
         var wallId = WallId;

@@ -1,0 +1,128 @@
+@using Blocwerk.Core.Capture
+@using Blocwerk.Core.Services
+@using Blocwerk.Web.Components.Shared.Live
+@inject IKioskContext KioskContext
+@* The wall admins' settings: update mode, the panel photos with the way into an update, and the share link. *@
+
+<LazySettingsCard Title="Wall Settings" Reveals="wall-panels start-again-title" Eager="@(ShowBigUpdate || ResumePanelId is not null)">
+
+    <div class="form-group">
+        <label class="filter-check">
+            <input type="checkbox" checked="@Wall.UnderMaintenance" @onchange="OnToggleMaintenance" />
+            Update mode: hide this wall from others
+        </label>
+        <p class="field-hint">Optional, and separate from the updates below. Turn it on while you work if climbers should not see a half-updated wall: everyone except you sees a "being updated" notice. It does not update anything by itself.</p>
+    </div>
+
+    @if (!KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
+    {
+        <WallScanList WallId="WallId" />
+    }
+
+    @* Anchor for "where panel photos are managed" (linked from the capture section). *@
+    <div id="wall-panels">
+    <OwnRunnersHint WallId="WallId" />
+    @if (ShowBigUpdate)
+    {
+        <BigWallUpdate WallId="WallId" Prefill="Prefill"
+                       OnClose="OnCloseBigUpdate" OnPromoted="OnBigUpdatePromoted" />
+    }
+    else
+    {
+        <div class="form-group">
+            <WallPanelGrid @key="PanelGridKey" WallId="WallId" AutoResumePanelId="ResumePanelId" />
+            @* An update session belongs to the wall, so a second moderator should JOIN
+               it rather than collide with it — say who has it open and since when. *@
+            @if (OpenUpdate is { } openUpdate)
+            {
+                <p class="staged-hint">
+                    An update is already in progress, started by
+                    @(openUpdate.CreatedByName ?? "another admin") on
+                    @openUpdate.CreatedAt.ToLocalTime().ToString("d MMM yyyy, HH:mm").
+                    @if (openUpdate.LastActiveByUserId is not null
+                         && openUpdate.LastActiveByUserId != openUpdate.CreatedByUserId)
+                    {
+                        <span>
+                            Last continued by @(openUpdate.LastActiveByName ?? "another admin")
+                            on @openUpdate.UpdatedAt.ToLocalTime().ToString("d MMM yyyy, HH:mm").
+                        </span>
+                    }
+                    <span>Opening it continues where they left off.</span>
+                </p>
+            }
+            @* The wall page's "Update wall" button is the one way in; this card repeats it next to the panel
+               grid. Not on the wall tablet (the page refuses kiosks too), not behind a share link. The
+               step-by-step wizard is no longer offered here; one already open can still be continued. *@
+            <div class="update-actions" role="group" aria-labelledby="update-actions-title">
+                <h3 class="update-actions-title" id="update-actions-title">Update the wall</h3>
+                <p class="field-hint">After a visit: upload the new panel photos (and the photos and videos for 3D, if you have them), check everything in one review, then apply.</p>
+                @if (!KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
+                {
+                    <a class="btn-primary update-action" href="/walls/@WallId/update">Update wall</a>
+                }
+                @* The step-by-step update is no longer offered. One that is still open can be continued
+                   (to finish or discard it); its code stays. A session an "Update wall" run staged and owns
+                   is that run's work, not a step-by-step update: never offered here. *@
+                @if (OpenStepByStep)
+                {
+                    <details class="update-advanced" open>
+                        <summary>Step-by-step update in progress</summary>
+                        <p class="field-hint">An update was started step by step. Continue it to finish or discard it.</p>
+                        <button class="btn-secondary update-action" @onclick="OnOpenBigUpdate">Continue the step-by-step update</button>
+                    </details>
+                }
+            </div>
+            <WallUpdateUndo WallId="WallId" ShareToken="@ShareToken" OnUndone="OnUpdateUndone" />
+            <ScanStartAgainSection WallId="WallId" ShareToken="@ShareToken" OnStartedAgain="OnUpdateUndone" />
+        </div>
+    }
+    </div>
+
+    @* While the big-wall update wizard is open, hide the rest of the settings so its
+       Continue/Done buttons don't sit one tap above the destructive Delete Wall control.
+       ShowBigUpdate is the page's own "in the flow" flag (set in OpenBigUpdate, cleared
+       by every wizard exit through CloseBigUpdate), so these restore on discard/Not now/Done. *@
+    @if (!ShowBigUpdate)
+    {
+        @* A share link is membership that outlives the 30-minute session, so WallService
+           refuses to mint one from a tablet. Hiding the button keeps it from rendering a
+           control whose only outcome is an error; the service guard is still the gate. *@
+        @if (KioskContext.IsKiosk)
+        {
+            <p class="hint">Share links are generated from your own device, not from this wall tablet.</p>
+        }
+        else if (string.IsNullOrEmpty(ShareLink))
+        {
+            <button class="btn-secondary" @onclick="OnGenerateShareLink">Generate Share Link</button>
+        }
+        else
+        {
+            <div class="share-link">
+                <input value="@ShareLink" readonly class="form-input" />
+            </div>
+        }
+
+    }
+</LazySettingsCard>
+
+@code {
+    [Parameter, EditorRequired] public Wall Wall { get; set; } = default!;
+    [Parameter, EditorRequired] public Guid WallId { get; set; }
+    [Parameter] public string? ShareToken { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the step-by-step update wizard is open; the rest of the card is then hidden.</summary>
+    [Parameter, EditorRequired] public bool ShowBigUpdate { get; set; }
+
+    [Parameter] public IReadOnlyList<CaptureUpdatePhoto>? Prefill { get; set; }
+    [Parameter, EditorRequired] public Guid PanelGridKey { get; set; }
+    [Parameter] public Guid? ResumePanelId { get; set; }
+    [Parameter] public WallUpdateSessionInfo? OpenUpdate { get; set; }
+    [Parameter, EditorRequired] public bool OpenStepByStep { get; set; }
+    [Parameter] public string? ShareLink { get; set; }
+    [Parameter] public EventCallback<ChangeEventArgs> OnToggleMaintenance { get; set; }
+    [Parameter] public EventCallback OnOpenBigUpdate { get; set; }
+    [Parameter] public EventCallback OnCloseBigUpdate { get; set; }
+    [Parameter] public EventCallback OnBigUpdatePromoted { get; set; }
+    [Parameter] public EventCallback OnUpdateUndone { get; set; }
+    [Parameter] public EventCallback OnGenerateShareLink { get; set; }
+}

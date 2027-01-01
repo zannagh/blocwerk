@@ -1,0 +1,82 @@
+@using Blocwerk.Core.Capture
+@using Blocwerk.Web.Components.Shared.Live
+@inject IKioskContext KioskContext
+@* The wall admins' card for its shape: the fallback angle, the border, the scan's geometry, runners and photos. *@
+
+<LazySettingsCard Title="Wall Shape" Reveals="wall-3d-runners" Open="SwitchAsked">
+    <div class="form-group">
+        <label>Fallback angle: @Wall.Angle&deg; <span class="segment-angle-word">@WallAngleRange.Label(Wall.Angle)</span></label>
+        <input type="range" min="@WallAngleRange.Min" max="@WallAngleRange.Max" value="@Wall.Angle"
+               @oninput="OnAngleInput" @onchange="OnAngleSave" class="angle-slider" />
+        <p class="hint">
+            Used for every part of the wall that no segment covers. If the whole
+            wall is one plane you only need this; add segments when the photo
+            captures planes at different angles.
+        </p>
+    </div>
+
+    @if (Wall.PhotoContentType != null)
+    {
+        @* The wall border is one polygon per wall, drawn over the centre-panel image
+           (/api/walls/{id}/photo). It feeds the schematic/projection views and is
+           separate from the per-panel hold editing on the overview page. *@
+        <details class="segment-settings">
+            <summary>
+                Wall border &amp; shape
+                @if (BorderPoints.Count >= 3)
+                {
+                    <span class="segment-settings-count">@BorderPoints.Count</span>
+                }
+            </summary>
+            <WallBorderSetting WallId="Wall.Id" Holds="Holds" BorderPoints="BorderPoints"
+                               CanEditShape="IsAdmin" OnBorderChanged="OnBorderChanged" />
+        </details>
+    }
+    else
+    {
+        <p class="empty-msg">Upload a wall photo to draw the border and segments on it.</p>
+    }
+
+    @* Opt-in printed ArUco markers and the solved wall geometry. Admin-only like the
+       rest of this card; the component hides itself on a kiosk tablet. *@
+    <WallMarkerSettings WallId="Wall.Id" OnPanelStaged="OnPanelStaged"
+                        OnStartWallUpdate="OnStartWallUpdate" OnShowPanels="OnShowPanels" />
+    @* GPU machines that pull this wall's photo-real training. Admin desk task, never a tablet one. *@
+    @if (IsAdmin && !KioskContext.IsKiosk)
+    {
+        <details class="segment-settings" id="wall-3d-runners" open="@SwitchAsked">
+            <summary>Your own runners (3D view, finding holds)</summary>
+            <WallGpuRunnersPanel WallId="Wall.Id" />
+        </details>
+        @* This wall's long-running work; it refreshes only while open. *@
+        <details class="segment-settings" id="wall-jobs" open="@JobsOpen">
+            <summary>Background jobs (photos, captures, 3D, follow-ups)</summary>
+            <JobProgressList WallId="Wall.Id" />
+        </details>
+    }
+    @* The 3D model's volumes, its existing holds placed on it, and the holds seen in its photos; only with hold
+       detection on. *@
+    <WallModelHolds WallId="Wall.Id" ShareToken="@ShareToken" />
+    @* "3D model: holds placed" (Wall3DHoldStats) is no longer shown: a diagnosis figure. *@
+    <WallPhotoPrivacy WallId="Wall.Id" ShareToken="@ShareToken" />
+    <EarlierWallPhotos WallId="Wall.Id" ShareToken="@ShareToken" />
+</LazySettingsCard>
+
+@code {
+    [Parameter, EditorRequired] public Wall Wall { get; set; } = default!;
+    [Parameter] public string? ShareToken { get; set; }
+    [Parameter, EditorRequired] public List<Hold> Holds { get; set; } = default!;
+    [Parameter, EditorRequired] public List<ShapePoint> BorderPoints { get; set; } = default!;
+    [Parameter, EditorRequired] public bool IsAdmin { get; set; }
+    [Parameter, EditorRequired] public bool JobsOpen { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the address asks for the runners: card and section open.</summary>
+    [Parameter, EditorRequired] public bool SwitchAsked { get; set; }
+
+    [Parameter] public EventCallback<ChangeEventArgs> OnAngleInput { get; set; }
+    [Parameter] public EventCallback OnAngleSave { get; set; }
+    [Parameter] public EventCallback<List<ShapePoint>> OnBorderChanged { get; set; }
+    [Parameter] public EventCallback<Guid> OnPanelStaged { get; set; }
+    [Parameter] public EventCallback<IReadOnlyList<CaptureUpdatePhoto>> OnStartWallUpdate { get; set; }
+    [Parameter] public EventCallback OnShowPanels { get; set; }
+}

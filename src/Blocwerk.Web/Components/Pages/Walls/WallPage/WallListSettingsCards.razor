@@ -1,0 +1,27 @@
+@inject IKioskContext KioskContext
+@* The wall admins' cards for boulder styles, hold types and linked holds. The page mounts this for a wall admin only. *@
+
+@if (IsAdmin && !KioskContext.IsKiosk)
+{
+    <LazySettingsCard Title="Boulder styles">
+        <WallStylesPanel WallId="WallId" OnChanged="OnStylesChanged" />
+    </LazySettingsCard>
+    <LazySettingsCard Title="Hold types">
+        <WallHoldTypesPanel WallId="WallId" OnChanged="OnHoldTypesChanged" />
+    </LazySettingsCard>
+}
+
+@if (IsAdmin && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
+{
+    <LazySettingsCard Title="Linked holds">
+        <WallLinkedHoldWinner WallId="WallId" />
+    </LazySettingsCard>
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid WallId { get; set; }
+    [Parameter] public string? ShareToken { get; set; }
+    [Parameter, EditorRequired] public bool IsAdmin { get; set; }
+    [Parameter] public EventCallback<BoulderStyleCatalog> OnStylesChanged { get; set; }
+    [Parameter] public EventCallback<BoulderHoldTypeCatalog> OnHoldTypesChanged { get; set; }
+}
