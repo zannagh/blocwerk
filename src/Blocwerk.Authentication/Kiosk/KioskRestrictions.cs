@@ -126,6 +126,9 @@ public static class KioskRestrictions
         // anyway, by the query filter. /walls/create is carved back out above.
         "/walls",
 
+        // The installed app's start, which only redirects to the wall list.
+        "/open",
+
         // The kiosk's own endpoints: registering the tablet, picking a member, releasing, and the
         // member picker page.
         "/kiosk",

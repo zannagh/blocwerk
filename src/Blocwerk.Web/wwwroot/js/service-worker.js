@@ -703,6 +703,8 @@ const NAVIGATE_GIVE_UP_MS = 15000;
 const NOT_A_PAGE = /^\/(?:health|metrics|alive|token|\.well-known|robots\.txt|favicon\.ico|manifest\.webmanifest)(?:\/|$)/i;
 // The Server's landing pages, which redirect to a wall or the wall list: offline they open the client's wall list.
 const CLIENT_LANDING = /^\/(?:home\/?)?$/i;
+// The installed apps' start, which the Server redirects: offline it is answered as /walls is.
+const APP_START = /^\/open\/?$/i;
 // First segments never handed to the client: sign-in, sign-out and OAuth flows, account and settings, kiosk pairing,
 // the dev and admin tools, and /v itself.
 const CLIENT_NEVER = /^\/(?:account|signin[^/]*|signout[^/]*|signing-in|signed-out|signup|login|logout|oauth[^/]*|forgot-password|reset-password|access-denied|join|kiosk|dev|settings|administration|v)(?:\/|$)/i;
@@ -852,7 +854,7 @@ function clientPathFor(servable, url) {
         return null;
     }
     const covers = pathname => servable.record.routes.some(route => clientRouteCovers(route, pathname));
-    let pathname = url.pathname;
+    let pathname = APP_START.test(url.pathname) ? '/walls' : url.pathname;
     if (CLIENT_LANDING.test(pathname)) {
         const wall = servable.wall ? `/walls/${servable.wall}` : null;
         pathname = wall && covers(wall) ? wall : '/walls';

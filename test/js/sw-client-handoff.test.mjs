@@ -128,6 +128,22 @@ const post = (worker, type) => {
     return pending;
 };
 
+test("the installed app's start, /open, is answered without a network as /walls is", async () => {
+    const covering = workerWith();
+    deploy(covering.routes, V1, { shell: shellHtml(V1, DECLARED) });
+    await precache(covering);
+    for (const [path, target] of [['/open', '/v/walls'], ['/walls', '/v/walls']]) {
+        assert.equal((await navigate(covering, path)).headers.get('location'), `${ORIGIN}${target}`, path);
+    }
+    // A tablet too: its /open is the wall list, not the landing page's own wall.
+    const kiosk = restart(covering, state => {
+        state.set('/__bw/partition', response(200, KIOSK));
+        state.set('/__bw/kiosk-fresh', response(200, JSON.stringify({ label: KIOSK, at: Date.now(), wall: GUID_A })));
+    });
+    assert.equal((await navigate(kiosk, '/open')).headers.get('location'), `${ORIGIN}/v/walls`);
+    assert.equal(await (await navigate(workerWith(), '/open')).text(), 'offline page', 'no client: as /walls');
+});
+
 test('an announced deploy holds the hand-off, a restarted worker keeps holding it, and deploy-done ends it', async () => {
     const worker = await completeWorker();
     await post(worker, 'deploy-pending');

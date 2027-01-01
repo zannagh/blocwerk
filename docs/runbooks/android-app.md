@@ -18,6 +18,11 @@ A fingerprint is public, not a secret. It is 32 bytes in hex (`AB:CD:…`), as t
 `keytool -list -v -keystore <file>` prints it; anything else stops the start. Name both the key of the downloaded APK
 and, once the app is in the Play Store, the Play app signing key (Play Console → App integrity).
 
+## Start page
+
+The app starts at `/open`, as the installed web app does: a redirect to the walls list, or for a signed-out visitor to
+what a guest can browse. The server must have `/open` before an app that starts there is handed out.
+
 ## Check
 
 `curl -i https://blocwerk.app/.well-known/assetlinks.json` answers 200 with the fingerprints, with no redirect and no
