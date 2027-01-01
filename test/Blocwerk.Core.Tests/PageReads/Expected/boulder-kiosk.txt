@@ -19,4 +19,7 @@ IScanViewService.GetAsync
 IWallStyleService.GetCatalogAsync
 IWallHoldTypeService.GetCatalogAsync
 # wall changed
-# live feed calls: 4
+IActivityLogService.GetBoulderActivityAsync
+IBoulderService.CanCreateAnonymouslyAsync
+ICommentService.GetCommentsAsync
+# live feed calls: 8

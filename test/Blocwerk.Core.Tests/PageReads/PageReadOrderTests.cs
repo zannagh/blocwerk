@@ -7,6 +7,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Tests.Public;
 using Blocwerk.Web.Components.Pages.Walls;
 using Blocwerk.Web.State;
+using Blocwerk.Web.State.Live;
 using NSubstitute;
 
 namespace Blocwerk.Core.Tests.PageReads;
@@ -19,6 +20,11 @@ namespace Blocwerk.Core.Tests.PageReads;
 public sealed class PageReadOrderTests
 {
     private const string Feed = "IWallFeed.";
+
+    private static readonly TimeSpan Look = TimeSpan.FromMilliseconds(50);
+
+    // The live lists gather their reloads for a while before they read, so a page is quiet only well after that.
+    private static readonly TimeSpan Quiet = LeafFeed.ReloadDelay * 3;
 
     [Theory]
     [InlineData("owner")]
@@ -82,13 +88,13 @@ public sealed class PageReadOrderTests
     private static async Task<List<string>> SettledAsync(CallLog log)
     {
         var calls = new List<string>();
-        var quiet = 0;
-        while (quiet < 5)
+        var quiet = TimeSpan.Zero;
+        while (quiet < Quiet)
         {
-            await Task.Delay(50);
+            await Task.Delay(Look);
             var more = log.Take();
             calls.AddRange(more);
-            quiet = more.Count == 0 ? quiet + 1 : 0;
+            quiet = more.Count == 0 ? quiet + Look : TimeSpan.Zero;
         }
 
         return calls;
