@@ -1,0 +1,76 @@
+@using Blocwerk.Core.Redetect
+@using Blocwerk.Web.Components.Shared
+@* Above the editor of one panel: step between the panels, crop the photo, and the three questions that go with it. *@
+
+<div class="panel-selector">
+    <button class="btn-icon" @onclick="() => OnStep.InvokeAsync(-1)"
+            disabled="@(PanelCount < 2 || Confirming)" title="Previous panel">‹</button>
+    <span class="panel-selector-label">Panel @PanelNumber/@PanelCount</span>
+    <button class="btn-icon" @onclick="() => OnStep.InvokeAsync(1)"
+            disabled="@(PanelCount < 2 || Confirming)" title="Next panel">›</button>
+    @if (CanCrop)
+    {
+        <button class="btn-icon" @onclick="OnOpenCrop" title="Crop this panel's photo" aria-label="Crop this panel's photo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20" stroke-linecap="round" aria-hidden="true">
+                <path d="M6 2v14a2 2 0 0 0 2 2h14" />
+                <path d="M18 22V8a2 2 0 0 0-2-2H2" />
+            </svg>
+        </button>
+    }
+</div>
+@if (Redetect is { } redetect)
+{
+    @* Every change a re-detect would make is accepted or left, one by one (WallDetail.Redetect.cs). *@
+    <Modal Title="Re-detect: what would change" PanelClass="redetect-modal" OnClose="OnCancelRedetect">
+        <Blocwerk.Web.Components.Shared.Redetect.RedetectReview Plan="redetect" PhotoUrl="@PhotoUrl" Busy="RedetectBusy"
+                                                               OnApply="OnConfirmRedetect" OnCancel="OnCancelRedetect" />
+    </Modal>
+}
+@if (Cropping && CanCrop)
+{
+    <PanelCropTool WallId="WallId" PanelId="PanelId" PhotoUrl="@PhotoUrl"
+                   Holds="Holds" OnSaved="OnCropSaved" OnClose="OnCloseCrop" />
+}
+@if (Confirming)
+{
+    @* Uses the shared Modal rather than inline markup so it renders the
+       .bw-modal-backdrop the global keyboard dispatcher stands down on, and
+       so it gets Escape-to-close plus a focus trap. Escape and backdrop
+       clicks map to Cancel — the non-destructive action, which keeps the
+       unsaved hold edits and stays on the current panel. *@
+    <Modal AriaLabel="Discard unsaved hold changes?" OnClose="OnCancelStep">
+        <p class="staged-hint">Unsaved hold changes on this panel will be discarded. Switch anyway?</p>
+        <div class="staged-actions">
+            <button class="btn-primary" @onclick="OnConfirmStep">Discard &amp; switch</button>
+            <button class="btn-secondary" @onclick="OnCancelStep">Cancel</button>
+        </div>
+    </Modal>
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid WallId { get; set; }
+    [Parameter, EditorRequired] public Guid PanelId { get; set; }
+
+    /// <summary>Gets or sets the edited panel's place among the live ones, from 1.</summary>
+    [Parameter, EditorRequired] public int PanelNumber { get; set; }
+
+    [Parameter, EditorRequired] public int PanelCount { get; set; }
+    [Parameter, EditorRequired] public string PhotoUrl { get; set; } = default!;
+    [Parameter, EditorRequired] public List<Hold> Holds { get; set; } = default!;
+    [Parameter, EditorRequired] public bool CanCrop { get; set; }
+    [Parameter, EditorRequired] public bool Cropping { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether a step to another panel waits for "discard the unsaved changes?".</summary>
+    [Parameter, EditorRequired] public bool Confirming { get; set; }
+
+    [Parameter] public PanelRedetectPlan? Redetect { get; set; }
+    [Parameter, EditorRequired] public bool RedetectBusy { get; set; }
+    [Parameter] public EventCallback<int> OnStep { get; set; }
+    [Parameter] public EventCallback OnOpenCrop { get; set; }
+    [Parameter] public EventCallback<string> OnCropSaved { get; set; }
+    [Parameter] public EventCallback OnCloseCrop { get; set; }
+    [Parameter] public EventCallback<IReadOnlySet<string>> OnConfirmRedetect { get; set; }
+    [Parameter] public EventCallback OnCancelRedetect { get; set; }
+    [Parameter] public EventCallback OnConfirmStep { get; set; }
+    [Parameter] public EventCallback OnCancelStep { get; set; }
+}

@@ -1,0 +1,158 @@
+@using Blocwerk.Core.HoldMoves
+@using Blocwerk.Web.Components.Shared
+@* What stands where the wall's photo stands: the 3D view, one panel's editor, the panels, the flat photo or the way to a first one. *@
+
+@if (SearchWatched)
+{
+    @* The live view above has the photo. *@
+}
+else if (Show3D && !IsEditing)
+{
+    <Wall3DInline WallId="Wall.Id" ShareToken="@ShareToken" Tools="ViewToggle" />
+}
+else if (LivePanels.Count > 0 && CanEditHolds && IsEditing && EditingPanel != null)
+{
+    @* Big wall in edit mode: scope the single-image editor to one live panel
+       (its own photo + holds) and let the admin step between panels. Wall-level
+       tools (border, segments, redetect, merge, alignment) are inert here —
+       those belong to the wall/panel-grid settings, not per-panel hold editing. *@
+    @PanelTools
+    <WallPhotoEditor WallId="Wall.Id"
+                     @ref="PanelEditor"
+                     Page="PanelEditorPage"
+                     ResetToken="EditingPanel?.Id"
+                     PhotoUrlOverride="@EditingPanelPhotoUrl"
+                     ScanPanelId="EditingPanel?.Id"
+                     ScanPhotoSha="@EditingPanel?.PhotoSha"
+                     Holds="EditingPanelHolds"
+                     ShowKeptHolds="ShowKeptHolds"
+                     BorderPoints="new List<ShapePoint>()"
+                     CanEdit="true"
+                     BottomToolbar="true"
+                     ChangeReview="true"
+                     CarriedHoldIds="CarriedHoldIds"
+                     HoldMoves="HoldMoves"
+                     OnBatchSave="OnPanelBatchSave"
+                     OnUnsavedChanged="OnUnsavedHolds"
+                     OnRedetectRequested="OnRedetectPanel"
+                     OnMarkHoldModified="OnMarkHoldModified"
+                     OnMakeHoldActual="OnMakeHoldActual"
+                     OnMergeVirtualHold="OnMergeVirtualHold"
+                     OnJoinVirtualHolds="OnJoinVirtualHolds"
+                     OnHoldsRestructured="OnHoldsRestructured"
+                     OnRestoreUnchangedHold="OnRestoreUnchangedHold"
+                     HasMultiplePanels="LivePanels.Count >= 2"
+                     OnLinkPanels="OnLinkPanels"
+                     OnRequestHoldUsage="OnRequestHoldUsage" />
+}
+else if (LivePanels.Count > 0)
+{
+    @* Big wall: step between the live panel images instead of one flat photo.
+       Editing the panel grid lives in the wall settings, never here. *@
+    <MultiPanelViewer OverlayVersion="OverlayVersion" WallId="Wall.Id" ShareToken="@ShareToken" Panels="LivePanels"
+                      StartCol="0" StartRow="0"
+                      ArrowMode="MultiPanelViewer.ArrowDisplayMode.AllNeighbours"
+                      HoldsProvider="HoldsProvider"
+                      ShowKeptHolds="ShowKeptHolds"
+                      EnableSwipe="true"
+                      OutlinesOnDemand="true"
+                      UsageCounts="UsageCounts"
+                      PhotoTools="ViewToggle" />
+}
+else if (Wall.PhotoContentType != null)
+{
+    @* Fallback flat-photo view for when no live panels are enumerable — in
+       practice an anonymous share viewer who can't list panels, so it renders
+       read-only. Wall-level border/shape now lives in the Wall Shape settings
+       card and per-panel redetect/clean-artifacts on the per-panel editor above,
+       so this arm no longer carries them. Border stays wired for the rare admin
+       who reaches it with zero live panels; virtual-hold tools stay too. *@
+    <WallPhotoEditor WallId="Wall.Id"
+                     Holds="Holds"
+                     PhotoUrlOverride="@GuestPhoto"
+                     Page="SinglePhotoEditorPage"
+                     ShowKeptHolds="ShowKeptHolds"
+                     BorderPoints="BorderPoints"
+                     CanEdit="CanEditHolds && IsEditing"
+                     CanEditShape="IsAdmin"
+                     BottomToolbar="IsEditing"
+                     ShareToken="@ShareToken"
+                     OnBatchSave="OnBatchSave"
+                     OnUnsavedChanged="OnUnsavedHolds"
+                     OnBorderChanged="OnBorderChanged"
+                     OnMarkHoldModified="OnMarkHoldModified"
+                     OnMakeHoldActual="OnMakeHoldActual"
+                     OnMergeVirtualHold="OnMergeVirtualHold"
+                     OnJoinVirtualHolds="OnJoinVirtualHolds"
+                     OnHoldsRestructured="OnHoldsRestructured"
+                     OnRestoreUnchangedHold="OnRestoreUnchangedHold"
+                     OnRequestHoldUsage="OnRequestHoldUsage" />
+    @if (!IsEditing)
+    {
+        @ViewToggle
+    }
+}
+else if (IsAdmin && IsEditing)
+{
+    <div class="upload-prompt">
+        <p>Upload a frontal photo of your wall to get started.</p>
+        <SafeInputFile OnChange="OnPhotoSelected" accept="image/*" class="form-input" />
+    </div>
+}
+else if (PanelsRead)
+{
+    <WallWithoutPhoto Name="@(IsPublicGuest ? null : Wall.Name)" CanAdd="IsAdmin && CanEditHolds && !ScanUnderWay" />
+}
+
+@code {
+    [Parameter, EditorRequired] public Wall Wall { get; set; } = default!;
+    [Parameter] public string? ShareToken { get; set; }
+    [Parameter, EditorRequired] public bool SearchWatched { get; set; }
+    [Parameter, EditorRequired] public bool Show3D { get; set; }
+    [Parameter, EditorRequired] public bool IsEditing { get; set; }
+    [Parameter, EditorRequired] public bool CanEditHolds { get; set; }
+    [Parameter, EditorRequired] public bool IsAdmin { get; set; }
+    [Parameter, EditorRequired] public bool IsPublicGuest { get; set; }
+    [Parameter, EditorRequired] public List<WallPanelInfo> LivePanels { get; set; } = default!;
+    [Parameter, EditorRequired] public List<Hold> Holds { get; set; } = default!;
+    [Parameter, EditorRequired] public List<ShapePoint> BorderPoints { get; set; } = default!;
+    [Parameter] public WallPanelInfo? EditingPanel { get; set; }
+    [Parameter, EditorRequired] public List<Hold> EditingPanelHolds { get; set; } = default!;
+    [Parameter, EditorRequired] public string EditingPanelPhotoUrl { get; set; } = default!;
+    [Parameter] public string? GuestPhoto { get; set; }
+    [Parameter, EditorRequired] public bool ShowKeptHolds { get; set; }
+    [Parameter, EditorRequired] public HashSet<Guid> CarriedHoldIds { get; set; } = default!;
+    [Parameter, EditorRequired] public Dictionary<Guid, CarriedMove?> HoldMoves { get; set; } = default!;
+    [Parameter, EditorRequired] public WallEditorPage PanelEditorPage { get; set; } = default!;
+    [Parameter, EditorRequired] public WallEditorPage SinglePhotoEditorPage { get; set; } = default!;
+    [Parameter, EditorRequired] public int OverlayVersion { get; set; }
+    [Parameter] public Dictionary<Guid, int>? UsageCounts { get; set; }
+    [Parameter, EditorRequired] public Func<Guid, Task<IReadOnlyList<PanelHold>>> HoldsProvider { get; set; } = default!;
+    [Parameter, EditorRequired] public RenderFragment ViewToggle { get; set; } = default!;
+
+    /// <summary>Gets or sets a value indicating whether the wall's panels were read: before that, none does not mean no photo.</summary>
+    [Parameter, EditorRequired] public bool PanelsRead { get; set; }
+
+    [Parameter, EditorRequired] public bool ScanUnderWay { get; set; }
+
+    /// <summary>Gets or sets what stands above one panel's editor.</summary>
+    [Parameter] public RenderFragment? PanelTools { get; set; }
+
+    [Parameter] public EventCallback<WallPhotoEditor.BatchChanges> OnPanelBatchSave { get; set; }
+    [Parameter] public EventCallback<WallPhotoEditor.BatchChanges> OnBatchSave { get; set; }
+    [Parameter] public Func<bool, Task>? OnUnsavedHolds { get; set; }
+    [Parameter] public EventCallback OnRedetectPanel { get; set; }
+    [Parameter] public EventCallback<List<ShapePoint>> OnBorderChanged { get; set; }
+    [Parameter] public EventCallback<Guid> OnMarkHoldModified { get; set; }
+    [Parameter] public EventCallback<Guid> OnMakeHoldActual { get; set; }
+    [Parameter] public EventCallback<(Guid VirtualHoldId, Guid ActualHoldId)> OnMergeVirtualHold { get; set; }
+    [Parameter] public EventCallback<(Guid SurvivorHoldId, Guid DuplicateHoldId)> OnJoinVirtualHolds { get; set; }
+    [Parameter] public EventCallback OnHoldsRestructured { get; set; }
+    [Parameter] public EventCallback<Guid> OnRestoreUnchangedHold { get; set; }
+    [Parameter] public EventCallback OnLinkPanels { get; set; }
+    [Parameter] public Func<Task<Dictionary<Guid, List<HoldUsageRef>>>>? OnRequestHoldUsage { get; set; }
+    [Parameter] public EventCallback<InputFileChangeEventArgs> OnPhotoSelected { get; set; }
+
+    /// <summary>Gets the panel editor last drawn here: the page flushes and restores its changes.</summary>
+    public WallPhotoEditor? PanelEditor { get; private set; }
+}

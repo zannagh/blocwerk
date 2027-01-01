@@ -1,0 +1,31 @@
+@* How many holds are linked across the wall's panels, with the way into the linking tool. *@
+
+<div class="panel-link-callout @(LinkCount == 0 ? "warn" : "")">
+    <div class="panel-link-callout-text">
+        <strong>
+            @PanelCount panels ·
+            @(LinkCount == 0
+                ? "no holds linked across them"
+                : $"{LinkCount} hold pair{(LinkCount == 1 ? "" : "s")} linked across them")
+        </strong>
+        <span class="hint">
+            A hold visible on two panels is two holds until you link them. Link
+            them and a boulder that spans the panels counts once — and survives
+            the next wall update as one hold.
+        </span>
+    </div>
+    <button type="button" class="btn-secondary" @onclick="OnOpen">
+        Link holds across panels
+    </button>
+    <button type="button" class="btn-link" @onclick="OnFinalize"
+            title="Hide this reminder until the wall is updated again. The linking tool stays reachable from panel editing.">
+        Finalize links
+    </button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public int PanelCount { get; set; }
+    [Parameter, EditorRequired] public int LinkCount { get; set; }
+    [Parameter] public EventCallback OnOpen { get; set; }
+    [Parameter] public EventCallback OnFinalize { get; set; }
+}

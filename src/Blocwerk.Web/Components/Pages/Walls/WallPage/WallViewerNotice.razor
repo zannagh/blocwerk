@@ -1,0 +1,45 @@
+@using Blocwerk.Web.Components.Shared
+@using Blocwerk.Web.State
+@inject IKioskContext KioskContext
+@* Above the wall's photo, for whoever cannot change anything here: why, and what to do instead. *@
+
+@if (IsAnonymous && KioskContext.IsKiosk)
+{
+    @* The tablet's resting state, and the ONLY next step that works on it: the
+       picker, not a login page. See the anonymous-kiosk branch in LoadWall. *@
+    <div class="bw-anon-notice">
+        <span>Nobody's climbing yet.</span>
+        <a href="/kiosk/users">Pick yourself</a> to log attempts and set boulders.
+    </div>
+}
+else if (IsAnonymous && KioskViewing.IsVisitor(KioskContext))
+{
+    <div class="bw-anon-notice">
+        <span>You're visiting as a guest</span> until
+        <LocalTime Value="@KioskContext.VisitorExpiresAt" Format="LocalTimeFormat.DateTime" />. Look around: nothing can be changed.
+    </div>
+}
+else if (IsGuest)
+{
+    <div class="bw-anon-notice">@Blocwerk.Core.Access.GuestReadOnlyException.Refusal</div>
+}
+else if (IsAnonymous && IsDemo)
+{
+    <DemoSignInNotice />
+}
+else if (IsAnonymous && !IsPublicGuest)
+{
+    <div class="bw-anon-notice">
+        <span>Viewing as guest.</span>
+        <a href="@AccessHref">@AccessLabel</a> to create boulders and log attempts.
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public bool IsAnonymous { get; set; }
+    [Parameter, EditorRequired] public bool IsGuest { get; set; }
+    [Parameter, EditorRequired] public bool IsPublicGuest { get; set; }
+    [Parameter, EditorRequired] public bool IsDemo { get; set; }
+    [Parameter, EditorRequired] public string AccessHref { get; set; } = default!;
+    [Parameter, EditorRequired] public string AccessLabel { get; set; } = default!;
+}

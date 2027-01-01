@@ -220,37 +220,8 @@ else
             }
             <div class="wall-main">
                 <div class="wall-detail-card">
-                    @if (_isAnonymous && KioskContext.IsKiosk)
-                    {
-                        @* The tablet's resting state, and the ONLY next step that works on it: the
-                           picker, not a login page. See the anonymous-kiosk branch in LoadWall. *@
-                        <div class="bw-anon-notice">
-                            <span>Nobody's climbing yet.</span>
-                            <a href="/kiosk/users">Pick yourself</a> to log attempts and set boulders.
-                        </div>
-                    }
-                    else if (_isAnonymous && KioskViewing.IsVisitor(KioskContext))
-                    {
-                        <div class="bw-anon-notice">
-                            <span>You're visiting as a guest</span> until
-                            <LocalTime Value="@KioskContext.VisitorExpiresAt" Format="LocalTimeFormat.DateTime" />. Look around: nothing can be changed.
-                        </div>
-                    }
-                    else if (_isGuest)
-                    {
-                        <div class="bw-anon-notice">@Blocwerk.Core.Access.GuestReadOnlyException.Refusal</div>
-                    }
-                    else if (_isAnonymous && _wall.IsDemo)
-                    {
-                        <DemoSignInNotice />
-                    }
-                    else if (_isAnonymous && !IsPublicGuest)
-                    {
-                        <div class="bw-anon-notice">
-                            <span>Viewing as guest.</span>
-                            <a href="@GuestAccessHref(WallId)">@GuestAccessLabel</a> to create boulders and log attempts.
-                        </div>
-                    }
+                    <WallViewerNotice IsAnonymous="_isAnonymous" IsGuest="_isGuest" IsPublicGuest="IsPublicGuest" IsDemo="_wall.IsDemo"
+                                      AccessHref="@GuestAccessHref(WallId)" AccessLabel="@GuestAccessLabel" />
 
                     @* Members know which wall they opened; a guest often comes by a link. *@
                     @if (IsPublicGuest) { <h1 class="guest-wall-name">@_wall.Name</h1> <Blocwerk.Web.Components.Pages.Public.PublicWallGym WallId="WallId" /> }
@@ -297,150 +268,26 @@ else
                             <WallSearchLive @key="@((WallId, "live"))" WallId="WallId" PhotoUrl="@LiveSearchPhoto" CanEdit="@(_canEditHolds && !KioskContext.IsKiosk)" CanUpdate="@(_isAdmin && !KioskContext.IsKiosk)"
                                             OnShown="on => searchWatched = on ? WallId : null" OnLeave="LeaveSearchAsync" />
                         }
-                        @if (SearchWatched)
-                        {
-                            @* The live view above has the photo. *@
-                        }
-                        else if (_show3D && !_isEditing)
-                        {
-                            <Wall3DInline WallId="_wall.Id" ShareToken="@ShareToken" Tools="ViewToggle" />
-                        }
-                        else if (_livePanels.Count > 0 && _canEditHolds && _isEditing && _editingPanel != null)
-                        {
-                            @* Big wall in edit mode: scope the single-image editor to one live panel
-                               (its own photo + holds) and let the admin step between panels. Wall-level
-                               tools (border, segments, redetect, merge, alignment) are inert here —
-                               those belong to the wall/panel-grid settings, not per-panel hold editing. *@
-                            <div class="panel-selector">
-                                <button class="btn-icon" @onclick="() => StepEditingPanel(-1)"
-                                        disabled="@(_livePanels.Count < 2 || _confirmingPanelStep)" title="Previous panel">‹</button>
-                                <span class="panel-selector-label">Panel @(_livePanels.FindIndex(p => p.Id == _editingPanel.Id) + 1)/@_livePanels.Count</span>
-                                <button class="btn-icon" @onclick="() => StepEditingPanel(1)"
-                                        disabled="@(_livePanels.Count < 2 || _confirmingPanelStep)" title="Next panel">›</button>
-                                @if (CanCropPanel)
-                                {
-                                    <button class="btn-icon" @onclick="OpenCropTool" title="Crop this panel's photo" aria-label="Crop this panel's photo">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20" stroke-linecap="round" aria-hidden="true">
-                                            <path d="M6 2v14a2 2 0 0 0 2 2h14" />
-                                            <path d="M18 22V8a2 2 0 0 0-2-2H2" />
-                                        </svg>
-                                    </button>
-                                }
-                            </div>
-                            @if (redetectPlan is { } redetect)
-                            {
-                                @* Every change a re-detect would make is accepted or left, one by one (WallDetail.Redetect.cs). *@
-                                <Modal Title="Re-detect: what would change" PanelClass="redetect-modal" OnClose="CancelRedetect">
-                                    <Blocwerk.Web.Components.Shared.Redetect.RedetectReview Plan="redetect" PhotoUrl="@EditingPanelPhotoUrl" Busy="redetectBusy"
-                                                                                           OnApply="ConfirmRedetect" OnCancel="CancelRedetect" />
-                                </Modal>
-                            }
-                            @if (croppingPanel && CanCropPanel)
-                            {
-                                <PanelCropTool WallId="_wall.Id" PanelId="_editingPanel.Id" PhotoUrl="@EditingPanelPhotoUrl"
-                                               Holds="_editingPanelHolds" OnSaved="OnPanelCropSaved" OnClose="CloseCropTool" />
-                            }
-                            @if (_confirmingPanelStep)
-                            {
-                                @* Uses the shared Modal rather than inline markup so it renders the
-                                   .bw-modal-backdrop the global keyboard dispatcher stands down on, and
-                                   so it gets Escape-to-close plus a focus trap. Escape and backdrop
-                                   clicks map to Cancel — the non-destructive action, which keeps the
-                                   unsaved hold edits and stays on the current panel. *@
-                                <Modal AriaLabel="Discard unsaved hold changes?" OnClose="CancelPanelStep">
-                                    <p class="staged-hint">Unsaved hold changes on this panel will be discarded. Switch anyway?</p>
-                                    <div class="staged-actions">
-                                        <button class="btn-primary" @onclick="ConfirmPanelStep">Discard &amp; switch</button>
-                                        <button class="btn-secondary" @onclick="CancelPanelStep">Cancel</button>
-                                    </div>
-                                </Modal>
-                            }
-                            <WallPhotoEditor WallId="_wall.Id"
-                                             @ref="_panelEditor"
-                                             Page="PanelEditorPage"
-                                             ResetToken="_editingPanel?.Id"
-                                             PhotoUrlOverride="@EditingPanelPhotoUrl"
-                                             ScanPanelId="_editingPanel?.Id"
-                                             ScanPhotoSha="@_editingPanel?.PhotoSha"
-                                             Holds="_editingPanelHolds"
-                                             ShowKeptHolds="_showKeptHolds"
-                                             BorderPoints="new List<ShapePoint>()"
-                                             CanEdit="true"
-                                             BottomToolbar="true"
-                                             ChangeReview="true"
-                                             CarriedHoldIds="_editingPanelCarriedHoldIds"
-                                             HoldMoves="editingPanelMoves"
-                                             OnBatchSave="OnPanelBatchSave"
-                                             OnUnsavedChanged="OnUnsavedHolds"
-                                             OnRedetectRequested="OnRedetectPanel"
-                                             OnMarkHoldModified="OnMarkHoldModified"
-                                             OnMakeHoldActual="OnMakeHoldActual"
-                                             OnMergeVirtualHold="OnMergeVirtualHold"
-                                             OnJoinVirtualHolds="OnJoinVirtualHolds"
-                                             OnHoldsRestructured="OnHoldsRestructured"
-                                             OnRestoreUnchangedHold="OnRestoreUnchangedHold"
-                                             HasMultiplePanels="_livePanels.Count >= 2"
-                                             OnLinkPanels="OpenLinkTool"
-                                             OnRequestHoldUsage="@(_isAnonymous ? null : LoadHoldUsage)" />
-                        }
-                        else if (_livePanels.Count > 0)
-                        {
-                            @* Big wall: step between the live panel images instead of one flat photo.
-                               Editing the panel grid lives in the wall settings, never here. *@
-                            <MultiPanelViewer OverlayVersion="overlayVersion" WallId="_wall.Id" ShareToken="@ShareToken" Panels="_livePanels"
-                                              StartCol="0" StartRow="0"
-                                              ArrowMode="MultiPanelViewer.ArrowDisplayMode.AllNeighbours"
-                                              HoldsProvider="LoadPanelHolds"
-                                              ShowKeptHolds="_showKeptHolds"
-                                              EnableSwipe="true"
-                                              OutlinesOnDemand="true"
-                                              UsageCounts="_usageCounts"
-                                              PhotoTools="ViewToggle" />
-                        }
-                        else if (_wall.PhotoContentType != null)
-                        {
-                            @* Fallback flat-photo view for when no live panels are enumerable — in
-                               practice an anonymous share viewer who can't list panels, so it renders
-                               read-only. Wall-level border/shape now lives in the Wall Shape settings
-                               card and per-panel redetect/clean-artifacts on the per-panel editor above,
-                               so this arm no longer carries them. Border stays wired for the rare admin
-                               who reaches it with zero live panels; virtual-hold tools stay too. *@
-                            <WallPhotoEditor WallId="_wall.Id"
-                                             Holds="_holds"
-                                             PhotoUrlOverride="@GuestPhoto"
-                                             Page="SinglePhotoEditorPage"
-                                             ShowKeptHolds="_showKeptHolds"
-                                             BorderPoints="_borderPoints"
-                                             CanEdit="_canEditHolds && _isEditing"
-                                             CanEditShape="_isAdmin"
-                                             BottomToolbar="_isEditing"
-                                             ShareToken="@ShareToken"
-                                             OnBatchSave="OnBatchSave"
-                                             OnUnsavedChanged="OnUnsavedHolds"
-                                             OnBorderChanged="OnBorderChanged"
-                                             OnMarkHoldModified="OnMarkHoldModified"
-                                             OnMakeHoldActual="OnMakeHoldActual"
-                                             OnMergeVirtualHold="OnMergeVirtualHold"
-                                             OnJoinVirtualHolds="OnJoinVirtualHolds"
-                                             OnHoldsRestructured="OnHoldsRestructured"
-                                             OnRestoreUnchangedHold="OnRestoreUnchangedHold"
-                                             OnRequestHoldUsage="@(_isAnonymous ? null : LoadHoldUsage)" />
-                            @if (!_isEditing)
-                            {
-                                @ViewToggle
-                            }
-                        }
-                        else if (_isAdmin && _isEditing)
-                        {
-                            <div class="upload-prompt">
-                                <p>Upload a frontal photo of your wall to get started.</p>
-                                <SafeInputFile OnChange="OnPhotoSelected" accept="image/*" class="form-input" />
-                            </div>
-                        }
-                        else if (panelsReadFor == _wall.Id)
-                        {
-                            <WallWithoutPhoto Name="@(IsPublicGuest ? null : _wall.Name)" CanAdd="_isAdmin && _canEditHolds && scanUnderWay != WallId" />
-                        }
+                        <WallPhotoStage @ref="photoStage" Wall="_wall" ShareToken="@ShareToken" SearchWatched="SearchWatched" Show3D="_show3D" IsEditing="_isEditing"
+                                        CanEditHolds="_canEditHolds" IsAdmin="_isAdmin" IsPublicGuest="IsPublicGuest" LivePanels="_livePanels" Holds="_holds"
+                                        BorderPoints="_borderPoints" EditingPanel="_editingPanel" EditingPanelHolds="_editingPanelHolds" EditingPanelPhotoUrl="@EditingPanelPhotoUrl"
+                                        GuestPhoto="@GuestPhoto" ShowKeptHolds="_showKeptHolds" CarriedHoldIds="_editingPanelCarriedHoldIds" HoldMoves="editingPanelMoves"
+                                        PanelEditorPage="PanelEditorPage" SinglePhotoEditorPage="SinglePhotoEditorPage" OverlayVersion="overlayVersion" UsageCounts="_usageCounts"
+                                        HoldsProvider="LoadPanelHolds" ViewToggle="ViewToggle" PanelsRead="panelsReadFor == _wall.Id" ScanUnderWay="scanUnderWay == WallId"
+                                        OnPanelBatchSave="OnPanelBatchSave" OnBatchSave="OnBatchSave" OnUnsavedHolds="OnUnsavedHolds" OnRedetectPanel="OnRedetectPanel"
+                                        OnBorderChanged="OnBorderChanged" OnMarkHoldModified="OnMarkHoldModified" OnMakeHoldActual="OnMakeHoldActual"
+                                        OnMergeVirtualHold="OnMergeVirtualHold" OnJoinVirtualHolds="OnJoinVirtualHolds" OnHoldsRestructured="OnHoldsRestructured"
+                                        OnRestoreUnchangedHold="OnRestoreUnchangedHold" OnLinkPanels="OpenLinkTool"
+                                        OnRequestHoldUsage="@(_isAnonymous ? null : LoadHoldUsage)" OnPhotoSelected="OnPhotoSelected">
+                            <PanelTools>
+                                <WallPanelSelector WallId="_wall.Id" PanelId="_editingPanel!.Id" PanelNumber="_livePanels.FindIndex(p => p.Id == _editingPanel.Id) + 1"
+                                                   PanelCount="_livePanels.Count" PhotoUrl="@EditingPanelPhotoUrl" Holds="_editingPanelHolds" CanCrop="CanCropPanel"
+                                                   Cropping="croppingPanel" Confirming="_confirmingPanelStep" Redetect="redetectPlan" RedetectBusy="redetectBusy"
+                                                   OnStep="StepEditingPanel" OnOpenCrop="OpenCropTool" OnCropSaved="OnPanelCropSaved" OnCloseCrop="CloseCropTool"
+                                                   OnConfirmRedetect="ConfirmRedetect" OnCancelRedetect="CancelRedetect" OnConfirmStep="ConfirmPanelStep"
+                                                   OnCancelStep="CancelPanelStep" />
+                            </PanelTools>
+                        </WallPhotoStage>
                     </div>
                 </div>
 
@@ -456,139 +303,13 @@ else
                        wrapper is not in the layout at all and the cards stack under the photo as
                        before; on the desktop tier it is the right-hand column beside the photo (and
                        the place a docked wall toolbar will go). *@
-                    <div class="wall-side">
-                    <div class="stats-bar">
-                        <div class="stat">
-                            @* Count the LIVE holds only. GetWallAsync returns the live holds per panel
-                               (which span generations after a subset promote — an untouched panel keeps
-                               its old generation) plus, during an in-flight big update, the staged
-                               (gen+1) holds. Everything at or below the wall generation is live; the
-                               staged gen+1 rows must not inflate the stat. *@
-                            @* Holds the last update did not find are not counted either: they are not on the overlay,
-                               and the look-over notice carries their number until somebody has said what they are. *@
-                            <span class="stat-value">@_holds.Count(h => h.Generation <= _wall.CurrentGeneration && h.KeptUnconfirmedGeneration is null)</span>
-                            <span class="stat-label">Holds</span>
-                        </div>
-                        <button type="button" class="stat clickable" @onclick="GoToBouldersFromOverviewAsync">
-                            <span class="stat-value">@ActiveBoulderCount</span>
-                            <span class="stat-label">Boulders</span>
-                        </button>
-                        @if (!IsPublicGuest)
-                        {
-                        <button type="button" class="stat clickable" @onclick="GoToMembers">
-                            <span class="stat-value">@_wall.Members.Count</span>
-                            <span class="stat-label">Members</span>
-                        </button>
-                        }
-                    </div>
-
-                    @* The actions under the numbers, as buttons rather than a fifth stat tile. Invite: any member
-                       can hand out the wall's invite link, not just admins; hidden for non-members (kiosks and
-                       never-joined viewers), and the service guard is the gate. The 3D page renders only when the
-                       wall has a measured 3D model; share-link viewers keep their token, and the kiosk may open it
-                       (Wall3D is on its allow-list). It reads "3D View" with an open-page arrow, so it does not
-                       look like the photo's cube button, which shows the 3D view in place. Visit, in the middle: a
-                       one-time visitor link (WallVisitLinkButton), for members on their own device only. *@
-                    <div class="wall-actions">
-                        @if (_isMember && !_isGuest)
-                        {
-                            <button type="button" class="btn-secondary wall-invite" @onclick="InviteAsync">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <circle cx="18" cy="5" r="3"></circle>
-                                    <circle cx="6" cy="12" r="3"></circle>
-                                    <circle cx="18" cy="19" r="3"></circle>
-                                    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
-                                    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
-                                </svg>
-                                Invite
-                            </button>
-                        }
-                        @if ((_isMember || _isAdmin) && !_isGuest && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
-                        {
-                            <WallVisitLinkButton WallId="WallId" />
-                        }
-                        <Wall3DLink WallId="WallId" ShareToken="@ShareToken">
-                            3D View
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                 stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M7 17 17 7"></path>
-                                <path d="M8 7h9v9"></path>
-                            </svg>
-                        </Wall3DLink>
-                    </div>
-
-                    @if (_canEditHolds && KeptHoldCount > 0 && string.IsNullOrEmpty(ShareToken))
-                    {
-                        <label class="filter-check kept-holds-toggle">
-                            <input type="checkbox" @bind="_showKeptHolds" />
-                            Show holds the last update did not find (@KeptHoldCount)
-                        </label>
-                    }
-                    @if (IsPublicGuest) { <button type="button" class="btn-primary guest-all-boulders" @onclick="GoToAllBouldersAsync">All boulders</button> }
-                    @if (IsPublicGuest) { <GuestWallActivity /> }
-                    @if (IsPublicGuest) { <GuestWallBanner WallId="WallId" SignedIn="PublicReader.SignedIn" /> }
-
-                    @* A panel update left findings nobody checked: members read a neutral note down here; admins and
-                       moderators get theirs above the photo (see the top of this page). Not behind a share link. *@
-                    @if (!_isAnonymous && !_isGuest && !_canEditHolds && string.IsNullOrEmpty(ShareToken))
-                    {
-                        <Blocwerk.Web.Components.Shared.LookOver.WallLookOverBanner WallId="WallId" />
-                    }
-
-                    @if (_showInviteLink && !string.IsNullOrEmpty(_shareLink))
-                    {
-                        <div class="share-link">
-                            <input value="@_shareLink" readonly class="form-input" />
-                            <p class="hint">@_inviteCopyLabel</p>
-                        </div>
-                    }
-
-                    @* Links from before the one-link-per-photo rule can tie a hold to two holds of one photo: a repair card
-                       with the way into the linking tool, which shows those holds in red. Editors only. *@
-                    @if (_canEditHolds && _doubleLinkedHoldCount > 0)
-                    {
-                        <HoldLinkRepairCard Count="_doubleLinkedHoldCount" OnOpen="OpenLinkTool" />
-                    }
-
-                    @* The cross-panel link tool used to be reachable only as a bare chain-link icon
-                       inside per-panel edit mode, so a wall could be updated with zero links and lose
-                       twin expansion for every boulder that spans two panels — which is exactly what
-                       happened in production. Say the state out loud on the wall page instead, with a
-                       way in. Editors only; the tool re-checks the role on the server anyway. *@
-                    @if (_canEditHolds && _livePanels.Count >= 2 && !_linksFinalized)
-                    {
-                        <div class="panel-link-callout @(_holdLinkCount == 0 ? "warn" : "")">
-                            <div class="panel-link-callout-text">
-                                <strong>
-                                    @_livePanels.Count panels ·
-                                    @(_holdLinkCount == 0
-                                        ? "no holds linked across them"
-                                        : $"{_holdLinkCount} hold pair{(_holdLinkCount == 1 ? "" : "s")} linked across them")
-                                </strong>
-                                <span class="hint">
-                                    A hold visible on two panels is two holds until you link them. Link
-                                    them and a boulder that spans the panels counts once — and survives
-                                    the next wall update as one hold.
-                                </span>
-                            </div>
-                            <button type="button" class="btn-secondary" @onclick="OpenLinkTool">
-                                Link holds across panels
-                            </button>
-                            <button type="button" class="btn-link" @onclick="FinalizeLinks"
-                                    title="Hide this reminder until the wall is updated again. The linking tool stays reachable from panel editing.">
-                                Finalize links
-                            </button>
-                        </div>
-                    }
-
-                    @* Holds of two panel photos on the same spot of the 3D model that are not linked yet: one quiet line
-                       with an in-place review. Wall admins only; renders nothing without suggestions or a 3D model. *@
-                    @if (_isAdmin && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
-                    {
-                        <HoldLinkSuggestionsHint WallId="WallId" ShareToken="@ShareToken" OnLinked="RefreshHoldLinksAsync" />
-                    }
-                    </div>
+                    <WallRail Wall="_wall" WallId="WallId" ShareToken="@ShareToken" IsPublicGuest="IsPublicGuest" SignedIn="PublicReader.SignedIn" IsAnonymous="_isAnonymous"
+                              IsMember="_isMember" IsGuest="_isGuest" IsAdmin="_isAdmin" CanEditHolds="_canEditHolds" HoldCount="LiveHoldCount" BoulderCount="ActiveBoulderCount"
+                              KeptHoldCount="KeptHoldCount" ShowKeptHolds="_showKeptHolds" ShowKeptHoldsChanged="on => _showKeptHolds = on" ShowInviteLink="_showInviteLink"
+                              ShareLink="@_shareLink" InviteCopyLabel="@_inviteCopyLabel" DoubleLinkedHoldCount="_doubleLinkedHoldCount" LivePanelCount="_livePanels.Count"
+                              LinksFinalized="_linksFinalized" HoldLinkCount="_holdLinkCount" OnGoToBoulders="GoToBouldersFromOverviewAsync" OnGoToMembers="GoToMembers"
+                              OnGoToAllBoulders="GoToAllBouldersAsync" OnInvite="InviteAsync" OnOpenLinkTool="OpenLinkTool" OnFinalizeLinks="FinalizeLinks"
+                              OnHoldsLinked="RefreshHoldLinksAsync" />
                 }
             </div>
         </Page3>
@@ -596,24 +317,24 @@ else
         <Page4>
             @* Boulders *@
             <div class="boulder-section" @ref="_boulderSection">
-                @if (!_isAnonymous) { <SessionWallsLink WallId="WallId" /> }
                 <WallBoulderList State="boulderList" WallId="WallId" ShareToken="@ShareToken" CurrentUserId="_currentUserId" IsAnonymous="_isAnonymous"
                                  IsAdmin="_isAdmin" IsPublicGuest="IsPublicGuest" Visitor="IsVisitorSignedOut" Browsing="Browsing" ShowCards="ShowBrowseCards"
                                  ShowList="ShowBoulderList" BrowseRows="ShowBrowseCards ? BrowseRows : null" BrowseHref="BrowseHref" MineCounts="MineCounts"
                                  Styles="_styleCatalog" HoldTypes="_holdTypeCatalog" ShowNewLink="ShowNewBoulderLink" ItemCount="_items.Count"
                                  Active="ActiveBoulders" Archived="ArchivedBoulders" Advice="@FirstBoulderAdvice" Family="FamilyOf" Marks="gradeMarks"
                                  ReconciledHoldCount="ReconciledHoldCount" OnPublish="PublishBoulder" OnArchive="ArchiveBoulder"
-                                 OnUnarchive="UnarchiveBoulder" Changed="RedrawList" OnToggleSearch="ToggleSearch" OnCloseSearch="CloseSearch" />
+                                 OnUnarchive="UnarchiveBoulder" Changed="RedrawList" OnToggleSearch="ToggleSearch" OnCloseSearch="CloseSearch">
+                    <Lead>
+                        @if (!_isAnonymous) { <SessionWallsLink WallId="WallId" /> }
+                    </Lead>
+                </WallBoulderList>
             </div>
         </Page4>
 
         <Page5>
             @if (!IsPublicGuest)
             {
-            <WallTemperaturePanel WallId="WallId" />
-
-            <WallGalleryPanel WallId="WallId" ShareToken="@ShareToken"
-                              IsAdmin="_isAdmin" CurrentUserId="_currentUserId" />
+            <WallLogPanels WallId="WallId" ShareToken="@ShareToken" IsAdmin="_isAdmin" CurrentUserId="_currentUserId" />
             }
         </Page5>
     </WallCarousel>
@@ -668,7 +389,8 @@ else
     // are not in here, which is how the editor keeps them out of the changed-holds overlay.
     private HashSet<Guid> _editingPanelCarriedHoldIds = [];
     private Dictionary<Guid, Blocwerk.Core.HoldMoves.CarriedMove?> editingPanelMoves = [];
-    private WallPhotoEditor? _panelEditor;
+    private WallPhotoStage? photoStage;
+    private WallPhotoEditor? _panelEditor => photoStage?.PanelEditor;
     private bool _confirmingPanelStep;
     private int _pendingPanelStepDelta;
     private List<Boulder> _boulders = [];
@@ -683,6 +405,9 @@ else
 
     // Editors can switch the holds the last update did not find back on (they are off every overlay by default).
     private bool _showKeptHolds;
+
+    // Holds of the wall on screen: not the staged ones of an update, and not those the last one did not find.
+    private int LiveHoldCount => _holds.Count(h => h.Generation <= _wall!.CurrentGeneration && h.KeptUnconfirmedGeneration is null);
 
     private int KeptHoldCount => _holds.Count(h => h.KeptUnconfirmedGeneration is not null && h.Generation <= (_wall?.CurrentGeneration ?? 0));
     private bool _isMember;

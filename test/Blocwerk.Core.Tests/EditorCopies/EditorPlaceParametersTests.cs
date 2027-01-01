@@ -15,7 +15,7 @@ public sealed class EditorPlaceParametersTests
     public void WallDetail_StillPassesWhatTheCopiesRepeat()
     {
         var border = Editors("Shared/WallBorderSetting.razor", "WallPhotoEditor");
-        var editors = Editors("Pages/Walls/WallDetail.razor", "WallPhotoEditor");
+        var editors = Editors("Pages/Walls/WallPage/WallPhotoStage.razor", "WallPhotoEditor");
 
         // Today's, and the one in the new editor's window.
         Assert.Equal(2, border.Count);
@@ -34,21 +34,39 @@ public sealed class EditorPlaceParametersTests
             "OnBorderChanged=OnBorderChanged");
         AssertGiven(
             editors[0],
-            "WallId=_wall.Id", "Page=PanelEditorPage", "ResetToken=_editingPanel?.Id", "PhotoUrlOverride=@EditingPanelPhotoUrl", "ScanPanelId=_editingPanel?.Id", "ScanPhotoSha=@_editingPanel?.PhotoSha","Holds=_editingPanelHolds",
-            "ShowKeptHolds=_showKeptHolds", "BorderPoints=new List<ShapePoint>()", "CanEdit=true", "BottomToolbar=true",
-            "ChangeReview=true", "CarriedHoldIds=_editingPanelCarriedHoldIds", "HoldMoves=editingPanelMoves", "OnBatchSave=OnPanelBatchSave", "OnUnsavedChanged=OnUnsavedHolds",
+            "WallId=Wall.Id", "Page=PanelEditorPage", "ResetToken=EditingPanel?.Id", "PhotoUrlOverride=@EditingPanelPhotoUrl", "ScanPanelId=EditingPanel?.Id", "ScanPhotoSha=@EditingPanel?.PhotoSha","Holds=EditingPanelHolds",
+            "ShowKeptHolds=ShowKeptHolds", "BorderPoints=new List<ShapePoint>()", "CanEdit=true", "BottomToolbar=true",
+            "ChangeReview=true", "CarriedHoldIds=CarriedHoldIds", "HoldMoves=HoldMoves", "OnBatchSave=OnPanelBatchSave", "OnUnsavedChanged=OnUnsavedHolds",
             "OnRedetectRequested=OnRedetectPanel", "OnMarkHoldModified=OnMarkHoldModified", "OnMakeHoldActual=OnMakeHoldActual",
             "OnMergeVirtualHold=OnMergeVirtualHold", "OnJoinVirtualHolds=OnJoinVirtualHolds", "OnHoldsRestructured=OnHoldsRestructured",
-            "OnRestoreUnchangedHold=OnRestoreUnchangedHold", "HasMultiplePanels=_livePanels.Count >= 2", "OnLinkPanels=OpenLinkTool",
-            "OnRequestHoldUsage=@(_isAnonymous ? null : LoadHoldUsage)");
+            "OnRestoreUnchangedHold=OnRestoreUnchangedHold", "HasMultiplePanels=LivePanels.Count >= 2", "OnLinkPanels=OnLinkPanels",
+            "OnRequestHoldUsage=OnRequestHoldUsage");
         AssertGiven(
             editors[1],
-            "WallId=_wall.Id", "Page=SinglePhotoEditorPage", "Holds=_holds", "PhotoUrlOverride=@GuestPhoto", "ShowKeptHolds=_showKeptHolds", "BorderPoints=_borderPoints",
-            "CanEdit=_canEditHolds && _isEditing", "CanEditShape=_isAdmin", "BottomToolbar=_isEditing", "ShareToken=@ShareToken",
+            "WallId=Wall.Id", "Page=SinglePhotoEditorPage", "Holds=Holds", "PhotoUrlOverride=@GuestPhoto", "ShowKeptHolds=ShowKeptHolds", "BorderPoints=BorderPoints",
+            "CanEdit=CanEditHolds && IsEditing", "CanEditShape=IsAdmin", "BottomToolbar=IsEditing", "ShareToken=@ShareToken",
             "OnBatchSave=OnBatchSave", "OnUnsavedChanged=OnUnsavedHolds", "OnBorderChanged=OnBorderChanged",
             "OnMarkHoldModified=OnMarkHoldModified", "OnMakeHoldActual=OnMakeHoldActual", "OnMergeVirtualHold=OnMergeVirtualHold",
             "OnJoinVirtualHolds=OnJoinVirtualHolds", "OnHoldsRestructured=OnHoldsRestructured", "OnRestoreUnchangedHold=OnRestoreUnchangedHold",
-            "OnRequestHoldUsage=@(_isAnonymous ? null : LoadHoldUsage)");
+            "OnRequestHoldUsage=OnRequestHoldUsage");
+
+        // What the page gives the stage for them.
+        var stage = Given(Regex.Match(
+            File.ReadAllText(Path.Combine(FeedBulkSiteScanner.RepoRoot(), "src/Blocwerk.Web/Components/Pages/Walls/WallDetail.razor")),
+            "<WallPhotoStage(?<given>.*?)>\\s*<PanelTools>", RegexOptions.Singleline).Groups["given"].Value);
+        Assert.Superset(
+            new HashSet<string>
+            {
+                "Wall=_wall", "EditingPanel=_editingPanel", "EditingPanelHolds=_editingPanelHolds", "EditingPanelPhotoUrl=@EditingPanelPhotoUrl",
+                "ShowKeptHolds=_showKeptHolds", "CarriedHoldIds=_editingPanelCarriedHoldIds", "HoldMoves=editingPanelMoves", "PanelEditorPage=PanelEditorPage",
+                "SinglePhotoEditorPage=SinglePhotoEditorPage", "LivePanels=_livePanels", "Holds=_holds", "GuestPhoto=@GuestPhoto", "BorderPoints=_borderPoints",
+                "CanEditHolds=_canEditHolds", "IsEditing=_isEditing", "IsAdmin=_isAdmin", "ShareToken=@ShareToken", "OnPanelBatchSave=OnPanelBatchSave",
+                "OnBatchSave=OnBatchSave", "OnUnsavedHolds=OnUnsavedHolds", "OnRedetectPanel=OnRedetectPanel", "OnBorderChanged=OnBorderChanged",
+                "OnMarkHoldModified=OnMarkHoldModified", "OnMakeHoldActual=OnMakeHoldActual", "OnMergeVirtualHold=OnMergeVirtualHold",
+                "OnJoinVirtualHolds=OnJoinVirtualHolds", "OnHoldsRestructured=OnHoldsRestructured", "OnRestoreUnchangedHold=OnRestoreUnchangedHold",
+                "OnLinkPanels=OpenLinkTool", "OnRequestHoldUsage=@(_isAnonymous ? null : LoadHoldUsage)",
+            },
+            stage);
     }
 
     private static List<HashSet<string>> Editors(string file, string component)

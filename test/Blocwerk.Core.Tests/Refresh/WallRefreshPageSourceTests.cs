@@ -54,7 +54,9 @@ public class WallRefreshPageSourceTests
         var adminsOnly = markup.LastIndexOf("@if (_isAdmin)", wallSettings, StringComparison.Ordinal);
         Assert.True(adminsOnly > rail, "the Wall Settings card is mounted for wall admins");
         Assert.True(activityEnd > 0 && rail > activityEnd && rail < wallSettings, "\"Update wall\" sits between the Activity and Wall Settings cards");
-        Assert.True(rail < markup.IndexOf("<Wall3DLink", StringComparison.Ordinal), "\"Update wall\" is not on the overview");
+        var overview = Read("src/Blocwerk.Web/Components/Pages/Walls/WallPage/WallRail.razor");
+        Assert.Contains("<Wall3DLink", overview, StringComparison.Ordinal);
+        Assert.DoesNotContain("/update", overview, StringComparison.Ordinal);
 
         // The manual wizard is no longer offered: only an update already started step by step can be continued. And deleting
         // the wall is far from every update control.
