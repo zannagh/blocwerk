@@ -164,7 +164,7 @@ public class PublicWallsPrivacyTextTests
             "On a gym's wall, the gym's admins are among them",
             "They see your name and address as they are in your account at that time",
             "or with an older version of the app, do not show your address",
-            "your name stays in their list of blocked accounts until they unblock you, if your request showed it or your account shares its info",
+            "your name stays in their list of blocked accounts until they unblock you, if the form told you the admins see it or your account shares its info",
             "stays on record until you delete your account",
             "If you ask to join a wall, its admins see it (see below).",
             "Last updated: 1 January 2027",
