@@ -126,7 +126,7 @@ public partial class WallDetail
             ActivityItems = _activityItems,
             ActivityTotal = _activityTotal,
             ActivityPage = _activityPage,
-            Filter = CurrentListFilter(),
+            Filter = boulderList.Snapshot(),
         });
     }
 
@@ -166,8 +166,8 @@ public partial class WallDetail
         _activityTotal = page.ActivityTotal;
         _activityPage = page.ActivityPage;
 
-        ApplyListFilter(page.Filter);
-        searchOpen = !string.IsNullOrEmpty(_searchText);
+        boulderList.Apply(page.Filter);
+        boulderList.ShowKeptSearch();
         return true;
     }
 }

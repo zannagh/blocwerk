@@ -24,6 +24,7 @@
 @implements IDisposable
 @using Blocwerk.Web.Components.Shared
 @using Blocwerk.Web.Components.Shared.Live
+@using Blocwerk.Web.Components.Pages.Walls.WallPage
 @using Blocwerk.Core.Detection.Outlines
 @using Blocwerk.Core.Helpers
 
@@ -941,199 +942,13 @@ else
             @* Boulders *@
             <div class="boulder-section" @ref="_boulderSection">
                 @if (!_isAnonymous) { <SessionWallsLink WallId="WallId" /> }
-                @if (ShowBrowseCards)
-                {
-                    @* The browser's card screens: the landing and the two card pages (WallDetail.Browse.cs). *@
-                    var browseRows = BrowseRows;
-                    <div class="browse-landing-block">
-                    <div class="boulder-list-head">
-                        <div class="section-header">
-                            <h2>Boulders<span class="list-count">@browseRows.Count</span></h2>
-                            @if (ShowNewBoulderLink)
-                            {
-                                <a href="/walls/@WallId/boulders/create" class="btn-add-boulder">+ New</a>
-                            }
-                            @if (IsPublicGuest) { <GuestBoulderTools Visitor="IsVisitorSignedOut" /> }
-                        </div>
-                    </div>
-                    <BoulderBrowser Browse="Browsing" Rows="browseRows" HrefFor="BrowseHref" MineCounts="MineCounts" Styles="_styleCatalog" HoldTypes="_holdTypeCatalog" />
-                    </div>
-                }
-                @if (ShowBoulderList)
-                {
-                var atLanding = Browsing.Level == BoulderBrowseLevel.Landing;
-                @* A list level's rows join the section's grid (display: contents); under the landing's cards the
-                   whole list is a block of its own that only the desktop tier shows (pages.css). *@
-                <div class="boulder-list-block@(atLanding ? " browse-landing-list" : string.Empty)" data-browse-list="@(atLanding ? "landing" : "level")">
-                @if (atLanding)
-                {
-                    <div class="browse-list-divider" role="separator"><span>All boulders</span></div>
-                }
-                @* Header + filters are ONE sticky head: on a list this long they used to scroll away
-                   within the first flick and never come back. Under the landing's cards the title and
-                   "+ New" are the cards' own, so only search and the filters repeat here. *@
-                <div class="boulder-list-head">
-                @if (!atLanding)
-                {
-                <div class="section-header">
-                    <h2>Boulders<span class="list-count">@ActiveBoulders.Count</span></h2>
-                    @* Anonymous kiosk setting is opt-in per wall, so the button mirrors exactly what
-                       BoulderCreate and BoulderService.EnsureAnonymousKioskCreateAllowedAsync accept:
-                       this tablet's own wall, with the setting on. Without the kiosk branch a tablet
-                       with nobody picked could never reach the create flow the server already allows. *@
-                    @if (_holds.Count > 0 && !_isGuest && (!_isAnonymous || _canCreateAnonymously))
-                    {
-                        <a href="/walls/@WallId/boulders/create" class="btn-add-boulder">+ New</a>
-                    }
-                    @if (IsPublicGuest) { <GuestBoulderTools Visitor="IsVisitorSignedOut" /> }
-                </div>
-
-                var (browseLabel, browseIcon) = BrowseIcons.Describe(Browsing, _styleCatalog, _holdTypeCatalog);
-                <BrowseBar BackHref="@BrowseHref(Browsing.Up)" BackLabel="@Browsing.UpLabel" Label="@browseLabel" Icon="@browseIcon" />
-                }
-
-                @if (_items.Count > 0)
-                {
-                    @* Search: a lens chip beside Filters opens a field in the sticky head. list-search.js shows
-                       and focuses it inside the tap, so a phone raises its keyboard. See WallDetail.ListFilters.cs. *@
-                    <button type="button" class="list-search-chip@(searchOpen || !string.IsNullOrEmpty(_searchText) ? " active" : string.Empty)"
-                            @ref="searchToggle" @onclick="ToggleSearch" data-bw-search-toggle
-                            aria-label="Search boulders" title="Search boulders"
-                            aria-expanded="@(searchOpen ? "true" : "false")" aria-controls="@SearchRowId">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                             stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true">
-                            <circle cx="11" cy="11" r="7"></circle>
-                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                        </svg>
-                    </button>
-                    <div class="list-search-row" id="@SearchRowId" hidden="@(!searchOpen)" role="search"
-                         @onkeydown="OnSearchKeyDownAsync">
-                        <input type="search" class="filter-input list-search-input" @ref="searchInput"
-                               @bind="_searchText" @bind:event="oninput"
-                               placeholder="Search name, grade, setter" aria-label="Search boulders"
-                               inputmode="search" enterkeyhint="search" autocomplete="off"
-                               autocapitalize="off" autocorrect="off" spellcheck="false" />
-                        <button type="button" class="list-search-close" @onclick="CloseSearch"
-                                aria-label="Close search" title="Close search">&times;</button>
-                    </div>
-                    @* All boulder filters live in one collapsible card (collapsed by default), reusing
-                       the page's settings-card/summary chrome. The chip carries a filter icon, a
-                       "Filters" label and — when any filter is active — a count badge, so a collapsed
-                       card still signals that the list below is filtered.
-                       Deliberately NOT <details>/<summary>: a <summary> must be the first child of its
-                       <details>, which pins the chip and the body into one box. Here the chip lives in
-                       the sticky bar while the body hangs off it (see .filter-card.open in pages.css),
-                       and an explicit flag is also what gives us aria-expanded and Escape-to-close. *@
-                    <div class="settings-panel settings-card filter-card@(filtersOpen ? " open" : string.Empty)"
-                         @onkeydown="OnFilterKeyDownAsync">
-                        <button type="button" class="settings-card-summary" @ref="filtersToggle"
-                                @onclick="ToggleFilters" aria-expanded="@(filtersOpen ? "true" : "false")"
-                                aria-controls="boulder-filter-panel">
-                            <span class="filter-card-title">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                     stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
-                                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
-                                </svg>
-                                Filters
-                                @if (ActiveFilterCount > 0)
-                                {
-                                    <span class="filter-count">@ActiveFilterCount</span>
-                                }
-                            </span>
-                        </button>
-                        @if (filtersOpen)
-                        {
-                        <div class="settings-card-body" id="boulder-filter-panel">
-                            <div class="filter-bar">
-                                <div class="sort-row">
-                                    <label class="sort-label">Sort</label>
-                                    <select @bind="_sort" class="filter-select">
-                                        <option value="@SortMode.Newest">Newest</option>
-                                        <option value="@SortMode.Oldest">Oldest</option>
-                                        <option value="@SortMode.GradeAsc">Grade ↑ (easy first)</option>
-                                        <option value="@SortMode.GradeDesc">Grade ↓ (hard first)</option>
-                                        <option value="@SortMode.Rating">Rating</option>
-                                        @if (!_isAnonymous)
-                                        {
-                                            <option value="@SortMode.MyAttempts">Most attempts by me</option>
-                                        }
-                                    </select>
-                                </div>
-                                <div class="grade-range-row">
-                                    <label class="sort-label">Grade</label>
-                                    <GradeRangePicker @bind-Min="_gradeMin" @bind-Max="_gradeMax" />
-                                </div>
-                                @* Every checkbox filter needs per-user or beta data that only the
-                                   signed-in boulder list carries; the anonymous/kiosk share view builds
-                                   its rows without it, so these stay hidden there (search/sort/grade
-                                   remain). "Not done by me" also needs a "me" to be meaningful. *@
-                                @if (!_isAnonymous)
-                                {
-                                    <div class="filter-checks">
-                                        <label class="filter-check"><input type="checkbox" @bind="_fAttempted" /> Attempted by me</label>
-                                        <label class="filter-check"><input type="checkbox" @bind="_fDone" /> Done by me</label>
-                                        <label class="filter-check"><input type="checkbox" @bind="_fNotDone" /> Not done by me</label>
-                                        <label class="filter-check"><input type="checkbox" @bind="_fFavorites" /> My favourites</label>
-                                        <label class="filter-check"><input type="checkbox" @bind="_fCreated" /> Created by me</label>
-                                        <label class="filter-check"><input type="checkbox" @bind="_fBeta" /> Has beta video</label>
-                                        <label class="filter-check"><input type="checkbox" @bind="_fNeedsReview" /> Needs review</label>
-                                    </div>
-                                }
-                                @if (IsPublicGuest) { <GuestBoulderTools Filters="true" Visitor="IsVisitorSignedOut" /> }
-                                <button type="button" class="btn-primary filter-show" @onclick="CloseFiltersAsync">
-                                    @(ActiveBoulders.Count switch { 0 => "No boulders match", 1 => "Show 1 boulder", var n => $"Show {n} boulders" })
-                                </button>
-                            </div>
-                        </div>
-                        }
-                    </div>
-                }
-                </div>
-
-                @if (_items.Count == 0)
-                {
-                    <div class="empty-boulders">
-                        <p>No boulders yet. @FirstBoulderAdvice</p>
-                    </div>
-                }
-                else if (ActiveBoulders.Count == 0 && ArchivedBoulders.Count == 0)
-                {
-                    <div class="empty-boulders">
-                        <p>@(string.IsNullOrWhiteSpace(_searchText) ? "No boulders match your filters." : "No boulders match your search.")</p>
-                    </div>
-                }
-                else
-                {
-                    @foreach (var item in ActiveBoulders)
-                    {
-                        <BoulderCard @key="item.Boulder.Id" Item="item" Family="FamilyOf(item)" Marks="gradeMarks" WallId="WallId" ShareToken="@ShareToken" ListQuery="@Browsing.ListQuery"
-                                     CurrentUserId="_currentUserId" IsAnonymous="_isAnonymous"
-                                     IsWallAdmin="_isAdmin"
-                                     ShowArchiveAction="true" ReconciledHoldCount="ReconciledHoldCount(item.Boulder)"
-                                     OnPublish="PublishBoulder" OnArchive="ArchiveBoulder" OnUnarchive="UnarchiveBoulder" />
-                    }
-
-                    @if (ArchivedBoulders.Count > 0)
-                    {
-                        <details class="archive-section">
-                            <summary class="archive-summary">Archive (@ArchivedBoulders.Count)</summary>
-                            @foreach (var item in ArchivedBoulders)
-                            {
-                                <BoulderCard @key="item.Boulder.Id" Item="item" Family="FamilyOf(item)" Marks="gradeMarks" WallId="WallId" ShareToken="@ShareToken" ListQuery="@Browsing.ListQuery"
-                                             CurrentUserId="_currentUserId" IsAnonymous="_isAnonymous"
-                                             IsWallAdmin="_isAdmin"
-                                             ReconciledHoldCount="ReconciledHoldCount(item.Boulder)"
-                                             OnPublish="PublishBoulder" OnArchive="ArchiveBoulder" OnUnarchive="UnarchiveBoulder" />
-                            }
-                        </details>
-                    }
-                }
-                @* Fold marker: the slide is its own scroller, so its bottom edge otherwise reads as
-                   the end of the page. wall-carousel.js toggles `has-more` on the slide; this fades
-                   in only while there really is more below. *@
-                <div class="list-fade" aria-hidden="true"></div>
-                </div>
-                }
+                <WallBoulderList State="boulderList" WallId="WallId" ShareToken="@ShareToken" CurrentUserId="_currentUserId" IsAnonymous="_isAnonymous"
+                                 IsAdmin="_isAdmin" IsPublicGuest="IsPublicGuest" Visitor="IsVisitorSignedOut" Browsing="Browsing" ShowCards="ShowBrowseCards"
+                                 ShowList="ShowBoulderList" BrowseRows="ShowBrowseCards ? BrowseRows : null" BrowseHref="BrowseHref" MineCounts="MineCounts"
+                                 Styles="_styleCatalog" HoldTypes="_holdTypeCatalog" ShowNewLink="ShowNewBoulderLink" ItemCount="_items.Count"
+                                 Active="ActiveBoulders" Archived="ArchivedBoulders" Advice="@FirstBoulderAdvice" Family="FamilyOf" Marks="gradeMarks"
+                                 ReconciledHoldCount="ReconciledHoldCount" OnPublish="PublishBoulder" OnArchive="ArchiveBoulder"
+                                 OnUnarchive="UnarchiveBoulder" Changed="RedrawList" OnToggleSearch="ToggleSearch" OnCloseSearch="CloseSearch" />
             </div>
         </Page4>
 
@@ -1292,7 +1107,7 @@ else
     {
         // Every render, not just the first: the lease toggles when edit mode is entered or left.
         _editGuardActive = await EditGuardInterop.SyncAsync(JS, "wall-edit", _editLease is not null, _editGuardActive, EditActivity);
-        await AfterListRenderAsync();
+        await SaveListFiltersAsync();
         await ShowAskedSwitchAsync();
         if (firstRender)
         {
@@ -1345,73 +1160,6 @@ else
     private bool _showInviteLink;
     private string _inviteCopyLabel = string.Empty;
     private string? _toast;
-    private string _searchText = string.Empty;
-    private string? _gradeMin;
-    private string? _gradeMax;
-    private bool _fAttempted;
-    private bool _fDone;
-    private bool _fNotDone;
-    private bool _fFavorites;
-    private bool _fCreated;
-    private bool _fBeta;
-    private bool _fNeedsReview;
-    private SortMode _sort = SortMode.Newest;
-
-    private enum SortMode { Newest, Oldest, GradeAsc, GradeDesc, Rating, MyAttempts }
-
-    // The filter card is driven by this flag rather than by <details>, so the chip can sit in the
-    // sticky bar while the body hangs off it. Open, the body is an OVERLAY anchored under the bar,
-    // not a block in the list's flow: a panel in flow that is opened at scroll offset 900 is
-    // inserted above the viewport, so the tap appears to do nothing and the controls are
-    // unreachable without throwing away the reader's place in the list.
-    private bool filtersOpen;
-
-    // Focus goes back to the chip when Escape closes the panel, so keyboard users are not dropped
-    // at the top of the document.
-    private ElementReference filtersToggle;
-
-    private void ToggleFilters()
-    {
-        filtersOpen = !filtersOpen;
-    }
-
-    // Escape DISMISSES the overlay; it never clears a filter. Handled on the card itself rather
-    // than through bwKeys because the dispatcher stands down on typing targets, which is exactly
-    // where focus sits while the search box is in use.
-    private async Task OnFilterKeyDownAsync(KeyboardEventArgs e)
-    {
-        if (filtersOpen && e.Key == "Escape")
-        {
-            await CloseFiltersAsync();
-        }
-    }
-
-    private async Task CloseFiltersAsync()
-    {
-        filtersOpen = false;
-        await filtersToggle.FocusAsync(preventScroll: true);
-    }
-
-    // Active-filter badge for the collapsed filter card: a grade bound and each checked box count
-    // once. Sort is an ordering, not a filter, so it is deliberately excluded, and the search has
-    // its own chip.
-    private int ActiveFilterCount
-    {
-        get
-        {
-            var count = 0;
-            if (!string.IsNullOrEmpty(_gradeMin) || !string.IsNullOrEmpty(_gradeMax)) { count++; }
-            if (_fAttempted) { count++; }
-            if (_fDone) { count++; }
-            if (_fNotDone) { count++; }
-            if (_fFavorites) { count++; }
-            if (_fCreated) { count++; }
-            if (_fBeta) { count++; }
-            if (_fNeedsReview) { count++; }
-            return count;
-        }
-    }
-
     private List<WallMember>? _members;
     private HashSet<Guid> _blockedIds = [];
 
@@ -1434,121 +1182,13 @@ else
     private int _activityTotal;
     private int _activityPage;
 
-    // ActiveBoulders/ArchivedBoulders are read several times per render (empty-check, count,
-    // foreach), and the page re-renders on every unrelated state change (toasts, activity). The
-    // filter+sort chain parses grades per item, so recomputing it 6x/render was pure waste. Cache
-    // the results and only recompute when the underlying data (_items is always *reassigned*, never
-    // mutated in place) or a filter/sort field actually changes.
-    private List<BoulderListItem>? _activeCache;
-    private List<BoulderListItem>? _archivedCache;
-    private object? _boulderCacheItemsRef;
-    private (string?, bool, bool, bool, bool, bool, bool, bool, string?, string?, SortMode, Guid?, BoulderBrowse) _boulderCacheKey;
-
-    private void EnsureBoulderLists()
-    {
-        var key = (_searchText, _fAttempted, _fDone, _fNotDone, _fFavorites, _fCreated, _fBeta, _fNeedsReview, _gradeMin, _gradeMax, _sort, _currentUserId, Browsing);
-        if (_activeCache is not null && _archivedCache is not null
-            && ReferenceEquals(_boulderCacheItemsRef, _items) && key.Equals(_boulderCacheKey))
-        {
-            return;
-        }
-
-        _boulderCacheItemsRef = _items;
-        _boulderCacheKey = key;
-
-        // Historic boulders always sink to the bottom of the active list; OrderBy is a stable
-        // sort in LINQ-to-objects, so the chosen sort order is preserved within each group.
-        _activeCache = ApplySort(ApplyFilters(VisibleItems()))
-            .OrderBy(i => i.Boulder.IsHistoric)
-            .ToList();
-        _archivedCache = Blocwerk.Core.Helpers.ArchiveOrder.LatestFirst(
-            ApplySort(ApplyFilters(_items.Where(i => i.Boulder.IsArchived && FamilyRows.ContainsKey(i.Boulder.Id)))),
-            i => i.Boulder.ArchivedAt,
-            i => i.Boulder.Generation).ToList();
-    }
-
     // The overview's count is every active boulder the list holds, variants included (drafts only where the list loads
     // them), never _wall.Boulders: the count must not tell a share or anonymous-kiosk viewer that drafts exist.
     private int ActiveBoulderCount => _items.Count(i => !i.Boulder.IsArchived);
 
-    private List<BoulderListItem> ActiveBoulders
-    {
-        get { EnsureBoulderLists(); return _activeCache!; }
-    }
+    private List<BoulderListItem> ActiveBoulders => listFiltering.Active(_items, boulderList, _currentUserId, Browsing);
 
-    private List<BoulderListItem> ArchivedBoulders
-    {
-        get { EnsureBoulderLists(); return _archivedCache!; }
-    }
-
-    private IEnumerable<BoulderListItem> ApplyFilters(IEnumerable<BoulderListItem> src)
-    {
-        src = src.Where(MatchesBrowse);
-
-        var terms = BoulderListSearch.Terms(_searchText);
-        if (terms.Length > 0)
-        {
-            src = src.Where(i => BoulderListSearch.Matches(i, terms, FamilyOf(i)));
-        }
-
-        if (_fAttempted)
-        {
-            src = src.Where(i => AnyMember(i, m => m.AttemptedByMe));
-        }
-
-        if (_fDone)
-        {
-            src = src.Where(i => AnyMember(i, m => m.DoneByMe));
-        }
-
-        if (_fNotDone)
-        {
-            src = src.Where(i => AnyMember(i, m => !m.DoneByMe));
-        }
-
-        if (_fBeta)
-        {
-            src = src.Where(i => i.HasBetaVideo);
-        }
-
-        // The flag a wall update sets when one of the boulder's holds changed; it is independent of
-        // IsHistoric, so a boulder can need review without being historic and vice versa.
-        if (_fNeedsReview)
-        {
-            src = src.Where(i => AnyMember(i, m => m.Boulder.NeedsReview));
-        }
-
-        if (_fFavorites)
-        {
-            src = src.Where(i => AnyMember(i, m => m.IsFavorite));
-        }
-
-        if (_fCreated)
-        {
-            src = src.Where(i => _currentUserId != Guid.Empty && AnyMember(i, m => m.Boulder.CreatedByUserId == _currentUserId));
-        }
-
-        var minScore = BoulderFamilies.LowestOf(_gradeMin);
-        var maxScore = BoulderFamilies.HighestOf(_gradeMax);
-        if (minScore.HasValue || maxScore.HasValue)
-        {
-            src = src.Where(i => BoulderFamilies.MatchesGradeRange(FamilyOf(i), minScore, maxScore));
-        }
-
-        return src;
-    }
-
-    private IEnumerable<BoulderListItem> ApplySort(IEnumerable<BoulderListItem> src) => _sort switch
-    {
-        SortMode.Newest => src.OrderByDescending(i => i.Boulder.CreatedAt),
-        SortMode.Oldest => src.OrderBy(i => i.Boulder.CreatedAt),
-        // Ungraded (score 0) sinks to the bottom of the easy-first order.
-        SortMode.GradeAsc => src.OrderBy(i => FamilyOf(i).LowestScore is 0 ? int.MaxValue : FamilyOf(i).LowestScore),
-        SortMode.GradeDesc => src.OrderByDescending(i => FamilyOf(i).LowestScore),
-        SortMode.Rating => src.OrderByDescending(i => i.AverageRating ?? -1),
-        SortMode.MyAttempts => src.OrderByDescending(i => i.MyAttemptCount),
-        _ => src,
-    };
+    private List<BoulderListItem> ArchivedBoulders => listFiltering.Archived(_items, boulderList, _currentUserId, Browsing);
 
     // The load is over and this person can't read the wall.
     private bool _unavailable;

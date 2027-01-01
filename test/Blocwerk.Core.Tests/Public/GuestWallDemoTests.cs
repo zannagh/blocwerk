@@ -297,7 +297,9 @@ public sealed partial class GuestWallDemoTests
             Assert.DoesNotContain("<form", source, StringComparison.Ordinal);
         }
 
-        var mounted = File.ReadAllLines(Path.Combine(web, "Pages", "Walls", "WallDetail.razor")).Where(l => l.Contains("<Guest", StringComparison.Ordinal)).ToList();
+        var mounted = Directory.GetFiles(Path.Combine(web, "Pages", "Walls", "WallPage"), "*.razor")
+            .Prepend(Path.Combine(web, "Pages", "Walls", "WallDetail.razor"))
+            .SelectMany(File.ReadAllLines).Where(l => l.Contains("<Guest", StringComparison.Ordinal)).ToList();
         Assert.Equal(8, mounted.Count);
         Assert.All(mounted, l => Assert.StartsWith("@if (IsPublicGuest) { <Guest", l.TrimStart(), StringComparison.Ordinal));
 

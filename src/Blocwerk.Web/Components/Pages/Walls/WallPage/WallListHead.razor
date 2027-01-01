@@ -1,0 +1,111 @@
+@inject ILogger<WallListHead> Logger
+@* The sticky head of a boulder list: its title and "+ New", the search and the filters. *@
+
+<div class="boulder-list-head">
+@if (!AtLanding)
+{
+<div class="section-header">
+    <h2>Boulders<span class="list-count">@ShownCount</span></h2>
+    @* Anonymous kiosk setting is opt-in per wall, so the button mirrors exactly what
+       BoulderCreate and BoulderService.EnsureAnonymousKioskCreateAllowedAsync accept:
+       this tablet's own wall, with the setting on. Without the kiosk branch a tablet
+       with nobody picked could never reach the create flow the server already allows. *@
+    @if (ShowNewLink)
+    {
+        <a href="/walls/@WallId/boulders/create" class="btn-add-boulder">+ New</a>
+    }
+    @if (IsPublicGuest) { <GuestBoulderTools Visitor="Visitor" /> }
+</div>
+
+var (browseLabel, browseIcon) = BrowseIcons.Describe(Browsing, Styles, HoldTypes);
+<BrowseBar BackHref="@BrowseHref(Browsing.Up)" BackLabel="@Browsing.UpLabel" Label="@browseLabel" Icon="@browseIcon" />
+}
+
+@if (ItemCount > 0)
+{
+    @* Search: a lens chip beside Filters opens a field in the sticky head. list-search.js shows
+       and focuses it inside the tap, so a phone raises its keyboard. *@
+    <button type="button" class="list-search-chip@(State.SearchOpen || !string.IsNullOrEmpty(State.SearchText) ? " active" : string.Empty)"
+            @ref="searchToggle" @onclick="OnToggleSearch" data-bw-search-toggle
+            aria-label="Search boulders" title="Search boulders"
+            aria-expanded="@(State.SearchOpen ? "true" : "false")" aria-controls="@SearchRowId">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+    </button>
+    <div class="list-search-row" id="@SearchRowId" hidden="@(!State.SearchOpen)" role="search"
+         @onkeydown="OnSearchKeyDownAsync">
+        <input type="search" class="filter-input list-search-input" @ref="searchInput"
+               @bind="State.SearchText" @bind:event="oninput" @bind:after="Changed.InvokeAsync"
+               placeholder="Search name, grade, setter" aria-label="Search boulders"
+               inputmode="search" enterkeyhint="search" autocomplete="off"
+               autocapitalize="off" autocorrect="off" spellcheck="false" />
+        <button type="button" class="list-search-close" @onclick="OnCloseSearch"
+                aria-label="Close search" title="Close search">&times;</button>
+    </div>
+    <WallFilterCard State="State" IsAnonymous="IsAnonymous" IsPublicGuest="IsPublicGuest" Visitor="Visitor" ShownCount="ShownCount" Changed="Changed" />
+}
+</div>
+
+@code {
+    private const string SearchRowId = "boulder-search-row";
+
+    private ElementReference searchToggle;
+    private ElementReference searchInput;
+
+    [Parameter, EditorRequired] public BoulderListState State { get; set; } = default!;
+
+    /// <summary>Gets or sets a value indicating whether the list stands under the browser's cards, which carry the title.</summary>
+    [Parameter, EditorRequired] public bool AtLanding { get; set; }
+
+    [Parameter, EditorRequired] public Guid WallId { get; set; }
+    [Parameter, EditorRequired] public BoulderBrowse Browsing { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<BoulderBrowse, string> BrowseHref { get; set; } = default!;
+    [Parameter, EditorRequired] public BoulderStyleCatalog Styles { get; set; } = default!;
+    [Parameter, EditorRequired] public BoulderHoldTypeCatalog HoldTypes { get; set; } = default!;
+    [Parameter, EditorRequired] public bool ShowNewLink { get; set; }
+    [Parameter, EditorRequired] public int ItemCount { get; set; }
+    [Parameter, EditorRequired] public int ShownCount { get; set; }
+    [Parameter, EditorRequired] public bool IsAnonymous { get; set; }
+    [Parameter, EditorRequired] public bool IsPublicGuest { get; set; }
+    [Parameter, EditorRequired] public bool Visitor { get; set; }
+
+    /// <summary>Gets or sets what is told when a choice changed: the page filters and remembers.</summary>
+    [Parameter] public EventCallback Changed { get; set; }
+
+    [Parameter] public EventCallback OnToggleSearch { get; set; }
+    [Parameter] public EventCallback OnCloseSearch { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!State.FocusSearch || !State.SearchOpen)
+        {
+            return;
+        }
+
+        State.FocusSearch = false;
+        try
+        {
+            await searchInput.FocusAsync();
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException or InvalidOperationException)
+        {
+            Logger.LogDebug(ex, "Could not focus the boulder search");
+        }
+    }
+
+    // Escape closes the search. Element-scoped rather than through bwKeys: the dispatcher stands down on typing
+    // targets, which is exactly where focus is while searching.
+    private async Task OnSearchKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (!State.SearchOpen || e.Key != "Escape")
+        {
+            return;
+        }
+
+        await OnCloseSearch.InvokeAsync();
+        await searchToggle.FocusAsync();
+    }
+}
