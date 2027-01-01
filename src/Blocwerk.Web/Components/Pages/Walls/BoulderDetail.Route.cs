@@ -71,7 +71,7 @@ public partial class BoulderDetail
     {
         if (!string.IsNullOrEmpty(ShareToken))
         {
-            await ReadByShareTokenAsync(ShareToken);
+            await ReadByShareTokenAsync();
         }
         else if (!await ReadAsCallerAsync())
         {
@@ -101,7 +101,7 @@ public partial class BoulderDetail
     }
 
     // A share link: whoever is no member of the wall reads as a guest.
-    private async Task ReadByShareTokenAsync(string token)
+    private async Task ReadByShareTokenAsync()
     {
         _viewer.IsAnonymous = true;
         try
@@ -127,7 +127,8 @@ public partial class BoulderDetail
             Logger.LogDebug(ex, "Share-token viewer of boulder {BoulderId} is not signed in", BoulderId);
         }
 
-        _boulder = await BoulderService.GetBoulderByShareTokenAsync(BoulderId, token);
+        // Boulder and token as they are now: the route may have changed while the viewer was read.
+        _boulder = await BoulderService.GetBoulderByShareTokenAsync(BoulderId, ShareToken!);
     }
 
     // The wall's own address. False when the caller is sent to sign in instead.
