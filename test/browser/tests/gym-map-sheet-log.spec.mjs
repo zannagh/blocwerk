@@ -155,9 +155,16 @@ for (const width of [390, 1280]) {
         await expect(page.getByRole('heading', { level: 1, name: 'Salmon' })).toBeVisible();
 
         // What it is like stands right under the buttons that log it, away from the grade and the comments.
-        const style = await page.locator('.boulder-styles-card').boundingBox();
-        const log = await page.locator('.attempt-buttons').boundingBox();
-        expect(style.y - log.y - log.height).toBeLessThan(40);
+        // The page is exchanged once it is interactive: look until both are there, and measure them in that one look.
+        let gap;
+        await expect.poll(async () => gap = await page.evaluate(() => {
+            const [style, log] = ['.boulder-styles-card', '.attempt-buttons'].map(selector => {
+                const found = document.querySelectorAll(selector);
+                return found.length === 1 && found[0].checkVisibility() ? found[0].getBoundingClientRect() : null;
+            });
+            return style && log ? style.y - log.bottom : null;
+        })).not.toBeNull();
+        expect(gap).toBeLessThan(40);
         await page.goBack();
         await mapReady(page);
         await forgetFilter(page);

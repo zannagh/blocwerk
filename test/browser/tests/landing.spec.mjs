@@ -34,12 +34,16 @@ for (const width of [320, 360, 390, 1280]) {
                 await page.locator('.lp-menu summary').click();
             }
 
-            // All in one look: the name and the tabs, as they lie at one moment.
-            const boxes = await page.locator('.lp-bar a').evaluateAll(all => all.filter(one => one.checkVisibility()).map(one => {
-                const { x, y, width: wide, height } = one.getBoundingClientRect();
-                return { name: one.textContent.trim(), x, y, width: wide, height };
-            }));
-            expect(boxes.map(box => box.name)).toEqual(folded ? ['Blocwerk.', 'Open the app'] : ['Blocwerk.', 'Home', 'Features', 'Docs', 'For gym owners', 'Roadmap', 'Open the app']);
+            // All in one look: the name and the tabs, as they lie at one moment. The page may be exchanged under a look,
+            // so look until all that is meant to be there is, and measure that look.
+            let boxes;
+            await expect.poll(async () => {
+                boxes = await page.locator('.lp-bar a').evaluateAll(all => all.filter(one => one.checkVisibility()).map(one => {
+                    const { x, y, width: wide, height } = one.getBoundingClientRect();
+                    return { name: one.textContent.trim(), x, y, width: wide, height };
+                }));
+                return boxes.map(box => box.name);
+            }).toEqual(folded ? ['Blocwerk.', 'Open the app'] : ['Blocwerk.', 'Home', 'Features', 'Docs', 'For gym owners', 'Roadmap', 'Open the app']);
             for (const box of boxes) {
                 expect(box.width, `${box.name} shows at ${at}`).toBeGreaterThan(0);
                 expect(box.x, `${box.name} starts on the screen at ${at}`).toBeGreaterThanOrEqual(0);
