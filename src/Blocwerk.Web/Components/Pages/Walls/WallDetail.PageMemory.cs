@@ -122,7 +122,7 @@ public partial class WallDetail
             OpenUpdate = _openUpdate,
             ShareLink = _shareLink,
             Members = _members,
-            KioskConsented = _kioskConsented,
+            KioskConsented = kiosk.Consented,
             ActivityItems = _activityItems,
             ActivityTotal = _activityTotal,
             ActivityPage = _activityPage,
@@ -161,7 +161,7 @@ public partial class WallDetail
         _openUpdate = page.OpenUpdate;
         _shareLink = page.ShareLink;
         _members = page.Members;
-        _kioskConsented = page.KioskConsented;
+        kiosk.Consented = page.KioskConsented;
         _activityItems = page.ActivityItems;
         _activityTotal = page.ActivityTotal;
         _activityPage = page.ActivityPage;

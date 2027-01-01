@@ -1,0 +1,38 @@
+@* The viewer's own opt-in to appear on the wall's kiosk tablet, under their row in the members list. *@
+
+<div class="kiosk-consent-line">
+    @if (State.Consented)
+    {
+        <span class="kiosk-consent-state">📟 You appear on this wall's kiosk tablet</span>
+        @if (State.ConfirmRevoke)
+        {
+            <span class="kiosk-consent-confirm">Remove yourself and clear your PIN?</span>
+            <button type="button" class="kiosk-consent-btn danger" disabled="@State.Busy"
+                    @onclick="OnRevoke">Yes, remove me</button>
+            <button type="button" class="kiosk-consent-btn" disabled="@State.Busy"
+                    @onclick="() => State.ConfirmRevoke = false">Cancel</button>
+        }
+        else
+        {
+            <button type="button" class="kiosk-consent-btn" disabled="@State.Busy"
+                    @onclick="OnOpenDialog">Change PIN</button>
+            <button type="button" class="kiosk-consent-btn" disabled="@State.Busy"
+                    @onclick="() => State.ConfirmRevoke = true">Remove me</button>
+        }
+    }
+    else
+    {
+        <button type="button" class="kiosk-consent-btn" disabled="@State.Busy"
+                @onclick="OnOpenDialog">📟 Use Kiosk mode on this wall</button>
+    }
+</div>
+@if (State.Error != null)
+{
+    <div class="error-msg">@State.Error</div>
+}
+
+@code {
+    [Parameter, EditorRequired] public WallKioskConsent State { get; set; } = default!;
+    [Parameter] public EventCallback OnOpenDialog { get; set; }
+    [Parameter] public EventCallback OnRevoke { get; set; }
+}

@@ -29,14 +29,14 @@
             {
                 @if (v.IsRemoved)
                 {
-                    <div class="volume-card volume-card-removed">
+                    <div class="volume-card volume-card-removed" @key="v.Id">
                         <p class="glyph-summary">Volume @v.Index (@PlaceText(v)) removed.</p>
                         <button class="btn-link" @onclick="() => SetRemovedAsync(v, false)" disabled="@busy">Undo</button>
                     </div>
                 }
                 else
                 {
-                    <div class="volume-card">
+                    <div class="volume-card" @key="v.Id">
                         <p class="volume-title" title="Surface @v.FacetId">Volume @v.Index <span class="hint">@PlaceText(v)</span></p>
                         <p class="glyph-summary">@VolumeText(v)</p>
                         @if (ShapeText(v) is { } shape)

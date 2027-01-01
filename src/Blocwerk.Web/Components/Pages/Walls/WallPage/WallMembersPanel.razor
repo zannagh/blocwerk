@@ -1,0 +1,96 @@
+@using Blocwerk.Web.Components.Shared
+@inject IKioskContext KioskContext
+@* The wall's members, with their roles and the ways out of the wall. *@
+
+<div class="settings-panel">
+    <h2>Members</h2>
+    @if (Members == null)
+    {
+        <p class="loading-small">Loading...</p>
+    }
+    else
+    {
+        @foreach (var member in Members)
+        {
+            <div class="member-row" @key="member.UserId">
+                <a href="/profile/@member.UserId?wall=@WallId" class="member-name-link">
+                    <UserAvatar UserId="member.UserId" Name="@(member.User?.Name ?? "Unknown")"
+                                HasAvatar="member.User?.HasAvatar ?? false" CssClass="avatar-sm" />
+                    @(member.User?.Name ?? "Unknown")
+                </a>
+                @if (BlockedIds.Contains(member.UserId))
+                {
+                    <span class="member-role blocked-badge" title="You blocked this person">Blocked</span>
+                    <button type="button" class="btn-secondary" aria-label="@($"Unblock {member.User?.Name}")"
+                            @onclick="() => OnUnblock.InvokeAsync(member.UserId)">Unblock</button>
+                }
+                @if (member.IsHidden)
+                {
+                    <span class="member-role hidden-account" title="Only wall admins see this account here">hidden</span>
+                }
+                @if (member.UserId == Wall.OwnerId)
+                {
+                    <span class="member-role owner">Owner</span>
+                }
+                else if (IsAdmin && member.UserId != CurrentUserId)
+                {
+                    <select class="role-select @member.Role.ToString().ToLowerInvariant()"
+                            value="@member.Role"
+                            @onchange="e => OnRoleChanged.InvokeAsync((member, e))">
+                        <option value="@WallRole.Member">Member</option>
+                        <option value="@WallRole.Moderator">Moderator</option>
+                        <option value="@WallRole.Admin">Admin</option>
+                        <option value="@WallRole.Guest">Guest (read-only)</option>
+                    </select>
+                }
+                else
+                {
+                    <span class="member-role">@member.Role</span>
+                }
+            </div>
+            @if (member.UserId != Wall.OwnerId && !KioskContext.IsKiosk
+                 && (member.UserId == CurrentUserId || IsAdmin))
+            {
+                <WallMemberEnd @key="@((member.UserId, "end"))" WallId="WallId" WallName="@Wall.Name" MemberId="member.UserId"
+                               MemberName="@(member.User?.Name ?? "this member")"
+                               Leave="member.UserId == CurrentUserId" OnRemoved="OnMembersChanged" />
+            }
+            @* Consent to appear on the tablet is granted and withdrawn from your own
+               device — KioskService refuses both from a kiosk session, so on a tablet
+               these controls only ever produced an error line. *@
+            @if (member.UserId == CurrentUserId && KioskContext.IsKiosk)
+            {
+                <div class="kiosk-consent-line">
+                    <span class="kiosk-consent-state">
+                        Kiosk consent is managed from your own device, not from this tablet.
+                    </span>
+                </div>
+            }
+            else if (member.UserId == CurrentUserId && !IsGuest)
+            {
+                <KioskConsentLine State="Kiosk" OnOpenDialog="OnOpenKioskDialog" OnRevoke="OnRevokeKiosk" />
+            }
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Guid WallId { get; set; }
+    [Parameter, EditorRequired] public Wall Wall { get; set; } = default!;
+
+    /// <summary>Gets or sets the members; null until they are read.</summary>
+    [Parameter] public List<WallMember>? Members { get; set; }
+
+    /// <summary>Gets or sets the people the viewer blocked, to mark them.</summary>
+    [Parameter, EditorRequired] public HashSet<Guid> BlockedIds { get; set; } = default!;
+
+    [Parameter, EditorRequired] public Guid CurrentUserId { get; set; }
+    [Parameter, EditorRequired] public bool IsAdmin { get; set; }
+    [Parameter, EditorRequired] public bool IsGuest { get; set; }
+    [Parameter, EditorRequired] public WallKioskConsent Kiosk { get; set; } = default!;
+    [Parameter] public EventCallback<Guid> OnUnblock { get; set; }
+    [Parameter] public EventCallback<(WallMember Member, ChangeEventArgs Change)> OnRoleChanged { get; set; }
+    [Parameter] public EventCallback OnMembersChanged { get; set; }
+    [Parameter] public EventCallback OnOpenKioskDialog { get; set; }
+    [Parameter] public EventCallback OnRevokeKiosk { get; set; }
+}

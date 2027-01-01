@@ -23,9 +23,12 @@ public class WallRefreshPageSourceTests
         var accessCards = Read("src/Blocwerk.Web/Components/Pages/Walls/WallPage/WallAccessCards.razor");
         var deleteWall = Read("src/Blocwerk.Web/Components/Pages/Walls/WallPage/WallDeleteCard.razor");
         var markup = page + activityCard + settingsCard + accessCards + deleteWall;
-        Assert.True(
-            page.IndexOf("<WallDeleteCard", StringComparison.Ordinal) > page.IndexOf("<WallAccessCards", StringComparison.Ordinal),
-            "the page mounts Delete Wall after the other settings cards");
+        var mountedDelete = page.IndexOf("<WallDeleteCard", StringComparison.Ordinal);
+        foreach (var card in new[] { "<WallAccessCards", "<DemoAdminCard", "<GymWallCard", "<PublicWallCard" })
+        {
+            var at = page.IndexOf(card, StringComparison.Ordinal);
+            Assert.True(at > 0 && mountedDelete > at, $"the page mounts Delete Wall after {card}");
+        }
 
         // Two links to the one update page: the settings page's "Update wall" and the Wall Settings card's; both admin-only,
         // both inside the kiosk/share-link guard.
