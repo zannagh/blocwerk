@@ -1,0 +1,62 @@
+@* A product's 3D shapes as buttons: one for a single hold, one per hold of a set, each named for its hold. Draws nothing
+   without a shape. The host opens the viewer (OnShow); the offline client passes no handler and draws none. *@
+
+@using Microsoft.JSInterop
+
+@if (OnShow.HasDelegate && Shown is { Count: > 0 } models)
+{
+    <ul class="hold-shapes">
+        @foreach (var model in models)
+        {
+            var member = Product.Set?.FirstOrDefault(s => s.Id == model.SetMember)?.Name;
+            var title = member is null ? Product.Name : $"{Product.Name}, {member}";
+            <li @key="model.SetMember ?? Guid.Empty">
+                @if (Labelled)
+                {
+                    <span class="hold-shape-label">@(member is null ? "3D shape" : $"Shape of hold {member}")</span>
+                }
+                <button type="button" class="hold-shape-button" aria-label="3D shape of @title" @ref="buttons[model.SetMember ?? Guid.Empty]"
+                        @onclick="() => ShowAsync(model.SetMember ?? Guid.Empty, title, model.Url)">
+                    @(Labelled || member is null ? "3D" : $"3D {member}")
+                </button>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    /// <summary>The product, with its set and shapes.</summary>
+    [Parameter, EditorRequired] public HoldsDocumentProduct Product { get; set; } = default!;
+
+    /// <summary>The share link the page was opened by, if it was.</summary>
+    [Parameter] public string? ShareToken { get; set; }
+
+    /// <summary>Which shapes get a button; all without it.</summary>
+    [Parameter] public Func<HoldsDocumentModel, bool>? Only { get; set; }
+
+    /// <summary>Says beside each button which hold it is the shape of.</summary>
+    [Parameter] public bool Labelled { get; set; }
+
+    /// <summary>A button was pressed.</summary>
+    [Parameter] public EventCallback<HoldShapeRef> OnShow { get; set; }
+
+    private readonly Dictionary<Guid, ElementReference> buttons = [];
+
+    private List<HoldsDocumentModel>? Shown => Product.Models?.Where(m => Only?.Invoke(m) != false).ToList();
+
+    // Safari does not focus a button that is clicked, and the dialog gives the focus back to what had it.
+    private async Task ShowAsync(Guid key, string title, string url)
+    {
+        try
+        {
+            await buttons[key].FocusAsync(preventScroll: true);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
+        {
+            // Focus is a nicety, and a throw here would end the session.
+        }
+
+        await OnShow.InvokeAsync(new HoldShapeRef(
+            title, string.IsNullOrEmpty(ShareToken) ? url : $"{url}&token={Uri.EscapeDataString(ShareToken)}"));
+    }
+}

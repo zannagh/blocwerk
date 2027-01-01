@@ -46,7 +46,11 @@
         {
             <WallProductDialog WallId="WallId" ProductId="product" OnClose="CloseEditAsync" />
         }
-        <HoldInventoryList @ref="list" Holds="read.Holds" Panels="read.Panels" ShareToken="@ShareToken" EditorHref="@(read.CanEditHolds ? $"/walls/{WallId}" : null)"
+        @if (shape is not null)
+        {
+            <HoldShapeDialog Shape="shape" OnClose="() => shape = null" />
+        }
+        <HoldInventoryList @ref="list" OnShowShape="s => shape = s" Holds="read.Holds" Panels="read.Panels" ShareToken="@ShareToken" EditorHref="@(read.CanEditHolds ? $"/walls/{WallId}" : null)"
                            OnEdit="@(read.CanEditHolds ? EventCallback.Factory.Create<Guid>(this, product => editing = product) : default)" />
     }
 </div>
@@ -55,6 +59,7 @@
     private WallHoldInventoryRead? read;
     private (Guid Wall, string? Token)? loaded;
     private Guid? editing;
+    private HoldShapeRef? shape;
     private Guid? back;
     private HoldInventoryList? list;
 
@@ -80,6 +85,7 @@
         loaded = key;
         read = null;
         editing = null;
+        shape = null;
         if (await DecideGuestAsync(WallId))
         {
             if (RendererInfo.IsInteractive)

@@ -36,4 +36,17 @@ public interface IWallHoldProductService
     /// link, its tablet, a public wall); null otherwise, and for a hash the wall no longer shows.
     /// </summary>
     Task<HoldProductPicture?> PictureAsync(Guid wallId, Guid productId, string sha, string? shareToken);
+
+    /// <summary>Links a model to a product (or one hold of its set) for this wall. Returns the product as the wall shows it.</summary>
+    Task<HoldProductView> SetModelAsync(Guid wallId, Guid productId, Guid? setMember, byte[] glb, CancellationToken ct = default);
+
+    /// <summary>Takes the wall's own model away; the shared one shows again, if there is one.</summary>
+    /// <remarks>
+    /// With <paramref name="expectedSha"/> only the wall's shape of that hash goes, and a merged product's old id needs it:
+    /// otherwise <see cref="WallProductChangedException"/>, and nothing is removed.
+    /// </remarks>
+    Task<HoldProductView> RemoveModelAsync(Guid wallId, Guid productId, Guid? setMember, string? expectedSha = null);
+
+    /// <summary>The file of the model this wall shows with that hash, or null for none the reader may have.</summary>
+    Task<Shapes.HoldModelFile?> ModelAsync(Guid wallId, Guid productId, string sha, string? shareToken);
 }

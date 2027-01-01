@@ -15,7 +15,8 @@ public sealed partial class HoldProductAdminService(
     IDbContextFactory<BlocwerkDbContext> dbContextFactory,
     ICurrentUserService currentUserService,
     IKioskContext kioskContext,
-    ILogger<HoldProductAdminService> logger) : IHoldProductAdminService
+    ILogger<HoldProductAdminService> logger,
+    Shapes.HoldModelFiles? modelFiles = null) : IHoldProductAdminService
 {
     public async Task<IReadOnlyList<(HoldManufacturerView A, HoldManufacturerView B)>> LikelyDuplicatesAsync()
     {
@@ -61,7 +62,8 @@ public sealed partial class HoldProductAdminService(
     public async Task<int> MergeManufacturersAsync(Guid fromId, Guid intoId, int confirmedLosses = 0, string? seen = null)
     {
         await using var db = await AdminContextAsync();
-        var moved = await RefusingRacesAsync(() => HoldProductFeed.RunAsync(db, async () =>
+        var ofBoth = await db.HoldProducts.Where(p => p.ManufacturerId == fromId || p.ManufacturerId == intoId).Select(p => p.Id).ToListAsync();
+        var moved = await Shapes.HoldModelUpkeep.ForgettingAsync(db, modelFiles, ofBoth, () => RefusingRacesAsync(() => HoldProductFeed.RunAsync(db, async () =>
         {
             await HoldProductLocks.ManufacturersAsync(db, [fromId, intoId]);
             await HoldProductLocks.ProductsOfManufacturersAsync(db, [fromId, intoId]);
@@ -72,7 +74,7 @@ public sealed partial class HoldProductAdminService(
             HoldSetLosses.EnsureConfirmed(outcome.Lost, confirmedLosses);
             await db.SaveChangesAsync();
             return (outcome.Moved, walls);
-        }, logger));
+        }, logger)));
         logger.LogInformation("Hold manufacturer {From} merged into {Into} by {UserId}, {Holds} holds moved", fromId, intoId, db.CurrentUserId, moved);
         return moved;
     }
@@ -88,7 +90,7 @@ public sealed partial class HoldProductAdminService(
         Guid fromId, Guid intoId, WallProductFields takeFromMerged = WallProductFields.None, int confirmedLosses = 0, string? seen = null)
     {
         await using var db = await AdminContextAsync();
-        var moved = await RefusingRacesAsync(() => HoldProductFeed.RunAsync(db, async () =>
+        var moved = await Shapes.HoldModelUpkeep.ForgettingAsync(db, modelFiles, [fromId, intoId], () => RefusingRacesAsync(() => HoldProductFeed.RunAsync(db, async () =>
         {
             await HoldProductLocks.ProductsAsync(db, [fromId, intoId]);
             var walls = await HoldProductQueries.WallsShowingAsync(db, [fromId, intoId]);
@@ -97,7 +99,7 @@ public sealed partial class HoldProductAdminService(
             HoldSetLosses.EnsureConfirmed(outcome.Lost, confirmedLosses);
             await db.SaveChangesAsync();
             return (outcome.Moved, walls);
-        }, logger));
+        }, logger)));
         logger.LogInformation("Hold product {From} merged into {Into} by {UserId}, {Holds} holds moved", fromId, intoId, db.CurrentUserId, moved);
         return moved;
     }

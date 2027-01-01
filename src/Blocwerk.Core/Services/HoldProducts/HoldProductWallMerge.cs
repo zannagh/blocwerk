@@ -36,6 +36,12 @@ internal static class HoldProductWallMerge
         foreach (var moving in rows.Where(o => o.ProductId == from.Id).ToList())
         {
             var kept = rows.FirstOrDefault(o => o.WallId == moving.WallId && o.ProductId == into.Id);
+            // A wall's own set comes under the kept product's ids where the names are the same: its shared shapes show there.
+            if (moving.Changed.HasFlag(WallProductFields.SetMembers))
+            {
+                moving.SetMembers = WallProductValues.KeepingIds(moving.SetMembers, into.SetMembers);
+            }
+
             if (kept is null)
             {
                 moving.ProductId = into.Id;

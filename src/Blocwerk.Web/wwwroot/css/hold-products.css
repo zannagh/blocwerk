@@ -61,6 +61,23 @@
 .hold-admin .hold-products-admin-list .hold-product-thumb, .hold-admin .hold-product-no-picture { width: 52px; height: 52px; flex: none; }
 .hold-admin .hold-product-no-picture { border: 1.5px dashed var(--border); border-radius: 6px; box-sizing: border-box; }
 
+/* A hold's 3D shape. */
+.bw-modal.product-modal.shape-modal { max-width: 32rem; }
+.shape-modal .hold-shape-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.shape-modal .hold-shape-head h3 { margin: 0; overflow-wrap: anywhere; min-width: 0; }
+.shape-modal .hold-shape-head .hold-shape-button { min-width: 44px; font-size: 1.3rem; }
+.hold-shape-stage {
+    height: min(60vh, 24rem); margin-top: 0.75rem; border-radius: var(--r-md); background: var(--input-bg);
+    overflow: hidden; touch-action: none;
+}
+.hold-shape-stage canvas { display: block; width: 100%; height: 100%; }
+.hold-shape-turns { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 0.5rem; }
+/* The shared hint is drawn for the dark tool bar; this dialog is light or dark with the page. */
+.shape-modal .option-hint { color: var(--text-secondary); font-size: 0.8125rem; font-style: normal; text-align: center; }
+
+.hold-shape-change { display: flex; align-items: center; gap: 0.75rem; }
+.hold-shape-tile { width: 52px; min-width: 52px; height: 52px; flex: none; padding: 0; }
+
 /* The product forms stand over the page. */
 .bw-modal.product-modal { max-width: 56rem; text-align: left; }
 .product-modal .wall-product-dialog { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }

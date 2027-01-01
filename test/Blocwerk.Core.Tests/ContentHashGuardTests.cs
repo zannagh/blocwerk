@@ -23,6 +23,7 @@ public class ContentHashGuardTests
         [(typeof(JournalBlob), nameof(JournalBlob.Bytes))] = "change-journal storage, keyed by its own Sha256, never served",
         [(typeof(WallScanZoom), nameof(WallScanZoom.PhotoSha256))] = "a copy of the panel photo's hash, naming the photo the tiles fit; no bytes of its own",
         [(typeof(WallRemovedPhoto), nameof(WallRemovedPhoto.PhotoSha256))] = "the hash of a photo that is gone; no bytes of its own",
+        [(typeof(HoldProductModel), nameof(HoldProductModel.Sha256))] = "the hash of the shape's file, stamped by its writer",
         [(typeof(GymPlanPicture), nameof(GymPlanPicture.Content))] = "a picture the gym's people trace; nothing serves it yet",
     };
 

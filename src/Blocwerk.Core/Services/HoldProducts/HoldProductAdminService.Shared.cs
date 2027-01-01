@@ -18,7 +18,9 @@ public sealed partial class HoldProductAdminService
         // Encoded anew before anything is locked or written: a refused picture changes nothing.
         var picture = edit.Image.HasValue && edit.Image.Value is { } typed ? HoldProductImage.Clean(typed) : default((byte[] Image, string ContentType)?);
         await using var db = await AdminContextAsync();
-        await RefusingNameRacesAsync(() => HoldProductFeed.RunAsync(db, async () =>
+        await Shapes.HoldModelUpkeep.ForgettingAsync(db, modelFiles, [productId], async () =>
+        {
+            await RefusingNameRacesAsync(() => HoldProductFeed.RunAsync(db, async () =>
         {
             await HoldProductLocks.ProductsAsync(db, [productId]);
             var row = await db.HoldProducts.SingleOrDefaultAsync(p => p.Id == productId && p.MergedIntoId == null)
@@ -36,8 +38,11 @@ public sealed partial class HoldProductAdminService
             var own = await db.WallHoldProducts.Where(o => o.ProductId == productId).ToListAsync();
             HoldProductWallMerge.Prune(db, own, row);
             await db.SaveChangesAsync();
+            await Shapes.HoldModelUpkeep.PruneAsync(db, productId);
             return (true, walls);
         }, logger));
+            return true;
+        });
         logger.LogInformation("Shared data of hold product {ProductId} changed by {UserId}", productId, db.CurrentUserId);
     }
 

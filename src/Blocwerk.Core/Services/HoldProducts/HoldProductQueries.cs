@@ -115,6 +115,7 @@ internal static class HoldProductQueries
         if (wallId is { } wall)
         {
             views = await HoldProductOverlay.ApplyAsync(db, wall, views, ct);
+            views = await Shapes.HoldModelViews.ApplyAsync(db, wall, views, ct);
         }
 
         return [.. views.OrderBy(v => v.Manufacturer, StringComparer.OrdinalIgnoreCase).ThenBy(v => v.Name, StringComparer.OrdinalIgnoreCase)];

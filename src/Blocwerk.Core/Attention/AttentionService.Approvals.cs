@@ -60,10 +60,16 @@ public sealed partial class AttentionService
     // One entry for a product, however many walls changed it: the app keys an entry by its kind and id.
     private static async Task AddWallChangesAsync(List<AttentionEntry> found, BlocwerkDbContext db, CancellationToken ct)
     {
-        var rows = await HoldProductAdminService.ChangedOnWalls(db)
+        // A wall's change and a wall's 3D shape wait in the same queue.
+        var waiting = HoldProductAdminService.ChangedOnWalls(db)
+            .Select(o => new { o.ProductId, o.WallId, o.UpdatedAt });
+        var shapes = db.HoldProductModels.Where(m => m.InQueue && m.WallId != null)
+            .Select(m => new { m.ProductId, WallId = m.WallId!.Value, m.UpdatedAt });
+        var rows = await waiting.Concat(shapes)
             .Select(o => new
             {
                 o.ProductId,
+                o.WallId,
                 o.UpdatedAt,
                 Wall = db.Walls.IgnoreQueryFilters().Where(w => w.Id == o.WallId).Select(w => w.Name).FirstOrDefault(),
                 Product = db.HoldProducts.Where(p => p.Id == o.ProductId)
@@ -73,9 +79,10 @@ public sealed partial class AttentionService
             .ToListAsync(ct);
         foreach (var product in rows.GroupBy(r => r.ProductId))
         {
-            var what = product.Count() == 1
+            var walls = product.Select(r => r.WallId).Distinct().Count();
+            var what = walls == 1
                 ? $"A wall's change to this product waits · {product.First().Wall}"
-                : $"Changes by {product.Count()} walls to this product wait";
+                : $"Changes by {walls} walls to this product wait";
             found.Add(new AttentionEntry(
                 AttentionKind.HoldProduct, product.Key, product.First().Product ?? string.Empty, product.Min(r => r.UpdatedAt),
                 "/administration/hold-products")

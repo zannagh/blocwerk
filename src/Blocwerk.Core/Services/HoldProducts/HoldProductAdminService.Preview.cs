@@ -31,7 +31,7 @@ public sealed partial class HoldProductAdminService
         var notes = await ProductMergeDescription.NotesAsync(db, from, into);
         var walls = await HoldWallsAsync(db, [from.Id]);
         var outcome = await HoldProductMerge.ProductAsync(db, from, into, take);
-        var preview = new ProductMergePreview(differences, outcome.Moved, walls, outcome.Lost, outcome.LostWalls.Count, notes);
+        var preview = new ProductMergePreview(differences, outcome.Moved, walls, outcome.Lost, outcome.LostWalls.Count, WithShapes(notes, outcome));
         return (preview with { Seen = Fingerprint(preview, state) }, outcome);
     }
 
@@ -45,9 +45,17 @@ public sealed partial class HoldProductAdminService
         var (twins, notes) = await TwinNotesAsync(db, from, into);
         var walls = await HoldWallsAsync(db, twins);
         var outcome = await HoldProductMerge.ManufacturerAsync(db, from, into);
-        var preview = new ProductMergePreview([], outcome.Moved, walls, outcome.Lost, outcome.LostWalls.Count, notes);
+        var preview = new ProductMergePreview([], outcome.Moved, walls, outcome.Lost, outcome.LostWalls.Count, WithShapes(notes, outcome));
         return (preview with { Seen = Fingerprint(preview, state) }, outcome);
     }
+
+    // A shape with no hold of the kept product left for it, or whose hold has one already.
+    private static IReadOnlyList<string> WithShapes(IReadOnlyList<string> notes, MergeOutcome outcome) => outcome.ShapesLost switch
+    {
+        0 => notes,
+        1 => [.. notes, "1 3D shape goes: the kept product has no free place for it."],
+        var n => [.. notes, $"{n} 3D shapes go: the kept product has no free place for them."],
+    };
 
     // Read before the merge writes into the tracked rows.
     private static string State(IEnumerable<HoldProduct> products) => JsonSerializer.Serialize(products.OrderBy(p => p.Id).Select(p => new

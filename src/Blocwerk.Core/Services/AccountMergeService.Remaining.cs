@@ -81,6 +81,8 @@ public partial class AccountMergeService
             .ExecuteUpdateAsync(s => s.SetProperty(a => a.ApprovedByUserId, targetUserId));
         await db.WallHoldProducts.Where(o => o.ChangedByUserId == sourceUserId)
             .ExecuteUpdateAsync(s => s.SetProperty(o => o.ChangedByUserId, (Guid?)targetUserId));
+        await db.HoldProductModels.Where(m => m.ChangedByUserId == sourceUserId)
+            .ExecuteUpdateAsync(s => s.SetProperty(m => m.ChangedByUserId, (Guid?)targetUserId));
         await db.HoldProducts.Where(p => p.CreatedByUserId == sourceUserId)
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.CreatedByUserId, (Guid?)targetUserId));
         await db.HoldManufacturers.Where(m => m.CreatedByUserId == sourceUserId)

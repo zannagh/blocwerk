@@ -79,4 +79,13 @@ public interface IHoldProductAdminService
 
     /// <summary>Changes a shared product's mount types, set, prices or manufacturer.</summary>
     Task UpdateSharedAsync(Guid productId, SharedProductEdit edit, int confirmedLosses = 0);
+
+    /// <summary>The walls' shapes that wait in the queue of wall changes, the oldest first.</summary>
+    Task<IReadOnlyList<Shapes.HoldModelChange>> ModelChangesAsync();
+
+    /// <summary>A wall's shape becomes everybody's.</summary>
+    Task TakeOverModelAsync(Guid modelId, int version);
+
+    /// <summary>The shape leaves the queue and stays on its wall.</summary>
+    Task DeclineModelAsync(Guid modelId, int version);
 }

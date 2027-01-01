@@ -130,6 +130,8 @@ WHERE "Type" = 20 AND "ActorId" <> (SELECT "Id" FROM "Users" WHERE "Identifier" 
 
 -- The app admin's demo look-over keys on the source's real names and photo hashes.
 DELETE FROM "DemoLookOverChoices";
+-- The shapes' files are on disk and do not come with the database: without them the rows would offer dead buttons.
+DELETE FROM "HoldProductModels";
 
 -- What people wrote about a grade is free text that names people; the discussions go with it.
 DELETE FROM "GradeDiscussionMessages";

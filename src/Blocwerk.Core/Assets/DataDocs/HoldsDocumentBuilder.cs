@@ -74,6 +74,6 @@ internal static class HoldsDocumentBuilder
         var products = await HoldsDocumentProducts.ViewsAsync(db, wallId, documented.Select(h => h.Product), ct);
         var places = holds.ToDictionary(h => h.Id, h => (h.SetMemberId, h.Mount));
         var placed = documented.ConvertAll(h => HoldsDocumentProducts.Place(h, places[h.Id].SetMemberId, places[h.Id].Mount, products));
-        return new HoldsDocument(DataDocumentSchema.Version, wallId, generation.Value, placed, HoldsDocumentProducts.Map(products));
+        return new HoldsDocument(DataDocumentSchema.Version, wallId, generation.Value, placed, HoldsDocumentProducts.Map(wallId, products));
     }
 }

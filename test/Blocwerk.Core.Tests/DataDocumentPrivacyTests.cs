@@ -35,6 +35,9 @@ public sealed partial class DataDocumentPrivacyTests
         var offending = types
             .SelectMany(t => t.GetProperties(BindingFlags.Public | BindingFlags.Instance).Select(p => $"{t.Name}.{p.Name}"))
             .Where(name => PerUser().IsMatch(name.Split('.')[1]))
+
+            // About the wall, not the reader: a shape that is this wall's own, not everybody's.
+            .Where(name => name != "HoldsDocumentModel.OwnOfThisWall")
             .ToList();
 
         Assert.Empty(offending);

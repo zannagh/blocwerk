@@ -11,6 +11,11 @@ public sealed record TrainingTotal(int Photos, long Bytes, long MaxBytes, long G
 {
     private const double MarkedFrom = 0.8;
 
+    /// <summary>What products' 3D shapes take on the same volume, and may.</summary>
+    public long ShapeBytes { get; init; }
+
+    public long ShapeMaxBytes { get; init; }
+
     public bool Limited => MaxBytes > 0;
 
     /// <summary>No new photo is taken.</summary>

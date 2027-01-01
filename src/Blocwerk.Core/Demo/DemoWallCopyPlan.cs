@@ -40,7 +40,7 @@ public static class DemoWallCopyPlan
         typeof(BoulderFavorite), typeof(SectionResetPlan),
 
         // Names and links a wall's editors typed for products: the demo shows the shared ones.
-        typeof(WallHoldProduct),
+        typeof(WallHoldProduct), typeof(HoldProductModel),
         typeof(BoulderProject), typeof(ClimbingSession), typeof(ActivityLogEntry), typeof(WallFormerGuest), typeof(WallAccessRequest),
         typeof(ContentReport),
 

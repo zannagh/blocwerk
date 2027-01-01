@@ -45,6 +45,7 @@ public sealed partial class SecretUrlPartsGuardTests
     /// <summary>Text query parameters that are no secret.</summary>
     private static readonly HashSet<string> OpenQueryKeys =
     [
+        "v", // a file's hash, so a changed 3D shape is fetched anew; it grants nothing
         "notice", // the version number of the Wall Training text a visitor accepted
         // Where to go back to: a token inside that address is hidden like in any other.
         "returnUrl", "redirect_uri",

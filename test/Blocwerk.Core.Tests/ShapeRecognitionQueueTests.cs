@@ -75,8 +75,10 @@ public sealed class ShapeRecognitionQueueTests
 
         var run = shapes.RecogniseAsync();
         var job = Assert.Single(await FakeRecognitionClaimant.QueuedAsync(f, call: run));
-        f.Clock.Advance(f.Options.BackgroundClaimWait + TimeSpan.FromMinutes(1));
-        await f.Runners.MarkOnlineAsync(runner, f.Clock.GetUtcNow());
+        // Seen at the new time before the clock gets there: a wait slice between the two would find the job old and the runner gone.
+        var later = f.Options.BackgroundClaimWait + TimeSpan.FromMinutes(1);
+        await f.Runners.MarkOnlineAsync(runner, f.Clock.GetUtcNow() + later);
+        f.Clock.Advance(later);
         await Task.Delay(500);
         Assert.Equal(GpuJobStatus.Queued, (await f.RowAsync(job.Id)).Status);
 

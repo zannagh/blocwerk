@@ -53,6 +53,8 @@ public class BlocwerkSettings
 
     public TrainingSettings Training { get; private set; } = new();
 
+    public HoldModelSettings HoldModels { get; private set; } = new();
+
     /// <summary>
     /// Outgoing SMTP mail settings. Vaultwarden-style: everything is env-configurable
     /// (<c>SMTP__HOST</c>, <c>SMTP__PORT</c>, ...). Empty by default; features must gate on
@@ -256,6 +258,15 @@ public class BlocwerkSettings
             HlsSegmentSeconds = (int)ParseBytes(section["BetaVideo:HlsSegmentSeconds"], "BETAVIDEO__HLSSEGMENTSECONDS", 4),
             HlsLadder = BetaVideoSettings.ParseLadder(
                 section["BetaVideo:HlsLadder"] ?? Environment.GetEnvironmentVariable("BETAVIDEO__HLSLADDER")),
+        };
+
+        var shapeDefaults = new HoldModelSettings();
+        HoldModels = new HoldModelSettings
+        {
+            MaxBytesPerWall = ParseBytes(section["HoldModels:MaxBytesPerWall"], "HOLDMODELS__MAXBYTESPERWALL", shapeDefaults.MaxBytesPerWall),
+            MaxTotalBytes = ParseBytes(section["HoldModels:MaxTotalBytes"], "HOLDMODELS__MAXTOTALBYTES", shapeDefaults.MaxTotalBytes),
+            UploadsPerHour = ParseBytes(section["HoldModels:UploadsPerHour"], "HOLDMODELS__UPLOADSPERHOUR", shapeDefaults.UploadsPerHour),
+            MinFreeDiskBytes = ParseBytes(section["HoldModels:MinFreeDiskBytes"], "HOLDMODELS__MINFREEDISKBYTES", shapeDefaults.MinFreeDiskBytes),
         };
 
         Training = new TrainingSettings

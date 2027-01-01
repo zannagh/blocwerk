@@ -135,7 +135,7 @@ internal static class WallProductValues
 
     // The names picked, under the kept product's id where it has the name already: a hold that an undo writes back with
     // the kept product's old id still finds it.
-    private static List<HoldSetMember>? KeepingIds(List<HoldSetMember>? picked, List<HoldSetMember>? kept) =>
+    internal static List<HoldSetMember>? KeepingIds(List<HoldSetMember>? picked, List<HoldSetMember>? kept) =>
         picked?.Select(m => kept?.FirstOrDefault(k => string.Equals(k.Name, m.Name, StringComparison.OrdinalIgnoreCase)) is { } same
             ? m with { Id = same.Id }
             : m).ToList();

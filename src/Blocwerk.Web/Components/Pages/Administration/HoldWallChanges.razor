@@ -2,12 +2,13 @@
    shared product) or decline (it stays on that wall). When holds elsewhere would lose their set name, it asks first. *@
 @using Blocwerk.Core.Entities
 @using Blocwerk.Core.Services.HoldProducts
+@using Blocwerk.Core.Services.HoldProducts.Shapes
 @using Blocwerk.Shared.Ui.Inventory
 @using Blocwerk.Web.Components.Shared
 @inject IHoldProductAdminService Admin
 @inject ILogger<HoldWallChanges> Logger
 
-@if (changes.Count == 0)
+@if (changes.Count == 0 && shapes.Count == 0)
 {
     <p class="apikey-blurb">No wall has a change waiting.</p>
 }
@@ -50,6 +51,7 @@
         </li>
     }
 </ul>
+<HoldShapeChanges Changes="shapes" Busy="busy" OnTakeOver="TakeOverShapeAsync" OnDecline="DeclineShapeAsync" />
 @if (message is not null)
 {
     <p class="option-hint" role="status">@message</p>
@@ -57,6 +59,7 @@
 
 @code {
     private IReadOnlyList<WallProductChange> changes = [];
+    private IReadOnlyList<HoldModelChange> shapes = [];
     private (WallProductChange Change, int Holds)? losses;
     private string? message;
     private bool busy;
@@ -76,7 +79,7 @@
         if (readAt != Stamp)
         {
             readAt = Stamp;
-            changes = await Admin.WallChangesAsync();
+            await ReadAsync();
         }
     }
 
@@ -102,6 +105,20 @@
         }
     }
 
+    private async Task ReadAsync() => (changes, shapes) = (await Admin.WallChangesAsync(), await Admin.ModelChangesAsync());
+
+    private Task TakeOverShapeAsync(HoldModelChange c) => RunAsync(null, async () =>
+    {
+        await Admin.TakeOverModelAsync(c.ModelId, c.Version);
+        return $"{c.Product.Name}: 3D shape taken over from {c.Wall}.";
+    });
+
+    private Task DeclineShapeAsync(HoldModelChange c) => RunAsync(null, async () =>
+    {
+        await Admin.DeclineModelAsync(c.ModelId, c.Version);
+        return $"{c.Product.Name}: declined, the shape stays on {c.Wall}.";
+    });
+
     private Task TakeOverAsync(WallProductChange c, int confirmed) => RunAsync(c, async () =>
     {
         await Admin.TakeOverAsync(c.WallId, c.Shared.Id, c.Version, confirmed);
@@ -114,7 +131,7 @@
         return $"{c.Shared.Name}: declined, it stays on {c.WallName}.";
     });
 
-    private async Task RunAsync(WallProductChange c, Func<Task<string>> decide)
+    private async Task RunAsync(WallProductChange? c, Func<Task<string>> decide)
     {
         (busy, losses) = (true, null);
         try
@@ -122,7 +139,7 @@
             message = await decide();
             await OnChanged.InvokeAsync();
         }
-        catch (HoldSetNamesWouldBeLostException ex)
+        catch (HoldSetNamesWouldBeLostException ex) when (c is not null)
         {
             losses = (c, ex.Holds);
             return;
@@ -136,7 +153,7 @@
             busy = false;
         }
 
-        changes = await Admin.WallChangesAsync();
+        await ReadAsync();
     }
 
     private static IEnumerable<(string Label, string Shared, string Wall)> Rows(WallProductChange c)
