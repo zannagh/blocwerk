@@ -18,6 +18,8 @@ namespace Blocwerk.Core.Tests.PageReads;
 /// </summary>
 public sealed class PageReadOrderTests
 {
+    private const string Feed = "IWallFeed.";
+
     [Theory]
     [InlineData("owner")]
     [InlineData("member")]
@@ -48,7 +50,7 @@ public sealed class PageReadOrderTests
         await using var renderer = new InteractiveHtmlRenderer(services);
 
         await renderer.RenderLiveAsync<TPage>(route);
-        var first = await SettledAsync(log);
+        var first = FeedLast(await SettledAsync(log));
         var cache = (WallCacheState)services.GetService(typeof(WallCacheState))!;
         typeof(WallCacheState).GetMethod("OnViewerChanged", BindingFlags.Instance | BindingFlags.NonPublic)!
             .Invoke(cache, [w.World.Harness.WallId]);
@@ -64,6 +66,10 @@ public sealed class PageReadOrderTests
 
         Assert.Equal((await File.ReadAllTextAsync(file)).ReplaceLineEndings("\n"), actual);
     }
+
+    // The live feed's subscriptions run beside the page's loads and land anywhere among them: counted, after the others.
+    private static List<string> FeedLast(List<string> calls) =>
+        [.. calls.Where(c => !c.StartsWith(Feed, StringComparison.Ordinal)), .. calls.Where(c => c.StartsWith(Feed, StringComparison.Ordinal))];
 
     // The calls until the page has been quiet for a moment.
     private static async Task<List<string>> SettledAsync(CallLog log)

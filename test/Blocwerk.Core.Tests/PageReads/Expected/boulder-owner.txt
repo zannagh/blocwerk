@@ -3,7 +3,6 @@ IKioskContext.InitializeAsync
 ICurrentUserService.GetCurrentUserAsync
 ICircuitFeedViewer.ResolveAsync
 ICurrentUserService.GetCurrentUserAsync
-IWallFeed.CurrentAsync
 IBoulderService.GetBoulderAsync
 IAttemptService.GetBoulderSummaryForUserAsync
 ICurrentUserService.GetCurrentUserAsync
@@ -26,15 +25,16 @@ IScanViewService.GetAsync
 ISessionService.GetActiveSessionAsync
 ISessionService.GetLoggingSessionAsync
 ICurrentUserService.GetCurrentUserAsync
-IWallFeed.CurrentAsync
 ICommentService.GetCommentsAsync
-IWallFeed.CurrentAsync
 IBetaVideoService.GetVideosAsync
-IWallFeed.CurrentAsync
 IActivityLogService.GetBoulderActivityAsync
 IWallStyleService.GetCatalogAsync
 IWallHoldTypeService.GetCatalogAsync
 IGradeDisputeThreadService.GetAsync
+IWallFeed.CurrentAsync
+IWallFeed.CurrentAsync
+IWallFeed.CurrentAsync
+IWallFeed.CurrentAsync
 # wall changed
 IActivityLogService.GetBoulderActivityAsync
 IAssetHashReader.WallPhotoAsync

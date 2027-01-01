@@ -2,7 +2,6 @@
 IKioskContext.InitializeAsync
 ICurrentUserService.GetCurrentUserAsync
 ICircuitFeedViewer.ResolveAsync
-IWallFeed.CurrentAsync
 IWallService.GetWallAsync
 ICurrentUserService.GetCurrentUserAsync
 IWallUpdateSessionService.GetOpenSessionAsync
@@ -36,9 +35,10 @@ IWall3DViewService.HasActiveGeometryAsync
 ISessionService.GetActiveSessionAsync
 ISessionService.GetLoggingSessionAsync
 IWallTemperatureService.GetLatestReadingAsync
-IWallFeed.CurrentAsync
 IWallImageService.GetGalleryAsync
 IWall3DViewService.HasActiveGeometryAsync
+IWallFeed.CurrentAsync
+IWallFeed.CurrentAsync
 # wall changed
 IBoulderFeedbackService.GetBoulderListAsync
 ICurrentUserService.GetCurrentUserAsync

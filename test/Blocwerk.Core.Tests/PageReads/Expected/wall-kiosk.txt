@@ -1,7 +1,6 @@
 # first drawing
 IKioskContext.InitializeAsync
 ICircuitFeedViewer.ResolveAsync
-IWallFeed.CurrentAsync
 IWallService.GetWallAsync
 ICurrentUserService.GetCurrentUserAsync
 IBoulderService.CanCreateAnonymouslyAsync
@@ -15,9 +14,10 @@ IWallPanelService.GetPanelHoldsAsync
 IScanViewService.GetAsync
 IWall3DViewService.HasActiveGeometryAsync
 IWallTemperatureService.GetLatestReadingAsync
-IWallFeed.CurrentAsync
 IWallImageService.GetGalleryAsync
 IWall3DViewService.HasActiveGeometryAsync
+IWallFeed.CurrentAsync
+IWallFeed.CurrentAsync
 # wall changed
 IBoulderService.CanCreateAnonymouslyAsync
 ICurrentUserService.GetCurrentUserAsync

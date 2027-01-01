@@ -61,7 +61,7 @@ public partial class BoulderDetail
         }
 
         var boulderId = BoulderId;
-        var anonymous = _isAnonymous;
+        var anonymous = _viewer.IsAnonymous;
         try
         {
             await feed.LoadAsync(() => ReadStatsAsync(boulderId, anonymous), stats =>

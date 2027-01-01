@@ -51,12 +51,12 @@ internal sealed class PageReadWorld : IDisposable
     }
 
     /// <summary>The real services behind a rendered page, for the given viewer.</summary>
-    public IServiceProvider Services(ICurrentUserService user, CallLog log, IKioskContext? kiosk = null)
+    public IServiceProvider Services(ICurrentUserService user, CallLog log, IKioskContext? kiosk = null, string query = "")
     {
         var h = World.Harness;
         var styles = Substitute.For<IWallStyleService>();
         styles.GetCatalogAsync(default).ReturnsForAnyArgs(BoulderStyleCatalog.BuiltIn);
-        var given = GuestPageRenderTests.Given(World, user)
+        var given = GuestPageRenderTests.Given(World, user, query: query)
             .AddSingleton(styles)
             .AddSingleton<IWallService>(new WallService(h.DbContextFactory, user, h.HoldDetection, h.ActivityLog, NullLogger<WallService>.Instance, kiosk))
             .AddSingleton<IBoulderService>(new BoulderService(h.DbContextFactory, user, h.ActivityLog, NullLogger<BoulderService>.Instance, kiosk))
