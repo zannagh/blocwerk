@@ -63,8 +63,10 @@ public class ActionErrorTextTests
     public void TheWallPage_PutsNoRawErrorIntoAMessage()
     {
         var pages = Path.Combine(RepoRoot(), "src", "Blocwerk.Web", "Components", "Pages", "Walls");
-        var files = Directory.GetFiles(pages, "WallDetail*").Where(f => f.EndsWith(".razor") || f.EndsWith(".cs")).ToList();
+        var parts = Directory.GetFiles(Path.Combine(pages, "WallPage"));
+        var files = Directory.GetFiles(pages, "WallDetail*").Concat(parts).Where(f => f.EndsWith(".razor") || f.EndsWith(".cs")).ToList();
 
+        Assert.NotEmpty(parts);
         Assert.NotEmpty(files);
         Assert.All(files, f => Assert.DoesNotContain("{ex.Message}", File.ReadAllText(f)));
     }

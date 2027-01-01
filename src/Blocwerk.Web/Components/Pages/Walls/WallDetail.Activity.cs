@@ -1,16 +1,12 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
-using Blocwerk.Core.Entities;
-using Blocwerk.Core.Feed;
-using Blocwerk.Web.State.Live;
-
 namespace Blocwerk.Web.Components.Pages.Walls;
 
 /// <summary>
-/// The wall's activity card, for members only: a share link and a kiosk tablet with nobody picked get "Sign in to see"
-/// (the tablet reads activity per boulder instead). Bylines go through the feed's author rule (<see cref="LeafAuthors"/>),
-/// so an erased or system author reads as Ghost.
+/// What the wall's activity card (<see cref="WallPage.WallActivityCard"/>) shows, for members only: a share link and a kiosk tablet with nobody picked get "Sign in to see"
+/// (the tablet reads activity per boulder instead). Its bylines go through the feed's
+/// author rule, so an erased or system author reads as Ghost.
 /// </summary>
 public partial class WallDetail
 {
@@ -22,10 +18,7 @@ public partial class WallDetail
         _activityTotal = total;
     }
 
-    private string ActivityAuthor(ActivityLogEntry item) =>
-        LeafAuthors.Describe(item.User, FeedViewer.Member(_currentUserId)).Name;
+    private Task ShowNewerActivity() => LoadActivity(_activityPage - 1);
 
-    // The member an entry is about ("removed X"), under the same byline rule as its author.
-    private string ActivityVerb(ActivityLogEntry item) =>
-        WallActivityText.Verb(item.Type, item.SubjectUser is null ? null : LeafAuthors.Describe(item.SubjectUser, FeedViewer.Member(_currentUserId)).Name);
+    private Task ShowOlderActivity() => LoadActivity(_activityPage + 1);
 }

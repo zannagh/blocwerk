@@ -17,7 +17,15 @@ public class WallRefreshPageSourceTests
     [Fact]
     public void WallPage_OffersTheEntry_OnlyToAdminsOffTheKiosk()
     {
-        var markup = Read("src/Blocwerk.Web/Components/Pages/Walls/WallDetail.razor");
+        var page = Read("src/Blocwerk.Web/Components/Pages/Walls/WallDetail.razor");
+        var activityCard = Read("src/Blocwerk.Web/Components/Pages/Walls/WallPage/WallActivityCard.razor");
+        var settingsCard = Read("src/Blocwerk.Web/Components/Pages/Walls/WallPage/WallSettingsCard.razor");
+        var accessCards = Read("src/Blocwerk.Web/Components/Pages/Walls/WallPage/WallAccessCards.razor");
+        var deleteWall = Read("src/Blocwerk.Web/Components/Pages/Walls/WallPage/WallDeleteCard.razor");
+        var markup = page + activityCard + settingsCard + accessCards + deleteWall;
+        Assert.True(
+            page.IndexOf("<WallDeleteCard", StringComparison.Ordinal) > page.IndexOf("<WallAccessCards", StringComparison.Ordinal),
+            "the page mounts Delete Wall after the other settings cards");
 
         // Two links to the one update page: the settings page's "Update wall" and the Wall Settings card's; both admin-only,
         // both inside the kiosk/share-link guard.
@@ -35,9 +43,13 @@ public class WallRefreshPageSourceTests
 
         // On the settings page, right below the Activity card, not on the overview under "View in 3D" (a stray tap there
         // started an update).
-        var activity = markup.IndexOf("<h2>Activity</h2>", StringComparison.Ordinal);
-        var activityEnd = markup.IndexOf("</details>", activity, StringComparison.Ordinal);
-        var wallSettings = markup.IndexOf("<LazySettingsCard Title=\"Wall Settings\"", StringComparison.Ordinal);
+        Assert.Contains("<h2>Activity</h2>", activityCard, StringComparison.Ordinal);
+        Assert.Contains("<LazySettingsCard Title=\"Wall Settings\"", settingsCard, StringComparison.Ordinal);
+        var activity = markup.IndexOf("<WallActivityCard", StringComparison.Ordinal);
+        var activityEnd = markup.IndexOf("/>", activity, StringComparison.Ordinal);
+        var wallSettings = markup.IndexOf("<WallSettingsCard", StringComparison.Ordinal);
+        var adminsOnly = markup.LastIndexOf("@if (_isAdmin)", wallSettings, StringComparison.Ordinal);
+        Assert.True(adminsOnly > rail, "the Wall Settings card is mounted for wall admins");
         Assert.True(activityEnd > 0 && rail > activityEnd && rail < wallSettings, "\"Update wall\" sits between the Activity and Wall Settings cards");
         Assert.True(rail < markup.IndexOf("<Wall3DLink", StringComparison.Ordinal), "\"Update wall\" is not on the overview");
 
@@ -45,7 +57,7 @@ public class WallRefreshPageSourceTests
         // the wall is far from every update control.
         Assert.DoesNotContain("\"Update step by step\"", markup, StringComparison.Ordinal);
         // Only a session no open "Update wall" run owns: the run's own session must not be offered to finish or discard.
-        var open = markup.IndexOf("@if (_openStepByStep)", StringComparison.Ordinal);
+        var open = markup.IndexOf("@if (OpenStepByStep)", StringComparison.Ordinal);
         Assert.True(open > 0 && markup.IndexOf(">Continue the step-by-step update</button>", open, StringComparison.Ordinal) > open);
         Assert.Contains("_openStepByStep = await StepByStepUpdateProbe.IsStepByStepAsync(", markup, StringComparison.Ordinal);
 

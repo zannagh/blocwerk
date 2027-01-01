@@ -154,7 +154,7 @@ public sealed class GuestPageRenderTests
     public void EveryMemberOnlySection_StaysBehindTheGuestCheck(string page, int sections)
     {
         var walls = Path.Combine(Root(), "src", "Blocwerk.Web", "Components", "Pages", "Walls");
-        var parts = page == "BoulderDetail.razor" ? Directory.GetFiles(Path.Combine(walls, "BoulderPage"), "*.razor") : [];
+        var parts = Directory.GetFiles(Path.Combine(walls, page == "BoulderDetail.razor" ? "BoulderPage" : "WallPage"), "*.razor");
         var markup = string.Concat(parts.Prepend(Path.Combine(walls, page)).Select(File.ReadAllText));
 
         Assert.Equal(sections, markup.Split("@if (!IsPublicGuest").Length - 1);

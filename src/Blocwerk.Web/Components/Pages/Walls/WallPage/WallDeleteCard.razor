@@ -1,0 +1,28 @@
+@inject IKioskContext KioskContext
+@* Deleting the wall is a card of its own at the very bottom, collapsed, far from every update control. Only the
+   owner can delete a wall (WallService.DeleteWallAsync), so only the owner sees it; other admins leave instead. *@
+@if (IsAdmin && CurrentUserId != Guid.Empty && Wall.OwnerId == CurrentUserId && !ShowBigUpdate && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
+{
+    <LazySettingsCard Title="Delete this wall" Class="settings-panel settings-card danger-card">
+            <section class="danger-zone" aria-labelledby="danger-zone-title">
+                <h3 id="danger-zone-title">Danger zone</h3>
+                <p class="hint">Deleting a wall removes its boulders, ascents, photos, beta videos and members for good. This cannot be undone.</p>
+                <ConfirmAction Label="Delete Wall" TriggerClass="btn-danger" ConfirmLabel="Delete this wall for good"
+                               RequiredText="@Wall.Name"
+                               Question="@($"Delete \"{Wall.Name}\" with all its boulders, ascents, photos and beta videos?")"
+                               OnConfirm="OnDelete" />
+            </section>
+    </LazySettingsCard>
+}
+
+@code {
+    [Parameter, EditorRequired] public Wall Wall { get; set; } = default!;
+    [Parameter] public string? ShareToken { get; set; }
+    [Parameter, EditorRequired] public Guid CurrentUserId { get; set; }
+    [Parameter, EditorRequired] public bool IsAdmin { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the update wizard is open: then nothing here is offered.</summary>
+    [Parameter, EditorRequired] public bool ShowBigUpdate { get; set; }
+
+    [Parameter] public EventCallback OnDelete { get; set; }
+}

@@ -82,46 +82,8 @@ else
             @if (IsPublicGuest) { <GuestWallBanner WallId="WallId" SignedIn="PublicReader.SignedIn" /> }
             @if (!IsPublicGuest)
             {
-            @* Activity is visible to all wall members; settings/shape/API keys stay admin-only. A kiosk tablet reads
-               activity per boulder only (BoulderActivityFeed), never this wall-wide log. Starts closed on every visit. *@
-            <details class="settings-panel settings-card">
-                <summary class="settings-card-summary"><h2>Activity</h2></summary>
-                <div class="settings-card-body">
-                    @if (_isAnonymous)
-                    {
-                        <p class="empty-activity">Sign in to see this wall's activity.</p>
-                    }
-                    else if (_activityItems == null)
-                    {
-                        <p class="loading-small">Loading...</p>
-                    }
-                    else
-                    {
-                        @foreach (var item in _activityItems)
-                        {
-                            <div class="activity-row">
-                                <span class="attempt-type activity-chip @WallActivityText.ChipTone(item.Type)">@WallActivityText.Chip(item.Type)</span>
-                                <span class="activity-text">@ActivityAuthor(item) @ActivityVerb(item)</span>
-                                <span class="activity-time"><LocalTime Value="@item.Timestamp" Format="LocalTimeFormat.Relative" /></span>
-                            </div>
-                        }
-                        @if (_activityTotal > _activityItems.Count)
-                        {
-                            <div class="activity-pager">
-                                @if (_activityPage > 0)
-                                {
-                                    <button class="pager-btn" @onclick="() => LoadActivity(_activityPage - 1)">&larr; Newer</button>
-                                }
-                                <button class="pager-btn" @onclick="() => LoadActivity(_activityPage + 1)">Older &rarr;</button>
-                            </div>
-                        }
-                        @if (_activityItems.Count == 0)
-                        {
-                            <p class="empty-activity">No activity yet.</p>
-                        }
-                    }
-                </div>
-            </details>
+            <WallActivityCard IsAnonymous="_isAnonymous" Items="_activityItems" Total="_activityTotal" Page="_activityPage" CurrentUserId="_currentUserId"
+                              OnNewer="ShowNewerActivity" OnOlder="ShowOlderActivity" />
 
             }
             @* The one way into a wall update: upload, one review, apply (wall admins, own device only). Here on the
@@ -141,106 +103,11 @@ else
 
             @if (_isAdmin)
             {
-                <LazySettingsCard Title="Wall Settings" Reveals="wall-panels start-again-title" Eager="@(_showBigUpdate || _resumePanelId is not null)">
-
-                    <div class="form-group">
-                        <label class="filter-check">
-                            <input type="checkbox" checked="@_wall.UnderMaintenance" @onchange="OnToggleMaintenance" />
-                            Update mode: hide this wall from others
-                        </label>
-                        <p class="field-hint">Optional, and separate from the updates below. Turn it on while you work if climbers should not see a half-updated wall: everyone except you sees a "being updated" notice. It does not update anything by itself.</p>
-                    </div>
-
-                    @if (!KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
-                    {
-                        <WallScanList WallId="WallId" />
-                    }
-
-                    @* Anchor for "where panel photos are managed" (linked from the capture section). *@
-                    <div id="wall-panels">
-                    <OwnRunnersHint WallId="WallId" />
-                    @if (_showBigUpdate)
-                    {
-                        <BigWallUpdate WallId="WallId" Prefill="_bigUpdatePrefill"
-                                       OnClose="CloseBigUpdate" OnPromoted="OnBigUpdatePromoted" />
-                    }
-                    else
-                    {
-                        <div class="form-group">
-                            <WallPanelGrid @key="_panelGridKey" WallId="WallId" AutoResumePanelId="_resumePanelId" />
-                            @* An update session belongs to the wall, so a second moderator should JOIN
-                               it rather than collide with it — say who has it open and since when. *@
-                            @if (_openUpdate is { } openUpdate)
-                            {
-                                <p class="staged-hint">
-                                    An update is already in progress, started by
-                                    @(openUpdate.CreatedByName ?? "another admin") on
-                                    @openUpdate.CreatedAt.ToLocalTime().ToString("d MMM yyyy, HH:mm").
-                                    @if (openUpdate.LastActiveByUserId is not null
-                                         && openUpdate.LastActiveByUserId != openUpdate.CreatedByUserId)
-                                    {
-                                        <span>
-                                            Last continued by @(openUpdate.LastActiveByName ?? "another admin")
-                                            on @openUpdate.UpdatedAt.ToLocalTime().ToString("d MMM yyyy, HH:mm").
-                                        </span>
-                                    }
-                                    <span>Opening it continues where they left off.</span>
-                                </p>
-                            }
-                            @* The wall page's "Update wall" button is the one way in; this card repeats it next to the panel
-                               grid. Not on the wall tablet (the page refuses kiosks too), not behind a share link. The
-                               step-by-step wizard is no longer offered here; one already open can still be continued. *@
-                            <div class="update-actions" role="group" aria-labelledby="update-actions-title">
-                                <h3 class="update-actions-title" id="update-actions-title">Update the wall</h3>
-                                <p class="field-hint">After a visit: upload the new panel photos (and the photos and videos for 3D, if you have them), check everything in one review, then apply.</p>
-                                @if (!KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
-                                {
-                                    <a class="btn-primary update-action" href="/walls/@WallId/update">Update wall</a>
-                                }
-                                @* The step-by-step update is no longer offered. One that is still open can be continued
-                                   (to finish or discard it); its code stays. A session an "Update wall" run staged and owns
-                                   is that run's work, not a step-by-step update: never offered here. *@
-                                @if (_openStepByStep)
-                                {
-                                    <details class="update-advanced" open>
-                                        <summary>Step-by-step update in progress</summary>
-                                        <p class="field-hint">An update was started step by step. Continue it to finish or discard it.</p>
-                                        <button class="btn-secondary update-action" @onclick="OpenBigUpdate">Continue the step-by-step update</button>
-                                    </details>
-                                }
-                            </div>
-                            <WallUpdateUndo WallId="WallId" ShareToken="@ShareToken" OnUndone="OnUpdateUndone" />
-                            <ScanStartAgainSection WallId="WallId" ShareToken="@ShareToken" OnStartedAgain="OnUpdateUndone" />
-                        </div>
-                    }
-                    </div>
-
-                    @* While the big-wall update wizard is open, hide the rest of the settings so its
-                       Continue/Done buttons don't sit one tap above the destructive Delete Wall control.
-                       _showBigUpdate is the parent's own "in the flow" flag (set in OpenBigUpdate, cleared
-                       by every wizard exit through CloseBigUpdate), so these restore on discard/Not now/Done. *@
-                    @if (!_showBigUpdate)
-                    {
-                        @* A share link is membership that outlives the 30-minute session, so WallService
-                           refuses to mint one from a tablet. Hiding the button keeps it from rendering a
-                           control whose only outcome is an error; the service guard is still the gate. *@
-                        @if (KioskContext.IsKiosk)
-                        {
-                            <p class="hint">Share links are generated from your own device, not from this wall tablet.</p>
-                        }
-                        else if (string.IsNullOrEmpty(_shareLink))
-                        {
-                            <button class="btn-secondary" @onclick="GenerateShareLink">Generate Share Link</button>
-                        }
-                        else
-                        {
-                            <div class="share-link">
-                                <input value="@_shareLink" readonly class="form-input" />
-                            </div>
-                        }
-
-                    }
-                </LazySettingsCard>
+                <WallSettingsCard Wall="_wall" WallId="WallId" ShareToken="@ShareToken" ShowBigUpdate="_showBigUpdate" Prefill="_bigUpdatePrefill"
+                                  PanelGridKey="_panelGridKey" ResumePanelId="_resumePanelId" OpenUpdate="_openUpdate" OpenStepByStep="_openStepByStep"
+                                  ShareLink="@_shareLink" OnToggleMaintenance="OnToggleMaintenance" OnOpenBigUpdate="OpenBigUpdate"
+                                  OnCloseBigUpdate="CloseBigUpdate" OnBigUpdatePromoted="OnBigUpdatePromoted" OnUpdateUndone="OnUpdateUndone"
+                                  OnGenerateShareLink="GenerateShareLink" />
 
                 @* Hidden alongside the controls above while the big-wall update wizard is open;
                    restored when it closes. See the note on the guard inside the Wall Settings card. *@
@@ -250,64 +117,9 @@ else
                 {
                     <button class="btn-secondary" @onclick="SuggestColorsAsync">Find colours for uncoloured holds</button>
                 }
-                <LazySettingsCard Title="Wall Shape" Reveals="wall-3d-runners" Open="SwitchAsked">
-                    <div class="form-group">
-                        <label>Fallback angle: @_wall.Angle&deg; <span class="segment-angle-word">@WallAngleRange.Label(_wall.Angle)</span></label>
-                        <input type="range" min="@WallAngleRange.Min" max="@WallAngleRange.Max" value="@_wall.Angle"
-                               @oninput="OnWallAngleInput" @onchange="SaveWallAngle" class="angle-slider" />
-                        <p class="hint">
-                            Used for every part of the wall that no segment covers. If the whole
-                            wall is one plane you only need this; add segments when the photo
-                            captures planes at different angles.
-                        </p>
-                    </div>
-
-                    @if (_wall.PhotoContentType != null)
-                    {
-                        @* The wall border is one polygon per wall, drawn over the centre-panel image
-                           (/api/walls/{id}/photo). It feeds the schematic/projection views and is
-                           separate from the per-panel hold editing on the overview page. *@
-                        <details class="segment-settings">
-                            <summary>
-                                Wall border &amp; shape
-                                @if (_borderPoints.Count >= 3)
-                                {
-                                    <span class="segment-settings-count">@_borderPoints.Count</span>
-                                }
-                            </summary>
-                            <WallBorderSetting WallId="_wall.Id" Holds="_holds" BorderPoints="_borderPoints"
-                                               CanEditShape="_isAdmin" OnBorderChanged="OnBorderChanged" />
-                        </details>
-                    }
-                    else
-                    {
-                        <p class="empty-msg">Upload a wall photo to draw the border and segments on it.</p>
-                    }
-
-                    @* Opt-in printed ArUco markers and the solved wall geometry. Admin-only like the
-                       rest of this card; the component hides itself on a kiosk tablet. *@
-                    <WallMarkerSettings WallId="_wall.Id" OnPanelStaged="OnCapturePanelStaged"
-                                        OnStartWallUpdate="OnCaptureWallUpdate" OnShowPanels="RevealPanelsAsync" />
-                    @* GPU machines that pull this wall's photo-real training. Admin desk task, never a tablet one. *@
-                    @if (_isAdmin && !KioskContext.IsKiosk)
-                    {
-                        <details class="segment-settings" id="wall-3d-runners" open="@SwitchAsked">
-                            <summary>Your own runners (3D view, finding holds)</summary>
-                            <WallGpuRunnersPanel WallId="_wall.Id" />
-                        </details>
-                        @* This wall's long-running work; it refreshes only while open. *@
-                        <details class="segment-settings" id="wall-jobs" open="@_jobsOpen">
-                            <summary>Background jobs (photos, captures, 3D, follow-ups)</summary>
-                            <JobProgressList WallId="_wall.Id" />
-                        </details>
-                    }
-                    @* The 3D model's volumes, its existing holds placed on it, and the holds seen in its photos; only with hold
-                       detection on. *@
-                    <WallModelHolds WallId="_wall.Id" ShareToken="@ShareToken" />
-                    @* "3D model: holds placed" (Wall3DHoldStats) is no longer shown: a diagnosis figure. *@
-                    <WallPhotoPrivacy WallId="_wall.Id" ShareToken="@ShareToken" />
-                    <EarlierWallPhotos WallId="_wall.Id" ShareToken="@ShareToken" />
-                </LazySettingsCard>
+                <WallShapeCard Wall="_wall" ShareToken="@ShareToken" Holds="_holds" BorderPoints="_borderPoints" IsAdmin="_isAdmin" JobsOpen="_jobsOpen"
+                               SwitchAsked="SwitchAsked" OnAngleInput="OnWallAngleInput" OnAngleSave="SaveWallAngle" OnBorderChanged="OnBorderChanged"
+                               OnPanelStaged="OnCapturePanelStaged" OnStartWallUpdate="OnCaptureWallUpdate" OnShowPanels="RevealPanelsAsync" />
                 }
             }
 
@@ -335,22 +147,8 @@ else
                 @* Hidden while the update wizard is open, like the admins' cards above. *@
                 @if (!_showBigUpdate)
                 {
-                @if (_isAdmin && !KioskContext.IsKiosk)
-                {
-                    <LazySettingsCard Title="Boulder styles">
-                        <WallStylesPanel WallId="WallId" OnChanged="c => _styleCatalog = c" />
-                    </LazySettingsCard>
-                    <LazySettingsCard Title="Hold types">
-                        <WallHoldTypesPanel WallId="WallId" OnChanged="c => _holdTypeCatalog = c" />
-                    </LazySettingsCard>
-                }
-
-                @if (_isAdmin && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
-                {
-                    <LazySettingsCard Title="Linked holds">
-                        <WallLinkedHoldWinner WallId="WallId" />
-                    </LazySettingsCard>
-                }
+                <WallListSettingsCards WallId="WallId" ShareToken="@ShareToken" IsAdmin="_isAdmin" OnStylesChanged="c => _styleCatalog = c"
+                                       OnHoldTypesChanged="c => _holdTypeCatalog = c" />
 
                 @* Reports on this wall's content and members (remove, remove the member, dismiss). Not on the wall tablet:
                    a public screen. *@
@@ -360,40 +158,7 @@ else
                     <WallRequestsCard WallId="WallId" OnApproved="LoadMembersAsync" />
                 }
 
-                @if (_currentUserId != Guid.Empty)
-                {
-                    @* KioskGuardedApiKeyService refuses every key mint from a tablet, so this card
-                       could only render controls that fail on tap. Hidden here; the service guard
-                       is still the gate. *@
-                    @if (KioskContext.IsKiosk)
-                    {
-                        <p class="hint">API keys are managed from your own device, not from this wall tablet.</p>
-                    }
-                    else
-                    {
-                        <LazySettingsCard Title="API key">
-                                <WallApiKeyPanel WallId="WallId" CurrentUserId="_currentUserId" />
-                        </LazySettingsCard>
-                    }
-
-                    @* Pairing a tablet by code, so nobody has to type a bwk_ key on an on-screen
-                       keyboard. Admin-only, and scoped to this wall: the card can never approve a
-                       tablet for anything else. A kiosk approver is refused at the service, so on a
-                       tablet the card is hidden rather than left to fail. *@
-                    @if (_isAdmin)
-                    {
-                        @if (KioskContext.IsKiosk)
-                        {
-                            <p class="hint">Kiosk registration is approved from your own device, not from this wall tablet.</p>
-                        }
-                        else
-                        {
-                            <LazySettingsCard Title="Kiosk Registration">
-                                    <WallKioskPairingPanel WallId="WallId" CurrentUserId="_currentUserId" />
-                            </LazySettingsCard>
-                        }
-                    }
-                }
+                <WallAccessCards WallId="WallId" CurrentUserId="_currentUserId" IsAdmin="_isAdmin" />
                 }
 
                 @* The app admin's demo card: renders nothing for anybody else, and the service checks the admin again. *@
@@ -404,21 +169,8 @@ else
                     <PublicWallCard WallId="WallId" />
                 }
 
-                @* Deleting the wall is a card of its own at the very bottom, collapsed, far from every update control. Only the
-                   owner can delete a wall (WallService.DeleteWallAsync), so only the owner sees it; other admins leave instead. *@
-                @if (_isAdmin && _currentUserId != Guid.Empty && _wall.OwnerId == _currentUserId && !_showBigUpdate && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
-                {
-                    <LazySettingsCard Title="Delete this wall" Class="settings-panel settings-card danger-card">
-                            <section class="danger-zone" aria-labelledby="danger-zone-title">
-                                <h3 id="danger-zone-title">Danger zone</h3>
-                                <p class="hint">Deleting a wall removes its boulders, ascents, photos, beta videos and members for good. This cannot be undone.</p>
-                                <ConfirmAction Label="Delete Wall" TriggerClass="btn-danger" ConfirmLabel="Delete this wall for good"
-                                               RequiredText="@_wall.Name"
-                                               Question="@($"Delete \"{_wall.Name}\" with all its boulders, ascents, photos and beta videos?")"
-                                               OnConfirm="DeleteWall" />
-                            </section>
-                    </LazySettingsCard>
-                }
+                <WallDeleteCard Wall="_wall" ShareToken="@ShareToken" CurrentUserId="_currentUserId" IsAdmin="_isAdmin" ShowBigUpdate="_showBigUpdate"
+                                OnDelete="DeleteWall" />
             }
             @* An admin's settings as greyed-out look-alikes; none of the real panels above is mounted for a guest. *@
             @if (IsPublicGuest) { <GuestWallSettings /> }

@@ -1,0 +1,43 @@
+@inject IKioskContext KioskContext
+@* The cards that hand out access to the wall: API keys and kiosk registration. *@
+
+@if (CurrentUserId != Guid.Empty)
+{
+    @* KioskGuardedApiKeyService refuses every key mint from a tablet, so this card
+       could only render controls that fail on tap. Hidden here; the service guard
+       is still the gate. *@
+    @if (KioskContext.IsKiosk)
+    {
+        <p class="hint">API keys are managed from your own device, not from this wall tablet.</p>
+    }
+    else
+    {
+        <LazySettingsCard Title="API key">
+                <WallApiKeyPanel WallId="WallId" CurrentUserId="CurrentUserId" />
+        </LazySettingsCard>
+    }
+
+    @* Pairing a tablet by code, so nobody has to type a bwk_ key on an on-screen
+       keyboard. Admin-only, and scoped to this wall: the card can never approve a
+       tablet for anything else. A kiosk approver is refused at the service, so on a
+       tablet the card is hidden rather than left to fail. *@
+    @if (IsAdmin)
+    {
+        @if (KioskContext.IsKiosk)
+        {
+            <p class="hint">Kiosk registration is approved from your own device, not from this wall tablet.</p>
+        }
+        else
+        {
+            <LazySettingsCard Title="Kiosk Registration">
+                    <WallKioskPairingPanel WallId="WallId" CurrentUserId="CurrentUserId" />
+            </LazySettingsCard>
+        }
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid WallId { get; set; }
+    [Parameter, EditorRequired] public Guid CurrentUserId { get; set; }
+    [Parameter, EditorRequired] public bool IsAdmin { get; set; }
+}
