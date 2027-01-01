@@ -3,10 +3,10 @@
 
 @using Microsoft.JSInterop
 
-@if (OnShow.HasDelegate && Product.Models is { Count: > 0 } models)
+@if (OnShow.HasDelegate && Shown is { Count: > 0 } models)
 {
     <ul class="hold-shapes">
-        @foreach (var model in models.Where(m => Only?.Invoke(m) != false))
+        @foreach (var model in models)
         {
             var member = Product.Set?.FirstOrDefault(s => s.Id == model.SetMember)?.Name;
             var title = member is null ? Product.Name : $"{Product.Name}, {member}";
@@ -41,6 +41,8 @@
     [Parameter] public EventCallback<HoldShapeRef> OnShow { get; set; }
 
     private readonly Dictionary<Guid, ElementReference> buttons = [];
+
+    private List<HoldsDocumentModel>? Shown => Product.Models?.Where(m => Only?.Invoke(m) != false).ToList();
 
     // Safari does not focus a button that is clicked, and the dialog gives the focus back to what had it.
     private async Task ShowAsync(Guid key, string title, string url)

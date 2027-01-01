@@ -3,6 +3,7 @@
 @using Blocwerk.Core.Services.HoldProducts.Shapes
 @using Blocwerk.Shared.Ui.Inventory
 @using Blocwerk.Web.Components.Shared.HoldProducts
+@using Microsoft.JSInterop
 
 <ul class="hold-products-admin-list hold-shape-changes">
     @foreach (var c in Changes)
@@ -10,8 +11,8 @@
         var title = c.SetMemberName is { } member ? $"{c.Product.Name}, {member}" : c.Product.Name;
         <li @key="c.ModelId">
             <div class="hold-shape-change">
-                <button type="button" class="hold-shape-button hold-shape-tile" aria-label="Turn the 3D shape of @title from @c.Wall"
-                        @onclick="() => shape = new HoldShapeRef(title, c.Model.Url(c.WallId, c.Product.Id))">3D</button>
+                <button type="button" class="hold-shape-button hold-shape-tile" aria-label="Turn the 3D shape of @title from @c.Wall" @ref="tiles[c.ModelId]"
+                        @onclick="() => ShowAsync(c.ModelId, new HoldShapeRef(title, c.Model.Url(c.WallId, c.Product.Id)))">3D</button>
                 <span class="hold-product-row-words">
                     <strong>New 3D shape from @c.Wall</strong>
                     <span class="hold-product-summary">@c.Product.Manufacturer · @title@(c.ChangedBy is { } by ? $", by {by}" : null)</span>
@@ -32,6 +33,7 @@
 }
 
 @code {
+    private readonly Dictionary<Guid, ElementReference> tiles = [];
     private HoldShapeRef? shape;
 
     /// <summary>The waiting shapes.</summary>
@@ -45,4 +47,19 @@
 
     /// <summary>Decline was pressed.</summary>
     [Parameter] public EventCallback<HoldModelChange> OnDecline { get; set; }
+
+    // Safari does not focus a button that is clicked, and the dialog gives the focus back to what had it.
+    private async Task ShowAsync(Guid change, HoldShapeRef wanted)
+    {
+        try
+        {
+            await tiles[change].FocusAsync(preventScroll: true);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
+        {
+            // Focus is a nicety, and a throw here would end the session.
+        }
+
+        shape = wanted;
+    }
 }

@@ -8,7 +8,11 @@ const SIZES = [{ width: 390, height: 844 }, { width: 1280, height: 900 }];
 const SHOTS = process.env.BW_SHOTS || '.out/shots';
 const NAME = '3D shape of Shaped Crimp, 1/2';
 
+// A service worker would answer for the routes that hold the file back or break it.
+test.use({ serviceWorkers: 'block' });
 test.afterEach(({ page }) => leaveEditors(page));
+
+const FILE = /\/model\?v=/;
 
 const dialog = page => page.getByRole('dialog', { name: NAME });
 const drawn = page => page.locator('.hold-shape-stage[data-ready="true"] canvas');
@@ -62,6 +66,91 @@ test('the inventory\'s button opens the hold, which turns, and closing gives the
     await page.screenshot({ path: `${SHOTS}/3-viewer-200-${browserName}.png`, animations: 'disabled' });
     await dialog(page).getByRole('button', { name: 'Close' }).click();
     await expect(dialog(page)).toHaveCount(0);
+});
+
+test('closing while it loads leaves no viewer behind, and a file that fails is said', async ({ page, world, browserName }) => {
+    await page.addInitScript(() => {
+        window.glContexts = 0;
+        const get = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+            window.glContexts += String(type).startsWith('webgl') ? 1 : 0;
+            return get.call(this, type, ...rest);
+        };
+    });
+    await signedIn(page, world, browserName, () => '/inventory');
+    let release;
+    const held = new Promise(resolve => { release = resolve; });
+    await page.route(FILE, async route => {
+        await held;
+        await route.continue();
+    });
+    const button = page.getByRole('button', { name: NAME });
+    const asked = page.waitForRequest(FILE);
+    await clickUntil(button, () => expect(dialog(page)).toBeVisible({ timeout: 2000 }));
+    await asked;
+    await expect(dialog(page).getByRole('status')).toHaveText('Loading');
+    await expect(dialog(page).getByRole('button', { name: 'Turn left' })).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(dialog(page)).toHaveCount(0);
+    const arrived = page.waitForResponse(FILE);
+    release();
+    await arrived;
+    await page.waitForTimeout(1000);
+    expect(await page.evaluate(() => window.glContexts)).toBe(0);
+
+    await page.unroute(FILE);
+    await page.route(FILE, route => route.fulfill({ status: 500 }));
+    await clickUntil(button, () => expect(dialog(page)).toBeVisible({ timeout: 2000 }));
+    await expect(dialog(page).getByRole('status')).toHaveText('The shape could not be shown.');
+});
+
+test('the turn buttons turn it', async ({ page, world, browserName }) => {
+    await signedIn(page, world, browserName, () => '/inventory');
+    await openViewer(page);
+    const before = await drawn(page).screenshot();
+    await dialog(page).getByRole('button', { name: 'Turn left' }).click();
+    await expect.poll(async () => (await drawn(page).screenshot()).equals(before)).toBe(false);
+});
+
+test('someone with the share link sees the shape', async ({ page, world, browserName }) => {
+    const wall = world.walls[`shapes-${browserName}`];
+    await page.goto(`/walls/${wall.id}/shared/browser-shapes-${browserName}/inventory`);
+    await openViewer(page);
+});
+
+async function setOpen(browser, world, engine, open) {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await signIn(page, world.users[`shapes-${engine}`], `/walls/${world.walls[`shapes-${engine}`].id}?view=settings`);
+    const cookies = page.getByRole('button', { name: 'OK', exact: true });
+    await clickUntil(cookies, () => expect(cookies).toHaveCount(0, { timeout: 1000 }));
+    const make = page.getByRole('button', { name: 'Make this wall public…' });
+    const unmake = page.getByRole('button', { name: 'Make this wall private' });
+    await expect(make.or(unmake)).toBeVisible();
+    if (open && await make.isVisible()) {
+        const card = page.locator('.public-wall-card');
+        await clickUntil(make, () => expect(card.getByRole('checkbox').first()).toBeVisible({ timeout: 1000 }));
+        for (const box of await card.getByRole('checkbox').all()) {
+            await box.check();
+        }
+
+        await page.getByRole('button', { name: 'Make this wall public', exact: true }).click();
+        await expect(unmake).toBeVisible();
+    } else if (!open && await unmake.isVisible()) {
+        await clickUntil(unmake, () => expect(make).toBeVisible({ timeout: 1000 }));
+    }
+
+    await context.close();
+}
+
+test('a visitor of a public wall sees the shape', async ({ browser, page, world, browserName }) => {
+    await setOpen(browser, world, browserName, true);
+    try {
+        await page.goto(`/walls/${world.walls[`shapes-${browserName}`].id}/inventory`);
+        await openViewer(page);
+    } finally {
+        await setOpen(browser, world, browserName, false);
+    }
 });
 
 test('a boulder\'s list of hold products has the button', async ({ page, world, browserName }) => {

@@ -291,6 +291,7 @@ internal sealed class SeedWalls
         var shapeBoulders = new Dictionary<string, Guid>();
         foreach (var (engine, built) in shapeWalls)
         {
+            built.Wall.ShareToken = $"browser-shapes-{engine}";
             shapeBoulders[engine] = await SeedHoldShapes.AddAsync(
                 db, settings, built.Wall, db.WallPanels.Local.Single(p => p.WallId == built.Wall.Id), shapeOwners[engine].Id, engine);
         }

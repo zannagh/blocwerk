@@ -22,11 +22,13 @@ public sealed class HoldModelMergeTests
         await s.Service().SetModelAsync(s.WallId, kept, member, HoldModelScene.Glb());
         await s.Wall.ChangeAsync(s.WallId, Set(new HoldSetMember(A, "A"), new HoldSetMember(B, "B"), new HoldSetMember(Guid.NewGuid(), "C")));
 
-        // The wall's own set of the merged product comes along: the wall then sees the kept product under its ids.
+        // The wall's own set of the merged product comes along, under the kept product's ids where the names are the same.
         await (await HoldModelServiceTests.AdminAsync(s)).MergeProductsAsync(s.ProductId, kept, confirmedLosses: 2);
 
         var model = Assert.Single((await s.Service().GetAsync(s.WallId, kept))!.Models);
-        Assert.Equal(A, model.SetMember);
+        Assert.Equal(member, model.SetMember);
+        var seen = (await s.Service().GetAsync(s.WallId, kept))!;
+        Assert.Contains(seen.SetMembers, m => m.Id == member && m.Name == "A");
         Assert.Single(s.StoredFiles());
     }
 

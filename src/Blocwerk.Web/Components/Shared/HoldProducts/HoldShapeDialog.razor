@@ -9,15 +9,25 @@
         <h3>@Shape.Title</h3>
         <button type="button" class="hold-shape-button" aria-label="Close" @onclick="() => OnClose.InvokeAsync()">&times;</button>
     </div>
-    <div class="hold-shape-stage" @ref="stage" tabindex="0" role="img" aria-label="3D shape of @Shape.Title. Arrow keys turn it."></div>
-    <p class="option-hint" role="status">@(failed ? "The shape could not be shown." : "Turn with one finger, or with the arrow keys.")</p>
+    <div class="hold-shape-stage" @ref="stage" tabindex="0" role="application" aria-label="3D shape of @Shape.Title. Arrow keys turn it."></div>
+    <div class="hold-shape-turns">
+        <button type="button" class="hold-shape-button" disabled="@(!shown)" @onclick="() => TurnAsync(-1)">Turn left</button>
+        <button type="button" class="hold-shape-button" disabled="@(!shown)" @onclick="() => TurnAsync(1)">Turn right</button>
+    </div>
+    <p class="option-hint" role="status">@Status</p>
 </Modal>
 
 @code {
     private ElementReference stage;
     private IJSObjectReference? module;
     private IJSObjectReference? viewer;
+    private bool shown;
     private bool failed;
+    private bool disposed;
+
+    private string Status => failed ? "The shape could not be shown."
+        : shown ? "Turn with one finger, or with the arrow keys."
+        : "Loading";
 
     /// <summary>What to show.</summary>
     [Parameter, EditorRequired] public HoldShapeRef Shape { get; set; } = default!;
@@ -35,32 +45,67 @@
         try
         {
             module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/hold-shape-viewer.js");
-            viewer = await module.InvokeAsync<IJSObjectReference>("mount", stage, Shape.Url);
+            if (disposed)
+            {
+                await ReleaseAsync();
+                return;
+            }
+
+            viewer = await module.InvokeAsync<IJSObjectReference>("open", stage, Shape.Url);
+            if (disposed)
+            {
+                await ReleaseAsync();
+                return;
+            }
+
+            await viewer.InvokeVoidAsync("load");
+            shown = !disposed;
         }
-        catch (JSException)
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException or ObjectDisposedException)
         {
+            // Also an interop call that timed out. Closed while it loaded, there is nobody left to tell.
             failed = true;
-            StateHasChanged();
         }
-        catch (Exception ex) when (ex is JSDisconnectedException or OperationCanceledException or ObjectDisposedException)
+
+        if (!disposed)
         {
-            // Closed or gone while it loaded.
+            StateHasChanged();
         }
     }
 
     public async ValueTask DisposeAsync()
     {
+        disposed = true;
+        await ReleaseAsync();
+    }
+
+    private async Task TurnAsync(int step)
+    {
         try
         {
-            if (viewer is not null)
+            await viewer!.InvokeVoidAsync("turn", step);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException or ObjectDisposedException)
+        {
+            // A turn that did not arrive is pressed again.
+        }
+    }
+
+    private async Task ReleaseAsync()
+    {
+        var (closing, loaded) = (viewer, module);
+        (viewer, module) = (null, null);
+        try
+        {
+            if (closing is not null)
             {
-                await viewer.InvokeVoidAsync("dispose");
-                await viewer.DisposeAsync();
+                await closing.InvokeVoidAsync("dispose");
+                await closing.DisposeAsync();
             }
 
-            if (module is not null)
+            if (loaded is not null)
             {
-                await module.DisposeAsync();
+                await loaded.DisposeAsync();
             }
         }
         catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException or ObjectDisposedException)
