@@ -37,6 +37,7 @@ Blocwerk is built around the thing that makes home walls annoying to track: the 
 * **A public REST API.** Personal and wall-scoped API keys. I use a wall key for a Raspberry Pi that posts the attic temperature and uploads a photo of the wall.
 * **Sign-in.** Email and password with optional two-factor, GitHub, Google and Microsoft sign-in, and Sign in with Apple when the instance configures it.
 * **The iPhone app.** [Blocwerk for iPhone](https://github.com/zannagh/blocwerk-companion) uses the same accounts and walls, scans walls, works offline and can sync sessions with Apple Health. Push notifications to the app need the instance's Apple push key ([`docs/runbooks/apns.md`](docs/runbooks/apns.md)).
+* **The Android app.** [Blocwerk for Android](https://github.com/zannagh/blocwerk-companion/tree/main/android) is blocwerk.app in a small app. `BLOCWERK__ANDROIDAPP__CERTFINGERPRINTS` names its signing keys ([`docs/runbooks/android-app.md`](docs/runbooks/android-app.md)).
 * **Optional extras.** Web Push notifications, SMTP for signup and password recovery, an admin dashboard, and a Prometheus endpoint.
 
 #### Finding a boulder
