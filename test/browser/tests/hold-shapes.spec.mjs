@@ -187,12 +187,12 @@ test('an administrator turns the waiting shape and takes it over', async ({ page
     await page.goto('/administration/hold-products');
     const change = page.locator('.hold-shape-changes li', { hasText: `Formwerk ${browserName}` });
     await expect(change).toContainText(`New 3D shape from Hold shapes ${browserName}`);
-    await change.scrollIntoViewIfNeeded();
-    await shots(page, 'admin', browserName);
-    await page.setViewportSize(SIZES[1]);
+    // The viewer first: once it opens the page is live, and the list is no longer exchanged under the pictures.
     await openViewer(page, change.getByRole('button', { name: /^Turn the 3D shape/ }));
     await page.keyboard.press('Escape');
     await expect(dialog(page)).toHaveCount(0);
+    await change.scrollIntoViewIfNeeded();
+    await shots(page, 'admin', browserName);
     await change.getByRole('button', { name: /^Take over/ }).click();
     await expect(change).toHaveCount(0);
 });
