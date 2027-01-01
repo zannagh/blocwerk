@@ -1,11 +1,10 @@
-/* The home tab on a phone, upright or on its side: full screens that snap one at a time, then ordinary scrolling.
+/* The home tab on a phone, upright or on its side: full screens that snap one at a time under a finger, then ordinary scrolling.
    Sizes are in rem, so large text makes a screen taller and never cuts it off. Wider screens keep the page of
    landing-pages.css; what only one of the two shows is marked .lp-wd or .lp-ph. */
 .lp .lp-ph, .lp-menu, .lp-where { display: none; }
 .lp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (max-width: 700px), (max-width: 1000px) and (max-height: 500px) {
-    html:has(.lp-home) { scroll-snap-type: y mandatory; }
     /* The notch at a phone's sides, as properties: everything here that keeps clear of it reads these. */
     html:has(.lp-home) { --lp-safe-l: env(safe-area-inset-left, 0px); --lp-safe-r: env(safe-area-inset-right, 0px); }
     .lp.lp-home { --lp-bar: 3.5rem; --lp-side: 1.125rem; }
@@ -107,6 +106,12 @@
     body:has(.lp-home) .bw-consent { top: 3.75rem; bottom: auto; }
     /* The open menu has the screen: the notice would lie on its first link. */
     body:has(.lp-home .lp-menu[open]) .bw-consent { display: none; }
+}
+
+/* Screens snap only under a finger. A mouse scrolls them: its wheel's small steps would be pulled back at a screen taller
+   than the window, which is what a computer's window zoomed far in has. */
+@media (pointer: coarse) and (max-width: 700px), (pointer: coarse) and (max-width: 1000px) and (max-height: 500px) {
+    html:has(.lp-home) { scroll-snap-type: y mandatory; }
 }
 
 /* A phone on its side: the picture left, the words right. */

@@ -1,4 +1,5 @@
-// The landing page on a phone: eight full screens that snap one at a time, then ordinary scrolling (landing-phone.css).
+// The landing page on a phone: eight full screens, which snap one at a time under a finger, then ordinary scrolling
+// (landing-phone.css).
 // Every text is whole and on its screen, the cookie notice covers nothing that can be pressed, and every part can be
 // reached, also without a script, with reduced motion and with large text. A wide window keeps the page it had.
 import fs from 'node:fs';
@@ -51,7 +52,7 @@ test('the holds say where one is and lead there, the arrow goes one on, and afte
         await expect(heading).toBeInViewport();
     }
 
-    // To the very end, and it stays there: the snapping does not pull back.
+    // To the very end, and it stays there.
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await page.waitForTimeout(800);
     await expect(page.locator('.lp-foot a').last()).toBeInViewport();
@@ -90,30 +91,56 @@ test('the holds keep the query of the address, and a tap stays on the page', asy
     expect(await page.evaluate(() => window.stayed), 'the page was not loaded anew').toBe(true);
 });
 
+const snapping = page => page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType);
+
 /** The number of the screen that stands at the top of the window, 0 for none. */
 const atTop = page => page.evaluate(() => [...document.querySelectorAll('.lp-scene')].findIndex(e => Math.abs(e.getBoundingClientRect().top) < 2) + 1);
 
-test('scrolling goes through every screen one by one and on past the last to the footer', async ({ page }) => {
-    await open(page, official(), 390, 844);
-    await withNotice(page);
-    await page.mouse.move(195, 400);
-    for (let n = 2; n <= SCREENS; n++) {
-        await page.mouse.wheel(0, 500);
-        await expect.poll(() => atTop(page), `screen ${n}`).toBe(n);
-        await page.waitForTimeout(400);
-    }
+// A mouse is also what somebody has who zooms a computer's window in far enough to get this layout.
+for (const [text, size] of [['normal text', '100%'], ['text at 200 %', '200%']]) {
+    test(`with a mouse and ${text}, small wheel steps get from the first screen to the footer`, async ({ page }) => {
+        await open(page, official(), 375, 667);
+        await withNotice(page);
+        await page.addStyleTag({ content: `html { font-size: ${size} !important; }` });
+        await page.mouse.move(187, 400);
+        const down = () => page.evaluate(() => Math.round(scrollY));
+        const end = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+        const foot = page.locator('.lp-foot a').last();
+        for (let step = 0, last = await down(); last < end - 1; step++) {
+            await page.mouse.wheel(0, 120);
+            await expect.poll(down, { message: `wheel step ${step + 1} moves on from ${last}`, timeout: 2000 }).toBeGreaterThan(last);
+            // A snapping page would pull back after the step.
+            await page.waitForTimeout(150);
+            const now = await down();
+            expect(now, `wheel step ${step + 1} stays beyond ${last}`).toBeGreaterThan(last);
+            last = now;
+        }
 
-    const foot = page.locator('.lp-foot a').last();
-    await expect(async () => {
-        await page.mouse.wheel(0, 700);
-        await expect(foot).toBeInViewport({ timeout: 300 });
-    }).toPass();
-});
+        await expect(foot).toBeInViewport();
+    });
+}
 
 test.describe('with a finger', () => {
-    test.use({ hasTouch: true });
+    test.use({ hasTouch: true, isMobile: true });
 
-    test('with text at 200 % a screen taller than the window can be scrolled through', async ({ page, browserName }) => {
+    test('the screens snap: a flick each, through all of them and on to the footer', async ({ page, browserName }) => {
+        await open(page, official(), 390, 844);
+        await withNotice(page);
+        expect(await snapping(page)).toBe('y mandatory');
+        for (let n = 2; n <= SCREENS; n++) {
+            await flick(page, browserName);
+            await expect.poll(() => atTop(page), `screen ${n}`).toBe(n);
+            await page.waitForTimeout(400);
+        }
+
+        const foot = page.locator('.lp-foot a').last();
+        await expect(async () => {
+            await flick(page, browserName);
+            await expect(foot).toBeInViewport({ timeout: 900 });
+        }).toPass();
+    });
+
+    test('with text at 200 % a screen taller than the window can be read to its end and left', async ({ page, browserName }) => {
         await open(page, official(), 375, 667);
         await withNotice(page);
         await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
@@ -121,22 +148,18 @@ test.describe('with a finger', () => {
             .findIndex((e, i, all) => i < all.length - 1 && e.getBoundingClientRect().height > innerHeight + 40) + 1);
         expect(tall, 'a screen taller than the window').toBeGreaterThan(0);
         await goTo(page, tall);
-        await page.mouse.move(187, 400);
-        const bottom = () => page.locator(`#s${tall}`).evaluate(e => Math.round(e.getBoundingClientRect().bottom - innerHeight));
-        // Small steps: the end of the tall screen is reached, not jumped over, and then the next screen comes.
-        await expect(async () => {
-            await page.mouse.wheel(0, 60);
-            await page.waitForTimeout(300);
-            expect(await bottom()).toBeLessThanOrEqual(2);
-        }).toPass();
         const end = await page.locator(`#s${tall}`).evaluate(e => e.offsetTop + e.offsetHeight - innerHeight);
-        await expect(async () => {
-            await page.evaluate(top => window.scrollTo({ top, behavior: 'instant' }), end);
-            await page.waitForTimeout(300);
-            await flick(page, browserName);
-            await page.waitForTimeout(900);
-            expect(await atTop(page)).toBe(tall + 1);
-        }).toPass();
+        await page.evaluate(top => window.scrollTo({ top, behavior: 'instant' }), end);
+        await page.waitForTimeout(800);
+        expect(await page.evaluate(() => Math.round(scrollY)), 'its end can be stayed at').toBeGreaterThanOrEqual(end - 2);
+        await flick(page, browserName);
+        await expect.poll(() => atTop(page)).toBe(tall + 1);
+    });
+
+    test('with reduced motion nothing snaps', async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await open(page, official(), 390, 844);
+        expect(await snapping(page)).toBe('none');
     });
 });
 
@@ -173,10 +196,8 @@ test.describe('without a script', () => {
     });
 });
 
-test('with reduced motion nothing snaps, and headings and pictures read in order', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
+test('headings and pictures read in order', async ({ page }) => {
     await open(page, official(), 390, 844);
-    expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType)).toBe('none');
     const levels = await page.locator('.lp main :is(h1, h2, h3)').evaluateAll(all => all.filter(h => h.offsetParent).map(h => Number(h.tagName[1])));
     expect(levels[0]).toBe(1);
     expect(levels.every((level, i) => i === 0 || level <= levels[i - 1] + 1), levels.join(' ')).toBe(true);
@@ -202,6 +223,20 @@ test('with text at 200 % nothing is cut off', async ({ page }) => {
     }
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+test('from 701 px on the top bar shows all five links whole', async ({ page }) => {
+    for (const width of [701, 768, 1000]) {
+        await open(page, official(), width, 900);
+        const cut = await page.locator('.lp-tabs').evaluate(tabs => {
+            const room = tabs.getBoundingClientRect();
+            return [...tabs.querySelectorAll('a')]
+                .filter(a => a.getBoundingClientRect().left < room.left - 1 || a.getBoundingClientRect().right > room.right + 1)
+                .map(a => a.textContent.trim());
+        });
+        await expect(page.locator('.lp-tabs a')).toHaveCount(5);
+        expect(cut, `at ${width} px`).toEqual([]);
+    }
 });
 
 test('a wide window keeps its page: no screens, the statements side by side, the tabs', async ({ page }) => {

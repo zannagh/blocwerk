@@ -21,10 +21,11 @@ export async function withNotice(page) {
     await expect(page.locator('.bw-consent')).toBeVisible();
 }
 
-/** One screen's worth of scrolling on: a flick of a finger where the browser takes one from a test, else the wheel. */
+/** A flick of a finger on, where the browser takes one from a test; else a scroll, which snaps as a flick does. */
 export async function flick(page, browserName) {
     if (browserName !== 'chromium') {
-        await page.mouse.wheel(0, 400);
+        // A mobile WebKit has no wheel either.
+        await page.evaluate(() => window.scrollBy({ top: 400 }));
         return;
     }
 

@@ -40,6 +40,13 @@
     .lp .lp-mark { line-height: 36px; }
     .lp .lp-bar a.lp-open { padding: 7px 14px; font-size: 14px; }
 }
+@media (min-width: 701px) and (max-width: 900px) {
+    /* The name, five tabs and the button in one row: smaller, or the last tab is cut off. */
+    .lp-bar .lp-wrap { gap: 10px; }
+    .lp-tabs { gap: 0; }
+    .lp .lp-tabs a { padding: 9px 6px; font-size: 14px; }
+    .lp .lp-bar a.lp-open { padding: 9px 12px; font-size: 14px; }
+}
 @media (max-width: 480px) {
     /* Five tabs are more than the narrowest phones hold in one row. */
     .lp-tabs { flex-wrap: wrap; }
