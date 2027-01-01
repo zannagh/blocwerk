@@ -198,28 +198,34 @@ test.describe('without a script', () => {
 
 test('headings and pictures read in order', async ({ page }) => {
     await open(page, official(), 390, 844);
-    const levels = await page.locator('.lp main :is(h1, h2, h3)').evaluateAll(all => all.filter(h => h.offsetParent).map(h => Number(h.tagName[1])));
-    expect(levels[0]).toBe(1);
-    expect(levels.every((level, i) => i === 0 || level <= levels[i - 1] + 1), levels.join(' ')).toBe(true);
-    const alts = await page.locator('.lp main img:visible').evaluateAll(all => all.map(i => ({ alt: i.getAttribute('alt'), stage: !!i.closest('.lp-stage') })));
-    expect(alts.filter(i => !i.stage).every(i => i.alt?.length > 10), JSON.stringify(alts)).toBe(true);
+    // The page may be exchanged under a look, so the whole look is taken again until it holds.
+    await expect(async () => {
+        const levels = await page.locator('.lp main :is(h1, h2, h3)').evaluateAll(all => all.filter(h => h.offsetParent).map(h => Number(h.tagName[1])));
+        expect(levels[0]).toBe(1);
+        expect(levels.every((level, i) => i === 0 || level <= levels[i - 1] + 1), levels.join(' ')).toBe(true);
+        const alts = await page.locator('.lp main img:visible').evaluateAll(all => all.map(i => ({ alt: i.getAttribute('alt'), stage: !!i.closest('.lp-stage') })));
+        expect(alts.length, 'pictures are shown').toBeGreaterThan(0);
+        expect(alts.filter(i => !i.stage).every(i => i.alt?.length > 10), JSON.stringify(alts)).toBe(true);
+    }).toPass({ timeout: 15000 });
 });
 
 test('with text at 200 % nothing is cut off', async ({ page }) => {
     await open(page, official(), 390, 844);
     await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
     for (let n = 1; n <= SCREENS; n++) {
-        const cut = await page.locator(`#s${n}`).evaluate(scene => {
+        // A screen that is being exchanged has nothing on it, so the look says what it saw too.
+        await expect.poll(() => page.locator(`#s${n}`).evaluate(scene => {
             const room = scene.getBoundingClientRect();
-            return [...scene.querySelectorAll('h1, h2, h3, .lp-words p, .lp-dot, .lp-next, .lp-cta a')]
-                .filter(part => part.offsetParent)
+            const parts = [...scene.querySelectorAll('h1, h2, h3, .lp-words p, .lp-dot, .lp-next, .lp-cta a')]
+                .filter(part => part.offsetParent);
+            const cut = parts
                 .filter(part => {
                     const r = part.getBoundingClientRect();
                     return r.top < room.top - 1 || r.bottom > room.bottom + 1 || r.left < -1 || r.right > room.right + 1;
                 })
                 .map(part => part.textContent.trim() || part.getAttribute('aria-label'));
-        });
-        expect(cut, `screen ${n}`).toEqual([]);
+            return { seen: parts.length > 0, cut };
+        }), { message: `screen ${n}` }).toEqual({ seen: true, cut: [] });
     }
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
@@ -228,14 +234,14 @@ test('with text at 200 % nothing is cut off', async ({ page }) => {
 test('from 701 px on the top bar shows all five links whole', async ({ page }) => {
     for (const width of [701, 768, 1000]) {
         await open(page, official(), width, 900);
-        const cut = await page.locator('.lp-tabs').evaluate(tabs => {
+        await expect.poll(() => page.locator('.lp-tabs').evaluate(tabs => {
             const room = tabs.getBoundingClientRect();
-            return [...tabs.querySelectorAll('a')]
+            const links = [...tabs.querySelectorAll('a')];
+            const cut = links
                 .filter(a => a.getBoundingClientRect().left < room.left - 1 || a.getBoundingClientRect().right > room.right + 1)
                 .map(a => a.textContent.trim());
-        });
-        await expect(page.locator('.lp-tabs a')).toHaveCount(5);
-        expect(cut, `at ${width} px`).toEqual([]);
+            return { links: links.length, cut };
+        }), { message: `at ${width} px` }).toEqual({ links: 5, cut: [] });
     }
 });
 
