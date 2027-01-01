@@ -63,7 +63,8 @@ public sealed class PastLoggingDayTests
     public void TheDaysView_GreysASectionSetLater_WithItsReason_AndCountsWhatHungThen()
     {
         var (hung, later) = (Guid.NewGuid(), Guid.NewGuid());
-        var day = new DateOnly(2026, 12, 24);
+        // In this year, which the text leaves out.
+        var day = new DateOnly(DateTime.UtcNow.Year, 12, 24);
         var boulder = new GymDayBoulder(Guid.NewGuid(), "Blue", "6B", "blue", day.AddDays(-5), null, IsGone: true);
         var then = new GymDay(day, [new GymDaySection(hung, "Cave", [boulder])]);
         GymSectionCard[] now = [new(hung, "Cave", 4, day.AddDays(2), ["red"]), new(later, "Sawtooth", 9, day.AddDays(1), ["green"])];
