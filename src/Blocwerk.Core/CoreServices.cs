@@ -177,6 +177,7 @@ public static class CoreServices
         builder.Services.AddScoped<Demo.IDemoAdminService, Demo.DemoAdminService>();
         builder.Services.AddScoped<IWallStyleService, WallStyleService>();
         builder.Services.AddScoped<IWallHoldTypeService, WallHoldTypeService>();
+        builder.Services.AddSingleton<Services.HoldProducts.Shapes.HoldModelFiles>();
         builder.Services.AddScoped<Services.HoldProducts.IHoldProductService, Services.HoldProducts.HoldProductService>();
         builder.Services.AddScoped<Services.HoldProducts.IHoldProductAdminService, Services.HoldProducts.HoldProductAdminService>();
         builder.Services.AddScoped<Services.HoldProducts.IWallHoldProductService, Services.HoldProducts.WallHoldProductService>();

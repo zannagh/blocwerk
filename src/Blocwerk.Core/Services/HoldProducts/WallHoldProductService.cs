@@ -18,7 +18,8 @@ public sealed partial class WallHoldProductService(
     IKioskContext kioskContext,
     ILogger<WallHoldProductService> logger,
     IKioskKeyValidator? kioskKeys = null,
-    PublicOnlyDbContextFactory? publicReads = null) : IWallHoldProductService
+    PublicOnlyDbContextFactory? publicReads = null,
+    Shapes.HoldModelFiles? modelFiles = null) : IWallHoldProductService
 {
     private const string Gone = "That product no longer exists.";
 
@@ -79,7 +80,7 @@ public sealed partial class WallHoldProductService(
         var (db, userId) = await EditorContextAsync(wallId);
         await using var context = db;
         var id = (await ProductAsync(db, userId, productId)).Id;
-        await HoldProductRaces.RetryableAsync(() => HoldProductFeed.RunAsync(db, async () =>
+        await Shapes.HoldModelUpkeep.ForgettingAsync(db, modelFiles, [id], () => HoldProductRaces.RetryableAsync(() => HoldProductFeed.RunAsync(db, async () =>
         {
             await HoldProductLocks.ProductsAsync(db, [id]);
             var shared = await LockedProductAsync(db, id);
@@ -104,9 +105,10 @@ public sealed partial class WallHoldProductService(
             }
 
             await db.SaveChangesAsync();
+            await Shapes.HoldModelUpkeep.PruneAsync(db, id);
             logger.LogInformation("Hold product {ProductId} changed for wall {WallId} by {UserId}", id, wallId, userId);
             return (true, [wallId]);
-        }, logger));
+        }, logger)));
         return (await HoldProductQueries.ViewAsync(db, id, HoldProductViewer.Public, wallId: wallId))!;
     }
 

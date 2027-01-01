@@ -63,7 +63,9 @@ public sealed partial class HoldProductAdminService
     public async Task TakeOverAsync(Guid wallId, Guid productId, WallProductVersion version, int confirmedLosses = 0)
     {
         await using var db = await AdminContextAsync();
-        await RefusingNameRacesAsync(() => HoldProductFeed.RunAsync(db, async () =>
+        await Shapes.HoldModelUpkeep.ForgettingAsync(db, modelFiles, [productId], async () =>
+        {
+            await RefusingNameRacesAsync(() => HoldProductFeed.RunAsync(db, async () =>
         {
             var (shared, own) = await LockedChangeAsync(db, wallId, productId, version);
             if (shared.Approval != HoldApproval.Approved)
@@ -91,8 +93,11 @@ public sealed partial class HoldProductAdminService
             var rest = await db.WallHoldProducts.Where(o => o.ProductId == productId && o.WallId != wallId).ToListAsync();
             HoldProductWallMerge.Prune(db, rest, shared);
             await db.SaveChangesAsync();
+            await Shapes.HoldModelUpkeep.PruneAsync(db, productId);
             return (true, (IReadOnlyCollection<Guid>)[.. walls.Append(wallId).Distinct()]);
         }, logger));
+            return true;
+        });
         logger.LogInformation("Wall {WallId}'s change of hold product {ProductId} taken over by {UserId}", wallId, productId, db.CurrentUserId);
     }
 

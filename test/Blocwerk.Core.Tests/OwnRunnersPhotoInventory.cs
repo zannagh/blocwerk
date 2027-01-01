@@ -134,6 +134,7 @@ internal static class OwnRunnersPhotoInventory
         + "Core/Services/FfmpegVideoTranscoder.cs=newProcessStartInfo:1 "
         + "Core/Services/HoldPairCrop.cs=SKBitmap.Decode:1 "
         + "Core/Services/HoldProducts/HoldProductImage.cs=SKBitmap.Decode:1+SKCodec.Create:2 "
+        + "Core/Services/HoldProducts/Shapes/GlbTexture.cs=SKBitmap.Decode:1+SKCodec.Create:1 "
         + "Core/Services/ImageRendition.cs=SKBitmap.Decode:1+SKCodec.Create:2 "
         + "Core/Services/OverlapSeedLoader.cs=SKCodec.Create:1 "
         + "Core/Services/PanelCrop/PanelCropImage.cs=SKBitmap.Decode:1+SKCodec.Create:2 "

@@ -19,6 +19,7 @@ namespace Blocwerk.Contracts.Documents;
 /// The hash of the picture this wall shows; left out for none. When it is not <paramref name="ImageSha"/>, fetch it at
 /// <c>/api/hold-products/{id}/image?wall={wallId}&amp;v={hash}</c> (a share link adds its <c>token</c>).
 /// </param>
+/// <param name="Models">The 3D shapes this wall shows of it; left out without one.</param>
 public sealed record HoldsDocumentProduct(
     Guid Id,
     string Manufacturer,
@@ -28,4 +29,5 @@ public sealed record HoldsDocumentProduct(
     IReadOnlyList<string>? Mounts = null,
     IReadOnlyList<HoldsDocumentSetHold>? Set = null,
     IReadOnlyList<HoldsDocumentPrice>? Prices = null,
-    string? WallImageSha = null);
+    string? WallImageSha = null,
+    IReadOnlyList<HoldsDocumentModel>? Models = null);

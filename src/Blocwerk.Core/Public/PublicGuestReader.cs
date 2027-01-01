@@ -211,7 +211,7 @@ public sealed partial class PublicGuestReader(
         var json = await db.WallGeometryModels.AsNoTracking().Where(m => m.WallId == wallId && m.IsActive)
             .Select(m => m.Json).FirstOrDefaultAsync(ct);
         await using var people = root.CreateDbContext();
-        var products = HoldsDocumentProducts.Map(await ProductsAsync(people, wallId, wall.Holds, ct)) ?? [];
+        var products = HoldsDocumentProducts.Map(wallId, await ProductsAsync(people, wallId, wall.Holds, ct)) ?? [];
         var cast = VisitOf(wallId).Meet(state.People, await NameParts.OfAsync(people, wallId, ct));
         var shown = new GuestShownRows();
         var page = new PublicGuestPage(
@@ -247,7 +247,7 @@ public sealed partial class PublicGuestReader(
                 : h)
             .ToList();
         return (await PublicWalls.GrantAsync(db, wallId, ct)).IsGranted
-            ? new WallHoldInventoryRead(WallHoldInventoryStatus.Shown, wall.Name, false, document with { Holds = items, Products = HoldsDocumentProducts.Map(views) }, wall.Panels)
+            ? new WallHoldInventoryRead(WallHoldInventoryStatus.Shown, wall.Name, false, document with { Holds = items, Products = HoldsDocumentProducts.Map(wallId, views) }, wall.Panels)
             : null;
     }
 

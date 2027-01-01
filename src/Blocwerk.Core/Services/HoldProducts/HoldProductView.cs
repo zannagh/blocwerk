@@ -32,6 +32,9 @@ public sealed record HoldProductView(
 
     public IReadOnlyList<HoldPrice> Prices { get; init; } = [];
 
+    /// <summary>The shapes the wall it was read for shows; none without a wall.</summary>
+    public IReadOnlyList<Shapes.HoldModelView> Models { get; init; } = [];
+
     /// <summary>What the wall it was read for changed for itself.</summary>
     public WallProductFields Own { get; init; }
 

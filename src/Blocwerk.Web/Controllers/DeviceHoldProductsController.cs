@@ -54,7 +54,7 @@ public sealed class DeviceHoldProductsController(
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> List([FromQuery] Guid? manufacturerId) =>
         manufacturerId is { } id
-            ? Ok((await products.ListProductsAsync(id)).Select(DeviceHoldProduct.Of).ToList())
+            ? Ok((await products.ListProductsAsync(id)).Select(v => DeviceHoldProduct.Of(v)).ToList())
             : BadRequest(new ApiErrorResponse(ManufacturerMissing));
 
     /// <summary>One product; a merged one's id answers with the product it became.</summary>
@@ -73,7 +73,7 @@ public sealed class DeviceHoldProductsController(
     [ProducesResponseType<DeviceHoldProduct>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetForWall(Guid wallId, Guid productId) =>
-        await wallProducts.GetAsync(wallId, productId) is { } view ? Ok(DeviceHoldProduct.Of(view)) : NotFound();
+        await wallProducts.GetAsync(wallId, productId) is { } view ? Ok(DeviceHoldProduct.Of(view, wallId)) : NotFound();
 
     /// <summary>The product of these names, made when there is none yet (names match by their letters and digits).</summary>
     [HttpPost("walls/{wallId:guid}/hold-products")]

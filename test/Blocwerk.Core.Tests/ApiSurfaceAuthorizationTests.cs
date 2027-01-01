@@ -324,6 +324,9 @@ public class ApiSurfaceAuthorizationTests
         Assert.Equal(
             SyncRoutes
                 .Concat([FeedEndpoints.DeviceSelfChangesRoute, MineEndpoints.DeviceRoute, MeWallsRoute])
+
+                // Reading a shape: the app's key, or whoever may see the wall without one; no personal or wall key.
+                .Concat([HoldModelEndpoints.Route])
                 .Concat(DeviceApiRoutePostureTests.DeviceOnlyRoutes.Select(r => r.Route))
                 .Concat(DeviceApiRoutePostureTests.LoggingRoutes.Select(r => r.Route))
                 .Order(StringComparer.Ordinal),
@@ -449,6 +452,7 @@ public class ApiSurfaceAuthorizationTests
         builder.Services.AddSingleton(Substitute.For<Blocwerk.Core.Assets.Resolution.IAssetResolver>());
         builder.Services.AddSingleton(Substitute.For<Blocwerk.Core.Services.ScanView.IScanViewService>());
         builder.Services.AddSingleton(Substitute.For<IImageVariantCache>());
+        builder.Services.AddSingleton(Substitute.For<Blocwerk.Core.Services.HoldProducts.IWallHoldProductService>());
 
         var app = builder.Build();
         app.MapControllers();
@@ -492,6 +496,7 @@ public class ApiSurfaceAuthorizationTests
 
         // The reader's own marks sit under /api/me, outside the prefixes (PR 3.4).
         app.MapMine();
+        app.MapHoldModels();
 
         // The capture video upload sits under /api/captures, an API-key prefix for personal keys.
         app.MapCaptureVideoUpload();

@@ -39,7 +39,8 @@ public sealed class WallCaptureSweeper(
     WallCapturePipelineOptions options,
     ILogger<WallCaptureSweeper> logger,
     ScanRetention? scanRetention = null,
-    EarlierPhotos.RemovedPhotoFiles? removedPhotos = null)
+    EarlierPhotos.RemovedPhotoFiles? removedPhotos = null,
+    Services.HoldProducts.Shapes.HoldModelFiles? holdModels = null)
 {
     // .json: the textures' source-view maps (nothing else in the capture store is JSON); .spz: photo-real scenes;
     // .webp and .bwm: the zoom tiles and mesh pieces of the scan imagery
@@ -49,6 +50,16 @@ public sealed class WallCaptureSweeper(
     };
 
     private long freedBytes;
+
+    // Shapes whose rows went with a wall, a gym or an account.
+    private async Task SweepHoldModelsAsync(CancellationToken ct)
+    {
+        if (holdModels is not null)
+        {
+            await using var db = dbContextFactory.CreateDbContext();
+            await holdModels.SweepAsync(db, options.OrphanGrace, ct);
+        }
+    }
 
     public async Task<CaptureSweepResult> SweepAsync(CancellationToken ct)
     {
@@ -80,6 +91,7 @@ public sealed class WallCaptureSweeper(
         }
 
         await SweepRemovedPhotosAsync(ct);
+        await SweepHoldModelsAsync(ct);
         var orphans = await SweepOrphansAsync(now, ct);
         var result = new CaptureSweepResult(drafts, expired, orphans)
         {

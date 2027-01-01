@@ -159,6 +159,7 @@ internal static class FeedBulkSites
         Resync(Core + "Services/AccountMergeService.Hidden.cs", typeof(User), 2, "what others see of the joined account; the target's devices get user.resync (FeedAccountRows.MergeAsync)"),
         Resync(MergeRest, typeof(Wall), 1, "update mode follows its holder; " + MergedWalls),
         Excluded(MergeRest, typeof(WallHoldProduct), 1, "who last changed a wall's own product data, never shown"),
+        Excluded(MergeRest, typeof(HoldProductModel), 1, "who last sent a 3D shape, never shown"),
         Excluded(MergeRest, typeof(ContentReport), 5, "moderation queue, read on demand (FeedCoverage: excluded)"),
         Excluded(MergeRest, typeof(GpuRunnerApproval), 1, "whose approval it is, runner administration"),
         Excluded(MergeRest, typeof(WallRefresh), 1, "whose run it is (update procedure)"),
@@ -270,6 +271,7 @@ internal static class FeedBulkSites
         [
             .. cleared.Select(c => Resync(clear, c.Entity, c.Count, reason)),
             Excluded(clear, typeof(WallHoldProduct), 1, reason),
+            Excluded(clear, typeof(HoldProductModel), 1, reason),
             Excluded(clear, typeof(Activity), 2, "the pseudonyms' and the Ghost's user-private training activity on the demo, deleted or moved off it (FeedCoverage: excluded)"),
             Excluded(clear, typeof(User), 1, "the demo's old made-up climbers: nobody signs in as one, and the clear's resync covers their names"),
             Excluded("Demo/DemoDates.cs", typeof(Wall), 1, "Wall.DemoDayShift only (an unseen column) on the source wall"),

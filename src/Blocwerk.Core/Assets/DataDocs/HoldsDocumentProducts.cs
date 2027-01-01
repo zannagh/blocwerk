@@ -38,10 +38,10 @@ internal static class HoldsDocumentProducts
     }
 
     /// <summary>The document's list, or null for none.</summary>
-    public static List<HoldsDocumentProduct>? Map(IReadOnlyDictionary<Guid, HoldProductView> views) =>
-        views.Count == 0 ? null : [.. views.Values.OrderBy(v => v.Id).Select(Map)];
+    public static List<HoldsDocumentProduct>? Map(Guid wallId, IReadOnlyDictionary<Guid, HoldProductView> views) =>
+        views.Count == 0 ? null : [.. views.Values.OrderBy(v => v.Id).Select(v => Map(wallId, v))];
 
-    private static HoldsDocumentProduct Map(HoldProductView v) => new(
+    private static HoldsDocumentProduct Map(Guid wallId, HoldProductView v) => new(
         v.Id,
         v.Manufacturer,
         v.Name,
@@ -50,5 +50,8 @@ internal static class HoldsDocumentProducts
         HoldMountNames.Of(v.Mounts),
         v.SetMembers.Count == 0 ? null : [.. v.SetMembers.Select(m => new HoldsDocumentSetHold(m.Id, m.Name))],
         v.Prices.Count == 0 ? null : [.. v.Prices.Select(p => new HoldsDocumentPrice(p.Region.ToString(), p.Amount, p.Currency))],
-        v.WallImageSha);
+        v.WallImageSha,
+        v.Models.Count == 0
+            ? null
+            : [.. v.Models.Select(m => new HoldsDocumentModel(m.SetMember, m.Url(wallId, v.Id), m.Sha256, m.Bytes, m.OwnOfThisWall))]);
 }

@@ -572,6 +572,7 @@ public static class Program
         // User avatar bytes; same browser-only auth posture as the wall photo routes above.
         app.MapUserAvatars();
         app.MapHoldProductImages();
+        app.MapHoldModels();
 
         // Beta clips and their poster frames (see BetaVideoFileEndpoints).
         app.MapBetaVideoFiles();

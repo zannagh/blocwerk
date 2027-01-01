@@ -28,7 +28,7 @@ internal static class GymRemovalFeedSites
         Excluded("GymRemovalRows.cs", typeof(ContentReport), 1),
         .. new[]
         {
-            typeof(ActivityLogEntry), typeof(ContentReport), typeof(Hold), typeof(HoldGenerationLink), typeof(HoldLink),
+            typeof(ActivityLogEntry), typeof(ContentReport), typeof(Hold), typeof(HoldGenerationLink), typeof(HoldLink), typeof(HoldProductModel),
             typeof(SectionResetPlan), typeof(WallHoldProduct), typeof(WallImage), typeof(WallMember), typeof(WallPanel),
         }.Select(t => Excluded("GymRemovalSections.cs", t, 1)),
         Excluded("GymRemovalSections.cs", typeof(Wall), 3),
