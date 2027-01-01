@@ -39,7 +39,7 @@ public sealed class DeviceAccessRequestsController(IWallAccessRequestService req
     [ProducesResponseType<AccessRequestStateResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Post(Guid wallId, [FromBody] AccessRequestBody? body, CancellationToken ct) =>
         Reply(await AccessRequestHttp.RunAsync(
-            async () => AccessRequestHttp.Answer(await requests.RequestAsync(wallId, body?.Note, body?.ShownName, ct))));
+            async () => AccessRequestHttp.Answer(await requests.RequestAsync(wallId, body?.Note, body?.ShownName, body?.ShowsAccount == true, ct))));
 
     /// <summary>The wall's pending requests; its admins only.</summary>
     [HttpGet("pending")]

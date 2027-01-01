@@ -75,13 +75,28 @@ public sealed class WallAccessRequestRouteTests
     public async Task ASignedInUser_ReachesTheService_WithTheNoteAndTheNameOnly()
     {
         var service = Substitute.For<IWallAccessRequestService>();
-        service.RequestAsync(Wall, "hi", "Sam", Arg.Any<CancellationToken>()).Returns(new AccessRequestState(AccessRequestPhase.Pending));
+        service.RequestAsync(Wall, "hi", "Sam", false, Arg.Any<CancellationToken>()).Returns(new AccessRequestState(AccessRequestPhase.Pending));
         await using var server = await StartAsync(service);
 
         using var response = await server.Client.SendAsync(Post("user", Path, new { note = "hi", shownName = "Sam" }));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("\"phase\":\"pending\"", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task TheWebsitesRoutes_ThatNamePeople_AreNotStored()
+    {
+        var service = Substitute.For<IWallAccessRequestService>();
+        service.MyStateAsync(Wall, Arg.Any<CancellationToken>()).Returns(new AccessRequestState(AccessRequestPhase.CanRequest));
+        service.PendingAsync(Wall, Arg.Any<CancellationToken>()).Returns([]);
+        await using var server = await StartAsync(service);
+
+        foreach (var path in new[] { Path, Path + "/pending" })
+        {
+            using var response = await server.Client.SendAsync(PublicReadPipeline.SignedIn(path));
+            Assert.Equal("no-store", response.Headers.CacheControl?.ToString());
+        }
     }
 
     [Theory]

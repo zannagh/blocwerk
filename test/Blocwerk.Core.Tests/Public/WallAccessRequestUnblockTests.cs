@@ -19,7 +19,7 @@ public sealed class WallAccessRequestUnblockTests
         using var h = await WallAsync();
         var admin = await h.AddMemberAsync("admin@test", WallRole.Admin);
         var sam = await BlockedAsync(h, "sam");
-        Assert.Equal(AccessRequestPhase.NotAccepted, (await ServiceAs(h, sam).RequestAsync(h.WallId, null, null)).Phase);
+        Assert.Equal(AccessRequestPhase.NotAccepted, (await ServiceAs(h, sam).RequestAsync(h.WallId, null, null, showsAccount: true)).Phase);
         var item = Assert.Single(await ServiceAs(h, admin).BlockedAsync(h.WallId));
 
         await ServiceAs(h, admin).UnblockAsync(h.WallId, item.Id);
@@ -28,7 +28,7 @@ public sealed class WallAccessRequestUnblockTests
         Assert.Equal((AccessRequestStatus.Unblocked, admin.Id), (row.Status, row.DecidedByUserId));
         Assert.Empty(await ServiceAs(h, admin).BlockedAsync(h.WallId));
         Assert.Equal(AccessRequestPhase.CanRequest, (await ServiceAs(h, sam).MyStateAsync(h.WallId)).Phase);
-        Assert.Equal(AccessRequestPhase.Pending, (await ServiceAs(h, sam).RequestAsync(h.WallId, null, null)).Phase);
+        Assert.Equal(AccessRequestPhase.Pending, (await ServiceAs(h, sam).RequestAsync(h.WallId, null, null, showsAccount: true)).Phase);
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public sealed class WallAccessRequestUnblockTests
         var other = await PublicWallAsync(h);
         await BlockedAsync(h, "sam");
         var kim = await StrangerAsync(h, "kim");
-        await ServiceAs(h, kim).RequestAsync(h.WallId, null, null);
+        await ServiceAs(h, kim).RequestAsync(h.WallId, null, null, showsAccount: true);
         var waiting = await PendingIdAsync(h, kim.Id);
         var blocked = (await RowsAsync(h)).Single(r => r.Status == AccessRequestStatus.Blocked).Id;
 
@@ -118,7 +118,7 @@ public sealed class WallAccessRequestUnblockTests
     public async Task TheCardsQueue_KeepsTheBlockedAccount_AndSaysWhenItIsUnblocked()
     {
         using var h = await WallAsync();
-        await ServiceAs(h, await StrangerAsync(h, "sam")).RequestAsync(h.WallId, null, null);
+        await ServiceAs(h, await StrangerAsync(h, "sam")).RequestAsync(h.WallId, null, null, showsAccount: true);
         var queue = new AccessRequestQueue(ServiceAs(h, h.Owner));
         await queue.LoadAsync(h.WallId);
 
@@ -139,8 +139,8 @@ public sealed class WallAccessRequestUnblockTests
     {
         using var h = await WallAsync();
         var (sam, kim) = (await StrangerAsync(h, "sam"), await StrangerAsync(h, "kim"));
-        await ServiceAs(h, sam).RequestAsync(h.WallId, null, null);
-        await ServiceAs(h, kim).RequestAsync(h.WallId, null, null);
+        await ServiceAs(h, sam).RequestAsync(h.WallId, null, null, showsAccount: true);
+        await ServiceAs(h, kim).RequestAsync(h.WallId, null, null, showsAccount: true);
         var reported = await PendingIdAsync(h, sam.Id);
         var queue = new AccessRequestQueue(ServiceAs(h, h.Owner));
         await queue.LoadAsync(h.WallId);

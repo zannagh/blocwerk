@@ -11,4 +11,10 @@ public sealed class AccessRequestBody
 
     /// <summary>Gets or sets an optional name to show the admins when the account does not share its info, at most 40 characters.</summary>
     public string? ShownName { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the client told the person that the wall's admins see their account's name and
+    /// e-mail address; <c>shownName</c> is then ignored.
+    /// </summary>
+    public bool ShowsAccount { get; set; }
 }

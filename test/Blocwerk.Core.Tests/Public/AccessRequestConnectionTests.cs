@@ -31,7 +31,7 @@ public sealed class AccessRequestConnectionTests
         var service = new WallAccessRequestService(
             contexts, current, PublicWallsSwitch.On, null, NullLogger<WallAccessRequestService>.Instance, null, new MovableClock(AccessRequestKit.Start));
 
-        var state = await service.RequestAsync(h.WallId, null, null);
+        var state = await service.RequestAsync(h.WallId, null, null, showsAccount: true);
 
         Assert.Equal(AccessRequestPhase.Pending, state.Phase);
         Assert.True(contexts.RivalWon);

@@ -13,14 +13,14 @@ namespace Blocwerk.Web.Components.Pages.Walls;
 /// <param name="requests">The service.</param>
 public sealed class RequestAccessModel(IWallAccessRequestService requests)
 {
-    /// <summary>The longest name to show the admins.</summary>
-    public const int MaxName = 40;
-
     /// <summary>The longest note to the admins.</summary>
     public const int MaxNote = 280;
 
     /// <summary>Where the caller stands; null while unread or when the wall takes no requests.</summary>
     public AccessRequestPhase? Phase { get; private set; }
+
+    /// <summary>What the admins would see of the caller's account; null while unread.</summary>
+    public AccessRequestAccount? Account { get; private set; }
 
     /// <summary>The refusal of the last ask, for the form to show.</summary>
     public string? Error { get; private set; }
@@ -31,21 +31,24 @@ public sealed class RequestAccessModel(IWallAccessRequestService requests)
     /// <returns>A task that completes when the phase is read.</returns>
     public async Task LoadAsync(Guid wallId, CancellationToken ct = default)
     {
-        Phase = await TryAsync(() => requests.MyStateAsync(wallId, ct));
+        var state = await TryAsync(() => requests.MyStateAsync(wallId, ct));
+        (Phase, Account) = (state?.Phase, state?.Account);
     }
 
-    /// <summary>Asks to join; a second ask while one waits changes nothing.</summary>
+    /// <summary>
+    /// Asks to join; a second ask while one waits changes nothing. The page has said that the admins see the account's name
+    /// and address.
+    /// </summary>
     /// <param name="wallId">The wall.</param>
     /// <param name="note">An optional note to the admins.</param>
-    /// <param name="shownName">An optional name to show them.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>A task that completes when the answer is in.</returns>
-    public async Task AskAsync(Guid wallId, string? note, string? shownName, CancellationToken ct = default)
+    public async Task AskAsync(Guid wallId, string? note, CancellationToken ct = default)
     {
         Error = null;
         try
         {
-            Phase = (await requests.RequestAsync(wallId, Trimmed(note), Trimmed(shownName), ct)).Phase;
+            Phase = (await requests.RequestAsync(wallId, Trimmed(note), null, showsAccount: true, ct)).Phase;
         }
         catch (Exception ex) when (ex is UserFacingException or AccessRequestLimitException)
         {
@@ -71,11 +74,11 @@ public sealed class RequestAccessModel(IWallAccessRequestService requests)
 
     private static string? Trimmed(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
-    private async Task<AccessRequestPhase?> TryAsync(Func<Task<AccessRequestState>> read)
+    private async Task<AccessRequestState?> TryAsync(Func<Task<AccessRequestState>> read)
     {
         try
         {
-            return (await read()).Phase;
+            return await read();
         }
         catch (AccessRequestsUnavailableException)
         {

@@ -96,6 +96,15 @@ internal sealed class AnswerHost : IAsyncDisposable
         await DescribedAnswer.AssertAsync(response);
     }
 
+    /// <summary>The <c>Cache-Control</c> a GET of the route answers with.</summary>
+    /// <param name="path">The path.</param>
+    /// <returns>The header, or an empty text without one.</returns>
+    public async Task<string> CacheControlAsync(string path)
+    {
+        using var response = await SendAsync("GET", path, null);
+        return response.Headers.CacheControl?.ToString() ?? string.Empty;
+    }
+
     /// <summary>Calls a route for its status alone, such as that of a body it refuses.</summary>
     /// <param name="method">The method.</param>
     /// <param name="path">The path.</param>

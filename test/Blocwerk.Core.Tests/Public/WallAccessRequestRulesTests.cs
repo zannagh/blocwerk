@@ -26,8 +26,8 @@ public sealed class WallAccessRequestRulesTests
         var service = ServiceAs(h, sam);
 
         Assert.Equal(AccessRequestPhase.CanRequest, (await service.MyStateAsync(h.WallId)).Phase);
-        Assert.Equal(AccessRequestPhase.Pending, (await service.RequestAsync(h.WallId, "  Sundays  ", null)).Phase);
-        Assert.Equal(AccessRequestPhase.Pending, (await service.RequestAsync(h.WallId, "again", null)).Phase);
+        Assert.Equal(AccessRequestPhase.Pending, (await service.RequestAsync(h.WallId, "  Sundays  ", null, showsAccount: true)).Phase);
+        Assert.Equal(AccessRequestPhase.Pending, (await service.RequestAsync(h.WallId, "again", null, showsAccount: true)).Phase);
 
         var row = Assert.Single(await RowsAsync(h));
         Assert.Equal("Sundays", row.Note);
@@ -42,7 +42,7 @@ public sealed class WallAccessRequestRulesTests
         await PublicReadKit.FlagAsync(h, h.WallId, true);
         var service = ServiceAs(h, null);
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.RequestAsync(h.WallId, null, null));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.RequestAsync(h.WallId, null, null, showsAccount: true));
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.MyStateAsync(h.WallId));
         Assert.Empty(await RowsAsync(h));
     }
@@ -55,19 +55,19 @@ public sealed class WallAccessRequestRulesTests
         var sam = await StrangerAsync(h, "sam");
 
         // Private; flagged with the switch off; flagged but in update mode; flagged but the demo.
-        await Assert.ThrowsAsync<AccessRequestsUnavailableException>(() => ServiceAs(h, sam).RequestAsync(h.WallId, null, null));
+        await Assert.ThrowsAsync<AccessRequestsUnavailableException>(() => ServiceAs(h, sam).RequestAsync(h.WallId, null, null, showsAccount: true));
         await PublicReadKit.FlagAsync(h, h.WallId, true);
         await Assert.ThrowsAsync<AccessRequestsUnavailableException>(
-            () => ServiceAs(h, sam, publicWalls: Blocwerk.Core.Access.PublicWallsSwitch.Off).RequestAsync(h.WallId, null, null));
+            () => ServiceAs(h, sam, publicWalls: Blocwerk.Core.Access.PublicWallsSwitch.Off).RequestAsync(h.WallId, null, null, showsAccount: true));
         await PublicReadKit.UpdateModeAsync(h, h.WallId, true);
-        await Assert.ThrowsAsync<AccessRequestsUnavailableException>(() => ServiceAs(h, sam).RequestAsync(h.WallId, null, null));
+        await Assert.ThrowsAsync<AccessRequestsUnavailableException>(() => ServiceAs(h, sam).RequestAsync(h.WallId, null, null, showsAccount: true));
         await PublicReadKit.UpdateModeAsync(h, h.WallId, false);
         await using (var db = h.CreateContext())
         {
             await db.Walls.Where(w => w.Id == h.WallId).ExecuteUpdateAsync(u => u.SetProperty(w => w.IsDemo, true));
         }
 
-        await Assert.ThrowsAsync<AccessRequestsUnavailableException>(() => ServiceAs(h, sam).RequestAsync(h.WallId, null, null));
+        await Assert.ThrowsAsync<AccessRequestsUnavailableException>(() => ServiceAs(h, sam).RequestAsync(h.WallId, null, null, showsAccount: true));
         Assert.Empty(await RowsAsync(h));
     }
 
@@ -81,9 +81,9 @@ public sealed class WallAccessRequestRulesTests
         var kiosk = Substitute.For<Blocwerk.Core.Abstractions.IKioskContext>();
         kiosk.IsKiosk.Returns(true);
 
-        Assert.Equal(AccessRequestPhase.AlreadyMember, (await ServiceAs(h, member).RequestAsync(h.WallId, null, null)).Phase);
+        Assert.Equal(AccessRequestPhase.AlreadyMember, (await ServiceAs(h, member).RequestAsync(h.WallId, null, null, showsAccount: true)).Phase);
         var sam = await StrangerAsync(h, "sam");
-        await Assert.ThrowsAnyAsync<Exception>(() => ServiceAs(h, sam, kiosk: kiosk).RequestAsync(h.WallId, null, null));
+        await Assert.ThrowsAnyAsync<Exception>(() => ServiceAs(h, sam, kiosk: kiosk).RequestAsync(h.WallId, null, null, showsAccount: true));
         Assert.Empty(await RowsAsync(h));
     }
 
@@ -97,12 +97,12 @@ public sealed class WallAccessRequestRulesTests
         var service = ServiceAs(h, sam, clock);
         for (var i = 0; i < AccessRequestRules.NewPerAccountPerDay; i++)
         {
-            await service.RequestAsync(await PublicWallAsync(h), null, null);
+            await service.RequestAsync(await PublicWallAsync(h), null, null, showsAccount: true);
         }
 
-        await Assert.ThrowsAsync<AccessRequestLimitException>(async () => await service.RequestAsync(await PublicWallAsync(h), null, null));
+        await Assert.ThrowsAsync<AccessRequestLimitException>(async () => await service.RequestAsync(await PublicWallAsync(h), null, null, showsAccount: true));
         clock.Now = Start.AddHours(25);
-        Assert.Equal(AccessRequestPhase.Pending, (await service.RequestAsync(await PublicWallAsync(h), null, null)).Phase);
+        Assert.Equal(AccessRequestPhase.Pending, (await service.RequestAsync(await PublicWallAsync(h), null, null, showsAccount: true)).Phase);
     }
 
     [Fact]
@@ -113,11 +113,11 @@ public sealed class WallAccessRequestRulesTests
         await PublicReadKit.FlagAsync(h, h.WallId, true);
         for (var i = 0; i < AccessRequestRules.PendingPerWall; i++)
         {
-            await ServiceAs(h, await StrangerAsync(h, "p" + i)).RequestAsync(h.WallId, null, null);
+            await ServiceAs(h, await StrangerAsync(h, "p" + i)).RequestAsync(h.WallId, null, null, showsAccount: true);
         }
 
         var late = await StrangerAsync(h, "late");
-        Assert.Equal(AccessRequestPhase.NotTakingRequests, (await ServiceAs(h, late).RequestAsync(h.WallId, null, null)).Phase);
+        Assert.Equal(AccessRequestPhase.NotTakingRequests, (await ServiceAs(h, late).RequestAsync(h.WallId, null, null, showsAccount: true)).Phase);
         Assert.Equal(AccessRequestPhase.NotTakingRequests, (await ServiceAs(h, late).MyStateAsync(h.WallId)).Phase);
         Assert.Equal(AccessRequestRules.PendingPerWall, (await RowsAsync(h)).Count);
     }
@@ -130,16 +130,16 @@ public sealed class WallAccessRequestRulesTests
         await PublicReadKit.FlagAsync(h, h.WallId, true);
         var sam = await StrangerAsync(h, "sam");
         var clock = new MovableClock(Start);
-        await ServiceAs(h, sam, clock).RequestAsync(h.WallId, null, null);
+        await ServiceAs(h, sam, clock).RequestAsync(h.WallId, null, null, showsAccount: true);
         await ServiceAs(h, h.Owner, clock).DecideAsync(h.WallId, await PendingIdAsync(h, sam.Id), AccessRequestAction.Decline);
 
         var asSam = ServiceAs(h, sam, clock);
         Assert.Equal(AccessRequestPhase.NotAccepted, (await asSam.MyStateAsync(h.WallId)).Phase);
         clock.Now = Start.AddDays(29);
-        Assert.Equal(AccessRequestPhase.NotAccepted, (await asSam.RequestAsync(h.WallId, null, null)).Phase);
+        Assert.Equal(AccessRequestPhase.NotAccepted, (await asSam.RequestAsync(h.WallId, null, null, showsAccount: true)).Phase);
         Assert.Single(await RowsAsync(h));
         clock.Now = Start.AddDays(31);
-        Assert.Equal(AccessRequestPhase.Pending, (await asSam.RequestAsync(h.WallId, null, null)).Phase);
+        Assert.Equal(AccessRequestPhase.Pending, (await asSam.RequestAsync(h.WallId, null, null, showsAccount: true)).Phase);
         Assert.Equal(2, (await RowsAsync(h)).Count);
     }
 
@@ -151,14 +151,14 @@ public sealed class WallAccessRequestRulesTests
         await PublicReadKit.FlagAsync(h, h.WallId, true);
         var sam = await StrangerAsync(h, "sam");
         var clock = new MovableClock(Start);
-        await ServiceAs(h, sam, clock).RequestAsync(h.WallId, null, null);
+        await ServiceAs(h, sam, clock).RequestAsync(h.WallId, null, null, showsAccount: true);
         await ServiceAs(h, h.Owner, clock).DecideAsync(h.WallId, await PendingIdAsync(h, sam.Id), AccessRequestAction.DeclineAndBlock);
 
         clock.Now = Start.AddDays(400);
-        Assert.Equal(AccessRequestPhase.NotAccepted, (await ServiceAs(h, sam, clock).RequestAsync(h.WallId, null, null)).Phase);
+        Assert.Equal(AccessRequestPhase.NotAccepted, (await ServiceAs(h, sam, clock).RequestAsync(h.WallId, null, null, showsAccount: true)).Phase);
 
         // Another wall is not affected by the block.
-        Assert.Equal(AccessRequestPhase.Pending, (await ServiceAs(h, sam, clock).RequestAsync(await PublicWallAsync(h), null, null)).Phase);
+        Assert.Equal(AccessRequestPhase.Pending, (await ServiceAs(h, sam, clock).RequestAsync(await PublicWallAsync(h), null, null, showsAccount: true)).Phase);
     }
 
     [Fact]
@@ -175,10 +175,10 @@ public sealed class WallAccessRequestRulesTests
         {
             await Assert.ThrowsAsync<UserFacingException>(() => service.RequestAsync(h.WallId, new string('x', 281), null));
             await Assert.ThrowsAsync<UserFacingException>(() => service.RequestAsync(h.WallId, null, new string('x', 41)));
-            await Assert.ThrowsAsync<UserFacingException>(() => service.RequestAsync(h.WallId, "what a Grumble", null));
+            await Assert.ThrowsAsync<UserFacingException>(() => service.RequestAsync(h.WallId, "what a Grumble", null, showsAccount: true));
             await Assert.ThrowsAsync<UserFacingException>(() => service.RequestAsync(h.WallId, null, "grumble"));
             Assert.Empty(await RowsAsync(h));
-            await service.RequestAsync(h.WallId, new string('x', 280), "  ");
+            await service.RequestAsync(h.WallId, new string('x', 280), "  ", showsAccount: true);
         }
         finally
         {

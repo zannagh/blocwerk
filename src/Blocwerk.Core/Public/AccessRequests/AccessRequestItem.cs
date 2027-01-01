@@ -3,10 +3,10 @@
 
 namespace Blocwerk.Core.Public.AccessRequests;
 
-/// <summary>One pending request as the wall's admins see it. Never the requester's e-mail, never their id.</summary>
+/// <summary>One pending request as the wall's admins see it; never the requester's id.</summary>
 /// <param name="Id">The request.</param>
 /// <param name="Name">
-/// The requester's name when their account shares its info on public walls; otherwise the name they chose to show
+/// The account's name when the requester was told it would be shown, or shares its info on public walls; otherwise the name they chose to show
 /// (<see cref="NameIsTheirOwnChoice"/>), or a line saying they keep it private.
 /// </param>
 /// <param name="NameIsTheirOwnChoice">True when <paramref name="Name"/> is what the requester typed for this request.</param>
@@ -14,4 +14,11 @@ namespace Blocwerk.Core.Public.AccessRequests;
 /// <param name="Note">The requester's note, or null.</param>
 /// <param name="CreatedAt">When they asked.</param>
 public sealed record AccessRequestItem(
-    Guid Id, string Name, bool NameIsTheirOwnChoice, int AccountAgeDays, string? Note, DateTimeOffset CreatedAt);
+    Guid Id, string Name, bool NameIsTheirOwnChoice, int AccountAgeDays, string? Note, DateTimeOffset CreatedAt)
+{
+    /// <summary>Gets the requester's address; null when they have none or were not told it would be shown.</summary>
+    public string? Email { get; init; }
+
+    /// <summary>Gets a value indicating whether <c>email</c> is confirmed.</summary>
+    public bool EmailConfirmed { get; init; }
+}

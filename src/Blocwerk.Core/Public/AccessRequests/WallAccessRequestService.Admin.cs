@@ -26,27 +26,37 @@ public sealed partial class WallAccessRequestService
         var rows = await db.WallAccessRequests.AsNoTracking()
             .Where(r => r.WallId == wallId && r.Status == AccessRequestStatus.Pending)
             .OrderBy(r => r.CreatedAt)
-            .Select(r => new
-            {
+            .Select(r => new QueuedRequest(
                 r.Id,
                 r.UserId,
                 r.ShownName,
                 r.Note,
                 r.CreatedAt,
-                AccountCreated = r.User.CreatedAt,
+                r.User.CreatedAt,
                 r.User.DisplayName,
                 r.User.CustomDisplayName,
-            })
+                r.ShowsAccount,
+                r.User.Email,
+                r.User.EmailVerified))
             .ToListAsync(ct);
 
-        // The account's own name only where it shares its info on public walls; anything else is the requester's own choice.
         var sharing = await PublicSharingConsent.SharingAsync(db, rows.Select(r => r.UserId).ToArray(), ct);
         var now = clock.GetUtcNow();
-        return rows.Select(r => sharing.Contains(r.UserId)
-                ? new AccessRequestItem(r.Id, Named(r.CustomDisplayName, r.DisplayName), false, AgeDays(now, r.AccountCreated), r.Note, r.CreatedAt)
-                : new AccessRequestItem(
-                    r.Id, r.ShownName ?? AccessRequestRules.PrivateName, r.ShownName is not null, AgeDays(now, r.AccountCreated), r.Note, r.CreatedAt))
-            .ToList();
+        return rows.Select(r => Item(r, sharing.Contains(r.UserId), now)).ToList();
+    }
+
+    // Who was told sees their account shown. For anybody else the account's own name only where it shares its info on
+    // public walls; otherwise what they typed.
+    private static AccessRequestItem Item(QueuedRequest r, bool shares, DateTimeOffset now)
+    {
+        var named = r.Told || shares;
+        var name = named ? Named(r.CustomDisplayName, r.DisplayName) : r.ShownName ?? AccessRequestRules.PrivateName;
+        var email = r.Told && !string.IsNullOrWhiteSpace(r.Email) ? r.Email : null;
+        return new AccessRequestItem(r.Id, name, !named && r.ShownName is not null, AgeDays(now, r.AccountCreated), r.Note, r.CreatedAt)
+        {
+            Email = email,
+            EmailConfirmed = email is not null && r.EmailVerified,
+        };
     }
 
     /// <inheritdoc />

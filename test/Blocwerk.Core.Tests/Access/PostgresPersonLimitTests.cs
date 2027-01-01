@@ -38,11 +38,11 @@ public sealed class PostgresPersonLimitTests
 
         foreach (var wall in walls.Take(AccessRequestRules.NewPerAccountPerDay - 1))
         {
-            await AccessRequestKit.ServiceAs(h, person).RequestAsync(wall, null, null);
+            await AccessRequestKit.ServiceAs(h, person).RequestAsync(wall, null, null, showsAccount: true);
         }
 
         await OnlyOneAsync<AccessRequestLimitException>(i =>
-            AccessRequestKit.ServiceAs(h, person).RequestAsync(walls[AccessRequestRules.NewPerAccountPerDay - 1 + i], null, null));
+            AccessRequestKit.ServiceAs(h, person).RequestAsync(walls[AccessRequestRules.NewPerAccountPerDay - 1 + i], null, null, showsAccount: true));
 
         Assert.Equal(AccessRequestRules.NewPerAccountPerDay, (await AccessRequestKit.RowsAsync(h)).Count);
     }

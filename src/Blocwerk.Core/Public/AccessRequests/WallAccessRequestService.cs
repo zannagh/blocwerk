@@ -34,17 +34,18 @@ public sealed partial class WallAccessRequestService(
         var user = await RequesterAsync();
         await using var db = await contexts.CreateDbContextAsync(ct);
         await PublicWallAsync(db, wallId, ct);
-        return new AccessRequestState(await StandingAsync(db, wallId, user.Id, ct));
+        var standing = await StandingAsync(db, wallId, user.Id, ct);
+        return new AccessRequestState(standing) { Account = await AccountAsync(db, user.Id, ct) };
     }
 
     /// <inheritdoc />
-    public async Task<AccessRequestState> RequestAsync(Guid wallId, string? note, string? shownName, CancellationToken ct = default)
+    public async Task<AccessRequestState> RequestAsync(Guid wallId, string? note, string? shownName, bool showsAccount = false, CancellationToken ct = default)
     {
         var user = await RequesterAsync();
         await using var db = await contexts.CreateDbContextAsync(ct);
         db.CurrentUserId = user.Id;
         var wall = await PublicWallAsync(db, wallId, ct);
-        var (cleanNote, cleanName) = AccessRequestRules.Clean(note, shownName);
+        var (cleanNote, cleanName) = AccessRequestRules.Clean(note, showsAccount ? null : shownName);
 
         await using var held = await Access.LimitLock.HoldPersonAsync(db, user.Id, ct);
         var standing = await StandingAsync(db, wallId, user.Id, ct);
@@ -60,7 +61,15 @@ public sealed partial class WallAccessRequestService(
             throw new AccessRequestLimitException();
         }
 
-        var request = new WallAccessRequest { WallId = wallId, UserId = user.Id, Note = cleanNote, ShownName = cleanName, CreatedAt = now };
+        if (!showsAccount)
+        {
+            await EnsureNamedAsync(db, user.Id, cleanName, ct);
+        }
+
+        var request = new WallAccessRequest
+        {
+            WallId = wallId, UserId = user.Id, Note = cleanNote, ShownName = cleanName, ShowsAccount = showsAccount, CreatedAt = now,
+        };
         db.WallAccessRequests.Add(request);
         try
         {

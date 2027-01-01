@@ -22,12 +22,15 @@ public interface IWallAccessRequestService
     /// <param name="note">An optional note to the admins, at most 280 characters, through the word filter.</param>
     /// <param name="shownName">An optional name to show the admins when the account does not share its info, at most 40 characters.</param>
     /// <param name="ct">Cancellation.</param>
+    /// <param name="showsAccount">
+    /// The client told the person that the admins see their account's name and e-mail address; <paramref name="shownName"/> is then ignored.
+    /// </param>
     /// <returns>The phase after the call.</returns>
     /// <exception cref="UnauthorizedAccessException">Nobody is signed in.</exception>
     /// <exception cref="AccessRequestsUnavailableException">The wall is not public now, is the demo, or the switch is off.</exception>
     /// <exception cref="AccessRequestLimitException">The account asked for five new requests in the last day.</exception>
     /// <exception cref="Services.UserFacingException">The note or name is too long or holds a prohibited word.</exception>
-    Task<AccessRequestState> RequestAsync(Guid wallId, string? note, string? shownName, CancellationToken ct = default);
+    Task<AccessRequestState> RequestAsync(Guid wallId, string? note, string? shownName, bool showsAccount = false, CancellationToken ct = default);
 
     /// <summary>The wall's pending requests, oldest first. Wall admins and the owner only.</summary>
     /// <param name="wallId">The wall.</param>
