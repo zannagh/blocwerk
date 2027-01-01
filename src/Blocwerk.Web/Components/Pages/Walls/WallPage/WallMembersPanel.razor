@@ -12,7 +12,7 @@
     {
         @foreach (var member in Members)
         {
-            <div class="member-row">
+            <div class="member-row" @key="member.UserId">
                 <a href="/profile/@member.UserId?wall=@WallId" class="member-name-link">
                     <UserAvatar UserId="member.UserId" Name="@(member.User?.Name ?? "Unknown")"
                                 HasAvatar="member.User?.HasAvatar ?? false" CssClass="avatar-sm" />
@@ -51,7 +51,7 @@
             @if (member.UserId != Wall.OwnerId && !KioskContext.IsKiosk
                  && (member.UserId == CurrentUserId || IsAdmin))
             {
-                <WallMemberEnd WallId="WallId" WallName="@Wall.Name" MemberId="member.UserId"
+                <WallMemberEnd @key="@((member.UserId, "end"))" WallId="WallId" WallName="@Wall.Name" MemberId="member.UserId"
                                MemberName="@(member.User?.Name ?? "this member")"
                                Leave="member.UserId == CurrentUserId" OnRemoved="OnMembersChanged" />
             }

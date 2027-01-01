@@ -15,7 +15,7 @@
         <div class="wall-scan-list">
             @foreach (var scan in _scans)
             {
-                <div class="field-hint wall-scan-row">
+                <div class="field-hint wall-scan-row" @key="scan.ScanId">
                     Scan of @scan.CreatedAt.ToLocalTime().ToString("d MMM yyyy, HH:mm") · @(scan.DeviceModel ?? "iPhone")
                     · @(scan.TotalBytes / (1024 * 1024)) MB:
                     @if (scan.Status == Blocwerk.Core.Entities.WallCaptureStatus.Imported)
@@ -71,11 +71,11 @@
                 </div>
                 @if (scan.Placement is { } placement)
                 {
-                    <WallScanPlacement Report="placement" />
+                    <WallScanPlacement @key="@((scan.ScanId, "placement"))" Report="placement" />
                 }
                 @if (_processing == scan.ScanId)
                 {
-                    <WallScanProcessPanel WallId="WallId" ScanId="scan.ScanId" OnStarted="StartedAsync" OnClose="() => _processing = null" />
+                    <WallScanProcessPanel @key="@((scan.ScanId, "process"))" WallId="WallId" ScanId="scan.ScanId" OnStarted="StartedAsync" OnClose="() => _processing = null" />
                 }
             }
         </div>
