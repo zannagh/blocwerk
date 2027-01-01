@@ -421,3 +421,33 @@ test('Escape on the discard question keeps editing, once', async ({ page, world,
     await expect(question).toHaveCount(0);
     await expect(name).toHaveValue('Typed');
 });
+
+test('Escape keeps editing also before the question has the focus', async ({ page, world, browserName }) => {
+    await page.setViewportSize(SIZES[1]);
+    // A slow line from the server: the question shows before it takes the focus, and Escape reaches the form's dialog.
+    let delay = 0;
+    await page.routeWebSocket(/_blazor/, ws => {
+        const server = ws.connectToServer();
+        let sent = Promise.resolve();
+        server.onMessage(message => {
+            const due = Date.now() + delay;
+            sent = sent.then(() => new Promise(done => setTimeout(done, Math.max(0, due - Date.now())))).then(() => ws.send(message));
+        });
+    });
+    const wall = world.walls[`products-${browserName}`];
+    await signIn(page, world.users[`products-${browserName}`], `/walls/${wall.id}/inventory`);
+    await page.goto(`/walls/${wall.id}/inventory`);
+    const form = await editCrimp(page);
+    const name = form.getByLabel('Name', { exact: true });
+    await name.fill('Typed');
+    await name.blur();
+    delay = 500;
+    await form.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('button', { name: 'Discard' }).waitFor();
+    await page.keyboard.press('Escape');
+    await expect(page.getByText('Discard it?')).toHaveCount(0);
+    // A second question would have come with the same key press.
+    await page.waitForTimeout(2000);
+    await expect(page.getByText('Discard it?')).toHaveCount(0);
+    await expect(name).toHaveValue('Typed');
+});

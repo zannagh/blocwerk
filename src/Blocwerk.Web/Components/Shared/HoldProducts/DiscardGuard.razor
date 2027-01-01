@@ -31,17 +31,20 @@
     [Parameter] public bool Dirty { get; set; }
 
     /// <summary>True when there is nothing to lose, or the reader says to discard it.</summary>
-    public async Task<bool> AskAsync()
+    /// <remarks>
+    /// Asked again while the question stands, it is the Escape that answers it: the question takes the focus a round
+    /// trip or two after it shows, and until then the key reaches the form's dialog. So that keeps editing.
+    /// </remarks>
+    public Task<bool> AskAsync()
     {
-        if (!Dirty)
+        if (question is null)
         {
-            return true;
+            return OpenAsync();
         }
 
-        question?.TrySetResult(false);
-        var asked = question = new TaskCompletionSource<bool>();
+        Answer(false);
         StateHasChanged();
-        return await asked.Task;
+        return Task.FromResult(false);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -92,6 +95,19 @@
         }
     }
 
+    private async Task<bool> OpenAsync()
+    {
+        if (!Dirty)
+        {
+            return true;
+        }
+
+        question?.TrySetResult(false);
+        var asked = question = new TaskCompletionSource<bool>();
+        StateHasChanged();
+        return await asked.Task;
+    }
+
     private void Answer(bool discard)
     {
         var asked = question;
@@ -101,7 +117,8 @@
 
     private async Task LeavingAsync(LocationChangingContext context)
     {
-        if (!await AskAsync())
+        // Another way out is another question, not an answer to the one that stands.
+        if (!await OpenAsync())
         {
             context.PreventNavigation();
         }
