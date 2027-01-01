@@ -1,0 +1,35 @@
+@inject NavigationManager Navigation
+@* Where one is among the screens of a phone: a hold per screen, each a link, and the way to the next one. Plain links, so
+   it works without a script. Only shown on phones (landing-phone.css). *@
+
+<div class="lp-where">
+    <span class="lp-sr">Screen @Number of @Count</span>
+    @for (var i = 1; i <= Count; i++)
+    {
+        var n = i;
+        var shape = $"#rm-hold-{(n - 1) % 5}";
+        <a class="lp-dot" href="@Target($"s{n}")" data-enhance-nav="false" aria-current="@(n == Number ? "step" : null)"
+           aria-label="@($"Screen {n}: {LandingScreens.Names[n - 1]}")">
+            <svg viewBox="0 0 30 26" aria-hidden="true"><use href="@shape" /></svg>
+        </a>
+    }
+    <a class="lp-next" href="@Target(Number < Count ? $"s{Number + 1}" : "more")" data-enhance-nav="false">
+        <span class="@(Number == 1 ? null : "lp-sr")">@(Number == 1 ? "See what it does" : Number < Count ? "Next screen" : "More about Blocwerk")</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7" /></svg>
+    </a>
+</div>
+
+@code {
+    /// <summary>This screen's number, from 1.</summary>
+    [Parameter, EditorRequired]
+    public int Number { get; set; }
+
+    private static int Count => LandingScreens.Names.Count;
+
+    // The page is at "/" or at "/landing", and <base> is "/": a bare "#s2" on "/landing" would leave for "/".
+    private string Target(string id)
+    {
+        var path = Navigation.ToBaseRelativePath(Navigation.Uri).Split('#', '?')[0];
+        return $"{path}#{id}";
+    }
+}

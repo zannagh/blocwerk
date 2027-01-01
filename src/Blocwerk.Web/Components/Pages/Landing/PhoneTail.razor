@@ -1,0 +1,31 @@
+@* What follows the screens of a phone besides "Open source": the other landing pages in short. A wide page has them as tabs. *@
+
+<section class="lp-blk lp-ph">
+    <div class="lp-wrap">
+        <h2>For gym owners</h2>
+        <p class="sub">Give your climbers a map of your gym, its sections and its boulders, in the app they already use to log their sessions.</p>
+        <p class="sub">Climbers may have added your gym already. You can ask to help maintain it.</p>
+        <p><a class="lp-tap" href="/gym-owners">How that works</a></p>
+    </div>
+</section>
+<section class="lp-blk lp-ph">
+    <div class="lp-wrap">
+        <h2>Documentation</h2>
+        <p class="sub">Short and plain.</p>
+        <ul class="lp-doclist">
+            @foreach (var (id, name) in Sections)
+            {
+                <li><a href="@($"/about/docs#{id}")">@name</a></li>
+            }
+        </ul>
+    </div>
+</section>
+<PhoneRoadmap />
+
+@code {
+    private static readonly (string Id, string Name)[] Sections =
+    [
+        ("d-start", "Getting started"), ("d-wall", "Your home wall"), ("d-update", "Updating a wall"), ("d-gyms", "Gyms"),
+        ("d-sessions", "Sessions and progress"), ("d-privacy", "Privacy"), ("d-hosting", "Hosting your own"),
+    ];
+}

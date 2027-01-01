@@ -2,15 +2,15 @@
    site's tokens from app.css, so light, dark and the theme switch all follow. */
 .lp {
     --lp-fill: var(--accent-fill);
-    --lp-photo: 0.22;
+    --lp-photo: 0.8;
     --lp-wrap: 1160px;
     min-height: 100vh;
     background: var(--bg);
     color: var(--text);
     font: 17px/1.55 var(--font-body);
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lp { --lp-photo: 0.3; } }
-[data-theme="dark"] .lp { --lp-photo: 0.3; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lp { --lp-photo: 0.6; } }
+[data-theme="dark"] .lp { --lp-photo: 0.6; }
 
 .lp *, .lp *::before, .lp *::after { box-sizing: border-box; }
 .lp h1, .lp h2, .lp h3 { font-family: var(--font-display); color: var(--text-heading); line-height: 1.12; letter-spacing: -0.02em; margin: 0; }

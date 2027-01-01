@@ -1,7 +1,6 @@
 @page "/landing"
 @attribute [AllowAnonymous]
 @layout EmptyLayout
-@inject BlocwerkSettings Settings
 @* The home tab: "/landing" for anybody, signed in or not, and what Home.razor shows at "/" on the official instance to a
    signed-out visitor. Search engines are given one address for the two: "/". *@
 
@@ -11,26 +10,9 @@
     <meta name="description" content="Set boulders on your wall, log what you climb, decide what others see. Open source, with an app for iPhone." />
 </HeadContent>
 
-<LandingShell Active="home">
-    <div class="lp-hero">
-        <div class="lp-stage">
-            <img class="photo" src="@Assets["img/landing/wall.jpg"]" alt="" />
-            <img src="@Assets["img/landing/holds.svg"]" alt="" />
-        </div>
-        <div class="lp-fade"></div>
-        <div class="lp-wrap lp-hero-in">
-            <h1>Blocwerk<span>.</span></h1>
-            <p class="lp-tag">Your wall, hold by hold.</p>
-            <div class="lp-cta">
-                <OpenAppLink Class="lp-btn" />
-                <a class="lp-btn ghost" href="/about/features">See what it does</a>
-                @if (Settings.AppStoreUrl is { } appStore)
-                {
-                    <a class="lp-badge" href="@appStore" aria-label="Download on the App Store"><span>Download on the<b>App Store</b></span></a>
-                }
-            </div>
-        </div>
-    </div>
+<LandingShell Active="home" Screens="true">
+    <RoadmapShapes />
+    <HeroScreen />
 
     <div class="lp-wrap lp-values">
         <div><b>Set boulders on your wall.</b><span class="sub">Photograph it, tap holds, give it a grade.</span></div>
@@ -38,49 +20,10 @@
         <div><b>Decide what others see.</b><span class="sub">Nothing, a made-up name, or your name.</span></div>
     </div>
 
-    <section class="lp-blk">
-        <div class="lp-wrap">
-            <h2>Your wall changes. Your boulders <em>follow</em>.</h2>
-            <p class="sub" style="max-width:640px">When you move holds, update the wall with new photos. Every boulder carries over; only what moved waits for a look, and a boulder that lost a hold is archived as it was set.</p>
-            <div class="lp-show">
-                <div class="lp-compare">
-                    <figure>
-                        <figcaption><b>Generation 1</b> before</figcaption>
-                        <img src="@Assets["img/landing/generation-1.jpg"]" width="1200" height="720" loading="lazy" alt="Generation 1: holds outlined on the photo of the wall" />
-                    </figure>
-                    <div class="lp-arrow" aria-hidden="true">&rarr;</div>
-                    <figure>
-                        <figcaption><b>Generation 2</b> after new photos</figcaption>
-                        <img src="@Assets["img/landing/generation-2.jpg"]" width="1200" height="720" loading="lazy" alt="Generation 2: most holds are ticked as carried over, one is flagged for a look, one stays as it was" />
-                    </figure>
-                </div>
-                <ul class="lp-legend">
-                    <li><i class="g"></i>Carried over automatically</li>
-                    <li><i class="a"></i>Not sure? Flagged for a look-over</li>
-                    <li><i class="x"></i>Hold removed: the boulder is archived as it was set</li>
-                </ul>
-                <p class="lp-note">Illustration, not a screenshot.</p>
-            </div>
-        </div>
-    </section>
+    <FollowScreen />
+    <AppScreens />
 
-    <section class="lp-blk">
-        <div class="lp-wrap">
-            <h2>What you get</h2>
-            <p class="sub">From the app, as it is today.</p>
-            <div class="lp-tiles">
-                @foreach (var tile in Tiles)
-                {
-                    <div class="lp-tile">
-                        <div class="pic"><img src="@Assets[tile.Image]" width="600" height="1304" loading="lazy" alt="@tile.Alt" /></div>
-                        <div class="tx"><h3>@tile.Title</h3><p>@tile.Text</p></div>
-                    </div>
-                }
-            </div>
-            <p class="lp-more"><a href="/about/features">All features</a></p>
-        </div>
-    </section>
-
+    <div class="lp-tail" id="more">
     <section class="lp-blk">
         <div class="lp-wrap lp-two">
             <div>
@@ -94,18 +37,6 @@
             </div>
         </div>
     </section>
+    <PhoneTail />
+    </div>
 </LandingShell>
-
-@code {
-    private sealed record Tile(string Image, string Title, string Text, string Alt);
-
-    private static readonly Tile[] Tiles =
-    [
-        new("img/landing/app-1.jpg", "See which holds get used", "A heat map shows how many boulders use each hold on your wall.", "Heat map of a wall"),
-        new("img/landing/app-2.jpg", "Every boulder, outlined", "Start, top, hand and foot holds, drawn on the photo of your wall.", "A boulder with outlined holds"),
-        new("img/landing/app-3.jpg", "Find your style", "Browse by jug, crimp or sloper, or by power, technical and more.", "Boulders by hold type and style"),
-        new("img/landing/app-4.jpg", "The gym, section by section", "Tap a section on the map, then filter by colour, grade or style.", "A gym map with sections"),
-        new("img/landing/app-5.jpg", "Watch yourself progress", "Sessions, grades over time and a grid of your year.", "Activity and progression"),
-        new("img/landing/app-6.jpg", "You choose what others see", "Nothing, a made-up name, or your name. Set once for public walls and once for gyms.", "Choosing what others see"),
-    ];
-}

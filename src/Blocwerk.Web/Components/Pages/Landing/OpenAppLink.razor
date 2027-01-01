@@ -4,20 +4,29 @@
 @* "Open the app" on the landing pages. A signed-out visitor goes to what a guest can browse (the same entry as
    "Continue as a guest"), as /walls would only send them to sign-in; anyone else goes to the walls list. *@
 <a class="@Class" href="@_href" data-enhance-nav="false">Open the app</a>
+@if (Hint is not null && _guestBrowse)
+{
+    <span class="lp-ph lp-hint">@Hint</span>
+}
 
 @code {
     [Parameter]
     public string? Class { get; set; }
 
+    /// <summary>Said beside the button on a phone, only where it leads to what anyone can look at.</summary>
+    [Parameter]
+    public string? Hint { get; set; }
+
     private string _href = "/walls";
+    private bool _guestBrowse;
 
     protected override async Task OnInitializedAsync()
     {
         var user = (await AuthStateProvider.GetAuthenticationStateAsync()).User;
-        var guestBrowse = user.Identity?.IsAuthenticated != true
+        _guestBrowse = user.Identity?.IsAuthenticated != true
             && Guests.Available
             && !KioskContext.IsKiosk
             && !Blocwerk.Core.Abstractions.KioskViewing.IsVisitor(KioskContext);
-        _href = guestBrowse ? "/public/walls" : "/walls";
+        _href = _guestBrowse ? "/public/walls" : "/walls";
     }
 }

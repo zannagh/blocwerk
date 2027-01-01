@@ -1,0 +1,142 @@
+/* The home tab on a phone, upright or on its side: full screens that snap one at a time, then ordinary scrolling.
+   Sizes are in rem, so large text makes a screen taller and never cuts it off. Wider screens keep the page of
+   landing-pages.css; what only one of the two shows is marked .lp-wd or .lp-ph. */
+.lp .lp-ph, .lp-menu, .lp-where { display: none; }
+.lp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 700px), (max-width: 1000px) and (max-height: 500px) {
+    html:has(.lp-home) { scroll-snap-type: y mandatory; }
+    .lp.lp-home { --lp-bar: 3.5rem; --lp-side: 1.125rem; }
+    .lp-home .lp-wrap { padding: 0 var(--lp-side); }
+    .lp.lp-home .lp-wd, .lp.lp-home .lp-wd-flex, .lp.lp-home .lp-wd-inline, .lp-home .lp-values { display: none; }
+    .lp.lp-home .lp-ph { display: block; }
+
+    /* top bar: name, Menu, Open the app */
+    .lp-home .lp-bar { margin-bottom: calc(-1 * var(--lp-bar)); background: color-mix(in srgb, var(--bg) 94%, transparent); padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+    .lp-home .lp-bar .lp-wrap { flex-wrap: wrap; gap: 0 .25rem; min-height: var(--lp-bar); height: auto; padding-top: 0; padding-bottom: 0; }
+    .lp.lp-home .lp-mark { font-size: min(1.5rem, 8vw); margin-right: auto; }
+    .lp-home .lp-tabs { display: none; }
+    .lp.lp-home .lp-bar a.lp-open { font-size: .875rem; padding: .375rem .875rem; line-height: 1.6; margin: 0; }
+    .lp-home .lp-menu { display: block; }
+    .lp-menu summary { list-style: none; cursor: pointer; padding: .625rem .75rem; font-weight: 600; font-size: .9375rem; color: var(--text-heading); }
+    .lp-menu summary::-webkit-details-marker { display: none; }
+    .lp-menu nav { position: absolute; left: 0; right: 0; top: 100%; background: var(--bg); border-bottom: 1px solid var(--border); padding: .5rem var(--lp-side) 1rem; max-height: calc(100vh - var(--lp-bar)); max-height: calc(100svh - var(--lp-bar)); overflow: auto; }
+    .lp .lp-menu nav a { display: block; padding: .6875rem 0; color: var(--text-heading); font-weight: 600; text-decoration: none; }
+    .lp-menu nav a + a { border-top: 1px solid var(--border); }
+
+    /* One screen */
+    .lp-home .lp-scene { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; min-height: 100vh; min-height: 100svh; padding: calc(var(--lp-bar) + 11rem) 0 0; scroll-snap-align: start; scroll-snap-stop: always; background: var(--bg); border: 0; border-radius: 0; box-shadow: none; margin: 0; max-width: none; }
+    .lp-home .lp-scene .lp-words { position: relative; max-width: none; margin: 0; padding: 5.5rem calc(var(--lp-side) + env(safe-area-inset-right)) calc(.5rem + env(safe-area-inset-bottom)) calc(var(--lp-side) + env(safe-area-inset-left));
+        background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--bg) 55%, transparent) 2rem, color-mix(in srgb, var(--bg) 94%, transparent) 4.25rem, var(--bg) 5.25rem); }
+    .lp.lp-home .lp-scene .lp-words :is(h2, h3) { font-size: min(2.125rem, 10.5vw); margin: 0 0 .5rem; letter-spacing: -.03em; text-wrap: balance; overflow-wrap: anywhere; }
+    .lp.lp-home .lp-scene .lp-words p { font-size: 1.0625rem; line-height: 1.45; color: var(--text); margin: 0; max-width: 34rem; text-wrap: balance; }
+    .lp.lp-home .lp-scene .lp-words .lp-note { font-size: .875rem; color: var(--text-secondary); margin-top: .375rem; }
+
+    /* Where one is: a hold per screen, and the way to the next. */
+    .lp-home .lp-where { display: flex; flex-wrap: wrap; align-items: center; margin-top: .75rem; min-height: 2.75rem; }
+    .lp .lp-dot { display: flex; align-items: center; justify-content: center; width: 1.5rem; min-height: 2.75rem; }
+    .lp-dot svg { width: 1.0625rem; height: .9375rem; fill: var(--border); stroke: var(--text-secondary); stroke-width: 1.5; stroke-linejoin: round; overflow: visible; }
+    .lp-dot[aria-current] svg { fill: var(--accent); stroke: none; transform: scale(1.35); }
+    .lp .lp-next { margin-left: auto; margin-right: -.625rem; min-width: 2.75rem; min-height: 2.75rem; display: flex; align-items: center; justify-content: center; gap: .375rem; color: var(--text-heading); font-weight: 600; font-size: .9375rem; text-decoration: none; }
+    .lp-next svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+    /* The first screen: the wall fills it */
+    .lp-home .lp-hero { border: 0; }
+    .lp-home .lp-stage { position: absolute; inset: 0; min-width: 0; width: 100%; height: 100%; aspect-ratio: auto; opacity: 1; mask-image: none; }
+    .lp-home .lp-stage img { object-fit: cover; object-position: 50% 0; }
+    .lp-home .lp-stage .photo { opacity: 1; filter: none; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lp-home .lp-stage .photo { filter: brightness(.72); } }
+    [data-theme="dark"] .lp-home .lp-stage .photo { filter: brightness(.72); }
+    .lp-home .lp-fade { display: none; }
+    .lp.lp-home .lp-hero h1 { font-size: min(3.75rem, 19vw); line-height: 1; }
+    .lp.lp-home .lp-scene .lp-words .lp-tag { font-size: 1.5rem; line-height: 1.25; margin: .375rem 0 .75rem; color: var(--text-heading); font-weight: 600; }
+    .lp-home .lp-hero .lp-cta { margin-top: 1.125rem; gap: .5rem 1rem; }
+    .lp-home .lp-btn { font-size: 1.0625rem; }
+    .lp.lp-home .lp-cta .lp-hint { font-size: .9375rem; color: var(--text); flex-basis: 100%; }
+
+    /* The wall that changes: both pictures, edge to edge */
+    .lp-home .lp-follow { padding-top: var(--lp-bar); }
+    .lp-home .lp-follow > .lp-wrap { display: contents; }
+    .lp-home .lp-scene.lp-follow .lp-words { order: 1; background: none; padding-top: 1rem; }
+    .lp-home .lp-follow .lp-show { flex: 1; display: flex; margin: 0; min-height: 20rem; }
+    .lp-home .lp-compare { flex: 1; flex-direction: column; align-items: stretch; gap: 3px; }
+    .lp-home .lp-compare figure { position: relative; flex: 1; min-height: 9rem; }
+    .lp-home .lp-view { position: absolute; inset: 0; overflow: hidden; }
+    .lp-home .lp-compare img { position: absolute; width: 164%; max-width: none; height: auto; left: -35%; top: 50%; transform: translateY(-43%); border-radius: 0; box-shadow: none; }
+    .lp-home .lp-compare figcaption { position: absolute; z-index: 1; left: 0; top: 0; margin: 0; padding: .3125rem .75rem .3125rem var(--lp-side); background: rgba(15, 15, 24, .86); color: #f4f2ec; border-radius: 0 0 10px 0; font-weight: 600; font-size: .9375rem; }
+    .lp-home .lp-compare figure:first-child figcaption { top: auto; bottom: 0; border-radius: 0 10px 0 0; }
+
+    /* App views */
+    .lp-home .lp-get, .lp-home .lp-get > .lp-wrap, .lp-home .lp-tiles { display: contents; }
+    .lp.lp-home .lp-get-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .lp-home .lp-tile .pic { position: absolute; inset: var(--lp-bar) 0 0; aspect-ratio: auto; padding: 0; background: none; }
+    .lp-home .lp-device { border: 0; border-radius: 0; }
+    .lp-home .lp-device img { margin-top: calc(var(--y) / 1206 * -100%); }
+
+    /* After the screens: ordinary scrolling. The footer is a place to stop too, or it could not be reached. */
+    .lp-tail { scroll-snap-align: start; min-height: 100vh; min-height: 100svh; padding-top: var(--lp-bar); }
+    .lp.lp-home .lp-tail h2 { font-size: min(1.75rem, 10vw); }
+    .lp-home .lp-tail .lp-blk { padding: 2.75rem 0; }
+    .lp-home .lp-tail .lp-two { grid-template-columns: 1fr; gap: 1.25rem; }
+    .lp-home .lp-card { padding: 1.25rem; }
+    .lp-home .lp-foot { scroll-snap-align: end; padding: 2rem 0 calc(2.5rem + env(safe-area-inset-bottom)); }
+    .lp-home .lp-foot a { display: inline-block; padding: .5625rem 0; }
+    .lp .lp-tap { display: inline-block; padding: .625rem 0; }
+    .lp-doclist { list-style: none; margin: 1rem 0 0; padding: 0; }
+    .lp-doclist li { border-top: 1px solid var(--border); }
+    .lp .lp-doclist a { display: flex; align-items: center; min-height: 3rem; padding: .5rem 0; color: var(--text-heading); font-weight: 600; text-decoration: none; }
+    .lp-doclist a::after { content: ""; margin-left: auto; width: .5rem; height: .5rem; border: solid var(--text-secondary); border-width: 2px 2px 0 0; transform: rotate(45deg); flex: none; }
+    .lp-lane { margin-top: 1.5rem; }
+    .lp.lp-home .lp-lane h3 { margin-bottom: .25rem; }
+    .lp-lane ol { list-style: none; margin: 0; padding: 0; }
+    .lp-lane li { position: relative; display: grid; grid-template-columns: 2.25rem 1fr; gap: 0 .875rem; padding: .625rem 0; color: var(--text-secondary); font-size: .9375rem; line-height: 1.4; }
+    .lp-lane li:not(:last-child)::before { content: ""; position: absolute; left: 1.0625rem; top: 1.5rem; bottom: -1rem; border-left: 2px solid var(--border); }
+    .lp-lane li.loose:not(:last-child)::before { border-left-style: dashed; }
+    .lp-lane li b { display: block; font: 700 1.375rem/1.2 var(--font-display); color: var(--text-heading); letter-spacing: -.02em; }
+    .lp-lane li span { display: block; }
+    .lp-hold { position: relative; width: 2.25rem; height: 1.9375rem; fill: var(--border); stroke: var(--text-secondary); stroke-width: 1.5; stroke-linejoin: round; overflow: visible; }
+    .lp-hold.on { fill: var(--accent); stroke: none; }
+    .lp-hold.now { fill: var(--bg); stroke: var(--accent); stroke-width: 3.5; }
+    .lp-hold.talk { fill: var(--bg); stroke-width: 2.5; stroke-dasharray: 4 3.5; }
+    .lp-lane .lp-meter { height: 5px; border-radius: 3px; background: var(--border); margin-top: .5rem; max-width: 12rem; overflow: hidden; }
+    .lp-meter i { display: block; height: 100%; background: var(--accent); }
+
+    /* The cookie notice lies over the picture, under the bar: never over the holds, the buttons or the words. */
+    body:has(.lp-home) .bw-consent { top: 3.75rem; bottom: auto; }
+}
+
+/* A phone on its side: the picture left, the words right. */
+/* A short screen held upright: the gym's map is smaller, so that all of it stays above the words. */
+@media (max-width: 700px) and (max-height: 750px) and (orientation: portrait) {
+    .lp-home .lp-tile[data-shot="gym"] img { width: 60%; margin: calc(var(--y) / 1206 * -60%) auto 0; }
+}
+
+@media (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) {
+    .lp.lp-home { --lp-bar: 3rem; --lp-side: 1.5rem; }
+    .lp-home .lp-scene, .lp-home .lp-follow { flex-direction: row; justify-content: flex-end; align-items: stretch; padding: var(--lp-bar) 0 0; }
+    .lp-home .lp-scene .lp-words, .lp-home .lp-scene.lp-follow .lp-words { order: 1; flex: none; width: 46%; margin-left: 54%; display: flex; flex-direction: column; justify-content: center; padding-top: 1rem; padding-bottom: .5rem; padding-left: 1.75rem; background: none; }
+    .lp.lp-home .lp-scene .lp-words :is(h2, h3) { font-size: 1.75rem; }
+    .lp.lp-home .lp-scene .lp-words p { font-size: 1rem; }
+    .lp-home .lp-where { margin-top: .5rem; width: 100%; }
+    .lp-home .lp-tile .pic { inset: var(--lp-bar) 46% 0 0; order: 0; padding-left: env(safe-area-inset-left); overflow: hidden; }
+    .lp-home .lp-device img { margin-top: calc(var(--ly) / 1206 * -100%); }
+    /* The whole map beside the words. */
+    .lp-home .lp-tile[data-shot="gym"] img { width: 54%; margin: calc(var(--ly) / 1206 * -54%) auto 0; }
+    .lp-home .lp-tile:is([data-shot="boulder"], [data-shot="styles"]) img { width: 72%; margin: calc(var(--ly) / 1206 * -72%) auto 0; }
+    .lp-home .lp-follow .lp-show { position: absolute; inset: var(--lp-bar) 46% 0 0; min-height: 0; }
+    .lp-home .lp-compare figure { min-height: 0; }
+    .lp-home .lp-compare img { width: 130%; left: -20%; transform: translateY(-40%); }
+    .lp-home .lp-stage { inset: 0 auto 0 0; }
+    .lp-home .lp-scene.lp-hero .lp-words { width: 100%; margin-left: 0; padding-right: 40%; padding-left: calc(var(--lp-side) + env(safe-area-inset-left));
+        background: linear-gradient(90deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 94%, transparent) 56%, color-mix(in srgb, var(--bg) 60%, transparent) 72%, transparent 96%); }
+    .lp.lp-home .lp-hero h1 { font-size: 3.25rem; }
+    .lp.lp-home .lp-scene .lp-words .lp-tag { font-size: 1.25rem; margin-bottom: .375rem; }
+    .lp-home .lp-hero .lp-cta { margin-top: .75rem; }
+    .lp-home .lp-tail .lp-two { grid-template-columns: 1fr 1fr; }
+    .lp-lanes { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+    body:has(.lp-home) .bw-consent { top: .25rem; left: 10.5rem; right: 14rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html:has(.lp-home) { scroll-snap-type: none; }
+}
