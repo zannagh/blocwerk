@@ -32,7 +32,7 @@ public sealed class LogMoverPageTests
             mover.Pick(picked.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture));
             await mover.MoveAsync();
 
-            Assert.StartsWith($"Moved to {picked.ToString("ddd d MMM", CultureInfo.InvariantCulture)} at Blockhaus.", mover.Answer, StringComparison.Ordinal);
+            Assert.StartsWith($"Moved to {LogMoveTests.Short(picked)} at Blockhaus.", mover.Answer, StringComparison.Ordinal);
             Assert.True(mover.CanUndo);
             Assert.Null(mover.Target);
             Assert.Equal(new DateTimeOffset(picked, TimeSpan.Zero), await LoggedAtAsync(h, climb.Id));

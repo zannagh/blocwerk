@@ -34,7 +34,7 @@ public sealed class PastSessionChangerPageTests
             changer.PickLength(60);
             await kit.TapAsync<PastSessionChanger>(c => c.ChangeAsync());
 
-            Assert.StartsWith($"Moved to {to.ToString("ddd d MMM", CultureInfo.InvariantCulture)}, 10:00", changer.Answer, StringComparison.Ordinal);
+            Assert.StartsWith($"Moved to {LogMoveTests.Short(to)}, 10:00", changer.Answer, StringComparison.Ordinal);
             Assert.True(changer.CanUndo);
             Assert.False(changer.IsOpen);
             Assert.Contains("1 h</span>", kit.HtmlNow(), StringComparison.Ordinal);
