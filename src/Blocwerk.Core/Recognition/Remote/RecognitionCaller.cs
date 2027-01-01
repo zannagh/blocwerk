@@ -271,8 +271,13 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
         }
 
         var why = appOnly ? "no runner is free to take it" : $"no recognition runner took it within {queue.Options.BackgroundClaimWait.TotalMinutes:0} minutes";
-        logger.LogWarning("Background recognition job {JobId} ({Kind}) for wall {WallId} is cancelled: {Reason}", row.Id, row.Kind, row.WallId, why);
-        await queue.CancelAsync(row.Id, why, CancellationToken.None);
+        logger.LogWarning("Background recognition job {JobId} ({Kind}) for wall {WallId} has waited too long, cancelling it: {Reason}", row.Id, row.Kind, row.WallId, why);
+        if (!await queue.CancelQueuedAsync(row.Id, why, CancellationToken.None))
+        {
+            // A runner claimed it between the look and the cancel: it is waited for after all.
+            return false;
+        }
+
         return FallsBack ? true : throw new ImageRecognitionUnavailableException(ImageRecognitionUnavailableException.WorkerNotRunningMessage);
     }
 
