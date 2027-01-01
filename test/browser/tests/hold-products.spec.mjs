@@ -101,6 +101,13 @@ test('the wall editor says which one of the set a hold is, and opens the product
             const box = backdrop.getBoundingClientRect();
             return Math.round(Math.max(Math.abs(box.top), Math.abs(box.left), Math.abs(box.width - innerWidth), Math.abs(box.height - innerHeight)));
         })).toBeLessThanOrEqual(1);
+        // Nothing of the editor lies on top of it, so no tap reaches the editor while the form is open.
+        const through = await page.evaluate(() =>
+            [[4, 4], [innerWidth - 4, 4], [4, innerHeight - 4], [innerWidth / 2, innerHeight - 4], [innerWidth - 4, innerHeight - 4]]
+                .filter(([x, y]) => !document.elementFromPoint(x, y)?.closest('.bw-modal-backdrop')).map(String));
+        expect(through).toEqual([]);
+        // It is as tall as its content, up to the screen: no rule of the editor cuts it short.
+        expect(await page.locator('.bw-modal.product-modal > .wall-product-dialog').evaluate(form => getComputedStyle(form).maxHeight)).toBe('none');
     }
 });
 

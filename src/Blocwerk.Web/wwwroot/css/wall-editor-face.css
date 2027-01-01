@@ -158,7 +158,6 @@
 
 /* The product form opened from a hold's card: its own surface, readable on the editor's dark one. */
 .wall-product-dialog { flex: 1 1 100%; padding: 0.75rem; border-radius: 8px; background: var(--bg-surface); color: var(--text); }
-.option-bar .wall-product-dialog, .option-group .wall-product-dialog { max-height: 60vh; overflow-y: auto; }
 .option-bar .wall-product-dialog label, .option-group .wall-product-dialog label { color: var(--text); }
 .hold-place { flex-wrap: wrap; }
 .hold-place-choices { display: flex; flex: 1 1 0; flex-wrap: wrap; gap: 4px; min-width: 0; }

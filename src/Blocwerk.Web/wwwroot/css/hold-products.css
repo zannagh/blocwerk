@@ -63,5 +63,6 @@
 /* The product forms stand over the page. */
 .bw-modal.product-modal { max-width: 56rem; text-align: left; }
 .product-modal .wall-product-dialog { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
-/* The wall editor's sheet is moved with a transform (for the keyboard), which would keep a dialog inside it. */
-.wall-phone.wall-phone .bw-toolbar.docked-bottom:has(.product-modal) { transform: none; }
+/* The wall editor's sheet is moved with a transform (for the keyboard), which would keep a dialog inside it, and lies
+   under the tool row, which would paint over it. */
+.wall-phone.wall-phone .bw-toolbar.docked-bottom:has(.product-modal) { transform: none; z-index: 100; }
