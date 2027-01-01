@@ -30,7 +30,7 @@ public partial class WallDetail
         _openUpdate = null;
         _editingPanel = null;
         _editingPanelHolds = [];
-        _kioskDialogOpen = false;
+        kiosk.DialogOpen = false;
         if (!keepFilters)
         {
             boulderList.Apply(DefaultListFilter);

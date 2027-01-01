@@ -1,0 +1,55 @@
+@using Blocwerk.Web.Components.Shared
+@* Asking to appear on the wall's kiosk tablet, with or without a PIN. *@
+
+<Modal Title="Use Kiosk mode on this wall" OnClose="OnClose">
+        <p class="kiosk-modal-text">
+            This wall's kiosk tablet will list your name. Anyone standing at it can pick you and act
+            as you &mdash; logging climbs, commenting, editing &mdash; until the kiosk session ends.
+        </p>
+
+        @if (IsPrivileged)
+        {
+            <p class="kiosk-modal-warning">
+                You have @(IsAdmin ? "admin" : "moderator") rights on this wall. Without a PIN, anyone
+                at the tablet gets those rights too. You can still skip the PIN &mdash; just untick the box.
+            </p>
+        }
+
+        <label class="kiosk-pin-toggle">
+            <input type="checkbox" checked="@State.UsePin" @onchange="State.SetUsePin" />
+            Protect my pick with a PIN
+        </label>
+        <p class="hint">With a PIN, only someone who knows it can pick you at the tablet.</p>
+
+        @if (State.UsePin)
+        {
+            <div class="form-group">
+                <label for="kiosk-pin">PIN (4&ndash;8 digits)</label>
+                <input id="kiosk-pin" class="form-input" type="password" inputmode="numeric" maxlength="8"
+                       autocomplete="off" @bind="State.Pin" @bind:event="oninput" />
+            </div>
+        }
+
+        @if (State.DialogError != null)
+        {
+            <div class="error-msg">@State.DialogError</div>
+        }
+
+        <div class="kiosk-modal-actions">
+            <button type="button" class="kiosk-consent-btn" disabled="@State.Busy" @onclick="OnClose">Cancel</button>
+            <button type="button" class="kiosk-consent-btn primary" disabled="@State.Busy" @onclick="OnSubmit">
+                @(State.Busy ? "Working..." : State.Consented ? "Save" : "Add me to the kiosk")
+            </button>
+        </div>
+</Modal>
+
+@code {
+    [Parameter, EditorRequired] public WallKioskConsent State { get; set; } = default!;
+    [Parameter, EditorRequired] public bool IsAdmin { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the viewer has real rights on the wall, which the tablet would hand on.</summary>
+    [Parameter, EditorRequired] public bool IsPrivileged { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback OnSubmit { get; set; }
+}
