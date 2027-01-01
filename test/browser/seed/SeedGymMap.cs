@@ -108,7 +108,7 @@ internal static class SeedGymMap
         return gym;
     }
 
-    private static SeededGym Publish(BlocwerkDbContext db, Guid ownerId, string name, string address, Func<Draw, GymMapFloor[]> floors)
+    internal static SeededGym Publish(BlocwerkDbContext db, Guid ownerId, string name, string address, Func<Draw, GymMapFloor[]> floors)
     {
         var gym = new Gym { Name = name, Address = address, OwnerId = ownerId };
         db.Gyms.Add(gym);
@@ -173,7 +173,8 @@ internal static class SeedGymMap
         var shape = points is null ? null : Points(points);
         // The Blockhaus's Hoehle and Kleine Platte are set tight, a boulder every 0.2 of a unit, as a hand-drawn floor has its clumps.
         var tight = gym.Name == "Blockhaus" && name is "Hoehle" or "Kleine Platte";
-        var spots = gym.Name == "Old Sawmill" ? Spots(shape, 1.3, 0.8, 0.6) : gym.Name == "Blockhaus" ? Spots(shape, tight ? 0.2 : 0.55, 0.4, 0.25) : [];
+        var spots = gym.Name == "Old Sawmill" ? Spots(shape, 1.3, 0.8, 0.6) : gym.Name == "Blockhaus" ? Spots(shape, tight ? 0.2 : 0.55, 0.4, 0.25)
+            : gym.Name == SeedShowcaseGym.Name ? Spots(shape, 1.0, 0.5, 0.15) : [];
         for (var i = 0; i < boulders; i++)
         {
             // Spread over the section; one in seven has no place.
@@ -217,10 +218,10 @@ internal static class SeedGymMap
     private static GymMapPoint[] Points(string pairs) =>
         [.. pairs.Split(' ').Select(p => p.Split(',').Select(n => double.Parse(n, System.Globalization.CultureInfo.InvariantCulture)).ToArray()).Select(p => new GymMapPoint(p[0], p[1]))];
 
-    private static GymMapFloor Floor(string name, double height, string? outline, string[] walls, GymMapSection[] sections, (string Text, double X, double Y)[] labels, double width = 26) =>
+    internal static GymMapFloor Floor(string name, double height, string? outline, string[] walls, GymMapSection[] sections, (string Text, double X, double Y)[] labels, double width = 26) =>
         new(Guid.NewGuid(), name, width, height, outline is null ? null : Points(outline),
             [.. walls.Select(w => new GymMapLine(Guid.NewGuid(), Points(w)))], sections,
             [.. labels.Select(l => new GymMapLabel(Guid.NewGuid(), l.Text, l.X, l.Y))]);
 
-    private delegate GymMapSection Draw(string name, int boulders, int daysAgo, string? points);
+    internal delegate GymMapSection Draw(string name, int boulders, int daysAgo, string? points);
 }
