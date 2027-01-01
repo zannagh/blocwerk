@@ -17,7 +17,7 @@ public class WallRefreshPageSourceTests
     [Fact]
     public void WallPage_OffersTheEntry_OnlyToAdminsOffTheKiosk()
     {
-        var page = Read("src/Blocwerk.Web/Components/Pages/Walls/WallDetail.razor");
+        var page = Read("src/Blocwerk.Web/Components/Pages/Walls/WallDetail.razor") + Read("src/Blocwerk.Web/Components/Pages/Walls/WallDetail.UpdateEntry.cs");
         var activityCard = Read("src/Blocwerk.Web/Components/Pages/Walls/WallPage/WallActivityCard.razor");
         var settingsCard = Read("src/Blocwerk.Web/Components/Pages/Walls/WallPage/WallSettingsCard.razor");
         var accessCards = Read("src/Blocwerk.Web/Components/Pages/Walls/WallPage/WallAccessCards.razor");
@@ -192,7 +192,7 @@ public class WallRefreshPageSourceTests
     [Fact]
     public void FullReviewLink_OpensOnlyTheRunsOwnUpdate()
     {
-        var markup = Read("src/Blocwerk.Web/Components/Pages/Walls/WallDetail.razor");
+        var markup = Read("src/Blocwerk.Web/Components/Pages/Walls/WallDetail.UpdateEntry.cs");
 
         Assert.Contains("[SupplyParameterFromQuery(Name = \"session\")]", markup);
         Assert.Contains("_openUpdate is null || _openUpdate.Id != UpdateSession", markup);

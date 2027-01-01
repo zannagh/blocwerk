@@ -8,7 +8,8 @@ namespace Blocwerk.Core.Tests;
 /// <summary>The wall page saves an empty wall's first photo before the search for holds, and shows that search.</summary>
 public class WallFirstPhotoPageSourceTests
 {
-    private readonly string page = File.ReadAllText(PagePath());
+    private readonly string page = File.ReadAllText(PagePath())
+        + File.ReadAllText(PagePath().Replace("WallDetail.razor", "WallDetail.Photo.cs", StringComparison.Ordinal));
 
     [Fact]
     public void ThePrompt_SavesThePhotoFirst()
