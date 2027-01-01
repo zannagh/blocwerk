@@ -11,6 +11,10 @@
             {
                 <p class="attention-quote">&ldquo;@Entry.Text&rdquo;</p>
             }
+            @if (Entry.Email is not null)
+            {
+                <p class="request-email">@Entry.Email@(Entry.EmailConfirmed ? null : " (not confirmed)")</p>
+            }
             @if (Entry.Detail is not null)
             {
                 <p class="hint">@Entry.Detail</p>

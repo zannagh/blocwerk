@@ -36,7 +36,7 @@ public static class WallAccessRequestEndpoints
             .Secured();
         app.MapPost(Route, async (Guid wallId, [FromBody] AccessRequestBody? body, [FromServices] IWallAccessRequestService requests, CancellationToken ct) =>
                 Answer(await AccessRequestHttp.RunAsync(
-                    async () => AccessRequestHttp.Answer(await requests.RequestAsync(wallId, body?.Note, body?.ShownName, ct)))))
+                    async () => AccessRequestHttp.Answer(await requests.RequestAsync(wallId, body?.Note, body?.ShownName, body?.ShowsAccount == true, ct)))))
             .Secured();
         app.MapGet(PendingRoute, async (Guid wallId, [FromServices] IWallAccessRequestService requests, CancellationToken ct) =>
                 Answer(await AccessRequestHttp.RunAsync(() => requests.PendingAsync(wallId, ct))))
@@ -57,5 +57,12 @@ public static class WallAccessRequestEndpoints
         answer.Body is null ? Results.StatusCode(answer.Status) : Results.Json(answer.Body, statusCode: answer.Status);
 
     private static RouteHandlerBuilder Secured(this RouteHandlerBuilder route) =>
-        route.RequireAuthorization().DenyApiKeyPrincipals().RequireRateLimiting(AccessRequestRateLimit.Policy);
+        route.RequireAuthorization().DenyApiKeyPrincipals().RequireRateLimiting(AccessRequestRateLimit.Policy).AddEndpointFilter(NotStored);
+
+    // Answers with names and addresses stay in no cache.
+    private static ValueTask<object?> NotStored(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    {
+        context.HttpContext.Response.Headers.CacheControl = "no-store";
+        return next(context);
+    }
 }

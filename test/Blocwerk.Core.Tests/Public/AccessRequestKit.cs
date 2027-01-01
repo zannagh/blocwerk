@@ -9,6 +9,7 @@ using Blocwerk.Core.Public;
 using Blocwerk.Core.Public.AccessRequests;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
@@ -23,7 +24,7 @@ internal static class AccessRequestKit
     /// <summary>The service as <paramref name="who"/> (nobody when null: the caller is not signed in).</summary>
     public static WallAccessRequestService ServiceAs(
         WallTestHarness h, User? who, MovableClock? clock = null, IPushNotificationService? push = null, PublicWallsSwitch? publicWalls = null,
-        IKioskContext? kiosk = null)
+        IKioskContext? kiosk = null, ILogger<WallAccessRequestService>? logger = null)
     {
         var current = Substitute.For<ICurrentUserService>();
         if (who is null)
@@ -36,7 +37,7 @@ internal static class AccessRequestKit
         }
 
         return new WallAccessRequestService(
-            h.DbContextFactory, current, publicWalls ?? PublicWallsSwitch.On, push, NullLogger<WallAccessRequestService>.Instance, kiosk, clock ?? new MovableClock(Start));
+            h.DbContextFactory, current, publicWalls ?? PublicWallsSwitch.On, push, logger ?? NullLogger<WallAccessRequestService>.Instance, kiosk, clock ?? new MovableClock(Start));
     }
 
     /// <summary>A signed-in account that is on no wall; it agreed to the rules, as a harness user does.</summary>

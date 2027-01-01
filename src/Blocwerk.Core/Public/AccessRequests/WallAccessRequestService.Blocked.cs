@@ -18,16 +18,17 @@ public sealed partial class WallAccessRequestService
         var rows = await db.WallAccessRequests.AsNoTracking()
             .Where(r => r.WallId == wallId && r.Status == AccessRequestStatus.Blocked)
             .OrderByDescending(r => r.DecidedAt)
-            .Select(r => new { r.Id, r.UserId, r.DecidedAt, AccountCreated = r.User.CreatedAt, r.User.DisplayName, r.User.CustomDisplayName })
+            .Select(r => new { r.Id, r.UserId, r.DecidedAt, AccountCreated = r.User.CreatedAt, r.User.DisplayName, r.User.CustomDisplayName, r.ShowsAccount })
             .ToListAsync(ct);
 
         var sharing = await PublicSharingConsent.SharingAsync(db, rows.Select(r => r.UserId).ToArray(), ct);
         var now = clock.GetUtcNow();
+        var told = rows.Where(r => r.ShowsAccount).Select(r => r.UserId).ToHashSet();
 
         // An account that took over another one can be blocked twice; it is one line, and one unblock frees it.
         return rows.DistinctBy(r => r.UserId).Select(r => new BlockedRequesterItem(
                 r.Id,
-                sharing.Contains(r.UserId) ? Named(r.CustomDisplayName, r.DisplayName) : AccessRequestRules.PrivateName,
+                told.Contains(r.UserId) || sharing.Contains(r.UserId) ? Named(r.CustomDisplayName, r.DisplayName) : AccessRequestRules.PrivateName,
                 AgeDays(now, r.AccountCreated),
                 r.DecidedAt))
             .ToList();

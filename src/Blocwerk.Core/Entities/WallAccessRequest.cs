@@ -38,6 +38,12 @@ public class WallAccessRequest
     /// </summary>
     public string? ShownName { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the requester was told before sending that the wall's admins see their account's
+    /// name and e-mail address. False for a request made before that was said, or by an app that does not say it.
+    /// </summary>
+    public bool ShowsAccount { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 
     /// <summary>Gets or sets when the admins were last pushed about this row; at most one push per wall an hour.</summary>

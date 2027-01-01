@@ -80,7 +80,7 @@ public sealed class GymWallAccessTests
         var (gymId, _) = await GymKit.GymAsync(h);
         await GymKit.PutWallIntoAsync(h, gymId);
         var stranger = await AccessRequestKit.StrangerAsync(h, "asker");
-        Assert.Equal(AccessRequestPhase.Pending, (await AccessRequestKit.ServiceAs(h, stranger).RequestAsync(h.WallId, null, null)).Phase);
+        Assert.Equal(AccessRequestPhase.Pending, (await AccessRequestKit.ServiceAs(h, stranger).RequestAsync(h.WallId, null, null, showsAccount: true)).Phase);
 
         await GymKit.ServiceAs(h, await GymKit.AccountAsync(h, "root", appAdmin: true)).SetHiddenAsync(gymId, true);
 
@@ -94,7 +94,7 @@ public sealed class GymWallAccessTests
         // A reader past the filters, with OnlyPublic as its one gate: asking to join.
         var other = await AccessRequestKit.StrangerAsync(h, "other");
         await Assert.ThrowsAsync<Blocwerk.Core.Public.AccessRequests.AccessRequestsUnavailableException>(
-            () => AccessRequestKit.ServiceAs(h, other).RequestAsync(h.WallId, null, null));
+            () => AccessRequestKit.ServiceAs(h, other).RequestAsync(h.WallId, null, null, showsAccount: true));
     }
 
     // A hidden gym is closed to a visitor twice: by the gym's own filter and by each set's predicate. Reading cannot

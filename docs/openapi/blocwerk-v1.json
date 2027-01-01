@@ -1,6 +1,31 @@
 {
   "components": {
     "schemas": {
+      "AccessRequestAccount": {
+        "description": "What a wall's admins would see of the caller's account when they ask to join.",
+        "properties": {
+          "email": {
+            "description": "The account's e-mail address; null when it has none.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "emailConfirmed": {
+            "description": "Gets a value indicating whether the address is confirmed.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "The account's name.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "email"
+        ],
+        "type": "object"
+      },
       "AccessRequestBody": {
         "description": "The body of a request to join a public wall.",
         "properties": {
@@ -17,6 +42,10 @@
               "null",
               "string"
             ]
+          },
+          "showsAccount": {
+            "description": "Gets or sets a value indicating whether the client told the person that the wall's admins see their account's name and\ne-mail address; `shownName` is then ignored.",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -35,7 +64,7 @@
         "type": "object"
       },
       "AccessRequestItem": {
-        "description": "One pending request as the wall's admins see it. Never the requester's e-mail, never their id.",
+        "description": "One pending request as the wall's admins see it; never the requester's id.",
         "properties": {
           "accountAgeDays": {
             "description": "How many days ago the requester's account was made.",
@@ -51,13 +80,24 @@
             "format": "date-time",
             "type": "string"
           },
+          "email": {
+            "description": "Gets the requester's address; null when they have none or were not told it would be shown.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "emailConfirmed": {
+            "description": "Gets a value indicating whether `email` is confirmed.",
+            "type": "boolean"
+          },
           "id": {
             "description": "The request.",
             "format": "uuid",
             "type": "string"
           },
           "name": {
-            "description": "The requester's name when their account shares its info on public walls; otherwise the name they chose to show\n(bool AccessRequestItem.NameIsTheirOwnChoice), or a line saying they keep it private.",
+            "description": "The account's name when the requester was told it would be shown, or shares its info on public walls; otherwise the name they chose to show\n(bool AccessRequestItem.NameIsTheirOwnChoice), or a line saying they keep it private.",
             "type": "string"
           },
           "nameIsTheirOwnChoice": {
@@ -85,6 +125,16 @@
       "AccessRequestStateResponse": {
         "description": "The requester's standing with a public wall.",
         "properties": {
+          "account": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AccessRequestAccount"
+              }
+            ]
+          },
           "phase": {
             "description": "One of canRequest, pending, notAccepted, alreadyMember or notTakingRequests.",
             "type": "string"
@@ -722,7 +772,7 @@
             "type": "string"
           },
           "name": {
-            "description": "The account's name when it shares its info on public walls, otherwise a line saying it keeps it private: the name typed for\nthe request is deleted with the decision.",
+            "description": "The account's name when the person was told it would be shown or it shares its info on public walls, otherwise a line saying it keeps it private: the name typed for\nthe request is deleted with the decision.",
             "type": "string"
           }
         },
@@ -1768,6 +1818,17 @@
               "string"
             ]
           },
+          "email": {
+            "description": "Of an access request whose person was told: their address; otherwise null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "emailConfirmed": {
+            "description": "Whether that address is confirmed.",
+            "type": "boolean"
+          },
           "grade": {
             "oneOf": [
               {
@@ -1849,7 +1910,9 @@
           "gymId",
           "grade",
           "answers",
-          "website"
+          "website",
+          "email",
+          "emailConfirmed"
         ],
         "type": "object"
       },
@@ -20690,7 +20753,7 @@
   "info": {
     "description": "A client names the contract version it was built against in the request header X-Blocwerk-Client: ios/0.3.0 (contract 1.1.0). Every answer carries X-Blocwerk-Contract and X-Blocwerk-Contract-Oldest. An /api request from a client older than the oldest served is answered 426 with the code client-update-required.",
     "title": "Blocwerk API",
-    "version": "1.27.0"
+    "version": "1.28.0"
   },
   "openapi": "3.1.1",
   "paths": {

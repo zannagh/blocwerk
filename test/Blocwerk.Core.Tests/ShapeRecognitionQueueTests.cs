@@ -88,6 +88,29 @@ public sealed class ShapeRecognitionQueueTests
     }
 
     [Fact]
+    public async Task ARunnerThatClaimsTheJob_AsItIsGivenUp_IsWaitedFor()
+    {
+        using var h = new WallTestHarness();
+        using var f = await FakeRecognitionClaimant.FixtureAsync(h, RecognitionMode.Queue);
+        var runner = await f.RunnerAsync("own");
+        RecognitionJob? claimed = null;
+        var logger = new OnFirstWarning<RecognitionCaller>(() => claimed = f.Queue.TryClaimAsync(runner, CancellationToken.None).GetAwaiter().GetResult());
+        var caller = new RecognitionCaller(f.Queue, logger) { BackgroundSlice = TimeSpan.FromMilliseconds(100) };
+        var shapes = new ShapeStepFixture(h, outlineBatch: new QueuedHoldOutlineBatch(Substitute.For<IHoldOutlineBatch>(), caller));
+        await shapes.StageAsync(Staged, ShapeStepFixture.AutoHold(0.9));
+
+        var run = shapes.RecogniseAsync();
+        var job = Assert.Single(await FakeRecognitionClaimant.QueuedAsync(f, call: run));
+        f.Clock.Advance(f.Options.BackgroundClaimWait + TimeSpan.FromMinutes(1));
+        await logger.Fired.WaitAsync(TimeSpan.FromSeconds(30));
+        await Task.Delay(500);
+
+        Assert.Equal(job.Id, claimed?.Id);
+        Assert.Equal(GpuJobStatus.Claimed, (await f.RowAsync(job.Id)).Status);
+        Assert.False(run.IsCompleted);
+    }
+
+    [Fact]
     public async Task InQueueMode_AJobNobodyClaimsWithinTheClaimWait_FailsTheRun_AsWorkerNotRunning()
     {
         using var h = new WallTestHarness();

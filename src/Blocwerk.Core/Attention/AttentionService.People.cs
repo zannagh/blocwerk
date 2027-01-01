@@ -27,11 +27,13 @@ public sealed partial class AttentionService
         }
     }
 
-    private static AttentionEntry Entry(AccessRequestItem request, Guid wallId, string wall) =>
+    internal static AttentionEntry Entry(AccessRequestItem request, Guid wallId, string wall) =>
         new(AttentionKind.AccessRequest, request.Id, $"{request.Name} wants to join {wall}", request.CreatedAt, $"/walls/{wallId}?view=settings")
         {
             Text = request.Note,
             Detail = $"{(request.NameIsTheirOwnChoice ? "Name not checked · " : string.Empty)}{AttentionWords.Age(request.AccountAgeDays)}",
+            Email = request.Email,
+            EmailConfirmed = request.EmailConfirmed,
             LinkText = "Open the wall",
             WallId = wallId,
             Answers = [AttentionAnswer.Approve, AttentionAnswer.Decline, AttentionAnswer.ApproveAsGuest, AttentionAnswer.DeclineAndBlock],

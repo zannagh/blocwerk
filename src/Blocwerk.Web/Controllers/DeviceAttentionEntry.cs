@@ -19,6 +19,8 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="Grade">The question of a disputed grade, or null.</param>
 /// <param name="Answers">The answers the caller may give; empty when the page is needed.</param>
 /// <param name="Website">The website of a suggested gym, or null.</param>
+/// <param name="Email">Of an access request whose person was told: their address; otherwise null.</param>
+/// <param name="EmailConfirmed">Whether that address is confirmed.</param>
 public sealed record DeviceAttentionEntry(
     string Kind,
     string Group,
@@ -32,7 +34,9 @@ public sealed record DeviceAttentionEntry(
     Guid? GymId,
     DeviceAttentionGrade? Grade,
     IReadOnlyList<string> Answers,
-    string? Website)
+    string? Website,
+    string? Email,
+    bool EmailConfirmed)
 {
     /// <summary>The app's shape of <paramref name="entry"/>.</summary>
     public static DeviceAttentionEntry From(AttentionEntry entry) => new(
@@ -48,5 +52,7 @@ public sealed record DeviceAttentionEntry(
         entry.GymId,
         entry.Grade is { } grade ? new DeviceAttentionGrade(grade.Lap, grade.SetGrade, grade.MoveTo) : null,
         entry.Answers.Select(a => a.ToString()).ToList(),
-        entry.Website);
+        entry.Website,
+        entry.Email,
+        entry.EmailConfirmed);
 }

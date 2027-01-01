@@ -20,22 +20,25 @@ internal static partial class ApiDocsData
         new("GET", "/api/v1/walls/{wallId}/access-requests", "Where you stand with a public wall you are not a member of.",
             [WallParam],
             null,
-            "{\n  \"phase\": \"canRequest\"\n}",
-            AccessRequestNotes + " phase is canRequest, pending, notAccepted (a decline or a block: the two read the same), alreadyMember or notTakingRequests."),
+            "{\n  \"phase\": \"canRequest\",\n  \"account\": { \"name\": \"Sam Reed\", \"email\": \"sam@example.org\", \"emailConfirmed\": true }\n}",
+            AccessRequestNotes + " phase is canRequest, pending, notAccepted (a decline or a block: the two read the same), alreadyMember or notTakingRequests. account is what the wall's admins would "
+            + "see of you; email is null for an account without an address."),
         new("POST", "/api/v1/walls/{wallId}/access-requests", "Ask to join the wall. A second ask while one waits changes nothing.",
             [WallParam],
-            "{\n  \"note\": \"I climb here on Sundays.\",\n  \"shownName\": \"Sam\"\n}",
+            "{\n  \"note\": \"I climb here on Sundays.\",\n  \"showsAccount\": true\n}",
             "{\n  \"phase\": \"pending\"\n}",
-            AccessRequestNotes + " Both fields are optional: note at most 280 characters, shownName at most 40 (the admins see it only if your "
-            + "account does not share its info on public walls); a prohibited word is a 400. At most 5 new requests a day per account (429), "
+            AccessRequestNotes + " note is optional, at most 280 characters. Send showsAccount true only after telling the person that the wall's "
+            + "admins see their account's name and e-mail address. Without it the admins see the account's name only if it shares "
+            + "its info on public walls, otherwise shownName (at most 40 characters), and with neither it is a 400. A prohibited word is a 400. At most 5 new requests a day per account (429), "
             + "50 open per wall (phase notTakingRequests). A declined request can be sent again after 30 days; until then, and after a block "
             + "(until an admin takes it back), the phase is notAccepted. The admins get one notice an hour that says how many asked, with no name."),
         new("GET", "/api/v1/walls/{wallId}/access-requests/pending", "The wall's pending requests, oldest first.",
             [WallParam],
             null,
-            "[\n  { \"id\": \"<guid>\", \"name\": \"Sam\", \"nameIsTheirOwnChoice\": true, \"accountAgeDays\": 12, \"note\": \"…\", \"createdAt\": \"…\" }\n]",
+            "[\n  { \"id\": \"<guid>\", \"name\": \"Sam\", \"nameIsTheirOwnChoice\": false, \"email\": \"sam@example.org\", \"emailConfirmed\": true, \"accountAgeDays\": 12, \"note\": \"…\", \"createdAt\": \"…\" }\n]",
             AccessRequestAdminNotes + " name is the "
-            + "account's own name only when it shares its info on public walls. Never an e-mail address or a user id."),
+            + "account's own name when the person was told (showsAccount) or it shares its info on public walls. email is only there "
+            + "for a person who was told, else null. Never a user id."),
         new("POST", "/api/v1/walls/{wallId}/access-requests/{requestId}/decision", "Approve, decline or decline and block a pending request.",
             [WallParam, new("requestId", "path", "The request.")],
             "{\n  \"action\": \"approve\"\n}",

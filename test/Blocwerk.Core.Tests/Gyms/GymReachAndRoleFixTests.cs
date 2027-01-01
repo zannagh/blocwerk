@@ -144,8 +144,8 @@ public sealed class GymReachAndRoleFixTests
         var (gymId, _) = await GymKit.GymAsync(h, "Blockhaus", (admin, GymRole.Admin), (moderator, GymRole.Moderator));
         var (_, otherAdmin) = await GymKit.GymAsync(h, "Other");
         await GymKit.PutWallIntoAsync(h, gymId);
-        await AccessRequestKit.ServiceAs(h, sam).RequestAsync(h.WallId, null, null);
-        await AccessRequestKit.ServiceAs(h, kim).RequestAsync(h.WallId, null, null);
+        await AccessRequestKit.ServiceAs(h, sam).RequestAsync(h.WallId, null, null, showsAccount: true);
+        await AccessRequestKit.ServiceAs(h, kim).RequestAsync(h.WallId, null, null, showsAccount: true);
         var samsRequest = await AccessRequestKit.PendingIdAsync(h, sam.Id);
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => AccessRequestKit.ServiceAs(h, moderator).DecideAsync(h.WallId, samsRequest, AccessRequestAction.Approve));
@@ -158,7 +158,7 @@ public sealed class GymReachAndRoleFixTests
         Assert.Equal(WallRole.Member, await AccessRequestKit.RoleAsync(h, sam.Id));
 
         // A maintainer of the gym is on the wall already: they have nothing to ask for.
-        var asked = await AccessRequestKit.ServiceAs(h, moderator).RequestAsync(h.WallId, null, null);
+        var asked = await AccessRequestKit.ServiceAs(h, moderator).RequestAsync(h.WallId, null, null, showsAccount: true);
         Assert.Equal(AccessRequestPhase.AlreadyMember, asked.Phase);
     }
 

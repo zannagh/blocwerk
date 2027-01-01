@@ -31,13 +31,28 @@ public sealed class RequestAccessWebTests
         await model.LoadAsync(h.WallId);
         Assert.Equal(AccessRequestPhase.CanRequest, model.Phase);
 
-        await model.AskAsync(h.WallId, "  I climb Tuesdays ", " Sam ");
-        await model.AskAsync(h.WallId, "again", null);
+        await model.AskAsync(h.WallId, "  I climb Tuesdays ");
+        await model.AskAsync(h.WallId, "again");
 
         Assert.Equal(AccessRequestPhase.Pending, model.Phase);
         Assert.StartsWith("Request sent", RequestAccessModel.Line(AccessRequestPhase.Pending), StringComparison.Ordinal);
         var row = Assert.Single(await RowsAsync(h));
-        Assert.Equal(("I climb Tuesdays", "Sam"), (row.Note, row.ShownName));
+        Assert.Equal(("I climb Tuesdays", null, true), (row.Note, row.ShownName, row.ShowsAccount));
+    }
+
+    [Fact]
+    public async Task TheForm_SaysItShowedTheAccount_OnlyWhenItDid()
+    {
+        var wall = Guid.NewGuid();
+        var service = Substitute.For<IWallAccessRequestService>();
+        service.MyStateAsync(wall, Arg.Any<CancellationToken>()).Returns(new AccessRequestState(AccessRequestPhase.CanRequest));
+        service.RequestAsync(wall, null, null, Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(new AccessRequestState(AccessRequestPhase.Pending));
+        var model = new RequestAccessModel(service);
+
+        await model.LoadAsync(wall);
+        await model.AskAsync(wall, null);
+
+        await service.Received(1).RequestAsync(wall, null, null, false, Arg.Any<CancellationToken>());
     }
 
     [Theory]
@@ -47,7 +62,7 @@ public sealed class RequestAccessWebTests
     {
         using var h = await PublicWallAsync();
         var sam = await StrangerAsync(h, "sam");
-        await ServiceAs(h, sam).RequestAsync(h.WallId, null, null);
+        await ServiceAs(h, sam).RequestAsync(h.WallId, null, null, showsAccount: true);
         var queue = await LoadedQueueAsync(h, h.Owner);
 
         Assert.Null(await queue.DecideAsync(h.WallId, Assert.Single(queue.Pending), action));
@@ -82,7 +97,7 @@ public sealed class RequestAccessWebTests
     {
         using var h = await PublicWallAsync();
         var sam = await StrangerAsync(h, "sam");
-        await ServiceAs(h, sam).RequestAsync(h.WallId, null, null);
+        await ServiceAs(h, sam).RequestAsync(h.WallId, null, null, showsAccount: true);
         var queue = await LoadedQueueAsync(h, h.Owner);
 
         Assert.Null(await queue.DecideAsync(h.WallId, Assert.Single(queue.Pending), action));
@@ -96,7 +111,7 @@ public sealed class RequestAccessWebTests
     {
         using var h = await PublicWallAsync();
         var sam = await StrangerAsync(h, "sam");
-        await ServiceAs(h, sam).RequestAsync(h.WallId, null, null);
+        await ServiceAs(h, sam).RequestAsync(h.WallId, null, null, showsAccount: true);
         var queue = await LoadedQueueAsync(h, h.Owner);
         var item = Assert.Single(queue.Pending);
         await ServiceAs(h, h.Owner).DecideAsync(h.WallId, item.Id, AccessRequestAction.Decline);
@@ -135,6 +150,18 @@ public sealed class RequestAccessWebTests
     }
 
     [Fact]
+    public async Task TheCard_ShowsTheAddress_OfSomebodyWhoWasTold()
+    {
+        using var h = await PublicWallAsync();
+        await ServiceAs(h, await StrangerAsync(h, "sam")).RequestAsync(h.WallId, null, null, showsAccount: true);
+
+        var html = await RenderCardAsync(h, h.Owner);
+
+        Assert.Contains("sam@secret.example (not confirmed)", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name they gave", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task TheCard_MarksANameTheRequesterTyped_AndNotAnAccountsOwnName()
     {
         using var h = await PublicWallAsync();
@@ -155,7 +182,7 @@ public sealed class RequestAccessWebTests
     public async Task TheCard_OffersReport_AndAsksBeforeDeclineAndBlock()
     {
         using var h = await PublicWallAsync();
-        await ServiceAs(h, await StrangerAsync(h, "sam")).RequestAsync(h.WallId, null, null);
+        await ServiceAs(h, await StrangerAsync(h, "sam")).RequestAsync(h.WallId, null, null, showsAccount: true);
 
         var html = await RenderCardAsync(h, h.Owner);
 
@@ -169,7 +196,7 @@ public sealed class RequestAccessWebTests
     {
         using var h = await PublicWallAsync();
         var sam = await StrangerAsync(h, "sam");
-        await ServiceAs(h, sam).RequestAsync(h.WallId, null, null);
+        await ServiceAs(h, sam).RequestAsync(h.WallId, null, null, showsAccount: true);
         var queue = await LoadedQueueAsync(h, h.Owner);
         await using (var db = h.CreateContext())
         {
@@ -190,7 +217,7 @@ public sealed class RequestAccessWebTests
     public async Task TheLastRefusal_StaysVisible_WhenTheLastRowGoes_AndAClearedQueueHidesTheCard()
     {
         using var h = await PublicWallAsync();
-        await ServiceAs(h, await StrangerAsync(h, "sam")).RequestAsync(h.WallId, null, null);
+        await ServiceAs(h, await StrangerAsync(h, "sam")).RequestAsync(h.WallId, null, null, showsAccount: true);
         var queue = await LoadedQueueAsync(h, h.Owner);
         var item = Assert.Single(queue.Pending);
         await ServiceAs(h, h.Owner).DecideAsync(h.WallId, item.Id, AccessRequestAction.Decline);
@@ -216,7 +243,7 @@ public sealed class RequestAccessWebTests
     {
         using var h = await PublicWallAsync();
         var sam = await StrangerAsync(h, "sam", sharesInfo: true);
-        await ServiceAs(h, sam).RequestAsync(h.WallId, null, null);
+        await ServiceAs(h, sam).RequestAsync(h.WallId, null, null, showsAccount: true);
         await ServiceAs(h, h.Owner).DecideAsync(h.WallId, await PendingIdAsync(h, sam.Id), AccessRequestAction.DeclineAndBlock);
 
         var html = await RenderCardAsync(h, h.Owner);
@@ -233,13 +260,14 @@ public sealed class RequestAccessWebTests
         var sam = await StrangerAsync(h, "sam");
 
         var before = await RenderPageAsync(h, sam);
-        await ServiceAs(h, sam).RequestAsync(h.WallId, null, null);
+        await ServiceAs(h, sam).RequestAsync(h.WallId, null, null, showsAccount: true);
         var pending = await RenderPageAsync(h, sam);
         await ServiceAs(h, h.Owner).DecideAsync(h.WallId, await PendingIdAsync(h, sam.Id), AccessRequestAction.DeclineAndBlock);
         var declined = await RenderPageAsync(h, sam);
 
-        Assert.Contains("Name to show (optional)", before, StringComparison.Ordinal);
-        Assert.Contains("maxlength=\"40\"", before, StringComparison.Ordinal);
+        Assert.DoesNotContain("Name to show", before, StringComparison.Ordinal);
+        Assert.Contains("admins will see your name and e-mail address.", before.Replace("&#x27;", "'"), StringComparison.Ordinal);
+        Assert.Contains("sam@secret.example (not confirmed)", before, StringComparison.Ordinal);
         Assert.Contains("Note (optional)", before, StringComparison.Ordinal);
         Assert.Contains("Request sent", pending, StringComparison.Ordinal);
         Assert.DoesNotContain("<textarea", pending, StringComparison.Ordinal);

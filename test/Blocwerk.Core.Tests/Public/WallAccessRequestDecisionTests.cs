@@ -25,7 +25,7 @@ public sealed class WallAccessRequestDecisionTests
         await PublicReadKit.FlagAsync(h, h.WallId, true);
         var sam = await StrangerAsync(h, "sam");
         var push = Substitute.For<IPushNotificationService>();
-        await ServiceAs(h, sam).RequestAsync(h.WallId, null, null);
+        await ServiceAs(h, sam).RequestAsync(h.WallId, null, null, showsAccount: true);
         var id = await PendingIdAsync(h, sam.Id);
 
         await ServiceAs(h, h.Owner, push: push).DecideAsync(h.WallId, id, AccessRequestAction.Approve);
@@ -53,8 +53,8 @@ public sealed class WallAccessRequestDecisionTests
             await db.SaveChangesAsync();
         }
 
-        await ServiceAs(h, sam).RequestAsync(h.WallId, null, null);
-        await ServiceAs(h, kim).RequestAsync(h.WallId, null, null);
+        await ServiceAs(h, sam).RequestAsync(h.WallId, null, null, showsAccount: true);
+        await ServiceAs(h, kim).RequestAsync(h.WallId, null, null, showsAccount: true);
         await ServiceAs(h, h.Owner).DecideAsync(h.WallId, await PendingIdAsync(h, sam.Id), AccessRequestAction.ApproveAsGuest);
         await ServiceAs(h, h.Owner).DecideAsync(h.WallId, await PendingIdAsync(h, kim.Id), AccessRequestAction.Approve);
 
@@ -69,7 +69,7 @@ public sealed class WallAccessRequestDecisionTests
         await h.SeedWallAsync(holdCount: 0);
         await PublicReadKit.FlagAsync(h, h.WallId, true);
         var sam = await StrangerAsync(h, "sam");
-        await ServiceAs(h, sam).RequestAsync(h.WallId, null, null);
+        await ServiceAs(h, sam).RequestAsync(h.WallId, null, null, showsAccount: true);
         var id = await PendingIdAsync(h, sam.Id);
         var admin = ServiceAs(h, h.Owner);
 
@@ -88,7 +88,7 @@ public sealed class WallAccessRequestDecisionTests
         await h.SeedWallAsync(holdCount: 0);
         await PublicReadKit.FlagAsync(h, h.WallId, true);
         var sam = await StrangerAsync(h, "sam");
-        await ServiceAs(h, sam).RequestAsync(h.WallId, null, null);
+        await ServiceAs(h, sam).RequestAsync(h.WallId, null, null, showsAccount: true);
         var id = await PendingIdAsync(h, sam.Id);
         var member = await h.AddMemberAsync("member@test", WallRole.Member);
         var admin = await h.AddMemberAsync("admin@test", WallRole.Admin);
@@ -113,7 +113,13 @@ public sealed class WallAccessRequestDecisionTests
         var silent = await StrangerAsync(h, "Realname Silent");
         await ServiceAs(h, open).RequestAsync(h.WallId, "hello", "Alias");
         await ServiceAs(h, chosen).RequestAsync(h.WallId, null, "Sam from Sundays");
-        await ServiceAs(h, silent).RequestAsync(h.WallId, null, null);
+        await using (var db = h.CreateContext())
+        {
+            // Made before a name was asked for.
+            db.WallAccessRequests.Add(new WallAccessRequest { WallId = h.WallId, UserId = silent.Id, CreatedAt = DateTimeOffset.UtcNow });
+            await db.SaveChangesAsync();
+        }
+
 
         var items = await ServiceAs(h, h.Owner).PendingAsync(h.WallId);
 
@@ -138,12 +144,12 @@ public sealed class WallAccessRequestDecisionTests
         var clock = new MovableClock(Start);
         foreach (var name in new[] { "a", "b", "c" })
         {
-            await ServiceAs(h, await StrangerAsync(h, name), clock, push).RequestAsync(h.WallId, "a note with a name", null);
+            await ServiceAs(h, await StrangerAsync(h, name), clock, push).RequestAsync(h.WallId, "a note with a name", null, showsAccount: true);
         }
 
         await push.Received(1).NotifyAccessRequestedAsync(h.WallId, "Test Wall", 1, Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(h.Owner.Id)));
         clock.Now = Start.AddMinutes(61);
-        await ServiceAs(h, await StrangerAsync(h, "d"), clock, push).RequestAsync(h.WallId, null, null);
+        await ServiceAs(h, await StrangerAsync(h, "d"), clock, push).RequestAsync(h.WallId, null, null, showsAccount: true);
 
         await push.Received(1).NotifyAccessRequestedAsync(h.WallId, "Test Wall", 4, Arg.Any<IReadOnlyCollection<Guid>>());
         await push.Received(2).NotifyAccessRequestedAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<int>(), Arg.Any<IReadOnlyCollection<Guid>>());

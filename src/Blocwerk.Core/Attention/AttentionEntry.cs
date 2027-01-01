@@ -17,6 +17,12 @@ public sealed record AttentionEntry(AttentionKind Kind, Guid Id, string Title, D
     /// <summary>Gets the line of facts under it.</summary>
     public string? Detail { get; init; }
 
+    /// <summary>Gets the address of somebody asking to join, who was told it would be shown.</summary>
+    public string? Email { get; init; }
+
+    /// <summary>Gets a value indicating whether <see cref="Email"/> is confirmed.</summary>
+    public bool EmailConfirmed { get; init; }
+
     /// <summary>Gets the words on the link.</summary>
     public string? LinkText { get; init; }
 

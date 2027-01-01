@@ -25,7 +25,8 @@ internal static class AccessRequestMerge
         {
             if (request.Status == AccessRequestStatus.Blocked && blockedAlready.Add(request.WallId))
             {
-                request.UserId = targetUserId;
+                // The account that stays was not told anything: its name is not shown for another account's request.
+                (request.UserId, request.ShowsAccount) = (targetUserId, false);
             }
             else
             {

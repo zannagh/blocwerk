@@ -2237,6 +2237,10 @@ img.avatar { object-fit: cover; }
 .request-access-page .error { color: var(--danger-text); }
 .request-badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background: var(--danger-bg); color: var(--danger-text); }
 .request-row .request-name, .request-blocked .request-name { overflow-wrap: anywhere; }
+.request-email { margin: 0; overflow-wrap: anywhere; user-select: text; }
+.request-account { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.25rem 0.75rem; margin: 0 0 1rem; }
+.request-account dt { color: var(--text-secondary); }
+.request-account dd { margin: 0; overflow-wrap: anywhere; }
 .request-blocked-title { margin: 16px 0 4px; font-size: 1rem; }
 .request-blocked { list-style: none; margin: 0; padding: 0; }
 .request-blocked .report-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

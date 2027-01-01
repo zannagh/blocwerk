@@ -1,8 +1,10 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Attention;
 using Blocwerk.Core.Public.AccessRequests;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 using static Blocwerk.Core.Tests.Public.AccessRequestKit;
 
 namespace Blocwerk.Core.Tests.ApiAnswers;
@@ -21,6 +23,23 @@ public sealed class AccessRequestAnswersTests
 
         await host.AnswersAsDescribedAsync("GET", requests);
         await host.AnswersAsDescribedAsync("POST", requests, """{"note":"I climb here","shownName":"Sam"}""");
+    }
+
+    [Fact]
+    public async Task AnswersWithNamesAndAddresses_StayInNoCache()
+    {
+        using var h = await WallAsync();
+        var attention = Substitute.For<IAttentionService>();
+        attention.ListAsync(Arg.Any<CancellationToken>()).Returns(AttentionList.Empty);
+        await using var host = await AnswerHost.StartAsync(h, services => services
+            .AddSingleton<IWallAccessRequestService>(ServiceAs(h, h.Owner))
+            .AddSingleton(attention));
+        var requests = $"/api/v1/walls/{h.WallId}/access-requests";
+
+        foreach (var path in new[] { requests, $"{requests}/pending", "/api/v1/me/attention" })
+        {
+            Assert.Equal("no-store", await host.CacheControlAsync(path));
+        }
     }
 
     [Fact]

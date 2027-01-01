@@ -29,6 +29,10 @@
                         }
                         <span class="hint">account @AccountAge(item.AccountAgeDays)</span>
                     </div>
+                    @if (item.Email is not null)
+                    {
+                        <p class="request-email">@item.Email@(item.EmailConfirmed ? null : " (not confirmed)")</p>
+                    }
                     @if (!string.IsNullOrEmpty(item.Note))
                     {
                         <p class="report-note">@item.Note</p>
