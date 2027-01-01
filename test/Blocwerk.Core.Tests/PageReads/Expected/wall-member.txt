@@ -27,17 +27,14 @@ ISessionService.GetLoggingSessionAsync
 IWallTemperatureService.GetLatestReadingAsync
 IWallImageService.GetGalleryAsync
 IWall3DViewService.HasActiveGeometryAsync
-IWallFeed.CurrentAsync
-IWallFeed.CurrentAsync
 # wall changed
 IBoulderFeedbackService.GetBoulderListAsync
 ICurrentUserService.GetCurrentUserAsync
 IGradeDisputeReader.ForWallAsync
-IWallFeed.CurrentAsync
-IWallFeed.CurrentAsync
 IWallHoldTypeService.GetCatalogAsync
 IWallImageService.GetGalleryAsync
 IWallPanelService.GetHoldLinksAsync
 IWallPanelService.GetPanelsAsync
 IWallService.GetWallAsync
 IWallStyleService.GetCatalogAsync
+# live feed calls: 4

@@ -4,3 +4,4 @@ ICurrentUserService.GetCurrentUserAsync
 IGuestReadBudget.TryTake
 IScanViewService.GetPublicAsync
 # wall changed
+# live feed calls: 0

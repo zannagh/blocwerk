@@ -16,13 +16,9 @@ IWall3DViewService.HasActiveGeometryAsync
 IWallTemperatureService.GetLatestReadingAsync
 IWallImageService.GetGalleryAsync
 IWall3DViewService.HasActiveGeometryAsync
-IWallFeed.CurrentAsync
-IWallFeed.CurrentAsync
 # wall changed
 IBoulderService.CanCreateAnonymouslyAsync
 ICurrentUserService.GetCurrentUserAsync
-IWallFeed.CurrentAsync
-IWallFeed.CurrentAsync
 IWallHoldTypeService.GetCatalogAsync
 IWallImageService.GetGalleryAsync
 IWallPanelService.GetHoldLinksAsync
@@ -30,3 +26,4 @@ IWallPanelService.GetPanelsAsync
 IWallService.GetBoulderSetterNamesAsync
 IWallService.GetWallAsync
 IWallStyleService.GetCatalogAsync
+# live feed calls: 4

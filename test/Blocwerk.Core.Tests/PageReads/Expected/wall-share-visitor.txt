@@ -3,3 +3,4 @@ IKioskContext.InitializeAsync
 ICurrentUserService.GetCurrentUserAsync
 IGuestReadBudget.TryTake
 # wall changed
+# live feed calls: 0

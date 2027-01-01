@@ -30,3 +30,4 @@ IWallStyleService.GetCatalogAsync
 IWallHoldTypeService.GetCatalogAsync
 IGradeDisputeThreadService.GetAsync
 # wall changed
+# live feed calls: 0

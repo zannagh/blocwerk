@@ -18,8 +18,5 @@ IWall3DViewService.HasActiveGeometryAsync
 IScanViewService.GetAsync
 IWallStyleService.GetCatalogAsync
 IWallHoldTypeService.GetCatalogAsync
-IWallFeed.CurrentAsync
-IWallFeed.CurrentAsync
-IWallFeed.CurrentAsync
-IWallFeed.CurrentAsync
 # wall changed
+# live feed calls: 4

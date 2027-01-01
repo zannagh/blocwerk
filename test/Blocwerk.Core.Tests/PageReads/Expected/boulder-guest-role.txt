@@ -31,10 +31,6 @@ IWallStyleService.GetCatalogAsync
 IWallHoldTypeService.GetCatalogAsync
 IGradeDisputeThreadService.GetAsync
 IBoulderService.CanCreateAnonymouslyAsync
-IWallFeed.CurrentAsync
-IWallFeed.CurrentAsync
-IWallFeed.CurrentAsync
-IWallFeed.CurrentAsync
 # wall changed
 IActivityLogService.GetBoulderActivityAsync
 IAssetHashReader.WallPhotoAsync
@@ -59,11 +55,7 @@ IGradeVoteService.GetAsync
 IGradeVoteService.GetAsync
 IPhotoShapeReader.AspectsAsync
 IScanViewService.GetAsync
-IWallFeed.CurrentAsync
-IWallFeed.CurrentAsync
-IWallFeed.CurrentAsync
-IWallFeed.CurrentAsync
-IWallFeed.CurrentAsync
 IWallPanelService.GetHoldLinksAsync
 IWallPanelService.GetPanelsAsync
 IWallService.GetLiveHoldPlacesAsync
+# live feed calls: 9

@@ -31,3 +31,4 @@ IWallPanelService.GetHoldLinksAsync
 IWallPanelService.GetPanelsAsync
 IWallService.GetWallByShareTokenAsync
 IWallStyleService.GetCatalogAsync
+# live feed calls: 0

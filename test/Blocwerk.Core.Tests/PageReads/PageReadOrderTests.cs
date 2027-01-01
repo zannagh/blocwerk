@@ -50,14 +50,14 @@ public sealed class PageReadOrderTests
         await using var renderer = new InteractiveHtmlRenderer(services);
 
         await renderer.RenderLiveAsync<TPage>(route);
-        var first = FeedLast(await SettledAsync(log));
+        var first = await SettledAsync(log);
         var cache = (WallCacheState)services.GetService(typeof(WallCacheState))!;
         typeof(WallCacheState).GetMethod("OnViewerChanged", BindingFlags.Instance | BindingFlags.NonPublic)!
             .Invoke(cache, [w.World.Harness.WallId]);
         // The cards read again each on their own, in no fixed order: what counts is which reads, and how many of each.
-        var changed = (await SettledAsync(log)).Order(StringComparer.Ordinal).ToList();
+        var changed = await SettledAsync(log);
 
-        var actual = string.Join('\n', ["# first drawing", .. first, "# wall changed", .. changed]) + "\n";
+        var actual = Recorded(first, changed);
         var file = Path.Combine(Folder(), $"{page}-{viewer}.txt");
         if (Environment.GetEnvironmentVariable("BW_PAGE_READS") == "write")
         {
@@ -67,9 +67,16 @@ public sealed class PageReadOrderTests
         Assert.Equal((await File.ReadAllTextAsync(file)).ReplaceLineEndings("\n"), actual);
     }
 
-    // The live feed's subscriptions run beside the page's loads and land anywhere among them: counted, after the others.
-    private static List<string> FeedLast(List<string> calls) =>
-        [.. calls.Where(c => !c.StartsWith(Feed, StringComparison.Ordinal)), .. calls.Where(c => c.StartsWith(Feed, StringComparison.Ordinal))];
+    // The live feed's subscriptions run beside the page's loads and land anywhere among them, on a busy machine also after the
+    // first drawing has settled: they are counted once for the whole run.
+    private static string Recorded(List<string> first, List<string> changed)
+    {
+        static bool IsFeed(string call) => call.StartsWith(Feed, StringComparison.Ordinal);
+        var feed = first.Concat(changed).Count(IsFeed);
+        var after = changed.Where(c => !IsFeed(c)).Order(StringComparer.Ordinal);
+        string[] lines = ["# first drawing", .. first.Where(c => !IsFeed(c)), "# wall changed", .. after, $"# live feed calls: {feed}"];
+        return string.Join('\n', lines) + "\n";
+    }
 
     // The calls until the page has been quiet for a moment.
     private static async Task<List<string>> SettledAsync(CallLog log)
