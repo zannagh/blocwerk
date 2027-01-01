@@ -136,6 +136,17 @@
 .boulder-hold-products img { width: 48px; height: 48px; object-fit: contain; border-radius: 6px; background: rgba(127, 127, 127, 0.12); }
 .boulder-hold-products .bhp-count { opacity: 0.7; }
 .boulder-hold-products a { margin-left: auto; }
+.hold-shapes { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.boulder-hold-products li .hold-shapes { margin-left: auto; justify-content: flex-end; }
+.boulder-hold-products li a + .hold-shapes { margin-left: 0; }
+.hold-shapes li { display: flex; align-items: center; gap: 0.5rem; }
+.hold-shape-label { font-size: 0.9em; color: var(--text-secondary); overflow-wrap: anywhere; }
+.hold-shape-button {
+    min-height: 44px; min-width: 4.5rem; padding: 0 0.9rem; border: 1px solid var(--border); border-radius: var(--r-md);
+    background: var(--bg-surface); color: var(--text-heading); font: 600 0.9rem var(--font-body); cursor: pointer;
+}
+.hold-inventory .hi-group > .hold-shapes { grid-column: 1 / -1; flex-direction: column; align-items: stretch; margin-top: 0.4rem; }
+.hold-inventory .hi-group > .hold-shapes li { justify-content: space-between; }
 
 /* A pinch's squeeze axis (HoldSqueezeMark.razor): amber, so it never reads as the white pull arrow. */
 .hold-squeeze line, .hold-squeeze polyline {
@@ -193,6 +204,7 @@
     }
     .hold-inventory .hi-table .hi-group > * { grid-column: auto; grid-row: 1; }
     .hold-inventory .hi-table .hi-foot { display: contents; }
+    .hold-inventory .hi-table .hi-group > .hold-shapes { grid-column: 2 / -1; grid-row: 2; flex-direction: row; justify-content: flex-start; margin-top: 0; }
     .hold-inventory .hi-table .hi-price { grid-column: 6; grid-row: 1; }
     .hold-inventory .hi-table .hi-actions { grid-column: 7; grid-row: 1; justify-content: flex-end; }
     .hold-inventory .hi-table .hi-head { display: grid; border-top: none; font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); padding: 0.25rem 0; }

@@ -19,6 +19,7 @@ public partial class HoldProductPicker
     private HoldProductView? current;
     private HoldProductView? shared;
     private ElementReference opener;
+    private Blocwerk.Shared.Ui.Inventory.HoldShapeRef? shape;
     private bool focusOpener;
     private string? dropped;
     private bool canEdit;
@@ -91,7 +92,7 @@ public partial class HoldProductPicker
             return;
         }
 
-        dropped = null;
+        (dropped, shape) = (null, null);
         var generation = session.Generation;
         var shown = ProductId is { } id ? await SeenAsync(id) : null;
         var editable = shown is not null && await Products.CanEditAsync(shown.Id);
@@ -100,6 +101,9 @@ public partial class HoldProductPicker
             (current, canEdit) = (shown, editable);
         }
     }
+
+    private Blocwerk.Contracts.Documents.HoldsDocumentProduct Shaped(HoldProductView view) =>
+        Blocwerk.Web.Components.Shared.HoldProducts.ShapedProduct.Of(view, WallId);
 
     // As the wall shows it; the shared one where the wall may not be read (nothing of it is edited then).
     private async Task<HoldProductView?> SeenAsync(Guid id) => await Walls.GetAsync(WallId, id) ?? await Products.GetAsync(id);

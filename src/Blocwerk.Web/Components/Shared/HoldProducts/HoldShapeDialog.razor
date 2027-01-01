@@ -1,0 +1,71 @@
+@* A hold's 3D shape, ready to turn: by finger or mouse, or with the arrow keys once the picture has the focus. *@
+@namespace Blocwerk.Web.Components.Shared.HoldProducts
+@using Blocwerk.Shared.Ui.Inventory
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<Modal PanelClass="product-modal shape-modal" AriaLabel="@($"3D shape of {Shape.Title}")" OnClose="OnClose">
+    <div class="hold-shape-head">
+        <h3>@Shape.Title</h3>
+        <button type="button" class="hold-shape-button" aria-label="Close" @onclick="() => OnClose.InvokeAsync()">&times;</button>
+    </div>
+    <div class="hold-shape-stage" @ref="stage" tabindex="0" role="img" aria-label="3D shape of @Shape.Title. Arrow keys turn it."></div>
+    <p class="option-hint" role="status">@(failed ? "The shape could not be shown." : "Turn with one finger, or with the arrow keys.")</p>
+</Modal>
+
+@code {
+    private ElementReference stage;
+    private IJSObjectReference? module;
+    private IJSObjectReference? viewer;
+    private bool failed;
+
+    /// <summary>What to show.</summary>
+    [Parameter, EditorRequired] public HoldShapeRef Shape { get; set; } = default!;
+
+    /// <summary>The dialog was closed.</summary>
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/hold-shape-viewer.js");
+            viewer = await module.InvokeAsync<IJSObjectReference>("mount", stage, Shape.Url);
+        }
+        catch (JSException)
+        {
+            failed = true;
+            StateHasChanged();
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or OperationCanceledException or ObjectDisposedException)
+        {
+            // Closed or gone while it loaded.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (viewer is not null)
+            {
+                await viewer.InvokeVoidAsync("dispose");
+                await viewer.DisposeAsync();
+            }
+
+            if (module is not null)
+            {
+                await module.DisposeAsync();
+            }
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException or ObjectDisposedException)
+        {
+            // The page is going; the viewer goes with it.
+        }
+    }
+}

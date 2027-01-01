@@ -41,6 +41,10 @@ public partial class HoldInventoryList
     [Parameter]
     public EventCallback<Guid> OnEdit { get; set; }
 
+    /// <summary>Gets or sets what a product's 3D button does; left unset where no viewer can be opened.</summary>
+    [Parameter]
+    public EventCallback<HoldShapeRef> OnShowShape { get; set; }
+
     /// <summary>Puts the focus back on a product's Edit button, without scrolling there.</summary>
     /// <param name="productId">The product.</param>
     /// <returns>A task.</returns>

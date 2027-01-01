@@ -286,6 +286,15 @@ internal sealed class SeedWalls
                 db, built.Wall, db.WallPanels.Local.Single(p => p.WallId == built.Wall.Id), productOwners[engine].Id, engine);
         }
 
+        var shapeOwners = new[] { "chromium", "webkit" }.ToDictionary(b => b, b => AddUser($"shapes-{b}@browser.test", $"Shapes {b}"));
+        var shapeWalls = shapeOwners.ToDictionary(o => o.Key, o => AddWall($"Hold shapes {o.Key}", o.Value, panels: 1, seed: 240));
+        var shapeBoulders = new Dictionary<string, Guid>();
+        foreach (var (engine, built) in shapeWalls)
+        {
+            shapeBoulders[engine] = await SeedHoldShapes.AddAsync(
+                db, settings, built.Wall, db.WallPanels.Local.Single(p => p.WallId == built.Wall.Id), shapeOwners[engine].Id, engine);
+        }
+
         // Only for the landing page's pictures: the seeder runs from the repository's root (harness/environment.mjs).
         var showcase = Environment.GetEnvironmentVariable("BW_SHOWCASE") == "1" ? AddUser("alex@browser.test", "Alex") : null;
         var showcaseWall = Guid.Empty;
@@ -362,11 +371,15 @@ internal sealed class SeedWalls
                 ["tick-webkit"] = new(tove.Id, tove.DisplayName),
                 ["products-chromium"] = new(productOwners["chromium"].Id, productOwners["chromium"].DisplayName),
                 ["products-webkit"] = new(productOwners["webkit"].Id, productOwners["webkit"].DisplayName),
+                ["shapes-chromium"] = new(shapeOwners["chromium"].Id, shapeOwners["chromium"].DisplayName),
+                ["shapes-webkit"] = new(shapeOwners["webkit"].Id, shapeOwners["webkit"].DisplayName),
             },
             new Dictionary<string, SeededWall>(modelChecks)
             {
                 ["products-chromium"] = new(productWalls["chromium"].Wall.Id, productWalls["chromium"].Shas, null, null, null, null),
                 ["products-webkit"] = new(productWalls["webkit"].Wall.Id, productWalls["webkit"].Shas, null, null, null, null),
+                ["shapes-chromium"] = new(shapeWalls["chromium"].Wall.Id, shapeWalls["chromium"].Shas, null, null, null, null, shapeBoulders["chromium"]),
+                ["shapes-webkit"] = new(shapeWalls["webkit"].Wall.Id, shapeWalls["webkit"].Shas, null, null, null, null, shapeBoulders["webkit"]),
                 ["spray-chromium"] = new(lookedChromium.Wall.Id, lookedChromium.Shas, null, null, null, null),
                 ["spray-webkit"] = new(lookedWebkit.Wall.Id, lookedWebkit.Shas, null, null, null, null),
                 ["unread-chromium"] = new(unread["chromium"].Wall.Id, unread["chromium"].Shas, null, null, null, null),

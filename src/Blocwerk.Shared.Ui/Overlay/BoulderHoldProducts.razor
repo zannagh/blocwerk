@@ -23,6 +23,7 @@
                     {
                         <a href="@url" target="_blank" rel="noopener noreferrer nofollow">Buy</a>
                     }
+                    <Blocwerk.Shared.Ui.Inventory.HoldShapeButtons Product="product" ShareToken="@ShareToken" OnShow="OnShowShape" />
                 </li>
             }
         </ul>
@@ -41,6 +42,9 @@
 
     /// <summary>The product of each of the boulder's holds (null for a hold without one).</summary>
     [Parameter] public IEnumerable<Guid?> HoldProducts { get; set; } = [];
+
+    /// <summary>What a 3D button does; left unset where no viewer can be opened.</summary>
+    [Parameter] public EventCallback<Blocwerk.Shared.Ui.Inventory.HoldShapeRef> OnShowShape { get; set; }
 
     private List<(HoldsDocumentProduct Product, int Count)> Rows =>
     [
