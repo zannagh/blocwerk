@@ -20,9 +20,9 @@ IGradeVoteService.GetAsync
 ICommentService.GetCommentsAsync
 IBetaVideoService.GetVideosAsync
 IBoulderService.GetVariantsAsync
+ICurrentUserService.GetCurrentUserAsync
 ISessionService.GetActiveSessionAsync
 ISessionService.GetLoggingSessionAsync
-ICurrentUserService.GetCurrentUserAsync
 ICommentService.GetCommentsAsync
 IBetaVideoService.GetVideosAsync
 IActivityLogService.GetBoulderActivityAsync

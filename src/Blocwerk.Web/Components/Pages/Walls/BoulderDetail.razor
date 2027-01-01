@@ -80,59 +80,8 @@ else
            transparent and the DOM order below is the stack: (header, view and ascent buttons first, by CSS order)
            then the details block and notices of the left column, then this column, then the long-form row. *@
         <div class="boulder-side-col">
-        @if (_viewer.IsGuest)
-        {
-            <div class="bw-anon-notice">@Blocwerk.Core.Access.GuestReadOnlyException.Refusal</div>
-        }
-        else if (!_viewer.IsAnonymous)
-        {
-            @* A draft can't be logged (the server rejects it, the offline queue drops it as
-               permanent); don't offer the ascent buttons until it's published. *@
-            @if (!_boulder.IsDraft)
-            {
-                <BoulderAttemptBar BoulderId="_boulder.Id" Grade="@_boulder.Grade" LapGrades="_boulder.LapGrades" WallId="_boulder.WallId" />
-            }
-        }
-        else
-        {
-            @* Two different anonymous viewers, two different next steps. On a tablet nobody logs IN;
-               they tap their own name on the kiosk picker, and pointing them at a login page they are
-               not meant to complete is what this whole fix is about. *@
-            @if (KioskContext.IsKiosk)
-            {
-                @* A draft can't be logged, so don't offer the buttons for one — same rule as the
-                   signed-in bar above. *@
-                @if (!_boulder.IsDraft)
-                {
-                    <KioskAttemptPicker BoulderId="_boulder.Id" Grade="@_boulder.Grade" LapGrades="_boulder.LapGrades" />
-                }
-
-                <div class="bw-anon-notice">
-                    <a href="/kiosk/users">Pick yourself</a> to log attempts and comment.
-                </div>
-            }
-            else if (_boulder.Wall.IsDemo)
-            {
-                <DemoSignInNotice />
-            }
-            else if (_viewer.IsShareGuest)
-            {
-                <div class="bw-anon-notice">
-                    Open an invite link from a member to join this wall, comment and log ticks.
-                </div>
-            }
-            else if (KioskViewing.IsVisitor(KioskContext))
-            {
-                <div class="bw-anon-notice">You're visiting as a guest: look around, nothing can be logged or changed.</div>
-            }
-            else if (IsPublicGuest) { <GuestAttemptBar WallId="WallId" BoulderId="BoulderId" SignedIn="PublicReader.SignedIn" /> }
-            else
-            {
-                <div class="bw-anon-notice">
-                    <a href="@GuestAccessHref(WallId)">@GuestAccessLabel</a> to log attempts and comment.
-                </div>
-            }
-        }
+        <BoulderViewerNotice Boulder="_boulder" Viewer="_viewer" WallId="WallId" BoulderId="BoulderId" IsPublicGuest="IsPublicGuest"
+                             SignedIn="PublicReader.SignedIn" AccessHref="@GuestAccessHref(WallId)" AccessLabel="@GuestAccessLabel" />
 
         <BoulderRulesSummary Boulder="_boulder" Marks="DisputeMarks" />
 
@@ -154,19 +103,7 @@ else
         {
             @if (!_boulder.IsDraft)
             {
-                <details class="backdate-card">
-                    <summary>Log at a specific time</summary>
-                    <div class="backdate-body">
-                        <label class="backdate-label" for="bw-backdate">When did you climb it?</label>
-                        <input id="bw-backdate" type="datetime-local" class="backdate-input" disabled="@(!RendererInfo.IsInteractive)" @bind="_backdateTime" />
-                        <LapPicker @key="_boulder.Id" @ref="_backdateLaps" Grade="@_boulder.Grade" LapGrades="_boulder.LapGrades" OnServer="true" />
-                        <div class="attempt-buttons" role="group" aria-label="@(RendererInfo.IsInteractive ? "Log at this time" : "Connecting…")">
-                            <button type="button" class="attempt-btn try" disabled="@(!RendererInfo.IsInteractive)" @onclick="() => LogBackdated(AttemptType.Attempt)">Attempt</button>
-                            <button type="button" class="attempt-btn send" disabled="@(!RendererInfo.IsInteractive)" @onclick="() => LogBackdated(AttemptType.Send)">Send</button>
-                            <button type="button" class="attempt-btn flash" disabled="@(!RendererInfo.IsInteractive)" @onclick="() => LogBackdated(AttemptType.Flash)">Flash</button>
-                        </div>
-                    </div>
-                </details>
+                <BoulderBackdateCard @ref="_backdate" Boulder="_boulder" @bind-Time="_backdateTime" OnLog="LogBackdated" />
             }
 
             @if (ShowsProjects && !_boulder.IsDraft && !_boulder.IsArchived)
@@ -177,36 +114,7 @@ else
             <BoulderMarkToggles BoulderId="_boulder.Id" IsFavorite="_isFavorite" IsProject="_isProject"
                                 ShowProject="ShowsProjects" />
 
-            <div class="rating-section">
-                <div class="rating-summary">
-                    @if (_rating.Count > 0)
-                    {
-                        <StarRating Value="@(_rating.Average ?? 0)" ReadOnly="true" />
-                        <span class="rating-avg">@_rating.Average?.ToString("0.0")</span>
-                        <span class="rating-count">(@_rating.Count rating@(_rating.Count != 1 ? "s" : ""))</span>
-                    }
-                    else
-                    {
-                        <span class="rating-empty">No ratings yet</span>
-                    }
-                </div>
-                <div class="rating-mine">
-                    <span class="rating-mine-label">Your rating</span>
-                    <StarRating Value="@(_rating.MyRating ?? 0)" ActionBoulderId="_boulder.Id"
-                                ContainerId="bw-my-rating" />
-                    @if (_rating.MyRating.HasValue)
-                    {
-                        @* Server-only: there is no "remove rating" action in the offline
-                           queue, so this needs a live circuit. Re-rating works offline. *@
-                        <UntilLive>
-                            <button type="button" class="rating-clear" @onclick="ClearRating" title="Clear your rating" aria-label="Clear your rating">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                                     stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-                            </button>
-                        </UntilLive>
-                    }
-                </div>
-            </div>
+            <BoulderRatingCard Rating="_rating" BoulderId="_boulder.Id" OnClear="ClearRating" />
 
         }
         </div>
@@ -270,7 +178,9 @@ else
 
 @code {
     [Parameter] public Guid WallId { get; set; }
+
     [Parameter] public Guid BoulderId { get; set; }
+
     [Parameter] public string? ShareToken { get; set; }
 
     /// <summary>The style of the list this boulder was opened from (<c>?style=</c>), so back returns to that very list.</summary>
@@ -291,132 +201,49 @@ else
     // navigation keeps this component alive (same route template, new parameters), so these guard a
     // reload against unchanged params — see OnParametersSetAsync, mirroring WallDetail.
     private Guid _loadedWallId;
+
     private Guid _loadedBoulderId;
+
     private string? _loadedShareToken;
 
     private Boulder? _boulder;
+
     private AttemptSummary _summary = new(0, false, false);
 
     // The inline 3D view instead of the photos (the header's "3D" button; only on "Now").
     private bool _show3D;
 
     private string? _publishError;
+
     private string? _toast;
 
     private BoulderActivityFeed? _activityFeed;
+
     private BoulderComments? _commentList;
+
     private BoulderBetaVideos? _betaVideos;
 
-    // A reported boulder drops out of the reporter's view: back to the list, the report is with the admins.
-    private void LeaveReportedBoulder() => Navigation.NavigateTo($"/walls/{WallId}?view=boulders");
     // Of two reads of the boulder at once the later one counts (LoadBoulder).
     private int _boulderReads;
+
     private int _boulderLanded;
 
     private GradeVotes? _gradeVotes;
+
     private bool _isFavorite;
+
     private bool _isProject;
 
     // Projects are a signed-in member's own; a kiosk tablet is shared, so whoever is picked there has none on it.
     private bool ShowsProjects => !_viewer.IsAnonymous && !KioskContext.IsKiosk;
+
     private RatingInfo _rating = new(null, 0, null);
 
     private DateTime _backdateTime = DateTime.Now;
-    private LapPicker? _backdateLaps;
+
+    private BoulderBackdateCard? _backdate;
 
     private DotNetObjectReference<BoulderDetail>? _selfRef;
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender)
-        {
-            // Attempts, ratings, favourites and comments are written by the DOM handler in
-            // offline-actions.js, never by this component. This is how the page learns that
-            // the queue reached the server and pulls the real state back down.
-            _selfRef = DotNetObjectReference.Create(this);
-            try
-            {
-                await JS.InvokeVoidAsync("blocwerkOfflineActions.registerRefresh", _selfRef, System.Diagnostics.Stopwatch.GetElapsedTime(_startedAt).TotalMilliseconds);
-            }
-            catch (Exception)
-            {
-                // Never let a missing/failed interop take the page down: without the callback
-                // the queue still delivers, the page just needs a manual reload to catch up.
-            }
-        }
-
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        _ = Turn.LeaveAsync();
-        Cache.Changed -= OnCacheChanged;
-        _statsFeed?.Dispose();
-        if (_selfRef != null)
-        {
-            try
-            {
-                await JS.InvokeVoidAsync("blocwerkOfflineActions.unregisterRefresh", _selfRef);
-            }
-            catch (Exception)
-            {
-                // The circuit is usually already gone by the time a component is disposed —
-                // precisely the case this whole feature exists for — and JS.InvokeVoidAsync
-                // then throws JSDisconnected/ObjectDisposed/TaskCanceled depending on how it
-                // died. A dispose path must swallow all of them; the JS side drops the stale
-                // reference on its own when invoking it fails.
-            }
-
-            _selfRef.Dispose();
-            _selfRef = null;
-        }
-    }
-
-    /// <summary>
-    /// Called by offline-actions.js after the queue actually delivered something (and after a
-    /// circuit reconnect). Everything the four queued actions can touch is re-read here, so the
-    /// optimistic <c>bw-opt-*</c> classes are replaced by a normal server render.
-    /// </summary>
-    [JSInvokable]
-    public async Task OnOfflineQueueFlushed()
-    {
-        if (IsPublicGuest) return;
-
-        // Each read-back is independent: the four queued actions land in four different places, and
-        // one of them failing says nothing about the other three. Running them under a single
-        // try/catch meant a failed favourite read skipped the comment and activity reloads
-        // entirely, so a comment that HAD reached the server never appeared until the next
-        // navigation.
-        Func<Task>? activity = _activityFeed is { } feed ? feed.ReloadAsync : null;
-        Func<Task>? comments = _commentList is { } list ? list.ReloadAsync : null;
-        Func<Task>? videos = _betaVideos is { } clips ? clips.ReloadAsync : null;
-
-        var failure = await ReloadSequence.RunAsync(
-            async () =>
-            {
-                await LoadBoulder();
-                if (!_viewer.IsAnonymous)
-                {
-                    _isFavorite = await FeedbackService.IsFavoritedAsync(BoulderId);
-                    _isProject = ShowsProjects && await ProjectService.IsProjectAsync(BoulderId);
-                    _rating = await FeedbackService.GetRatingAsync(BoulderId);
-                }
-            },
-            activity,
-            comments,
-            videos);
-
-        if (failure != null)
-        {
-            // The action itself is already saved server-side; only the read-back failed.
-            // Say so instead of leaving a stale page that looks like nothing happened.
-            // Not "try again": what the person did is saved, only the page is old.
-            var text = ActionErrorText.Describe(failure, Logger, "Synced, but the page could not refresh", WallId, "Reload the page.");
-            await InvokeAsync(() => ShowToast(text));
-        }
-
-        await InvokeAsync(StateHasChanged);
-    }
 
     /// <summary>
     /// The boulder's setters as a human list: "A", "A &amp; B", or "A, B &amp; C". Empty when the
@@ -437,448 +264,4 @@ else
     /// name of a system row. Also null-safe, which the direct <c>CreatedBy.Name</c> deref was not.
     /// </summary>
     private string CreatorDisplay => GuestPage?.Credits[BoulderId] ?? BoulderSetterNames.Describe(null, _boulder?.CreatedBy);
-
-    /// <summary>
-    /// Switches the view between today's wall and the historic one. Explicit state rather than a
-    /// flip, so the two toggle buttons each say where they GO and pressing the active one is a no-op
-    /// reload rather than a surprise switch.
-    /// </summary>
-    private async Task ShowGenerationAsync(bool historic)
-    {
-        ShownHolds.ShowHistoric = historic;
-        _show3D &= !historic;
-
-        // All three have to move together: the holds are re-resolved onto the generation being shown,
-        // LoadWallHolds swaps the schematic hold data, and the photos underneath come from the panel
-        // rows — without re-fetching them "Then" would show old holds on today's images.
-        await ShownHolds.ResolveRenderHoldsAsync();
-        await ShownHolds.LoadWallHoldsAsync();
-        await PanelView.LoadAsync();
-    }
-
-    /// <summary>The header's photo / 3D button. The 3D model is today's wall, so 3D asked for on "Then" goes to "Now" first.</summary>
-    private async Task SetShow3DAsync(bool show)
-    {
-        if (show && ShownHolds.ShowHistoric)
-        {
-            await ShowGenerationAsync(historic: false);
-        }
-
-        _show3D = show;
-    }
-
-    private async Task PublishDraft()
-    {
-        try
-        {
-            await BoulderService.PublishBoulderAsync(BoulderId);
-            await LoadBoulder();
-        }
-        catch (Exception ex)
-        {
-            _publishError = ActionErrorText.Describe(ex, Logger, "Could not publish the boulder", WallId);
-        }
-    }
-
-    // Only the once-per-instance cache subscription lives here. The route-dependent boulder load runs
-    // in OnParametersSetAsync so boulder→boulder navigation, which keeps this component alive under
-    // enhanced navigation, actually reloads instead of showing the first boulder. See WallDetail.
-    protected override void OnInitialized()
-    {
-        if (_firstLoad is null)
-        {
-            Cache.Changed += OnCacheChanged;
-        }
-    }
-
-    // Reloads whenever the route names a different boulder (or wall, or share token). On a retained
-    // component the parameters change without OnInitialized re-running, so without this the page would
-    // keep showing the boulder it first loaded — the "wrong boulder after sort/click" bug.
-    protected override Task OnParametersSetAsync() =>
-        _loadedWallId == WallId && _loadedBoulderId == BoulderId && _loadedShareToken == ShareToken
-            ? _firstLoad ?? Task.CompletedTask
-            : LoadNextRouteAsync();
-
-    private async Task LoadRouteAsync()
-    {
-        _loadedWallId = WallId;
-        _loadedBoulderId = BoulderId;
-        _loadedShareToken = ShareToken;
-
-        // Blank the previous boulder (and everything derived from it) before the new load so a
-        // retained component can never flash the wrong boulder, and stale permissions/holds can't
-        // survive a load that ends not-found.
-        _boulder = null;
-        _viewer.Reset();
-        ShownHolds.Reset();
-        PanelView.Forget();
-        _isFavorite = false;
-        _isProject = false;
-        _rating = new(null, 0, null);
-        _publishError = null;
-        _statsFeed?.Dispose();
-        _statsFeed = null;
-        if (await DecideGuestAsync(WallId))
-        {
-            if (RendererInfo.IsInteractive) await LoadPublicBoulderAsync();
-            return;
-        }
-
-        OpenStatsFeed();
-        if (!_holdsFirstDrawing)
-        {
-            StateHasChanged();
-        }
-
-        await LoadForCurrentRouteAsync();
-        await ReadFirstCardsAsync();
-        ReleaseStats();
-    }
-
-    private async Task LoadForCurrentRouteAsync()
-    {
-        if (!string.IsNullOrEmpty(ShareToken))
-        {
-            _viewer.IsAnonymous = true;
-            try
-            {
-                var user = await CurrentUserService.GetCurrentUserAsync();
-
-                // Ticks, comments and favorites are for the wall's members, and the services refuse anyone else.
-                // A signed-in NON-member on the share link therefore reads like a guest (as on WallDetail) and is
-                // offered the join link instead of buttons that could only fail.
-                if (await WallService.IsMemberAsync(WallId))
-                {
-                    _viewer.UserId = user.Id;
-                    _viewer.IsAnonymous = false;
-                }
-                else
-                {
-                    _viewer.IsShareGuest = true;
-                }
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                // No signed-in user behind the share link; the viewer stays anonymous.
-                Logger.LogDebug(ex, "Share-token viewer of boulder {BoulderId} is not signed in", BoulderId);
-            }
-
-            _boulder = await BoulderService.GetBoulderByShareTokenAsync(BoulderId, ShareToken);
-        }
-        else
-        {
-            try
-            {
-                var user = await CurrentUserService.GetCurrentUserAsync();
-                _viewer.UserId = user.Id;
-                _viewer.IsAppAdmin = DeleteButtons.IsModerator(isWallAdmin: false, user.Role, KioskContext.IsKiosk);
-                await LoadBoulder();
-            }
-            catch (UnauthorizedAccessException)
-            {
-                // Same rule as the wall page, and for the same reason: a registered tablet with
-                // nobody picked reads its own wall's boulders read-only rather than being sent to a
-                // login it cannot complete. Opening a boulder IS what the tablet is for. Everyone
-                // else anonymous — and a kiosk aimed at another wall — still goes to sign in.
-                if (!KioskViewing.AllowsAnonymousViewOf(KioskContext, WallId))
-                {
-                    Navigation.NavigateTo("/account/login", replace: true);
-                    return;
-                }
-
-                _viewer.IsAnonymous = true;
-                _viewer.UserId = Guid.Empty;
-                await LoadBoulder();
-            }
-        }
-
-        // The route names a wall AND a boulder, and nothing tied the two together: a boulder from
-        // another wall loaded happily under this wall's id, and everything below (holds, panels,
-        // photo urls, the activity feed) would then be resolved against the WRONG wall. Treat the
-        // mismatch as not-found — the same answer as a boulder that does not exist.
-        if (_boulder != null && _boulder.WallId != WallId)
-        {
-            _boulder = null;
-        }
-
-        // Drafts are visible to every wall member now (they just can't be logged until published),
-        // so a non-creator is no longer redirected away from a draft.
-
-        if (_boulder != null)
-        {
-            await LoadBoulderContextAsync();
-        }
-        else
-        {
-            await LeadToSectionAsync();
-        }
-    }
-
-    private async Task LoadBoulderContextAsync()
-    {
-        _viewer.IsCreator = _boulder!.CreatedByUserId == _viewer.UserId;
-
-        // A setter (or co-setter) of this boulder may edit/revise/publish it just like the
-        // creator — the server enforces the same rule. Meaningless for an anonymous viewer.
-        _viewer.IsSetter = !_viewer.IsAnonymous && _boulder.Setters.Any(s => s.UserId == _viewer.UserId);
-
-        // A wall admin (a WallRole.Admin member of this wall) may revise ANY boulder on the
-        // wall, not only the ones they created — same membership-role check used across the
-        // wall UI. Only meaningful for a signed-in viewer on the normal (non-share) path; the
-        // boulder's own Wall include carries no Members, so read the wall from the cache.
-        if (!_viewer.IsAnonymous && string.IsNullOrEmpty(ShareToken))
-        {
-            // The wall owner counts as an admin even without an explicit Admin member row, and so does an admin
-            // of the wall's gym, matching WallAdminGuard on the server — otherwise they would be offered no revise
-            // entry point yet the server would accept the revise.
-            // Not the cached wall: it carries every hold's outline, and this page needs none of them.
-            var caller = await Standings.ReadAsync(WallId, CurrentUserService);
-            _viewer.IsAdmin = caller?.IsAdmin == true;
-            _viewer.IsGuest = caller?.IsGuest == true;
-            _viewer.CanWriteAttempts = caller?.IsMember == true;
-        }
-
-        ShownHolds.HoldIds = _boulder.BoulderHolds.Select(bh => bh.HoldId).ToHashSet();
-
-        // A live boulder may now be fully re-edited by the creator or a wall admin even after
-        // others have sent it, so there is no longer a "sent by others" gate to pre-compute here.
-
-        // A boulder whose holds are all gone from today's panels can only be read on the old wall, so
-        // open THAT one; a carried boulder still renders on today's wall and opens there.
-        await ShownHolds.ResolveHistoricGenerationAsync();
-        ShownHolds.ShowHistoric = await ShownHolds.ShouldOpenHistoricAsync();
-        await ShownHolds.ResolveRenderHoldsAsync();
-        await ShownHolds.LoadWallHoldsAsync();
-        await PanelView.LoadAsync();
-        if (!_viewer.IsAnonymous)
-        {
-            _isFavorite = await FeedbackService.IsFavoritedAsync(BoulderId);
-            _isProject = ShowsProjects && await ProjectService.IsProjectAsync(BoulderId);
-            _rating = await FeedbackService.GetRatingAsync(BoulderId);
-        }
-    }
-
-    /// <summary>
-    /// Live-refresh when this boulder (or its wall) changes on any circuit — so a co-owner's revise
-    /// or grade change appears without a reload. Skipped for anonymous share viewers (their reads go
-    /// through the uncached share path) and while the name/grade form is open, so a background reload
-    /// never discards an in-progress edit.
-    /// </summary>
-    private void OnCacheChanged(WallCacheChange change)
-    {
-        // Share viewers are skipped by TOKEN, not only by _viewer.IsAnonymous: a signed-in viewer following
-        // a share link has _viewer.IsAnonymous == false even with no membership on this wall, and their
-        // reads go through the uncached share path that this cache signal says nothing about.
-        if (change.Scope == WallCacheChangeScope.WallList || _viewer.IsAnonymous || !string.IsNullOrEmpty(ShareToken))
-        {
-            return;
-        }
-
-        if (change.BoulderId != BoulderId && change.WallId != WallId)
-        {
-            return;
-        }
-
-        _ = InvokeAsync(async () =>
-        {
-            try
-            {
-                await LoadBoulder();
-                if (_boulder != null)
-                {
-                    // ShownHolds.HoldIds is NOT set from the raw holds here: ResolveRenderHoldsAsync
-                    // below owns it, and seeding it from the current generation first is how the ids
-                    // and the holds on screen came to describe different generations.
-
-                    // A promote on another circuit moves the wall's generation and the boulder's
-                    // lineage under us, so the cached answer would be stale exactly when it matters.
-                    await ShownHolds.ResolveHistoricGenerationAsync();
-                    if (!ShownHolds.CanViewHistoric)
-                    {
-                        // Nothing older left to show: drop out of "Then" rather than labelling
-                        // today's wall as the old one.
-                        ShownHolds.ShowHistoric = false;
-                    }
-
-                    await ShownHolds.ResolveRenderHoldsAsync();
-                    await ShownHolds.LoadWallHoldsAsync();
-                    await PanelView.LoadAsync();
-                }
-
-                if (!_holdsFirstDrawing)
-                {
-                    StateHasChanged();
-                }
-            }
-            catch (Exception ex)
-            {
-                Logger.LogFailedRead(ex, "changed state", this);
-                // A transient reload failure should leave the current view in place, not crash it.
-            }
-        });
-    }
-
-    /// <summary>
-    /// Re-reads the boulder through the SAME path the initial load used. The share path must stay on
-    /// <c>GetBoulderByShareTokenAsync</c>: the cached read is filtered by wall membership, so for a
-    /// signed-in viewer who is NOT a member of this wall it returns null and a reload would blank the
-    /// page they were legitimately shown. Anonymous viewers hit the same wall by a different route
-    /// (no user at all), so the branch is on the token, not on <c>_viewer.IsAnonymous</c>.
-    /// </summary>
-    private async Task LoadBoulder()
-    {
-        var id = BoulderId;
-        var read = ++_boulderReads;
-        var boulder = !string.IsNullOrEmpty(ShareToken)
-            ? await BoulderService.GetBoulderByShareTokenAsync(id, ShareToken)
-            : await Cache.GetBoulderAsync(id);
-
-        // The page may show another boulder by now, or a later read of this one has answered first. One that has only begun
-        // does not count: it may still fail.
-        if (id != BoulderId || read < _boulderLanded)
-        {
-            return;
-        }
-
-        _boulderLanded = read;
-        _boulder = boulder;
-        if (string.IsNullOrEmpty(ShareToken) && !_viewer.IsAnonymous)
-        {
-            var summary = await AttemptService.GetBoulderSummaryForUserAsync(id);
-            _summary = id == BoulderId ? summary : _summary;
-        }
-
-        // On a share link too: a member who logs there is asked there.
-        await (_gradeVotes?.ReloadAsync() ?? Task.CompletedTask);
-    }
-
-    // Logging an attempt, rating, favouriting and commenting are NOT handled here any more.
-    // They are written by the delegated DOM handler in wwwroot/js/offline-actions.js, which
-    // keeps them working with the circuit down and — being the only writer — makes a
-    // double-application impossible. The page catches up via OnOfflineQueueFlushed.
-    //
-    // Everything below still needs a live circuit (delete, archive). Each
-    // runs through Guard so a throw can never strand a flag or vanish silently.
-
-    /// <summary>
-    /// Runs a server round-trip, always re-rendering afterwards and always telling the user when
-    /// it failed. The pattern this replaces set an "in flight" flag, awaited, then cleared the
-    /// flag on the happy path only: a throw (or a circuit dropping mid-await) left the buttons
-    /// disabled forever with no message, which is exactly the "cannot log ascents" symptom.
-    /// Any busy flag added later belongs in the <c>finally</c>, never after the <c>await</c>.
-    /// </summary>
-    private async Task Guard(Func<Task> action, string failureLabel)
-    {
-        try
-        {
-            await action();
-        }
-        catch (Exception ex)
-        {
-            await ShowToast(ActionErrorText.Describe(ex, Logger, failureLabel, WallId));
-        }
-        finally
-        {
-            StateHasChanged();
-        }
-    }
-
-    // A backdated log runs the server path directly (not the offline queue), so it needs a live
-    // circuit — acceptable for a deliberate "log an old ascent" action. The picked wall-clock time
-    // is stored verbatim (offset zero) to preserve the chosen climb date.
-    private Task LogBackdated(AttemptType type) => Guard(async () =>
-    {
-        await PickedClimb.LogAsync(AttemptService, BoulderId, type, _backdateTime, _backdateLaps?.Laps);
-        await LoadBoulder();
-        if (_activityFeed != null)
-        {
-            await _activityFeed.ReloadAsync();
-        }
-
-        await ShowToast($"Logged {type} at {_backdateTime:MMM d, HH:mm}");
-    }, "Could not log that attempt");
-
-    private Task DeleteAttempt(Guid attemptId) => Guard(async () =>
-    {
-        try
-        {
-            await AttemptService.DeleteAttemptAsync(attemptId);
-            await LoadBoulder();
-        }
-        finally
-        {
-            // Also when it was already gone (deleted elsewhere): the row must leave the list. Stays on the page it is on.
-            if (_activityFeed != null)
-            {
-                await _activityFeed.RefreshAsync();
-            }
-        }
-    }, "Could not delete that attempt");
-
-    private Task ClearRating() => Guard(async () =>
-    {
-        await FeedbackService.RemoveRatingAsync(BoulderId);
-        _rating = await FeedbackService.GetRatingAsync(BoulderId);
-    }, "Could not clear your rating");
-
-    private Task ArchiveBoulder() => Guard(async () =>
-    {
-        await BoulderService.ArchiveBoulderAsync(BoulderId);
-        await LoadBoulder();
-        await ShowToast("Boulder archived");
-    }, "Archive failed");
-
-    private Task ConfirmReview() => Guard(async () =>
-    {
-        await BoulderService.ConfirmReviewAsync(BoulderId);
-        await LoadBoulder();
-        await ShowToast("Boulder signed off");
-    }, "Could not sign off the boulder");
-
-    private Task UnarchiveBoulder() => Guard(async () =>
-    {
-        await BoulderService.UnarchiveBoulderAsync(BoulderId);
-        await LoadBoulder();
-        await ShowToast("Boulder restored");
-    }, "Restore failed");
-
-    // The grade at the top follows the decision; the wall's cached copy of the boulder is renewed by the feed.
-    private void ShowDecidedGrade(GradeVoteBlock now)
-    {
-        if (_boulder is null)
-        {
-            return;
-        }
-
-        if (now.Lap == 1)
-        {
-            _boulder.Grade = now.SetGrade;
-        }
-        else if (_boulder.LapGrades is { } laps && now is { SetGrade: { } grade } && now.Lap - 2 < laps.Count)
-        {
-            _boulder.LapGrades = [.. laps.Take(now.Lap - 2), grade, .. laps.Skip(now.Lap - 1)];
-        }
-    }
-
-    /// <summary>
-    /// An upload writes an activity entry, so the feed below the strip is stale until it re-reads.
-    /// The strip refreshes itself.
-    /// </summary>
-    private async Task OnBetaVideoUploaded()
-    {
-        if (_activityFeed != null)
-        {
-            await _activityFeed.ReloadAsync();
-        }
-    }
-
-    private async Task ShowToast(string message)
-    {
-        _toast = message;
-        StateHasChanged();
-        await Task.Delay(2000);
-        _toast = null;
-        StateHasChanged();
-    }
 }
-

@@ -57,9 +57,11 @@ public sealed class PickedClimbTests
     [Fact]
     public void TheBoulderPage_LogsAPickedTimeThroughThisOnly()
     {
-        var page = File.ReadAllText(Path.Combine(Root(), "src", "Blocwerk.Web", "Components", "Pages", "Walls", "BoulderDetail.razor"));
+        var walls = Path.Combine(Root(), "src", "Blocwerk.Web", "Components", "Pages", "Walls");
+        var parts = Directory.GetFiles(walls, "BoulderDetail*").Concat(Directory.GetFiles(Path.Combine(walls, "BoulderPage")));
+        var page = string.Concat(parts.Select(File.ReadAllText));
 
-        Assert.Contains("PickedClimb.LogAsync(AttemptService, BoulderId, type, _backdateTime, _backdateLaps?.Laps)", page, StringComparison.Ordinal);
+        Assert.Contains("PickedClimb.LogAsync(AttemptService, BoulderId, type, _backdateTime, _backdate?.Laps)", page, StringComparison.Ordinal);
         Assert.DoesNotContain("AttemptService.LogAttemptAsync(", page, StringComparison.Ordinal);
     }
 
