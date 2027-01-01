@@ -22,7 +22,7 @@ internal static class HoldProductMerge
         BlocwerkDbContext db, HoldProduct from, HoldProduct into, WallProductFields take = WallProductFields.None)
     {
         var sets = await HoldProductWallMerge.SetsAsync(db, from, into);
-        var shapes = await Shapes.HoldModelMoves.BeforeAsync(db, from);
+        var shapes = await Shapes.HoldModelMoves.BeforeAsync(db, from, into);
         from.MergedIntoId = into.Id;
         await HoldProductLocks.ProductsAsync(db, await db.HoldProducts.Where(p => p.MergedIntoId == from.Id).Select(p => p.Id).ToListAsync());
         await db.HoldProducts.Where(p => p.MergedIntoId == from.Id)
@@ -35,9 +35,9 @@ internal static class HoldProductMerge
         into.UpdatedAt = DateTimeOffset.UtcNow;
         await HoldProductWallMerge.MoveVersionsAsync(db, from, into);
         await db.SaveChangesAsync();
-        await shapes.MoveAsync(db, into);
+        var shapesLost = await shapes.MoveAsync(db, into);
         var (lost, walls) = await HoldProductWallMerge.RemapAsync(db, into, sets);
-        return new MergeOutcome(await HoldProductFeed.RepointHoldsAsync(db, from.Id, into.Id), lost, walls);
+        return new MergeOutcome(await HoldProductFeed.RepointHoldsAsync(db, from.Id, into.Id), lost, walls, shapesLost);
     }
 
     /// <summary>

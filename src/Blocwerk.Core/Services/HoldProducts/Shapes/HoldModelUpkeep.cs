@@ -4,6 +4,7 @@
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.Services.HoldProducts.Shapes;
 
@@ -50,6 +51,27 @@ internal static class HoldModelUpkeep
             ? !HoldModelViews.Keys(own.TryGetValue(wall, out var set) ? set : shared).Contains(row.SetMemberId)
             : !everywhere.Contains(row.SetMemberId)));
         await db.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Moves or removes shapes left on a merged product, as a version from before shapes leaves them after a way back.
+    /// </summary>
+    public static async Task RepairMergedAsync(BlocwerkDbContext db, ILogger logger, CancellationToken ct)
+    {
+        var left = await db.HoldProducts
+            .Where(p => p.MergedIntoId != null && db.HoldProductModels.Any(m => m.ProductId == p.Id))
+            .ToListAsync(ct);
+        foreach (var from in left)
+        {
+            await HoldProductFeed.RunAsync(db, async () =>
+            {
+                await HoldProductLocks.ProductsAsync(db, [from.Id, from.MergedIntoId!.Value]);
+                var into = await db.HoldProducts.SingleAsync(p => p.Id == from.MergedIntoId, ct);
+                var moves = await HoldModelMoves.BeforeAsync(db, from, into);
+                await moves.MoveAsync(db, into);
+                return (true, (IReadOnlyCollection<Guid>)await HoldProductQueries.WallsShowingAsync(db, [into.Id]));
+            }, logger);
+        }
     }
 
     private static Task<List<string>> NamesAsync(BlocwerkDbContext db, IReadOnlyCollection<Guid> productIds) =>

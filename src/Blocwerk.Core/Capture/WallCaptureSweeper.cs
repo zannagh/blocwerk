@@ -51,13 +51,23 @@ public sealed class WallCaptureSweeper(
 
     private long freedBytes;
 
-    // Shapes whose rows went with a wall, a gym or an account.
+    // Shapes left on a merged product, then files whose rows went with a wall, a gym or an account.
     private async Task SweepHoldModelsAsync(CancellationToken ct)
     {
-        if (holdModels is not null)
+        if (holdModels is null)
+        {
+            return;
+        }
+
+        try
         {
             await using var db = dbContextFactory.CreateDbContext();
+            await Services.HoldProducts.Shapes.HoldModelUpkeep.RepairMergedAsync(db, logger, ct);
             await holdModels.SweepAsync(db, options.OrphanGrace, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "The sweep of 3D shapes failed; the rest of the sweep goes on");
         }
     }
 

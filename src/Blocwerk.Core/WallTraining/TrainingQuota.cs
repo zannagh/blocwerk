@@ -67,12 +67,17 @@ public sealed class TrainingQuota(BlocwerkSettings settings)
     public async Task<TrainingTotal> TotalAsync(BlocwerkDbContext db, CancellationToken ct)
     {
         var stored = db.TrainingProjects.Where(p => p.State != Enums.TrainingProjectState.Withdrawn);
+        var shapes = await db.HoldProductModels.IgnoreQueryFilters().SumAsync(m => (long)m.Bytes, ct);
         return new TrainingTotal(
             await stored.CountAsync(ct),
             await stored.SumAsync(p => p.StoredBytes, ct),
             settings.Training.TotalQuotaBytes,
             await stored.Where(p => p.OwnerGuestId != null).SumAsync(p => p.StoredBytes, ct),
-            settings.Training.GuestTotalQuotaBytes);
+            settings.Training.GuestTotalQuotaBytes)
+        {
+            ShapeBytes = shapes,
+            ShapeMaxBytes = shapes > 0 ? settings.HoldModels.MaxTotalBytes : 0,
+        };
     }
 
     /// <summary>

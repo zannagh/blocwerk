@@ -13,11 +13,18 @@ namespace Blocwerk.Core.Services.HoldProducts;
 /// <summary>Walls' shapes: each waits in the queue of wall changes to be taken over or declined.</summary>
 public sealed partial class HoldProductAdminService
 {
+    private const int MostChangesPerWall = 10;
+
     public async Task<IReadOnlyList<HoldModelChange>> ModelChangesAsync()
     {
         await using var db = await AdminContextAsync();
-        var rows = await db.HoldProductModels.AsNoTracking()
-            .Where(m => m.InQueue && m.WallId != null).OrderBy(m => m.UpdatedAt).Take(MostChanges).ToListAsync();
+        var waiting = await db.HoldProductModels.AsNoTracking()
+            .Where(m => m.InQueue && m.WallId != null).ToListAsync();
+
+        // A few of each wall at a time, so that one wall can't hide the others'.
+        var rows = waiting.GroupBy(m => m.WallId)
+            .SelectMany(wall => wall.OrderBy(m => m.UpdatedAt).Take(MostChangesPerWall))
+            .OrderBy(m => m.UpdatedAt).Take(MostChanges);
         var changes = new List<HoldModelChange>();
         foreach (var row in rows)
         {

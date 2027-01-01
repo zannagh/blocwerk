@@ -43,11 +43,12 @@ public sealed class DeviceHoldModelsController(
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status413PayloadTooLarge)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status429TooManyRequests)]
     public Task<IActionResult> Put(Guid wallId, Guid productId, [FromQuery] Guid? setMember, CancellationToken ct) =>
         WriteAsync(wallId, productId, async () =>
         {
             var glb = await ReadAsync(ct);
-            return await wallProducts.SetModelAsync(wallId, productId, setMember, glb);
+            return await wallProducts.SetModelAsync(wallId, productId, setMember, glb, ct);
         }, ct);
 
     /// <summary>Takes the wall's own shape away; the shared one shows again, if there is one.</summary>
@@ -95,8 +96,9 @@ public sealed class DeviceHoldModelsController(
     private static IActionResult? Refusal(Exception ex) => ex switch
     {
         HoldModelTooLargeException => DeviceWallRefusal.Refused(StatusCodes.Status413PayloadTooLarge, ex.Message),
-        HoldModelRefusedException => DeviceWallRefusal.Refused(StatusCodes.Status422UnprocessableEntity, ex.Message),
-        WallProductChangedException => DeviceWallRefusal.Refused(StatusCodes.Status409Conflict, ex.Message),
+        HoldModelBusyException => DeviceWallRefusal.Refused(StatusCodes.Status429TooManyRequests, ex.Message),
+        HoldModelRefusedException or HoldModelFullException => DeviceWallRefusal.Refused(StatusCodes.Status422UnprocessableEntity, ex.Message),
+        WallProductChangedException or HoldModelMemberMissingException => DeviceWallRefusal.Refused(StatusCodes.Status409Conflict, ex.Message),
         _ => DeviceWallRefusal.FromService(ex),
     };
 

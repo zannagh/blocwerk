@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Capture;
+using Blocwerk.Core.Capture.Scan;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Data;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +14,13 @@ public sealed class HoldModelFiles(BlocwerkSettings settings)
 {
     private readonly FileSystemCaptureFileStore store =
         FileSystemCaptureFileStore.At(Path.Combine(settings.WallImage.StoragePath, "hold-models"));
+
+    internal HoldModelSettings Limits => settings.HoldModels;
+
+    internal HoldModelUploadLimit Uploads { get; } = new();
+
+    /// <summary>What is free on the volume the shapes are on.</summary>
+    internal long FreeBytes() => new ScanStorage(FileSystemCaptureFileStore.At(settings.WallImage.StoragePath)).FreeBytes();
 
     public Task<string> SaveAsync(byte[] glb) => store.SaveAsync(glb, ".glb", CancellationToken.None);
 

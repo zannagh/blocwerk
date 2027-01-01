@@ -2,7 +2,9 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Configuration;
+using Blocwerk.Core.Data;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services.HoldProducts;
 using Blocwerk.Core.Services.HoldProducts.Shapes;
@@ -19,10 +21,11 @@ internal sealed class HoldModelScene : IDisposable
 {
     private readonly string folder = Directory.CreateTempSubdirectory("hold-models-").FullName;
 
-    private HoldModelScene(WallProductScene wall)
+    private HoldModelScene(WallProductScene wall, Dictionary<string, string?> settings)
     {
         Wall = wall;
         var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(settings)
             .AddInMemoryCollection(new Dictionary<string, string?> { ["Blocwerk:WallImage:StoragePath"] = folder })
             .Build();
         Files = new HoldModelFiles(new BlocwerkSettings(configuration));
@@ -36,7 +39,9 @@ internal sealed class HoldModelScene : IDisposable
 
     public Guid ProductId => Wall.ProductId;
 
-    public static async Task<HoldModelScene> CreateAsync() => new(await WallProductScene.CreateAsync());
+    public static async Task<HoldModelScene> CreateAsync(params (string Name, long Value)[] limits) => new(
+        await WallProductScene.CreateAsync(),
+        limits.ToDictionary(l => $"Blocwerk:HoldModels:{l.Name}", l => (string?)l.Value.ToString()));
 
     public static byte[] Glb(SKColor? color = null) => TestGlb.Make(texture: TestGlb.Jpeg(8, color ?? SKColors.Red));
 
@@ -45,8 +50,12 @@ internal sealed class HoldModelScene : IDisposable
         var context = Substitute.For<IKioskContext>();
         context.IsKiosk.Returns(kiosk);
         context.KioskWallId.Returns(kiosk ? WallId : null);
+        context.KioskApiKeyId.Returns(kiosk ? Guid.NewGuid() : null);
+        var keys = Substitute.For<IKioskKeyValidator>();
+        keys.IsKeyValidAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
         return new WallHoldProductService(
-            Wall.H.DbContextFactory, Wall.H.CurrentUser, context, NullLogger<WallHoldProductService>.Instance, modelFiles: Files);
+            Wall.H.DbContextFactory, Wall.H.CurrentUser, context, NullLogger<WallHoldProductService>.Instance, keys,
+            new PublicOnlyDbContextFactory(Wall.H.RootContextFactory, PublicWallsSwitch.On), Files);
     }
 
     public IReadOnlyList<string> StoredFiles() =>

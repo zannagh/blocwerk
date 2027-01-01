@@ -17,13 +17,17 @@ internal sealed class GlbAccessors
     private const int UnsignedShort = 5123;
     private const int UnsignedInt = 5125;
 
-    private readonly JsonElement root;
+    // Read into arrays once: indexing a JSON array walks it.
+    private readonly JsonElement[] accessors;
+    private readonly JsonElement[] views;
     private readonly ReadOnlyMemory<byte> bin;
+    private readonly CancellationToken ct;
 
-    public GlbAccessors(JsonElement root, ReadOnlyMemory<byte> bin)
+    public GlbAccessors(JsonElement root, ReadOnlyMemory<byte> bin, CancellationToken ct)
     {
-        this.root = root;
-        this.bin = bin;
+        (this.bin, this.ct) = (bin, ct);
+        accessors = [.. root.GetProperty("accessors").EnumerateArray()];
+        views = [.. root.GetProperty("bufferViews").EnumerateArray()];
         var buffers = root.GetProperty("buffers");
         if (buffers.GetArrayLength() != 1 || buffers[0].TryGetProperty("uri", out _)
             || buffers[0].GetProperty("byteLength").GetInt64() > bin.Length)
@@ -35,14 +39,14 @@ internal sealed class GlbAccessors
     /// <summary>How many entries an accessor has.</summary>
     public int Count(int index)
     {
-        var count = root.GetProperty("accessors")[index].GetProperty("count").GetInt32();
+        var count = accessors[index].GetProperty("count").GetInt32();
         return count is > 0 and <= GlbLimits.MaxIndices ? count : throw GlbContainer.Refused("The model has too many points.");
     }
 
     /// <summary>The bytes of a buffer view.</summary>
     public ReadOnlyMemory<byte> View(int index)
     {
-        var view = root.GetProperty("bufferViews")[index];
+        var view = views[index];
         var offset = view.TryGetProperty("byteOffset", out var o) ? o.GetInt64() : 0;
         var length = view.GetProperty("byteLength").GetInt64();
         return view.GetProperty("buffer").GetInt32() == 0 && offset >= 0 && length > 0 && offset <= bin.Length - length
@@ -53,7 +57,7 @@ internal sealed class GlbAccessors
     /// <summary>A float attribute of <paramref name="width"/> numbers per point; short and byte ones are scaled to 0..1.</summary>
     public float[] Floats(int index, string type, int width)
     {
-        var accessor = root.GetProperty("accessors")[index];
+        var accessor = accessors[index];
         var component = accessor.GetProperty("componentType").GetInt32();
         var normalized = accessor.TryGetProperty("normalized", out var n) && n.GetBoolean();
         var size = component switch
@@ -67,6 +71,7 @@ internal sealed class GlbAccessors
         var values = new float[count * width];
         for (var i = 0; i < values.Length; i++)
         {
+            Check(i);
             var at = bytes.Span[((i / width * stride) + (i % width * size))..];
             var value = size switch
             {
@@ -83,7 +88,7 @@ internal sealed class GlbAccessors
     /// <summary>The corners of the triangles, each below <paramref name="points"/>.</summary>
     public int[] Indices(int index, int points)
     {
-        var accessor = root.GetProperty("accessors")[index];
+        var accessor = accessors[index];
         var size = accessor.GetProperty("componentType").GetInt32() switch
         {
             UnsignedByte => 1,
@@ -95,6 +100,7 @@ internal sealed class GlbAccessors
         var values = new int[count];
         for (var i = 0; i < count; i++)
         {
+            Check(i);
             var at = bytes.Span[(i * stride)..];
             var value = size switch
             {
@@ -108,6 +114,14 @@ internal sealed class GlbAccessors
         return values;
     }
 
+    private void Check(int turn)
+    {
+        if (turn % GlbLimits.CheckEvery == 0)
+        {
+            ct.ThrowIfCancellationRequested();
+        }
+    }
+
     private (ReadOnlyMemory<byte> Bytes, int Stride, int Count) Entries(JsonElement accessor, int index, string type, int entry)
     {
         if (accessor.GetProperty("type").GetString() != type || accessor.TryGetProperty("sparse", out _))
@@ -118,7 +132,7 @@ internal sealed class GlbAccessors
         var count = Count(index);
         var viewIndex = accessor.GetProperty("bufferView").GetInt32();
         var view = View(viewIndex);
-        var stride = root.GetProperty("bufferViews")[viewIndex].TryGetProperty("byteStride", out var s) ? s.GetInt32() : entry;
+        var stride = views[viewIndex].TryGetProperty("byteStride", out var s) ? s.GetInt32() : entry;
         var offset = accessor.TryGetProperty("byteOffset", out var o) ? o.GetInt64() : 0;
         return stride >= entry && stride <= 252 && offset >= 0 && offset + ((long)stride * (count - 1)) + entry <= view.Length
             ? (view[(int)offset..], stride, count)

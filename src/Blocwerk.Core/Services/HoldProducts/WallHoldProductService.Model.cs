@@ -14,14 +14,24 @@ namespace Blocwerk.Core.Services.HoldProducts;
 /// <summary>A wall's 3D shapes: the picture's rights, and it shows at once on that wall while it waits in the queue.</summary>
 public sealed partial class WallHoldProductService
 {
-    public async Task<HoldProductView> SetModelAsync(Guid wallId, Guid productId, Guid? setMember, byte[] glb)
+    public async Task<HoldProductView> SetModelAsync(Guid wallId, Guid productId, Guid? setMember, byte[] glb, CancellationToken ct = default)
     {
         var (db, userId) = await EditorContextAsync(wallId);
         await using var context = db;
         var id = (await ProductAsync(db, userId, productId)).Id;
 
         // Only now, for somebody who may: the file is taken apart before anything is locked or written.
-        var stored = GlbRewriter.Rewrite(glb);
+        if (!Files.Uploads.TryCount(userId, Files.Limits.UploadsPerHour))
+        {
+            throw new HoldModelBusyException("That is a lot of 3D shapes for one hour. Try again later.");
+        }
+
+        if (Files.FreeBytes() - glb.Length < Files.Limits.MinFreeDiskBytes)
+        {
+            throw new HoldModelFullException("The site is short of space at the moment. Try again later, or tell an administrator.");
+        }
+
+        var stored = await GlbRewriteGate.Shared.RewriteAsync(glb, ct);
         var model = new HoldProductModel
         {
             ProductId = id, SetMemberId = setMember ?? Guid.Empty, WallId = wallId, ChangedByUserId = userId,
@@ -117,6 +127,11 @@ public sealed partial class WallHoldProductService
         var version = await db.WallHoldProducts.AsNoTracking()
             .FirstOrDefaultAsync(o => o.WallId == model.WallId && o.ProductId == model.ProductId);
         var set = version?.Changed.HasFlag(WallProductFields.SetMembers) == true ? version.SetMembers : shared.SetMembers;
+        if (model.SetMemberId == Guid.Empty && set is { Count: > 0 })
+        {
+            throw new HoldModelMemberMissingException();
+        }
+
         if (!HoldModelViews.Keys(set).Contains(model.SetMemberId))
         {
             // The set is not what the sender saw: which hold this is can't be told.
@@ -136,10 +151,12 @@ public sealed partial class WallHoldProductService
         }
         else if (own is null)
         {
+            await HoldModelRoom.EnsureAsync(db, Files.Limits, model, null);
             db.HoldProductModels.Add(model);
         }
         else
         {
+            await HoldModelRoom.EnsureAsync(db, Files.Limits, model, own);
             (own.FileName, own.Sha256, own.Bytes) = (model.FileName, model.Sha256, model.Bytes);
             (own.ChangedByUserId, own.UpdatedAt, own.InQueue) = (model.ChangedByUserId, model.UpdatedAt, true);
             own.Version++;

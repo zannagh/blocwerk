@@ -16,6 +16,15 @@ public static class GlbLimits
 
     internal const int MaxNodes = 256;
 
+    /// <summary>Parts drawn in the whole file, a shared mesh counted each time.</summary>
+    internal const int MaxParts = 256;
+
+    /// <summary>The longest one file may be worked on.</summary>
+    internal static readonly TimeSpan MaxReadTime = TimeSpan.FromSeconds(10);
+
+    /// <summary>How many loop turns pass between two looks at the cancellation.</summary>
+    internal const int CheckEvery = 4096;
+
     /// <summary>The largest texture read; a stored one is at most <see cref="StoredTextureEdge"/>.</summary>
     internal const int MaxTextureEdge = 4096;
 

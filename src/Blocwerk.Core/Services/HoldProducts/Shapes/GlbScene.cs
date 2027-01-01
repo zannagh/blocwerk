@@ -7,10 +7,11 @@ using System.Text.Json;
 namespace Blocwerk.Core.Services.HoldProducts.Shapes;
 
 /// <summary>Walks the model's scene and gathers every triangle into one mesh, each at the place its node gives it.</summary>
-internal sealed class GlbScene(JsonElement root, GlbAccessors accessors)
+internal sealed class GlbScene(JsonElement root, GlbAccessors accessors, CancellationToken ct)
 {
     private readonly HashSet<int> visited = [];
     private readonly GlbMesh mesh = new();
+    private int parts;
 
     public GlbMesh Read()
     {
@@ -52,6 +53,12 @@ internal sealed class GlbScene(JsonElement root, GlbAccessors accessors)
 
     private void Primitive(JsonElement primitive, Matrix4x4 place)
     {
+        ct.ThrowIfCancellationRequested();
+        if (++parts > GlbLimits.MaxParts)
+        {
+            throw GlbContainer.Refused("The model is made of too many parts.");
+        }
+
         if (primitive.TryGetProperty("mode", out var mode) && mode.GetInt32() != 4)
         {
             throw GlbContainer.Refused("The model may only be made of triangles.");
@@ -65,6 +72,12 @@ internal sealed class GlbScene(JsonElement root, GlbAccessors accessors)
         if (mesh.Positions.Count + points > GlbLimits.MaxVertices || mesh.Indices.Count + count > GlbLimits.MaxIndices || count % 3 != 0)
         {
             throw GlbContainer.Refused("The model has too many points or half a triangle.");
+        }
+
+        // Before any number is read: an attribute has one entry per point.
+        if (new[] { "TEXCOORD_0", "NORMAL" }.Any(n => attributes.TryGetProperty(n, out var a) && accessors.Count(a.GetInt32()) != points))
+        {
+            throw GlbContainer.Refused();
         }
 
         var first = mesh.Positions.Count;
@@ -86,11 +99,11 @@ internal sealed class GlbScene(JsonElement root, GlbAccessors accessors)
         var uv = attributes.TryGetProperty("TEXCOORD_0", out var t) ? accessors.Floats(t.GetInt32(), "VEC2", 2) : null;
         for (var n = 0; n < points; n++)
         {
-            mesh.Uvs.Add(uv is not null && (2 * n) + 1 < uv.Length ? new Vector2(uv[2 * n], uv[(2 * n) + 1]) : Vector2.Zero);
+            mesh.Uvs.Add(uv is not null ? new Vector2(uv[2 * n], uv[(2 * n) + 1]) : Vector2.Zero);
         }
 
         var normals = attributes.TryGetProperty("NORMAL", out var nr) ? accessors.Floats(nr.GetInt32(), "VEC3", 3) : null;
-        if (normals?.Length != points * 3 || !Matrix4x4.Invert(place, out var inverse))
+        if (normals is null || !Matrix4x4.Invert(place, out var inverse))
         {
             mesh.HasNormals = false;
             return;

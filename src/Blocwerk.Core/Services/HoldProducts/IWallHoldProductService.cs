@@ -38,7 +38,7 @@ public interface IWallHoldProductService
     Task<HoldProductPicture?> PictureAsync(Guid wallId, Guid productId, string sha, string? shareToken);
 
     /// <summary>Links a model to a product (or one hold of its set) for this wall. Returns the product as the wall shows it.</summary>
-    Task<HoldProductView> SetModelAsync(Guid wallId, Guid productId, Guid? setMember, byte[] glb);
+    Task<HoldProductView> SetModelAsync(Guid wallId, Guid productId, Guid? setMember, byte[] glb, CancellationToken ct = default);
 
     /// <summary>Takes the wall's own model away; the shared one shows again, if there is one.</summary>
     /// <remarks>

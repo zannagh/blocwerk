@@ -13,19 +13,22 @@ public static class GlbRewriter
 {
     /// <summary>The model as it is stored.</summary>
     /// <param name="glb">The uploaded binary glTF.</param>
+    /// <param name="ct">Stops the work.</param>
     /// <returns>The new file.</returns>
     /// <exception cref="HoldModelTooLargeException">The upload or the result is over the limit.</exception>
     /// <exception cref="HoldModelRefusedException">It is not a model the site takes.</exception>
-    public static byte[] Rewrite(byte[] glb)
+    public static byte[] Rewrite(byte[] glb, CancellationToken ct = default)
     {
         if (glb.Length > GlbLimits.MaxBytes)
         {
             throw new HoldModelTooLargeException();
         }
 
+        using var limited = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limited.CancelAfter(GlbLimits.MaxReadTime);
         try
         {
-            var stored = Read(glb);
+            var stored = Read(glb, limited.Token);
             return stored.Length <= GlbLimits.MaxBytes ? stored : throw new HoldModelTooLargeException();
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException or KeyNotFoundException
@@ -34,9 +37,13 @@ public static class GlbRewriter
             // A JSON value of another kind than expected, or an index to nothing.
             throw GlbContainer.Refused();
         }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            throw GlbContainer.Refused("That model takes too long to read. Export a simpler one.");
+        }
     }
 
-    private static byte[] Read(byte[] glb)
+    private static byte[] Read(byte[] glb, CancellationToken ct)
     {
         var (document, bin) = GlbContainer.Read(glb);
         using (document)
@@ -47,9 +54,10 @@ public static class GlbRewriter
                 throw GlbContainer.Refused("The model needs something this site can't show. Export it without compression.");
             }
 
-            var accessors = new GlbAccessors(root, bin);
+            var accessors = new GlbAccessors(root, bin, ct);
             EnsureNothingElsewhere(root);
-            var mesh = new GlbScene(root, accessors).Read();
+            var mesh = new GlbScene(root, accessors, ct).Read();
+            ct.ThrowIfCancellationRequested();
             var picture = mesh.Image is { } image ? GlbTexture.Clean(root, accessors, image) : null;
             return GlbWriter.Write(mesh, picture);
         }

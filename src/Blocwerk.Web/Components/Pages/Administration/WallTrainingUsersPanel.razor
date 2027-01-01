@@ -19,6 +19,10 @@
     @if (total is not null)
     {
         <p class="@(total.NearlyFull ? "bw-anon-notice" : "apikey-blurb")" data-training-total>@TotalText(total)</p>
+        @if (total.ShapeBytes > 0)
+        {
+            <p class="apikey-blurb">3D shapes of holds: @Gigabytes(total.ShapeBytes) of @Gigabytes(total.ShapeMaxBytes) GB used.</p>
+        }
     }
 
     <div class="search">

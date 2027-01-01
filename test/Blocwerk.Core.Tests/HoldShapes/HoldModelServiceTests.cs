@@ -6,6 +6,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Services.HoldProducts;
+using Blocwerk.Core.Services.HoldProducts.Shapes;
 using Blocwerk.Core.Tests.WallProducts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -52,7 +53,9 @@ public sealed class HoldModelServiceTests
     {
         using var s = await HoldModelScene.CreateAsync();
 
-        await Assert.ThrowsAsync<WallProductChangedException>(() => s.Service().SetModelAsync(s.WallId, s.ProductId, null, HoldModelScene.Glb()));
+        var unnamed = await Assert.ThrowsAsync<HoldModelMemberMissingException>(
+            () => s.Service().SetModelAsync(s.WallId, s.ProductId, null, HoldModelScene.Glb()));
+        Assert.Equal("This product is a set. Say which hold of the set this shape is.", unnamed.Message);
         await Assert.ThrowsAsync<WallProductChangedException>(() => s.Service().SetModelAsync(s.WallId, s.ProductId, Guid.NewGuid(), HoldModelScene.Glb()));
         await Assert.ThrowsAnyAsync<UserFacingException>(() => s.Service().SetModelAsync(s.WallId, s.ProductId, A, [1, 2, 3]));
 
@@ -191,7 +194,7 @@ public sealed class HoldModelServiceTests
         Assert.Empty(s.StoredFiles());
     }
 
-    private static async Task<HoldProductAdminService> AdminAsync(HoldModelScene s)
+    internal static async Task<HoldProductAdminService> AdminAsync(HoldModelScene s)
     {
         await HoldProductServiceTests.MakeAppAdminAsync(s.Wall.H, s.Wall.H.ActingUser);
         return new HoldProductAdminService(
