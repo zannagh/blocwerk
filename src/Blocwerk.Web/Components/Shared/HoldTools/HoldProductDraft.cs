@@ -12,12 +12,16 @@ namespace Blocwerk.Web.Components.Shared.HoldTools;
 public sealed class HoldProductDraft
 {
     private Guid? loadedId;
+    private (string Name, string? BuyUrl) loaded = (string.Empty, null);
 
     /// <summary>The typed name.</summary>
     public string Name { get; set; } = string.Empty;
 
     /// <summary>The typed buy link.</summary>
     public string? BuyUrl { get; set; }
+
+    /// <summary>True when something typed differs from what was loaded.</summary>
+    public bool IsDirty => Name != loaded.Name || (BuyUrl ?? string.Empty) != (loaded.BuyUrl ?? string.Empty);
 
     /// <summary>
     /// Takes <paramref name="product"/>'s values when it is another product than the one loaded: the waiting proposed
@@ -33,5 +37,6 @@ public sealed class HoldProductDraft
 
         var proposal = product.Proposal is { Approval: Core.Enums.HoldApproval.Waiting } p ? p : null;
         (loadedId, Name, BuyUrl) = (product.Id, proposal?.Name ?? product.Name, proposal is null ? product.BuyUrl : proposal.BuyUrl);
+        loaded = (Name, BuyUrl);
     }
 }

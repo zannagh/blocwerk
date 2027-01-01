@@ -66,3 +66,5 @@
 /* The wall editor's sheet is moved with a transform (for the keyboard), which would keep a dialog inside it, and lies
    under the tool row, which would paint over it. */
 .wall-phone.wall-phone .bw-toolbar.docked-bottom:has(.product-modal) { transform: none; z-index: 100; }
+/* A folded hold card hides its fields, not a dialog that is open over the page (a turned phone folds it). */
+.wall-hold-card.wall-hold-card > .bw-modal-backdrop:has(.product-modal) { display: flex !important; }

@@ -26,9 +26,12 @@
             <img class="hold-product-thumb" src="@($"/api/hold-products/{Product.Id}/image?v={sha}")" alt="@Product.Name" />
             <button type="button" class="opt-btn" disabled="@busy" @onclick="RemovePictureAsync">Remove</button>
         }
-        <SafeInputFile id="@($"{idPrefix}-picture")" OnChange="UploadAsync" accept="image/jpeg,image/png,image/webp" disabled="@busy" />
+        <SafeInputFile id="@($"{idPrefix}-picture")" class="visually-hidden" OnChange="UploadAsync" accept="image/jpeg,image/png,image/webp" disabled="@busy" />
+        <label class="btn-secondary" for="@($"{idPrefix}-picture")">Upload a picture</label>
     </div>
     <button type="button" class="opt-btn active" disabled="@busy" @onclick="SaveAsync">Save</button>
+    <button type="button" class="opt-btn" disabled="@busy" @onclick="OnCancel">Cancel</button>
+    <Blocwerk.Web.Components.Shared.HoldProducts.DiscardGuard @ref="guard" Dirty="draft.IsDirty" />
     @if (error is not null)
     {
         <span class="option-hint error" role="alert">@error</span>

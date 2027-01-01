@@ -333,3 +333,40 @@ test('leaving the product data by another way keeps the editor alive', async ({ 
     await page.locator('.hold-product-picker').getByRole('button', { name: 'Cancel' }).click();
     await expect(page.getByRole('button', { name: 'Open product data' })).toBeVisible();
 });
+
+test('the creator\'s own form for a waiting product stands over the editor too', async ({ page, world, browserName }) => {
+    await page.setViewportSize(SIZES[1]);
+    const wall = world.walls[`products-${browserName}`];
+    await signIn(page, world.users[`products-${browserName}`], `/walls/${wall.id}`);
+    await page.goto(`/walls/${wall.id}`);
+    await liveWall(page);
+    await startEditing(page, '[data-hold]');
+    const picker = page.locator('.hold-product-picker');
+    await expect(async () => {
+        if (!await picker.isVisible()) {
+            const holds = page.locator('.editing svg.hold-overlay > [data-hold]');
+            const lefts = await holds.evaluateAll(all => all.map(h => h.getBoundingClientRect().left));
+            await holds.nth(lefts.indexOf(Math.min(...lefts))).dispatchEvent('click');
+        }
+
+        await expect(picker).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 20000 });
+    await picker.getByRole('button', { name: 'Change', exact: true }).click();
+    await picker.getByLabel('Product', { exact: true }).fill(`Own jug ${browserName}`);
+    await picker.getByRole('button', { name: 'OK' }).click();
+    await picker.getByRole('button', { name: 'Edit product' }).click();
+    const form = page.locator('.bw-modal.product-modal .hold-product-details');
+    await expect(form).toBeVisible();
+    await shots(page, 'editor-own-product', browserName);
+    // Narrowed to a phone, the hold's card folds: the dialog stays.
+    await page.setViewportSize(SIZES[0]);
+    await expect(form).toBeVisible();
+    await form.getByLabel('Name:').fill('Typed and not saved');
+    await form.getByLabel('Name:').blur();
+    await form.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(form.getByLabel('Name:')).toHaveValue('Typed and not saved');
+    await form.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('button', { name: 'Discard' }).click();
+    await expect(form).toHaveCount(0);
+});

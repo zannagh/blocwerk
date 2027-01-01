@@ -45,6 +45,8 @@ public partial class HoldProductPicker
     public Guid HoldId { get; set; }
 
     /// <summary>The selected hold's product, or null.</summary>
+    private HoldProductDetails? details;
+
     [Parameter]
     public Guid? ProductId { get; set; }
 
@@ -234,6 +236,14 @@ public partial class HoldProductPicker
     }
 
     // The details write the shared product, so they are filled from it: what the wall changed for itself stays its own.
+    private async Task LeaveDetailsAsync()
+    {
+        if (details is null || await details.MayCloseAsync())
+        {
+            session.DetailsOpen = false;
+        }
+    }
+
     private async Task ToggleDetails()
     {
         detailsGeneration = session.Generation;

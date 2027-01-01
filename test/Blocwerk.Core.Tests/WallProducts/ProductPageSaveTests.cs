@@ -175,4 +175,26 @@ public sealed class ProductPageSaveTests
         Assert.Null(page.Button("Open product data"));
         Assert.Null(page.Button("Edit product"));
     }
+
+    [Fact]
+    public async Task TheCreatorsForm_StandsOverThePage_AndAsksBeforeTypedInputGoes()
+    {
+        var pages = new ProductPages();
+        var wall = Guid.NewGuid();
+        var rejected = Shared with { Approval = HoldApproval.Rejected };
+        pages.Walls.GetAsync(wall, Shared.Id).Returns(rejected);
+        pages.Products.GetAsync(Shared.Id).Returns(rejected);
+        pages.Products.CanEditAsync(Shared.Id).Returns(true);
+        var renderer = await pages.OpenAsync<HoldProductPicker>(new() { ["WallId"] = wall, ["HoldId"] = Guid.NewGuid(), ["ProductId"] = (Guid?)Shared.Id });
+        await pages.PressAsync("Edit product");
+        Assert.Contains("product-modal", (await renderer.ReadAsync()).Html);
+
+        await pages.TypeAsync("Crimp", "Typed");
+        var cancel = pages.PressAsync("Cancel");
+
+        Assert.Contains("Discard it?", (await renderer.ReadAsync()).Html);
+        await pages.PressAsync("Discard");
+        await cancel;
+        Assert.DoesNotContain("product-modal", (await renderer.ReadAsync()).Html);
+    }
 }

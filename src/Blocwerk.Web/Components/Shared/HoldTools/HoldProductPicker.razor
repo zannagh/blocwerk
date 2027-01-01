@@ -69,7 +69,9 @@
 {
     @if (shared?.Id == current.Id)
     {
-        <HoldProductDetails Product="shared" OnSaved="OnDetailsSaved" />
+        <Modal PanelClass="product-modal" AriaLabel="Edit product" OnClose="LeaveDetailsAsync">
+            <HoldProductDetails @ref="details" Product="shared" OnSaved="OnDetailsSaved" OnCancel="LeaveDetailsAsync" />
+        </Modal>
     }
 }
 else if (session.DetailsOpen && current is not null)

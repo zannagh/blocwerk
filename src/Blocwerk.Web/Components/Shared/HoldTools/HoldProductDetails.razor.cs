@@ -3,6 +3,7 @@
 
 using Blocwerk.Authentication.Services;
 using Blocwerk.Core.Services.HoldProducts;
+using Blocwerk.Web.Components.Shared.HoldProducts;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 
@@ -18,6 +19,7 @@ public partial class HoldProductDetails
     private readonly HoldProductDraft draft = new();
     private bool busy;
     private string? error;
+    private DiscardGuard guard = default!;
 
     [Inject]
     private IHoldProductService Products { get; set; } = default!;
@@ -32,6 +34,13 @@ public partial class HoldProductDetails
     /// <summary>The product as saved.</summary>
     [Parameter]
     public EventCallback<HoldProductView> OnSaved { get; set; }
+
+    /// <summary>Cancel was pressed.</summary>
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    /// <summary>True when the form may go: nothing is being saved, and there is no typed input or it may be thrown away.</summary>
+    public async Task<bool> MayCloseAsync() => !busy && await guard.AskAsync();
 
     // Only when another product is shown: copying on every render threw away what was being typed (HoldProductDraft).
     protected override void OnParametersSet() => draft.Load(Product);
