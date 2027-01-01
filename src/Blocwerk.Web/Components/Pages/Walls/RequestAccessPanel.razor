@@ -17,7 +17,9 @@
         <p>Ask the wall's admins to let you in.</p>
         @if (model.Account is { } account)
         {
-            <p>The wall's admins will see your name@(account.Email is null ? "." : " and e-mail address.")</p>
+            <p>
+                The wall's admins will see your name@(account.Email is null ? ", and your e-mail address if you add one." : " and e-mail address.")
+            </p>
             <dl class="request-account">
                 <dt>Name</dt>
                 <dd>@account.Name</dd>

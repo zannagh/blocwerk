@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Moderation;
 using Blocwerk.Core.Services;
 
@@ -36,7 +37,7 @@ public static class AccessRequestRules
     public static (string? Note, string? ShownName) Clean(string? note, string? shownName)
     {
         var cleanNote = Trim(note);
-        var cleanName = Trim(shownName);
+        var cleanName = shownName is not null && DisplayNameRules.ShowsNothing(shownName) ? null : Trim(shownName);
         if (cleanNote is { Length: > WallAccessRequest.NoteMaxLength })
         {
             throw new UserFacingException($"The note can be at most {WallAccessRequest.NoteMaxLength} characters.");

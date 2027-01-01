@@ -106,6 +106,21 @@ public sealed class WhoAsksTests
         Assert.Empty(await RowsAsync(h));
     }
 
+    [Theory]
+    [InlineData("\u200B\u200B")]
+    [InlineData(" \u2060\uFEFF \u200D ")]
+    [InlineData("\u3164\u2800")]
+    public async Task ATypedNameNobodyCanSee_IsNoName(string typed)
+    {
+        using var h = await WallAsync();
+        var sam = await StrangerAsync(h, "sam");
+
+        var refused = await Assert.ThrowsAsync<UserFacingException>(() => ServiceAs(h, sam).RequestAsync(h.WallId, null, typed));
+
+        Assert.Equal(WallAccessRequestService.NameNeeded, refused.Message);
+        Assert.Empty(await RowsAsync(h));
+    }
+
     [Fact]
     public async Task ThePushAndTheLog_CarryNeitherNameNorAddress()
     {

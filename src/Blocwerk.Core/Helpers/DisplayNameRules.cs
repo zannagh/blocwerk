@@ -53,6 +53,15 @@ public static class DisplayNameRules
             rune.Value == ZeroWidthJoiner ? JoinsEmoji(runes, i) : Rune.GetUnicodeCategory(rune) != UnicodeCategory.Format));
     }
 
+    /// <summary>True when <paramref name="text"/> holds nothing a person would see: spaces, format and combining marks, fillers.</summary>
+    /// <param name="text">The text.</param>
+    /// <returns>Whether it shows nothing.</returns>
+    internal static bool ShowsNothing(string text) => text.EnumerateRunes().All(rune =>
+        Rune.IsWhiteSpace(rune)
+        || rune.Value is 0x115F or 0x1160 or 0x2800 or 0x3164 or 0xFFA0
+        || Rune.GetUnicodeCategory(rune) is UnicodeCategory.Control or UnicodeCategory.Format
+            or UnicodeCategory.NonSpacingMark or UnicodeCategory.EnclosingMark);
+
     private static bool IsInvisible(int value) => value switch
     {
         >= 0x200B and <= 0x200F => true,

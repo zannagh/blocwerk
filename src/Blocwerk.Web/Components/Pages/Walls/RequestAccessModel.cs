@@ -36,8 +36,8 @@ public sealed class RequestAccessModel(IWallAccessRequestService requests)
     }
 
     /// <summary>
-    /// Asks to join; a second ask while one waits changes nothing. The page has said that the admins see the account's name
-    /// and address.
+    /// Asks to join; a second ask while one waits changes nothing. The request says the person was told only when the page
+    /// showed them their account.
     /// </summary>
     /// <param name="wallId">The wall.</param>
     /// <param name="note">An optional note to the admins.</param>
@@ -48,7 +48,7 @@ public sealed class RequestAccessModel(IWallAccessRequestService requests)
         Error = null;
         try
         {
-            Phase = (await requests.RequestAsync(wallId, Trimmed(note), null, showsAccount: true, ct)).Phase;
+            Phase = (await requests.RequestAsync(wallId, Trimmed(note), null, showsAccount: Account is not null, ct)).Phase;
         }
         catch (Exception ex) when (ex is UserFacingException or AccessRequestLimitException)
         {

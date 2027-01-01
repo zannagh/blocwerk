@@ -40,6 +40,21 @@ public sealed class RequestAccessWebTests
         Assert.Equal(("I climb Tuesdays", null, true), (row.Note, row.ShownName, row.ShowsAccount));
     }
 
+    [Fact]
+    public async Task TheForm_SaysItShowedTheAccount_OnlyWhenItDid()
+    {
+        var wall = Guid.NewGuid();
+        var service = Substitute.For<IWallAccessRequestService>();
+        service.MyStateAsync(wall, Arg.Any<CancellationToken>()).Returns(new AccessRequestState(AccessRequestPhase.CanRequest));
+        service.RequestAsync(wall, null, null, Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(new AccessRequestState(AccessRequestPhase.Pending));
+        var model = new RequestAccessModel(service);
+
+        await model.LoadAsync(wall);
+        await model.AskAsync(wall, null);
+
+        await service.Received(1).RequestAsync(wall, null, null, false, Arg.Any<CancellationToken>());
+    }
+
     [Theory]
     [InlineData(AccessRequestAction.Decline)]
     [InlineData(AccessRequestAction.DeclineAndBlock)]

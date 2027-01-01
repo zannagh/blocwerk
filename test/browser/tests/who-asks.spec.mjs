@@ -45,6 +45,12 @@ async function setOpen(page, open) {
     }
 }
 
+// Pages that name people: neither a shared cache nor the browser's disk cache may keep them.
+async function notStored(page, path) {
+    const response = await page.goto(path);
+    expect(response.headers()['cache-control'], path).toContain('no-store');
+}
+
 test('who asks is told what the admins see, and the admins see it', async ({ browser, page, world, browserName }) => {
     const who = world.users[browserName === 'chromium' ? 'noor' : 'vera'];
     const address = `${who.name.toLowerCase()}@browser.test`;
@@ -54,7 +60,7 @@ test('who asks is told what the admins see, and the admins see it', async ({ bro
         const form = `/walls/${world.walls.open.id}/request-access`;
         await page.setViewportSize(SIZES[0]);
         await signIn(page, who, form);
-        await page.goto(form);
+        await notStored(page, form);
         await expect(page.getByText("The wall's admins will see your name and e-mail address.")).toBeVisible();
         await expect(page.locator('.request-account')).toContainText(who.name);
         await expect(page.locator('.request-account')).toContainText(address);
@@ -72,10 +78,10 @@ test('who asks is told what the admins see, and the admins see it', async ({ bro
         await expect(row.locator('.request-name')).toHaveText(who.name);
         await row.scrollIntoViewIfNeeded();
         await shots(owner.page, 'queue', browserName);
-        await owner.page.goto('/attention');
+        await notStored(owner.page, '/attention');
         await expect(owner.page.locator('.attention-entry', { hasText: address })).toContainText(who.name);
         await shots(owner.page, 'attention', browserName);
-        await owner.page.goto(`/walls/${world.walls.open.id}?view=settings`);
+        await notStored(owner.page, `/walls/${world.walls.open.id}?view=settings`);
         await clickUntil(card.locator('summary'), () => expect(row).toBeVisible({ timeout: 1000 }));
         await clickUntil(row.getByRole('button', { name: 'Decline', exact: true }), () => expect(row).toHaveCount(0, { timeout: 2000 }));
     } finally {
