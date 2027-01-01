@@ -8,6 +8,7 @@
 
 <Modal PanelClass="product-modal" AriaLabel="Edit shared product" OnClose="LeaveAsync">
 <section class="wall-product-dialog" aria-label="Edit shared product">
+    <h2>Edit product</h2>
     <p class="product-form-hint">Every wall that uses this product shows what you enter here.</p>
     <ProductForm @ref="form" @key="draft" Draft="draft" PictureUrl="@PictureUrl" Manufacturers="manufacturers" Busy="busy"
                  OnSave="() => SaveAsync(0)" OnCancel="() => OnClose.InvokeAsync(conflicted)" OnUploading="now => uploading = now" />

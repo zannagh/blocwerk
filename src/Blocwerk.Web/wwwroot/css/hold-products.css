@@ -1,6 +1,7 @@
 /* The hold products' form (Shared/HoldProducts/ProductForm.razor), the panel it opens in, and the walls' changes on the
    administrators' page. */
-.wall-product-dialog { display: grid; gap: 0.75rem; max-width: 64rem; margin-top: 1rem; container-type: inline-size; }
+.wall-product-dialog { display: grid; gap: 0.75rem; max-width: 64rem; margin-top: 1rem; }
+.product-form-box { container-type: inline-size; min-width: 0; }
 .wall-product-dialog h2 { margin: 0; }
 .product-form { display: grid; gap: 0.75rem; align-items: start; }
 .product-col { display: grid; gap: 0.75rem; align-content: start; min-width: 0; }
@@ -68,3 +69,5 @@
 .wall-phone.wall-phone .bw-toolbar.docked-bottom:has(.product-modal) { transform: none; z-index: 100; }
 /* A folded hold card hides its fields, not a dialog that is open over the page (a turned phone folds it). */
 .wall-hold-card.wall-hold-card > .bw-modal-backdrop:has(.product-modal) { display: flex !important; }
+/* An open dialog lies above the connection's pill, also inside the wall editor, whose layer is low. */
+.app-shell:has(.product-modal) .bw-conn-pill { z-index: 1; }

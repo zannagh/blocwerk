@@ -63,6 +63,25 @@ public partial class WallProductDialog
         }
     }
 
+    // The next save is on the version that is there now, with what was typed on top of it.
+    private async Task ReadAgainAsync(string said)
+    {
+        error = said;
+        if (await Walls.GetAsync(WallId, ProductId) is not { } now)
+        {
+            return;
+        }
+
+        var theirs = draft!.ChangedSince(now);
+        if (theirs.Count > 0)
+        {
+            error = $"{said} In the meantime {string.Join("; ", theirs)}.";
+        }
+
+        error += " What you typed is kept: save again to put it on top.";
+        draft = draft.Onto(now);
+    }
+
     private Task SaveAsync(int confirmed) => RunAsync(
         () => Walls.UpdateAsync(WallId, ProductId, draft!.ToWallEdit(), draft.Loaded.OwnVersion, confirmed), SaveAsync);
 
@@ -95,6 +114,11 @@ public partial class WallProductDialog
         catch (HoldSetNamesWouldBeLostException ex)
         {
             losses = (ex.Holds, again);
+        }
+        catch (WallProductChangedException)
+        {
+            // Nothing to reload by hand here: the form reads the product again itself.
+            await ReadAgainAsync("Somebody else changed this product on the wall meanwhile.");
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

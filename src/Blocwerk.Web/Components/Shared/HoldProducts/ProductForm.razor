@@ -8,10 +8,11 @@
 @using Blocwerk.Web.Components.Shared
 @inject ILogger<ProductForm> Logger
 
+<div class="product-form-box">
 <div class="product-form">
     <div class="product-col">
         <section class="settings-panel product-card">
-            <label>Name <input class="form-input" maxlength="96" @ref="nameField" @bind="Draft.Name" /></label>
+            <label>Name <input class="form-input" maxlength="96" @ref="nameField" @bind="Draft.Name" @bind:event="oninput" /></label>
             @if (Manufacturers is null)
             {
                 <p class="product-form-hint">Manufacturer: @Draft.Loaded.Manufacturer</p>
@@ -24,7 +25,7 @@
                     </select>
                 </label>
             }
-            <label>Buy link <input class="form-input" type="url" maxlength="512" placeholder="https://…" @bind="Draft.BuyUrl" /></label>
+            <label>Buy link <input class="form-input" type="url" maxlength="512" placeholder="https://…" @bind="Draft.BuyUrl" @bind:event="oninput" /></label>
             <div class="product-picture" role="group" aria-label="Picture">
                 <span class="product-label">Picture</span>
                 @if (ShownPicture is { } picture)
@@ -91,7 +92,7 @@
                     <select class="form-input" aria-label="Region" value="@row.Region" @onchange="e => row.Region = Enum.Parse<HoldPriceRegion>(e.Value!.ToString()!)">
                         @foreach (var (value, label) in HoldProductText.Regions) { <option value="@value">@label</option> }
                     </select>
-                    <input class="form-input" inputmode="decimal" aria-label="Amount" placeholder="Amount" @bind="row.Amount" />
+                    <input class="form-input" inputmode="decimal" aria-label="Amount" placeholder="Amount" @bind="row.Amount" @bind:event="oninput" />
                     <select class="form-input" aria-label="Currency" @bind="row.Currency">
                         @foreach (var currency in Currencies) { <option value="@currency">@currency</option> }
                     </select>
@@ -118,8 +119,10 @@
         <button type="button" class="btn-secondary" disabled="@(Busy || uploading)" @onclick="CancelAsync">Cancel</button>
         @ChildContent
     </div>
-    <DiscardGuard @ref="guard" Dirty="Draft.IsDirty" />
 </div>
+</div>
+@* Outside the box: a size container would keep the question's fixed backdrop inside it in older browsers. *@
+<DiscardGuard @ref="guard" Dirty="Draft.IsDirty" />
 
 @code {
     private const long MaxUploadBytes = 15 * 1024 * 1024;

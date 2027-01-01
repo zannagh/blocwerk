@@ -47,6 +47,9 @@ test('the inventory shows the set, the price and what the wall changed, and Edit
     await expect(crimp).toContainText('Missing: 3/4');
     await expect(crimp).toContainText('94 €');
     await shots(page, 'inventory', browserName);
+    // Sort and region are as they were left after a product was edited.
+    await page.getByLabel('Sort products').selectOption('Name');
+    await page.getByLabel('Prices for').selectOption('Eu');
 
     const form = page.locator('.product-form');
     await clickUntil(page.getByRole('button', { name: 'Edit Technical Crimp' }), () => expect(form).toBeVisible({ timeout: 1500 }));
@@ -58,6 +61,8 @@ test('the inventory shows the set, the price and what the wall changed, and Edit
     await form.getByLabel('Amount').first().blur();
     await form.getByRole('button', { name: 'Save' }).click();
     await expect(page.locator('.hi-group', { hasText: 'Technical Crimp' })).toContainText('99 €');
+    await expect(page.getByLabel('Sort products')).toHaveValue('Name');
+    await expect(page.getByLabel('Prices for')).toHaveValue('Eu');
 });
 
 test('the wall editor says which one of the set a hold is, and opens the product data', async ({ page, world, browserName }) => {
@@ -106,6 +111,12 @@ test('the wall editor says which one of the set a hold is, and opens the product
             [[4, 4], [innerWidth - 4, 4], [4, innerHeight - 4], [innerWidth / 2, innerHeight - 4], [innerWidth - 4, innerHeight - 4]]
                 .filter(([x, y]) => !document.elementFromPoint(x, y)?.closest('.bw-modal-backdrop')).map(String));
         expect(through).toEqual([]);
+        // The connection's pill, where it shows, lies under the dialog.
+        expect(await page.evaluate(() => [...document.querySelectorAll('.bw-conn-pill')].filter(pill => {
+            const box = pill.getBoundingClientRect();
+            const top = box.width > 0 && document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+            return top && pill.contains(top);
+        }).length)).toBe(0);
         // It is as tall as its content, up to the screen: no rule of the editor cuts it short.
         expect(await page.locator('.bw-modal.product-modal > .wall-product-dialog').evaluate(form => getComputedStyle(form).maxHeight)).toBe('none');
     }
@@ -122,11 +133,17 @@ test('the administrator sees the wall\'s change and edits the shared product', a
     await clickUntil(maker.getByRole('button', { name: 'Products' }), () => expect(edit).toBeVisible({ timeout: 1500 }));
     await edit.click();
     await expect(page.locator('.wall-product-dialog .product-form')).toBeVisible();
+    await expect(page.locator('.wall-product-dialog').getByRole('heading', { name: 'Edit product' })).toBeVisible();
     await shots(page, 'admin', browserName);
 
     await page.setViewportSize(SIZES[1]);
     // The form stands over the page: it is closed before the page is used again.
     await page.locator('.wall-product-dialog').getByRole('button', { name: 'Cancel' }).click();
+    // The focus comes back to the button a wall's change was edited from.
+    const opener = change.getByRole('button', { name: /^Edit/ });
+    await opener.click();
+    await page.locator('.wall-product-dialog').getByRole('button', { name: 'Cancel' }).click();
+    await expect(opener).toBeFocused();
     await change.getByRole('button', { name: 'Decline' }).click();
     await expect(change).toHaveCount(0);
 });
@@ -369,4 +386,38 @@ test('the creator\'s own form for a waiting product stands over the editor too',
     await form.getByRole('button', { name: 'Cancel' }).click();
     await page.getByRole('button', { name: 'Discard' }).click();
     await expect(form).toHaveCount(0);
+});
+
+test('Escape never throws typed input away, also without leaving the field', async ({ page, world, browserName }) => {
+    await page.setViewportSize(SIZES[1]);
+    const wall = world.walls[`products-${browserName}`];
+    await signIn(page, world.users[`products-${browserName}`], `/walls/${wall.id}/inventory`);
+    await page.goto(`/walls/${wall.id}/inventory`);
+    const form = await editCrimp(page);
+    // Typed as a person types, and no blur(): only what is bound on input is known when Escape is pressed.
+    const name = form.getByLabel('Name', { exact: true });
+    await name.press('End');
+    await name.pressSequentially(' typed');
+    await page.keyboard.press('Escape');
+    await expect(page.getByText('Discard it?')).toBeVisible();
+});
+
+test('Escape on the discard question keeps editing, once', async ({ page, world, browserName }) => {
+    await page.setViewportSize(SIZES[1]);
+    const wall = world.walls[`products-${browserName}`];
+    await signIn(page, world.users[`products-${browserName}`], `/walls/${wall.id}/inventory`);
+    await page.goto(`/walls/${wall.id}/inventory`);
+    const form = await editCrimp(page);
+    const name = form.getByLabel('Name', { exact: true });
+    await name.fill('Typed');
+    await name.blur();
+    await form.getByRole('button', { name: 'Cancel' }).click();
+    const question = page.getByText('Discard it?');
+    await expect(page.getByRole('button', { name: 'Discard' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(question).toHaveCount(0);
+    // A second question would have come with the same key press.
+    await page.waitForTimeout(700);
+    await expect(question).toHaveCount(0);
+    await expect(name).toHaveValue('Typed');
 });

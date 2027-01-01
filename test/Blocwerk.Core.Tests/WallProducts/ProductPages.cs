@@ -1,10 +1,13 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Security.Claims;
+using Blocwerk.Authentication.Authorization;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Services.HoldProducts;
 using Blocwerk.Core.Tests.EditorCopies;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
@@ -32,6 +35,8 @@ internal sealed class ProductPages
     {
         var services = new ServiceCollection()
             .AddLogging()
+            .AddAuthorizationCore(o => o.AddPolicy(BlocwerkPolicies.AppAdmin, p => p.RequireAssertion(_ => false)))
+            .AddCascadingValue(_ => Task.FromResult(new AuthenticationState(new ClaimsPrincipal())))
             .AddSingleton(Products)
             .AddSingleton(Walls)
             .AddSingleton(Admin)
@@ -55,7 +60,8 @@ internal sealed class ProductPages
     public async Task TypeAsync(string value, string typed)
     {
         var page = await renderer!.ReadAsync();
-        var field = page.Find("change", e => e["value"] == value) ?? throw new InvalidOperationException($"No field with '{value}' in {page.Html}");
-        await renderer.FireAsync(field, "change", new ChangeEventArgs { Value = typed });
+        var bound = page.Find("input", e => e["value"] == value) is not null ? "input" : "change";
+        var field = page.Find(bound, e => e["value"] == value) ?? throw new InvalidOperationException($"No field with '{value}' in {page.Html}");
+        await renderer.FireAsync(field, bound, new ChangeEventArgs { Value = typed });
     }
 }

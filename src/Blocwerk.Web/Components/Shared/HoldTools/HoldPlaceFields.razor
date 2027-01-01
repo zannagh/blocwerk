@@ -57,6 +57,14 @@ else
     </div>
 }
 
+@if (Stale is { } gone)
+{
+    <div class="option-group hold-place">
+        <span class="option-hint" role="status">@gone.Said</span>
+        <button type="button" class="opt-btn" @onclick="() => OnPlaced.InvokeAsync((gone.Member, gone.Mount))">Clear it</button>
+    </div>
+}
+
 @code {
     private static readonly (HoldMounts Way, string Label)[] Ways = [(HoldMounts.Screw, "Screws (Spax)"), (HoldMounts.Bolt, "Bolt")];
 
@@ -69,6 +77,19 @@ else
     [Parameter] public IReadOnlySet<Guid> Taken { get; set; } = new HashSet<Guid>();
 
     [Parameter] public EventCallback<(Guid? Member, HoldMounts? Mount)> OnPlaced { get; set; }
+
+    // A choice the product no longer has (an undo can bring one back): the hold could not be saved with it.
+    private (string Said, Guid? Member, HoldMounts? Mount)? Stale
+    {
+        get
+        {
+            var member = SetMemberId is { } which && Product.SetMembers.All(m => m.Id != which);
+            var mount = Mount is { } chosen && Product.Mounts != HoldMounts.None && (chosen & ~Product.Mounts) != 0;
+            return member || mount
+                ? ("A choice stored for this hold is no longer possible.", member ? null : SetMemberId, mount ? null : Mount)
+                : null;
+        }
+    }
 
     private string? Link => HoldProductText.SafeLink(Product.BuyUrl);
 

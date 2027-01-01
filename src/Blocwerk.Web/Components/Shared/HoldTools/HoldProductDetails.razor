@@ -9,11 +9,11 @@
             : "It waits for an app admin; until then other walls don't show its picture and link.")</span>
     <div class="option-group">
         <label for="@($"{idPrefix}-name")">Name:</label>
-        <input id="@($"{idPrefix}-name")" class="name-input" maxlength="96" @bind="draft.Name" />
+        <input id="@($"{idPrefix}-name")" class="name-input" maxlength="96" @bind="draft.Name" @bind:event="oninput" />
     </div>
     <div class="option-group">
         <label for="@($"{idPrefix}-url")">Buy link:</label>
-        <input id="@($"{idPrefix}-url")" class="name-input" type="url" maxlength="512" placeholder="https://…" @bind="draft.BuyUrl" />
+        <input id="@($"{idPrefix}-url")" class="name-input" type="url" maxlength="512" placeholder="https://…" @bind="draft.BuyUrl" @bind:event="oninput" />
     </div>
     <div class="option-group">
         <label for="@($"{idPrefix}-picture")">Picture:</label>

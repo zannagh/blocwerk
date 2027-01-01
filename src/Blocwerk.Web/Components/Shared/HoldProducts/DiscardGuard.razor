@@ -9,13 +9,16 @@
 }
 @if (question is not null)
 {
-    <Modal AriaLabel="Discard what you typed?" OnClose="() => Answer(false)">
-        <p class="staged-hint">What you typed is not saved. Discard it?</p>
-        <div class="staged-actions">
-            <button type="button" class="btn-primary" @onclick="() => Answer(true)">Discard</button>
-            <button type="button" class="btn-secondary" @onclick="() => Answer(false)">Keep editing</button>
-        </div>
-    </Modal>
+    @* The question stands inside the form's dialog: an Escape that answers it must not reach that one too. *@
+    <div @onkeydown:stopPropagation="true">
+        <Modal AriaLabel="Discard what you typed?" OnClose="() => Answer(false)">
+            <p class="staged-hint">What you typed is not saved. Discard it?</p>
+            <div class="staged-actions">
+                <button type="button" class="btn-primary" @onclick="() => Answer(true)">Discard</button>
+                <button type="button" class="btn-secondary" @onclick="() => Answer(false)">Keep editing</button>
+            </div>
+        </Modal>
+    </div>
 }
 
 @code {

@@ -3,6 +3,7 @@
 @using Blocwerk.Core.Entities
 @using Blocwerk.Core.Services.HoldProducts
 @using Blocwerk.Shared.Ui.Inventory
+@using Blocwerk.Web.Components.Shared
 @inject IHoldProductAdminService Admin
 @inject ILogger<HoldWallChanges> Logger
 
@@ -32,7 +33,7 @@
                     }
                 </tbody>
             </table>
-            <button type="button" class="apikey-btn" disabled="@(busy || editing is not null)" aria-label="Edit @c.Shared.Name" @onclick="() => editing = (c.WallId, c.Shared.Id)">Edit</button>
+            <button type="button" class="apikey-btn" disabled="@(busy || editing is not null)" aria-label="Edit @c.Shared.Name" @ref="openers[(c.WallId, c.Shared.Id)]" @onclick="() => editing = (c.WallId, c.Shared.Id)">Edit</button>
             <button type="button" class="apikey-btn" disabled="@busy" aria-label="Take over @c.Shared.Name from @c.WallName" @onclick="() => TakeOverAsync(c, 0)">Take over</button>
             <button type="button" class="apikey-btn" disabled="@busy" aria-label="Decline @c.Shared.Name from @c.WallName" @onclick="() => DeclineAsync(c)">Decline</button>
             @if (editing == (c.WallId, c.Shared.Id))
@@ -61,6 +62,8 @@
     private bool busy;
     private (Guid Wall, Guid Product)? editing;
     private int? readAt;
+    private readonly Dictionary<(Guid Wall, Guid Product), ElementReference> openers = [];
+    private (Guid Wall, Guid Product)? focus;
 
     /// <summary>A change was taken over: the shared list is different now.</summary>
     [Parameter] public EventCallback OnChanged { get; set; }
@@ -77,9 +80,22 @@
         }
     }
 
+    // Back to the button the form was opened from, where that change is still listed.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focus is { } key && editing is null && !busy)
+        {
+            focus = null;
+            if (changes.Any(c => (c.WallId, c.Shared.Id) == key) && openers.TryGetValue(key, out var opener))
+            {
+                await SafeFocus.TryAsync(opener);
+            }
+        }
+    }
+
     private async Task CloseEditAsync(bool saved)
     {
-        editing = null;
+        (focus, editing) = (editing, null);
         if (saved)
         {
             await OnChanged.InvokeAsync();

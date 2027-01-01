@@ -97,7 +97,7 @@ public sealed class ProductPageSaveTests
         var page = await renderer.ReadAsync();
         Assert.Contains("Somebody else changed this product", page.Html);
         Assert.Contains("the name is now &#x27;Their name&#x27;", page.Html);
-        Assert.NotNull(page.Find("change", e => e["value"] == "Mine"));
+        Assert.NotNull(page.Find("input", e => e["value"] == "Mine"));
     }
 
     [Fact]
@@ -196,5 +196,42 @@ public sealed class ProductPageSaveTests
         await pages.PressAsync("Discard");
         await cancel;
         Assert.DoesNotContain("product-modal", (await renderer.ReadAsync()).Html);
+    }
+
+    [Fact]
+    public async Task AfterAConflictOnTheWallsData_TheNextSaveIsOnTheVersionThatIsThere()
+    {
+        var pages = new ProductPages();
+        var wall = Guid.NewGuid();
+        var theirs = new WallProductVersion(Guid.NewGuid(), 2);
+        pages.Walls.GetAsync(wall, Shared.Id).Returns(Shared, Shared with { BuyUrl = "https://theirs.example/", OwnVersion = theirs });
+        pages.Walls.UpdateAsync(default, default, default!, default).ReturnsForAnyArgs(
+            _ => throw new WallProductChangedException(),
+            _ => Task.FromResult(Shared));
+        var renderer = await pages.OpenAsync<WallProductDialog>(new() { ["WallId"] = wall, ["ProductId"] = Shared.Id });
+        await pages.TypeAsync("Crimp", "Mine");
+        await pages.PressAsync("Save");
+        Assert.Contains("the buy link is now", (await renderer.ReadAsync()).Html);
+
+        await pages.PressAsync("Save");
+
+        await pages.Walls.Received(1).UpdateAsync(wall, Shared.Id, Arg.Is<WallProductEdit>(e => e.Name.Value == "Mine" && !e.BuyUrl.HasValue), theirs, 0);
+    }
+
+    [Fact]
+    public async Task AStoredChoiceThatIsNoLongerPossible_CanBeCleared()
+    {
+        var pages = new ProductPages();
+        (Guid? Member, HoldMounts? Mount)? placed = null;
+        await pages.OpenAsync<HoldPlaceFields>(new()
+        {
+            ["Product"] = Shared with { Mounts = HoldMounts.Bolt },
+            ["Mount"] = (HoldMounts?)HoldMounts.Screw,
+            ["OnPlaced"] = EventCallback.Factory.Create<(Guid? Member, HoldMounts? Mount)>(this, p => placed = p),
+        });
+
+        await pages.PressAsync("Clear it");
+
+        Assert.Equal((null, null), placed);
     }
 }
