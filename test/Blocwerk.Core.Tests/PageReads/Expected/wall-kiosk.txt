@@ -1,0 +1,32 @@
+# first drawing
+IKioskContext.InitializeAsync
+ICircuitFeedViewer.ResolveAsync
+IWallFeed.CurrentAsync
+IWallService.GetWallAsync
+ICurrentUserService.GetCurrentUserAsync
+IBoulderService.CanCreateAnonymouslyAsync
+IWallPanelService.GetPanelsAsync
+IWallPanelService.GetHoldLinksAsync
+IWallService.GetBoulderSetterNamesAsync
+IWallStyleService.GetCatalogAsync
+IWallHoldTypeService.GetCatalogAsync
+IWallService.GetMeasuredAnglesAsync
+IWallPanelService.GetPanelHoldsAsync
+IScanViewService.GetAsync
+IWall3DViewService.HasActiveGeometryAsync
+IWallTemperatureService.GetLatestReadingAsync
+IWallFeed.CurrentAsync
+IWallImageService.GetGalleryAsync
+IWall3DViewService.HasActiveGeometryAsync
+# wall changed
+IBoulderService.CanCreateAnonymouslyAsync
+ICurrentUserService.GetCurrentUserAsync
+IWallFeed.CurrentAsync
+IWallFeed.CurrentAsync
+IWallHoldTypeService.GetCatalogAsync
+IWallImageService.GetGalleryAsync
+IWallPanelService.GetHoldLinksAsync
+IWallPanelService.GetPanelsAsync
+IWallService.GetBoulderSetterNamesAsync
+IWallService.GetWallAsync
+IWallStyleService.GetCatalogAsync
