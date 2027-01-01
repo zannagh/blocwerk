@@ -156,6 +156,8 @@ services:
       # The demo wall anyone may read without an account (GET /api/v1/demo, docs/companion-api.md): its wall id.
       # Empty = no demo.
       BLOCWERK__DEMOWALLID: ${DEMO_WALL_ID:-}
+      # The Android app's signing key fingerprints (docs/runbooks/android-app.md). Empty = no assetlinks.json.
+      BLOCWERK__ANDROIDAPP__CERTFINGERPRINTS: ${ANDROID_APP_FINGERPRINTS:-}
       # Public walls: "true" lets a wall's owner make it readable by anyone without an account. Off by default. The app
       # refuses to start with it on and TRUSTED_PROXY empty, unless PUBLIC_WALLS_ALLOW_UNTRUSTED_PROXY=true says the app
       # is reachable only through its proxy.

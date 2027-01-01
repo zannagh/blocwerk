@@ -1,8 +1,7 @@
 @inject AuthenticationStateProvider AuthStateProvider
 @inject GuestWalls Guests
 @inject Blocwerk.Core.Abstractions.IKioskContext KioskContext
-@* "Open the app" on the landing pages. A signed-out visitor goes to what a guest can browse (the same entry as
-   "Continue as a guest"), as /walls would only send them to sign-in; anyone else goes to the walls list. *@
+@* "Open the app" on the landing pages. Where it leads is OpenAppEntry's rule, as for /open. *@
 <a class="@Class" href="@_href" data-enhance-nav="false">Open the app</a>
 @if (Hint is not null && _guestBrowse)
 {
@@ -23,10 +22,8 @@
     protected override async Task OnInitializedAsync()
     {
         var user = (await AuthStateProvider.GetAuthenticationStateAsync()).User;
-        _guestBrowse = user.Identity?.IsAuthenticated != true
-            && Guests.Available
-            && !KioskContext.IsKiosk
-            && !Blocwerk.Core.Abstractions.KioskViewing.IsVisitor(KioskContext);
-        _href = _guestBrowse ? "/public/walls" : "/walls";
+        _guestBrowse = Blocwerk.Web.Access.OpenAppEntry.IsGuestBrowse(
+            user.Identity?.IsAuthenticated == true, Guests, KioskContext);
+        _href = Blocwerk.Web.Access.OpenAppEntry.Target(_guestBrowse);
     }
 }

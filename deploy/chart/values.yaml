@@ -102,6 +102,9 @@ web:
     BLOCWERK__OFFICIALINSTANCE: ""
     # Landing page only: the app's App Store address (https). "" = no App Store badge.
     BLOCWERK__APPSTOREURL: ""
+    # The Android app (docs/runbooks/android-app.md): the SHA-256 fingerprints of its signing keys, separated by commas,
+    # served at /.well-known/assetlinks.json. "" = the file answers 404; anything but a fingerprint stops the start.
+    BLOCWERK__ANDROIDAPP__CERTFINGERPRINTS: ""
     # Wall Training (docs/wall-training.md): who it is open to until an administrator chooses on the Wall Training
     # page. "" or "true" = everybody, "false" = only the people an administrator switched on.
     TRAINING__OPENTOEVERYBODY: ""

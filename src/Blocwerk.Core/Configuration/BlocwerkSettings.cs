@@ -117,6 +117,11 @@ public class BlocwerkSettings
     public Guid? DemoWallId { get; private set; }
 
     /// <summary>
+    /// The Android app's signing keys, as fingerprints; empty for none. See <see cref="AndroidAppSettings"/>.
+    /// </summary>
+    public IReadOnlyList<string> AndroidCertFingerprints { get; private set; } = [];
+
+    /// <summary>
     /// The instance switch for public walls (<c>Blocwerk:PublicWalls:Enabled</c>, env
     /// <c>BLOCWERK__PUBLICWALLS__ENABLED</c>), off by default. See <see cref="PublicWallsSettings"/>.
     /// </summary>
@@ -180,6 +185,9 @@ public class BlocwerkSettings
         DemoWallId = Access.DemoWallSetting.Parse(
             section[Access.DemoWallSetting.Key]
             ?? Environment.GetEnvironmentVariable(Access.DemoWallSetting.EnvironmentVariable));
+
+        AndroidCertFingerprints = AndroidAppSettings.Parse(
+            ConfigurationLists.Read(section, AndroidAppSettings.Key, AndroidAppSettings.EnvironmentVariable));
 
         Server = new ServerSettings
         {

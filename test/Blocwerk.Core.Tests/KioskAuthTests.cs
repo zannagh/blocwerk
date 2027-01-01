@@ -309,6 +309,7 @@ public class KioskAuthTests
     [InlineData("/js/kiosk-idle.js", false)]
     [InlineData("/icons/icon-192.png", false)]
     [InlineData("/manifest.webmanifest", false)]
+    [InlineData("/open", false)]
     [InlineData("/lib/three/three.module.js", false)]
     [InlineData("/lib/hls/hls.min.js", false)]
     [InlineData("/Blocwerk.Web.styles.css", false)]
