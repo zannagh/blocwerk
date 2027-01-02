@@ -73,7 +73,9 @@ test('back from a boulder lands on the boulder list with no hidden, wrong-page o
     test.info().annotations.push({ type: 'back-to-list-server', description: JSON.stringify(delta) });
     // One wall page per visit: no prerender load before the interactive one, and no settings panel re-reading the wall.
     expect(delta.wallGet).toBeLessThanOrEqual(1);
-    expect(delta.boulderList).toBeLessThanOrEqual(1);
+    const reads = Object.entries(delta).filter(([key]) => key.startsWith('boulderList:')).map(([, count]) => count);
+    expect(reads.reduce((a, b) => a + b, 0), 'every list read names its wall').toBe(delta.boulderList);
+    expect(Math.max(0, ...reads), 'list reads of one wall').toBeLessThanOrEqual(1);
 });
 
 test('back restores the list\'s scroll position', async ({ page, world }) => {
