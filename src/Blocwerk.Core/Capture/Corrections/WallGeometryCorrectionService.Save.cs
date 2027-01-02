@@ -7,6 +7,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Geometry;
 using Blocwerk.Core.Geometry.Corrections;
 using Blocwerk.Core.Services;
+using Blocwerk.Core.WallUndo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -17,6 +18,12 @@ public sealed partial class WallGeometryCorrectionService
 {
     /// <summary>The source that tags a correction's model (<see cref="WallGeometryModel.Source"/>).</summary>
     public const string SourcePrefix = "correction ";
+
+    /// <summary>The refusal of a correction whose model another change replaced meanwhile.</summary>
+    public const string ModelMovedOn = "The wall's 3D model changed while you were looking. Nothing was changed.";
+
+    /// <summary>Tests only: runs once a correction has read the model, before its version is stored.</summary>
+    internal Func<Task>? BeforeStore { get; set; }
 
     /// <summary>The admin context, the active model and its document, and the capture that points at the model.</summary>
     private async Task<CorrectionContext> OpenCorrectionAsync(Guid wallId)
@@ -65,6 +72,31 @@ public sealed partial class WallGeometryCorrectionService
     private async Task<GeometryCorrectionResult> SaveVersionAsync(
         CorrectionContext context, string json, GeometrySimilarity t, string? dropped, GeometryCorrectionKind kind, string summary)
     {
+        if (BeforeStore is not null)
+        {
+            await BeforeStore();
+        }
+
+        var (result, captureId) = await StoreVersionAsync(context, json, t, dropped, kind, summary);
+        Enqueue(captureId);
+        return result;
+    }
+
+    private void Enqueue(Guid? captureId)
+    {
+        if (captureId is { } id)
+        {
+            followUps.Enqueue(id);
+        }
+    }
+
+    /// <summary>
+    /// <see cref="SaveVersionAsync"/> without queuing the chain: a caller with its own transaction queues the capture
+    /// this answers once it has committed.
+    /// </summary>
+    private async Task<(GeometryCorrectionResult Result, Guid? CaptureId)> StoreVersionAsync(
+        CorrectionContext context, string json, GeometrySimilarity t, string? dropped, GeometryCorrectionKind kind, string summary)
+    {
         var (document, errors) = WallGlyphService.ParseAndValidate(json);
         if (document is null)
         {
@@ -74,6 +106,15 @@ public sealed partial class WallGeometryCorrectionService
 
         var db = context.Db;
         var old = context.Model;
+
+        // Under the wall's lock, so that no other change slips in between this check and the commit.
+        await using var transaction = db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync() : null;
+        await WallVersionLock.TakeAsync(db, old.WallId, CancellationToken.None);
+        if (!await WallStartLock.StillActiveAsync(db, old.WallId, old.Id))
+        {
+            throw new UserFacingException(ModelMovedOn);
+        }
+
         var span = WallGeometrySummary.MarkerSpan(document);
         var model = new WallGeometryModel
         {
@@ -105,15 +146,15 @@ public sealed partial class WallGeometryCorrectionService
 
         var carried = await CorrectionCarry.CarryAsync(db, old.WallId, old.Id, model.Id, context.UserId);
         var captureId = await RepointCaptureAsync(db, context.CaptureId, model.Id, carried is null ? null : old.Id);
-        if (captureId is { } id)
-        {
-            followUps.Enqueue(id);
-        }
-
         logger.LogInformation(
             "Wall {WallId}: model {ModelId} corrected ({Kind}) into {NewModelId} by {UserId}: {Summary}; carried over: {Carried}",
             old.WallId, old.Id, kind, model.Id, context.UserId, summary, carried);
-        return new GeometryCorrectionResult(kind, model.Id, old.Id, t.Scale, t.RotationDeg, summary);
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync();
+        }
+
+        return (new GeometryCorrectionResult(kind, model.Id, old.Id, t.Scale, t.RotationDeg, summary), captureId);
     }
 
     private static async Task<List<WallGeometryTexture>> CopyTexturesAsync(

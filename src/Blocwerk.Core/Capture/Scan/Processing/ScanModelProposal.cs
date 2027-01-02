@@ -59,9 +59,9 @@ public sealed record ScanModelProposal(
             scanId, jobId, modelId, width, height, ScanModelEdits.SuggestedAngle(document), facets, unsure, edges, warnings);
     }
 
-    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
+    internal static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
 
-    private static ScanProposalFacet Facet(WallGeometryFacet facet, string? name, string? reason, double? areaM2)
+    internal static ScanProposalFacet Facet(WallGeometryFacet facet, string? name, string? reason, double? areaM2)
     {
         var e = facet.ExtentMm;
         return new ScanProposalFacet(

@@ -11,7 +11,7 @@
 
 <SectionContent SectionName="TopBarTitle">Check the 3D model</SectionContent>
 
-<div class="model-check">
+<ModelCheckFrame>
     @if (closed is not null || check is { State: ScanModelCheckState.NotWallAdmin })
     {
         @* No name of the wall and no way to it: this reader may not be able to open it. *@
@@ -92,4 +92,4 @@
         <p class="check-notice" role="alert">@ModelCheckWords.Sentence(check.State)</p>
         <a class="btn-primary" href="/walls/@WallId">Open the wall</a>
     }
-</div>
+</ModelCheckFrame>

@@ -1,0 +1,7 @@
+@* The frame of the pages about a scan's 3D model: one width, one style for their picture and questions. *@
+<div class="model-check">@ChildContent</div>
+
+@code {
+    /// <summary>The page.</summary>
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+}

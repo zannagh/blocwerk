@@ -7,6 +7,7 @@ using Blocwerk.Core.Capture.Scan.Processing;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Geometry;
 
 namespace Blocwerk.Browser.Seed;
 
@@ -19,13 +20,13 @@ internal static class SeedModelCheck
          "world": {"up": [0.0, 0.0, 1.0], "gravityKnown": true, "referenceFacet": "0", "frameSource": "features", "scaleKnown": true},
          "segments": [
           {"index": 0, "name": "Main surface", "declared": false, "measuredAngleDeg": 35.2, "angleIsGravityReference": false,
-           "facets": [{"id": "0", "origin": [0.0, 0.0, 400.0], "u": [1.0, 0.0, 0.0], "v": [0.0, -0.574, 0.819], "normal": [0.0, 0.819, 0.574],
+           "facets": [{"id": "0", "origin": [0.0, 0.0, 400.0], "u": [1.0, 0.0, 0.0], "v": [0.0, -0.574, 0.819], "normal": [0.0, -0.819, -0.574],
                        "measuredAngleDeg": 35.2, "yawDeg": 0.0, "extentMm": {"aMin": 0.0, "aMax": 3600.0, "bMin": 0.0, "bMax": 2800.0}, "markerIds": []}]},
           {"index": 1, "name": "Kickboard", "declared": false, "measuredAngleDeg": 0.4, "angleIsGravityReference": false,
-           "facets": [{"id": "1", "origin": [0.0, 0.0, 0.0], "u": [1.0, 0.0, 0.0], "v": [0.0, 0.0, 1.0], "normal": [0.0, 1.0, 0.0],
+           "facets": [{"id": "1", "origin": [0.0, 0.0, 0.0], "u": [1.0, 0.0, 0.0], "v": [0.0, 0.0, 1.0], "normal": [0.0, -1.0, 0.0],
                        "measuredAngleDeg": 0.4, "yawDeg": 0.0, "extentMm": {"aMin": 0.0, "aMax": 3600.0, "bMin": 0.0, "bMax": 400.0}, "markerIds": []}]},
           {"index": 2, "name": "Surface 2", "declared": false, "measuredAngleDeg": 12.0, "angleIsGravityReference": false,
-           "facets": [{"id": "2", "origin": [3600.0, 0.0, 0.0], "u": [1.0, 0.0, 0.0], "v": [0.0, -0.208, 0.978], "normal": [0.0, 0.978, 0.208],
+           "facets": [{"id": "2", "origin": [3600.0, 0.0, 0.0], "u": [1.0, 0.0, 0.0], "v": [0.0, -0.208, 0.978], "normal": [0.0, -0.978, -0.208],
                        "measuredAngleDeg": 12.0, "yawDeg": 0.0, "extentMm": {"aMin": 0.0, "aMax": 1200.0, "bMin": 0.0, "bMax": 2750.0}, "markerIds": []}]}],
          "markers": [], "cameras": [],
          "quality": {
@@ -33,13 +34,13 @@ internal static class SeedModelCheck
           "scan": {
            "unsure": [
             {"reason": "no holds", "areaM2": 1.4,
-             "facet": {"id": "u0", "origin": [-270.0, -591.0, 400.0], "u": [0.4154, 0.9096, 0.0], "v": [0.0, 0.0, 1.0], "normal": [-0.9096, 0.4154, 0.0],
+             "facet": {"id": "u0", "origin": [-270.0, -591.0, 400.0], "u": [0.4154, 0.9096, 0.0], "v": [0.0, 0.0, 1.0], "normal": [0.9096, -0.4154, 0.0],
                        "measuredAngleDeg": 0.0, "yawDeg": 65.0, "extentMm": {"aMin": 0.0, "aMax": 650.0, "bMin": 0.0, "bMax": 2100.0}, "markerIds": []}},
             {"reason": "few holds", "areaM2": 2.3,
-             "facet": {"id": "u1", "origin": [4800.0, 0.0, 0.0], "u": [0.4105, -0.9119, 0.0], "v": [0.0, 0.0, 1.0], "normal": [0.9119, 0.4105, 0.0],
+             "facet": {"id": "u1", "origin": [4800.0, 0.0, 0.0], "u": [0.4105, -0.9119, 0.0], "v": [0.0, 0.0, 1.0], "normal": [-0.9119, -0.4105, 0.0],
                        "measuredAngleDeg": 0.0, "yawDeg": -66.0, "extentMm": {"aMin": 0.0, "aMax": 950.0, "bMin": 0.0, "bMax": 2400.0}, "markerIds": []}},
             {"reason": "not joined to the wall", "areaM2": 2.7,
-             "facet": {"id": "u2", "origin": [150.0, -1700.0, 2850.0], "u": [1.0, 0.0, 0.0], "v": [0.0, -0.8, 0.6], "normal": [0.0, 0.6, 0.8],
+             "facet": {"id": "u2", "origin": [150.0, -1700.0, 2850.0], "u": [1.0, 0.0, 0.0], "v": [0.0, -0.8, 0.6], "normal": [0.0, -0.6, -0.8],
                        "measuredAngleDeg": 53.0, "yawDeg": 0.0, "extentMm": {"aMin": 0.0, "aMax": 3400.0, "bMin": 0.0, "bMax": 800.0}, "markerIds": []}}],
            "edges": [{"facet": "0", "fromMm": [3600.0, 2800.0], "toMm": [0.0, 2800.0], "kind": "coverageEnd", "sure": false, "neighbour": null},
                      {"facet": "1", "fromMm": [0.0, 0.0], "toMm": [3600.0, 0.0], "kind": "plainSurface", "sure": true, "neighbour": null},
@@ -74,6 +75,18 @@ internal static class SeedModelCheck
                 IsActive = false, FrameSource = WallGeometryFrameSource.Features,
             });
         return scan.Id;
+    }
+
+    /// <summary>A wall in use with the scan's model, confirmed without the unsure pieces; <paramref name="doubt"/> false: a scan that left none.</summary>
+    public static void AddInUse(BlocwerkDbContext db, Wall wall, Guid ownerId, bool doubt)
+    {
+        var json = doubt ? Model : WithoutDoubt();
+        wall.Angle = 35;
+        db.WallSegments.AddRange(ScanModelEdits.Segments(wall.Id, WallGeometryDocument.Parse(json), 35));
+        db.WallGeometryModels.Add(new WallGeometryModel
+        {
+            WallId = wall.Id, Json = json, Source = "browser-seed", CreatedByUserId = ownerId, IsActive = true, FrameSource = WallGeometryFrameSource.Features,
+        });
     }
 
     /// <summary>The wall got another 3D model while the scan's one waited.</summary>

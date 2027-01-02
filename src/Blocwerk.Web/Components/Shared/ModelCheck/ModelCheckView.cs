@@ -15,11 +15,18 @@ public sealed class ModelCheckView
     private readonly double left;
     private readonly double top;
 
-    /// <summary>The view around every surface of <paramref name="proposal"/>, the unsure ones too.</summary>
+    /// <summary>Initializes a new instance of the <see cref="ModelCheckView"/> class around every surface of <paramref name="proposal"/>, the unsure ones too.</summary>
     /// <param name="proposal">The model.</param>
     public ModelCheckView(ScanModelProposal proposal)
+        : this(proposal.Facets.Concat(proposal.Unsure))
     {
-        var points = proposal.Facets.Concat(proposal.Unsure).SelectMany(f => f.FrontMm).ToList();
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="ModelCheckView"/> class around <paramref name="facets"/>.</summary>
+    /// <param name="facets">Every surface and piece drawn.</param>
+    public ModelCheckView(IEnumerable<ScanProposalFacet> facets)
+    {
+        var points = facets.SelectMany(f => f.FrontMm).ToList();
         if (points.Count == 0)
         {
             (Width, Height) = (1, 1);
