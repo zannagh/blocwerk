@@ -42,6 +42,7 @@ public class StagingAnonymiseTests
         Assert.Equal((name, name), (user.DisplayName, user.CustomDisplayName));
         Assert.Equal("Ghost", (await db.Users.IgnoreQueryFilters().SingleAsync(u => u.Identifier == "local__gone")).DisplayName);
         Assert.Empty(await db.ApiKeys.ToListAsync());
+        Assert.Empty(await db.HoldGripPaints.ToListAsync());
         Assert.Empty(await db.PushSubscriptions.ToListAsync());
         Assert.Empty(await db.ApnsDevices.ToListAsync());
         var identity = Assert.Single(await db.UserIdentities.ToListAsync());
@@ -203,6 +204,7 @@ public class StagingAnonymiseTests
         db.ApiKeys.Add(key);
         db.ApnsDevices.Add(new ApnsDevice { UserId = user.Id, ApiKeyId = key.Id, Token = new string('a', 64) });
         db.PushSubscriptions.Add(new PushSubscription { UserId = user.Id, Endpoint = "https://push.example/1", P256dh = "p", Auth = "a" });
+        db.HoldGripPaints.Add(new HoldGripPaint { Sha256 = [1], Data = [2] });
         SeedNewCredentials(db, user.Id, wall.Id);
         SeedTrainingAndHealth(db, user);
         await db.SaveChangesAsync();

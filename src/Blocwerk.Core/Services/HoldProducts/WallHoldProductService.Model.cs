@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using Blocwerk.Core.Assets.Resolution;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Services.HoldProducts.Grips;
 using Blocwerk.Core.Services.HoldProducts.Shapes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -40,7 +41,8 @@ public sealed partial class WallHoldProductService
         };
         try
         {
-            await WriteModelAsync(db, id, wallId, () => PutAsync(db, model));
+            var compared = await ShapeComparison.OfAsync(db, wallId, id, model.SetMemberId, stored, model.Sha256, ct);
+            await WriteModelAsync(db, id, wallId, () => PutAsync(db, model, compared, ct));
         }
         finally
         {
@@ -121,7 +123,7 @@ public sealed partial class WallHoldProductService
             }, logger)));
 
     // The wall's one shape for this hold of the set: replaced, or dropped when what came is everybody's own.
-    private async Task<bool> PutAsync(BlocwerkDbContext db, HoldProductModel model)
+    private async Task<bool> PutAsync(BlocwerkDbContext db, HoldProductModel model, ShapeComparison? compared, CancellationToken ct)
     {
         var shared = await LockedProductAsync(db, model.ProductId);
         var version = await db.WallHoldProducts.AsNoTracking()
@@ -142,7 +144,11 @@ public sealed partial class WallHoldProductService
             .Where(m => m.ProductId == model.ProductId && m.SetMemberId == model.SetMemberId && (m.WallId == model.WallId || m.WallId == null))
             .ToListAsync();
         var own = rows.FirstOrDefault(m => m.WallId is not null);
-        if (rows.Any(m => m.WallId is null && m.Sha256.AsSpan().SequenceEqual(model.Sha256)))
+        var everybodys = rows.FirstOrDefault(m => m.WallId is null);
+        var shown = (await HoldModelViews.SharedShownAsync(db, model.WallId!.Value, [model.ProductId], ct)).Count > 0;
+        await ShapeInheritance.ApplyAsync(db, model, own, shown ? everybodys : null, compared, ct);
+        if (everybodys is not null && everybodys.Sha256.AsSpan().SequenceEqual(model.Sha256)
+            && (!shown || GripJson.Same(everybodys.Grips, model.Grips)))
         {
             if (own is not null)
             {
@@ -158,6 +164,7 @@ public sealed partial class WallHoldProductService
         {
             await HoldModelRoom.EnsureAsync(db, Files.Limits, model, own);
             (own.FileName, own.Sha256, own.Bytes) = (model.FileName, model.Sha256, model.Bytes);
+            (own.FrameId, own.Grips) = (model.FrameId, model.Grips);
             (own.ChangedByUserId, own.UpdatedAt, own.InQueue) = (model.ChangedByUserId, model.UpdatedAt, true);
             own.Version++;
         }

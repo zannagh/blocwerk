@@ -134,6 +134,8 @@ WHERE "Type" = 20 AND "ActorId" <> (SELECT "Id" FROM "Users" WHERE "Identifier" 
 DELETE FROM "DemoLookOverChoices";
 -- The shapes' files are on disk and do not come with the database: without them the rows would offer dead buttons.
 DELETE FROM "HoldProductModels";
+-- Only shapes name a paint.
+DELETE FROM "HoldGripPaints";
 
 -- Kept hold scans are their owner's alone, and their files do not come with the database.
 DELETE FROM "HoldScans";
