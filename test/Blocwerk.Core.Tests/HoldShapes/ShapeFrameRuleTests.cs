@@ -9,6 +9,7 @@ using Blocwerk.Core.Services.HoldProducts.Shapes;
 namespace Blocwerk.Core.Tests.HoldShapes;
 
 /// <summary>Whether a replacing shape stands where the old one did (<see cref="ShapeFrameRule"/>).</summary>
+[Collection(TimingMeasureCollection.Name)]
 public sealed class ShapeFrameRuleTests
 {
     [Theory]
