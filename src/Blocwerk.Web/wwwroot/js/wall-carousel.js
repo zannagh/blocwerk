@@ -123,18 +123,15 @@ window.wallCarousel = {
             this.held = null;
         }
     },
-    // The page the component starts from: `idx`, unless somebody has turned the carousel already.
+    // The page the component starts from: `idx`, unless somebody has turned the carousel already. Afterwards the track
+    // stands on the page that is marked: a page marked elsewhere leaves the one on screen inert, with no settle to come.
     seedPage(el, idx) {
-        if (!el || !el._bwHand) {
-            // A settle can beat this call with no hand on the track (a click scrolled its target into view). It has reported
-            // where the track stands: marking `idx` then would leave the page on screen inert, with no settle to come.
-            // Without one the track says nothing yet: a node built anew stands at its first page.
-            const settled = el?._bwCarousel?.reported >= 0 && !this.beside(el) && el.clientWidth > 0;
-            const at = settled ? this.currentPage(el) : idx;
-            this.markPage(el, at);
-            return at;
-        }
-        const page = el._bwPage ?? this.currentPage(el);
+        // A scroll no hand made (a click scrolled its target into view) can settle before this call. Reported, it is where
+        // the track stays. One that rested before the track was watched is never reported: the track goes to `idx`, as a
+        // node built anew does.
+        const settled = el?._bwCarousel?.reported >= 0 && !this.beside(el) && el.clientWidth > 0;
+        const unturned = settled ? this.currentPage(el) : idx;
+        const page = el?._bwHand ? el._bwPage ?? this.currentPage(el) : unturned;
         this.markPage(el, page);
         if (page !== this.currentPage(el)) {
             this.scrollToPage(el, page, false);

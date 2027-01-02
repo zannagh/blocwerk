@@ -43,3 +43,37 @@ for (const { query, at, name } of addresses) {
         expect(await onScreen(track)).toEqual([at, false]);
     });
 }
+
+// The other order: the scroll comes to rest before the track is watched, so no settle ever tells of it.
+function scrollToSettingsBeforeWatched() {
+    let carousel;
+    Object.defineProperty(window, 'wallCarousel', {
+        configurable: true,
+        get: () => carousel,
+        set(value) {
+            carousel = value;
+            const observe = value.observe;
+            value.observe = async function (el, dotNet) {
+                el.children[0].querySelector('summary').scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                // Its scroll events are over before anybody listens.
+                await new Promise(resolve => setTimeout(resolve, 600));
+                window.__bwEarlyScroll = [this.currentPage(el), Boolean(el._bwCarousel)];
+                return observe.call(this, el, dotNet);
+            };
+        },
+    });
+}
+
+test('a scroll that rested before the track was watched leaves the page on screen usable', async ({ page, world }) => {
+    await page.addInitScript(scrollToSettingsBeforeWatched);
+    const track = await openWall(page, world);
+
+    expect(await page.evaluate(() => window.__bwEarlyScroll), 'it scrolled before the watch').toEqual([0, false]);
+    await expect.poll(() => onScreen(track)).toEqual([2, false]);
+    await expect(page.getByRole('button', { name: 'Page 3', exact: true })).toHaveClass(/active/);
+
+    const settings = page.locator('details:has(> summary h2:text-is("Wall Settings"))');
+    await settings.locator('> summary').click({ timeout: 10000 });
+    await expect(settings).toHaveAttribute('open', '');
+    await expect.poll(() => onScreen(track)).toEqual([0, false]);
+});
