@@ -1,10 +1,17 @@
 name: Browser Tests
 
-# Apart from main.yml, so that marking a PR ready starts these alone and not the build and the other tests again. A draft
-# starts none of them: they take the most runners of a PR and block nothing.
+# A PR's browser tests are called by main.yml once its Blocking Checks job is green, so they take no runners for a commit
+# that fails anyway. Marking a draft ready starts them from here, without the build and the other tests again. They block
+# nothing, and a draft starts none of them.
 on:
+  workflow_call:
+    inputs:
+      checks-passed:
+        description: Blocking Checks passed in the calling run
+        type: boolean
+        default: false
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, closed]
+    types: [ready_for_review, closed]
     paths-ignore:
       - '**.md'
       - 'docs/**'
@@ -13,29 +20,61 @@ on:
     - cron: '17 2 * * *'
   workflow_dispatch:
 
-# Only PR runs share a group, so a new push to a PR cancels its older run. So does closing it unmerged: that run skips its
-# jobs. Merging does not: the run under way finishes, and the merge's own run (which skips its jobs) waits behind it, so a
-# red spec of a merged PR is reported and not cut off unseen. They still block nothing.
+# Only PR runs share a group, called ones too, so closing a PR unmerged cancels its run: the closing run skips its jobs.
+# Merging does not: the run under way finishes, so a red spec of a merged PR is reported and not cut off unseen. A new push
+# cancels the older run through main.yml's group. The name is spelled out: in a called run github.workflow is the caller's,
+# and its group would cancel the caller.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  group: browser-tests-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' && !(github.event.action == 'closed' && github.event.pull_request.merged) }}
 
 permissions:
   contents: read
 
 jobs:
+  # Whether a PR's browser tests start now. It asks GitHub, not the event: a PR marked ready or closed during the build
+  # counts as it is now. The repository is public, so the token needs no further permission for these reads.
+  start:
+    name: Browser Tests start
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - name: Not a draft, and Blocking Checks is green
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          CHECKS_PASSED: ${{ inputs.checks-passed }}
+        run: |
+          # Assigned first, so a failing call fails the step (bash -e).
+          wanted="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '(.draft | not) and (.state == "open" or .merged)')"
+          green="$CHECKS_PASSED"
+          if [[ "$green" != "true" ]]; then
+            # The newest check of that name on the head commit, from GitHub Actions (app 15368).
+            green="$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs?check_name=Blocking%20Checks&app_id=15368" \
+              --jq '.check_runs | sort_by(.started_at) | last | .conclusion == "success"')"
+          fi
+          echo "not a draft or closed: $wanted, Blocking Checks green: $green"
+          if [[ "$wanted" == "true" && "$green" == "true" ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
   # Real-browser tests of the service worker and the page-side asset cache (test/browser). They run in Playwright's own
   # image, whose browsers and their system packages are baked in: `playwright install --with-deps` pulled those from apt,
   # and stalled or failing mirrors kept the tests from running. The image tag must match @playwright/test in
   # test/browser/package.json, or the preinstalled browsers do not fit.
   browser-tests:
     name: Browser Tests (non-blocking, ${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.shards }})
-    if: github.event_name != 'pull_request' || (github.event.action != 'closed' && !github.event.pull_request.draft)
+    needs: [start]
+    # A status function of its own: the start job is skipped on every run but a PR's.
+    if: "!cancelled() && (github.event_name != 'pull_request' || needs.start.outputs.run == 'true')"
     # Each engine is split by test file (Playwright --shard); every job starts its own app, Postgres and seeded world.
-    # A PR runs everything in Chromium, and in WebKit the specs where Safari really differs (WEBKIT_ON_PRS below): the
-    # service worker, the offline client and its stores, the kiosk, logging laps, adding in a gym, signing in and out, what a
-    # tap does while a page goes live, a tap on a hold, the magnifier and what is
-    # drawn on a zoomed photo, and the tests of the harness itself. Any other run takes both engines in full.
+    # A PR runs everything in Chromium. Any other run, nightly or by hand before a release, takes both engines in full.
     # WebKit in full takes six parts: with four, the one that holds the gym specs ran into the step's 40 minutes.
     strategy:
       fail-fast: false
@@ -47,11 +86,7 @@ jobs:
             {"project": "chromium", "shard": 1, "shards": 4},
             {"project": "chromium", "shard": 2, "shards": 4},
             {"project": "chromium", "shard": 3, "shards": 4},
-            {"project": "chromium", "shard": 4, "shards": 4},
-            {"project": "webkit", "shard": 1, "shards": 4, "listed": true},
-            {"project": "webkit", "shard": 2, "shards": 4, "listed": true},
-            {"project": "webkit", "shard": 3, "shards": 4, "listed": true},
-            {"project": "webkit", "shard": 4, "shards": 4, "listed": true}
+            {"project": "chromium", "shard": 4, "shards": 4}
           ]' || '[
             {"project": "chromium", "shard": 1, "shards": 4},
             {"project": "chromium", "shard": 2, "shards": 4},
@@ -77,82 +112,6 @@ jobs:
       NuGetPackageSourceCredentials_zannagh: Username=${{ github.actor }};Password=${{ secrets.GITHUB_TOKEN }}
       # Read by MSBuild as a property: the analyzers run in the main workflow's build job.
       RunAnalyzers: 'false'
-      # What WebKit runs on a PR: every spec whose file name begins like one of these. One per line and sorted, so that two
-      # PRs that each add one rarely touch the same line. Letters, digits and dashes only: the shell splits it into filters.
-      WEBKIT_ON_PRS: >-
-        tests/apple-link
-        tests/away-page
-        tests/boulder-page-goes-live
-        tests/boulder-page-keeps-
-        tests/cache-js-move
-        tests/carousel-stall
-        tests/clear-site-data
-        tests/clicks-after-
-        tests/client-
-        tests/clip-menu
-        tests/device-link
-        tests/early-fields
-        tests/first-html-
-        tests/guest-door
-        tests/gym-adding
-        tests/gym-boulder-goes-live
-        tests/gym-carousel
-        tests/gym-map-layers
-        tests/gym-map-touchpad
-        tests/gym-section-map
-        tests/gym-sessions
-        tests/gym-swipe-while-loading
-        tests/gym-takeover
-        tests/hangboard-
-        tests/harness-
-        tests/health-card
-        tests/hold-tap
-        tests/install-hint
-        tests/kiosk-
-        tests/laps
-        tests/last-page
-        tests/ledger-upgrade
-        tests/lens-above
-        tests/lens-landscape
-        tests/linked-accounts
-        tests/logout
-        tests/mine-store
-        tests/model-check
-        tests/new-password
-        tests/not-ready-
-        tests/offline-
-        tests/open-parts
-        tests/page-fill
-        tests/pullup-
-        tests/scan-goes-live
-        tests/scan-review-model
-        tests/scan-zoom-overlay
-        tests/second-factor
-        tests/settings-card
-        tests/sign-in-ways
-        tests/sign-out-
-        tests/storage-retry
-        tests/sw-
-        tests/taps-while-
-        tests/update-ready
-        tests/update-review-cards
-        tests/visitor-pill
-        tests/wall-dark-layer
-        tests/wall-editor-keys
-        tests/wall-editor-leave
-        tests/wall-editor-log
-        tests/wall-editor-undo
-        tests/wall-heat-
-        tests/wall-highlight
-        tests/wall-missing
-        tests/wall-overlap-order
-        tests/wall-phone-
-        tests/wall-save-gone-hold
-        tests/wall-shape-
-        tests/wall-swipe-while-loading
-        tests/wall-usage
-        tests/wall-walk-card
-        tests/wall-wide
     container:
       image: mcr.microsoft.com/playwright:v1.63.0-noble
     services:
@@ -209,10 +168,9 @@ jobs:
           CI: "true"
           BW_BROWSER_PG: postgres://postgres:blocwerk@postgres:5432/bw_browser_ci
           BW_BROWSER_PG_SERVICE: postgres
-          LISTED: ${{ matrix.listed }}
           # Where the specs that take pictures of their pages put them.
           BW_PICTURES: ${{ github.workspace }}/test/browser/.out/pictures
-        run: npm test -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }} ${LISTED:+$WEBKIT_ON_PRS}
+        run: npm test -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }}
 
       # Retries hide a flaky test from the result (playwright.config.mjs: one retry in CI); name each one here instead.
       # Per shard: each shard's report holds its own files, and every annotation names the engine.
