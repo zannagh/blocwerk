@@ -126,8 +126,13 @@ window.wallCarousel = {
     // The page the component starts from: `idx`, unless somebody has turned the carousel already.
     seedPage(el, idx) {
         if (!el || !el._bwHand) {
-            this.markPage(el, idx);
-            return idx;
+            // A settle can beat this call with no hand on the track (a click scrolled its target into view). It has reported
+            // where the track stands: marking `idx` then would leave the page on screen inert, with no settle to come.
+            // Without one the track says nothing yet: a node built anew stands at its first page.
+            const settled = el?._bwCarousel?.reported >= 0 && !this.beside(el) && el.clientWidth > 0;
+            const at = settled ? this.currentPage(el) : idx;
+            this.markPage(el, at);
+            return at;
         }
         const page = el._bwPage ?? this.currentPage(el);
         this.markPage(el, page);
