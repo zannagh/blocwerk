@@ -63,5 +63,9 @@ internal static class WallLessEntities
         // The shared hold catalogue: every wall picks from it, so it belongs to none. Who may change it is decided by
         // HoldProductRights (its creator and app admins); a hold that is a product names its wall itself.
         typeof(HoldManufacturer), typeof(HoldProduct),
+
+        // Painted points, kept by their own hash: on no wall. A paint counts only once a shape's grips name it, and the
+        // shape's row names its wall.
+        typeof(HoldGripPaint),
     };
 }

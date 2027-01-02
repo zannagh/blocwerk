@@ -30,6 +30,19 @@ internal static class HoldModelUpkeep
         return result;
     }
 
+    /// <summary>Gives the shapes without a frame theirs (<see cref="Grips.ShapeFrame"/>).</summary>
+    public static async Task FillFramesAsync(BlocwerkDbContext db, CancellationToken ct)
+    {
+        var empty = await db.HoldProductModels.IgnoreQueryFilters().AsNoTracking()
+            .Where(m => m.FrameId == Guid.Empty).Select(m => new { m.Id, m.Sha256 }).ToListAsync(ct);
+        foreach (var row in empty.Where(r => r.Sha256.Length >= 16))
+        {
+            var frame = Grips.ShapeFrame.Of(row.Sha256);
+            await db.HoldProductModels.IgnoreQueryFilters().Where(m => m.Id == row.Id && m.FrameId == Guid.Empty)
+                .ExecuteUpdateAsync(s => s.SetProperty(m => m.FrameId, frame), ct);
+        }
+    }
+
     /// <summary>
     /// Removes the shapes of set holds that are no more: a wall's where its set lost the hold, the shared one once
     /// neither the shared set nor any wall's own has it. Saves.

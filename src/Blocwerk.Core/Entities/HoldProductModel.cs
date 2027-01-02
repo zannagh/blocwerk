@@ -29,6 +29,15 @@ public class HoldProductModel
 
     public int Bytes { get; set; }
 
+    /// <summary>
+    /// "Same coordinates as before": kept while a replacing shape stands where this one did, and the same for the same
+    /// file. A hold's turn counts only on the frame it was set on.
+    /// </summary>
+    public Guid FrameId { get; set; }
+
+    /// <summary>How the shape is gripped, or null when nobody has said.</summary>
+    public List<ShapeGrip>? Grips { get; set; }
+
     public Guid? ChangedByUserId { get; set; }
 
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;

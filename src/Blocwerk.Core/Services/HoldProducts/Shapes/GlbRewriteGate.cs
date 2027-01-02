@@ -11,6 +11,32 @@ internal sealed class GlbRewriteGate(int slots, TimeSpan wait)
     /// <summary>The gate of the process.</summary>
     public static GlbRewriteGate Shared { get; } = new(2, TimeSpan.FromSeconds(5));
 
+    /// <summary>
+    /// Compares two shapes in a slot of the gate, within <paramref name="limit"/>: too slow is "not the same".
+    /// </summary>
+    public async Task<bool> CompareAsync(Func<CancellationToken, bool> same, TimeSpan limit, CancellationToken ct)
+    {
+        if (!await free.WaitAsync(wait, ct))
+        {
+            throw new HoldModelBusyException("Other models are being read right now. Try again in a moment.");
+        }
+
+        try
+        {
+            using var limited = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            limited.CancelAfter(limit);
+            return await Task.Run(() => same(limited.Token), limited.Token);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            return false;
+        }
+        finally
+        {
+            free.Release();
+        }
+    }
+
     public async Task<byte[]> RewriteAsync(byte[] glb, CancellationToken ct)
     {
         if (!await free.WaitAsync(wait, ct))

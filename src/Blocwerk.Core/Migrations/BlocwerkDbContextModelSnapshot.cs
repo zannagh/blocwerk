@@ -2837,6 +2837,23 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("HoldGenerationLinks");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.HoldGripPaint", b =>
+                {
+                    b.Property<byte[]>("Sha256")
+                        .HasColumnType("bytea");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<DateTimeOffset>("TouchedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Sha256");
+
+                    b.ToTable("HoldGripPaints");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.HoldLink", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3175,6 +3192,12 @@ namespace Blocwerk.Core.Migrations
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("FrameId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Grips")
+                        .HasColumnType("text");
 
                     b.Property<bool>("InQueue")
                         .HasColumnType("boolean");

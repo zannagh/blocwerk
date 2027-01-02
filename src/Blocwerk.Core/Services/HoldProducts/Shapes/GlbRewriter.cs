@@ -43,6 +43,17 @@ public static class GlbRewriter
         }
     }
 
+    /// <summary>The triangles of a file this class wrote.</summary>
+    internal static GlbMesh Mesh(byte[] stored, CancellationToken ct)
+    {
+        var (document, bin) = GlbContainer.Read(stored);
+        using (document)
+        {
+            var root = document.RootElement;
+            return new GlbScene(root, new GlbAccessors(root, bin, ct), ct).Read();
+        }
+    }
+
     private static byte[] Read(byte[] glb, CancellationToken ct)
     {
         var (document, bin) = GlbContainer.Read(glb);

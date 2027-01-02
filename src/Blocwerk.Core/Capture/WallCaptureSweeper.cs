@@ -64,6 +64,8 @@ public sealed class WallCaptureSweeper(
             await using var db = dbContextFactory.CreateDbContext();
             await Services.HoldProducts.Shapes.HoldModelUpkeep.RepairMergedAsync(db, logger, ct);
             await holdModels.SweepAsync(db, options.OrphanGrace, ct);
+            await Services.HoldProducts.Shapes.HoldModelUpkeep.FillFramesAsync(db, ct);
+            await Services.HoldProducts.Grips.GripPaintUpkeep.SweepAsync(db, options.OrphanGrace, ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

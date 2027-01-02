@@ -4,6 +4,7 @@
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services.HoldProducts.Grips;
 using Blocwerk.Core.Services.HoldProducts.Shapes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -94,7 +95,9 @@ public sealed partial class HoldProductAdminService
 
         var others = await db.HoldProductModels
             .Where(m => m.ProductId == row.ProductId && m.SetMemberId == row.SetMemberId && m.Id != row.Id).ToListAsync();
-        db.HoldProductModels.RemoveRange(others.Where(m => m.WallId is null || m.Sha256.AsSpan().SequenceEqual(row.Sha256)));
+        // A wall's goes only when it says nothing the shared one will not: the same file, with no grips of its own or these.
+        db.HoldProductModels.RemoveRange(others.Where(m => m.WallId is null
+            || (m.Sha256.AsSpan().SequenceEqual(row.Sha256) && (m.Grips is null || GripJson.Same(m.Grips, row.Grips)))));
         await db.SaveChangesAsync();
         (row.WallId, row.InQueue) = (null, false);
         row.Version++;
