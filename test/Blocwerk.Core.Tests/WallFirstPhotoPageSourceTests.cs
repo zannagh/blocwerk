@@ -8,7 +8,11 @@ namespace Blocwerk.Core.Tests;
 /// <summary>The wall page saves an empty wall's first photo before the search for holds, and shows that search.</summary>
 public class WallFirstPhotoPageSourceTests
 {
-    private readonly string page = File.ReadAllText(PagePath());
+    // The page's markup and every part of its code, so that a call is found wherever it stands.
+    private readonly string page = string.Concat(Directory.GetFiles(Path.GetDirectoryName(PagePath())!, "WallDetail*")
+        .Where(f => f.EndsWith(".razor", StringComparison.Ordinal) || f.EndsWith(".cs", StringComparison.Ordinal))
+        .Order(StringComparer.Ordinal)
+        .Select(File.ReadAllText));
 
     [Fact]
     public void ThePrompt_SavesThePhotoFirst()
@@ -24,8 +28,11 @@ public class WallFirstPhotoPageSourceTests
 
     [Fact]
     public void AnotherWall_ForgetsThatThisOnesSearchWasWatched() =>
-        Assert.Matches(@"_loadedWallId == WallId[\s\S]{0,1200}searchWatched = null;[\s\S]{0,600}LoadWallAndListFiltersAsync\(restored: false\)", page);
+        Assert.Matches(@"_loadedWallId == WallId[\s\S]{0,1200}searchWatched = null;[\s\S]{0,600}LoadWallAndListFiltersAsync\(restored: false\)", File.ReadAllText(ReloadPath()));
 
     private static string PagePath([CallerFilePath] string thisFile = "") => Path.GetFullPath(Path.Combine(
         Path.GetDirectoryName(thisFile)!, "..", "..", "src", "Blocwerk.Web", "Components", "Pages", "Walls", "WallDetail.razor"));
+
+    // Where the page goes to another wall is in a part of its own.
+    private static string ReloadPath() => PagePath().Replace("WallDetail.razor", "WallDetail.Reload.cs", StringComparison.Ordinal);
 }

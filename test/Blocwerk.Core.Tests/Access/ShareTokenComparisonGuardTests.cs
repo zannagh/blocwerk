@@ -21,7 +21,7 @@ public partial class ShareTokenComparisonGuardTests
         ["src/Blocwerk.Core/Access/WallReadGrants.cs"] = ["ShareToken == shareToken"],
         ["src/Blocwerk.Core/Services/ChangeJournalPreflight.cs"] = ["share.Before != tokens.ShareToken"],
         ["src/Blocwerk.Web/State/WallPageMemory.cs"] = ["e.ShareToken == shareToken"],
-        ["src/Blocwerk.Web/Components/Pages/Walls/WallDetail.razor"] = ["_loadedShareToken == ShareToken"],
+        ["src/Blocwerk.Web/Components/Pages/Walls/WallDetail.Reload.cs"] = ["_loadedShareToken == ShareToken"],
         ["src/Blocwerk.Web/Components/Pages/Walls/BoulderDetail.Route.cs"] = ["_loadedShareToken == ShareToken"],
     };
 

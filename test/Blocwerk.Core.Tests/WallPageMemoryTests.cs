@@ -71,7 +71,10 @@ public class WallPageMemoryTests
     [Fact]
     public void ThePage_DefersEditingUntilRefreshed_ForgetsADeletedWall_AndRemembersLastOnDispose()
     {
-        var markup = ReadSource("src/Blocwerk.Web/Components/Pages/Walls/WallDetail.razor");
+        var markup = ReadSource("src/Blocwerk.Web/Components/Pages/Walls/WallDetail.razor")
+            + ReadSource("src/Blocwerk.Web/Components/Pages/Walls/WallDetail.Reload.cs")
+            + ReadSource("src/Blocwerk.Web/Components/Pages/Walls/WallDetail.PanelEditing.cs")
+            + ReadSource("src/Blocwerk.Web/Components/Pages/Walls/WallDetail.Members.cs");
         var memory = ReadSource("src/Blocwerk.Web/Components/Pages/Walls/WallDetail.PageMemory.cs");
 
         var toggle = markup.IndexOf("private async Task ToggleEditing()", StringComparison.Ordinal);
