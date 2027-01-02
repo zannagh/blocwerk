@@ -2,8 +2,8 @@
 // See License in the project root for license information.
 
 using Blocwerk.Contracts.Documents;
-using Blocwerk.Core.Directions;
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Directions;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Public;
