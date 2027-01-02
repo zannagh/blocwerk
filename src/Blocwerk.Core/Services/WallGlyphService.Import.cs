@@ -194,7 +194,8 @@ public partial class WallGlyphService
         BlocwerkDbContext db, Guid wallId, WallGeometryDocument document, Guid? keep, Action activate, string? refuseIfOtherActive = null)
     {
         using var feedScope = FeedScope.Begin(wallId, "glyph-import");
-        await using var transaction = await db.Database.BeginTransactionAsync();
+        // A caller that already holds a transaction commits the swap with its own writes.
+        await using var transaction = db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync() : null;
         var active = await db.WallGeometryModels
             .Where(m => m.WallId == wallId && m.IsActive && m.Id != keep)
             .ToListAsync();
@@ -216,7 +217,10 @@ public partial class WallGlyphService
         var segments = await db.WallSegments.Where(s => s.WallId == wallId).ToListAsync();
         WallGeometrySummary.ApplyMeasured(document, segments);
         await db.SaveChangesAsync();
-        await transaction.CommitAsync();
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync();
+        }
     }
 
     /// <summary>The active model's parsed document, or null when there is none or it no longer parses.</summary>

@@ -14,6 +14,9 @@ public enum GeometryCorrectionKind
 
     /// <summary>"Not part of the wall": a surface accepted by mistake is dropped.</summary>
     Drop = 2,
+
+    /// <summary>"This belongs to the wall": a piece the scan left out becomes a surface.</summary>
+    Add = 3,
 }
 
 /// <summary>What the result card and the correction controls show about the wall's active model.</summary>

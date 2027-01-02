@@ -70,8 +70,13 @@ public static partial class ModelCheckWords
     /// <summary>A surface the scan is sure about, "Main surface, 3.60 × 2.80 m, 35° overhang".</summary>
     /// <param name="facet">The surface.</param>
     /// <returns>Name, size and lean.</returns>
-    public static string Surface(ScanProposalFacet facet) =>
-        facet.AngleDeg is { } angle ? $"{facet.Name}, {Size(facet)}, {Lean(angle)}" : $"{facet.Name}, {Size(facet)}";
+    public static string Surface(ScanProposalFacet facet) => $"{facet.Name}, {SizeAndLean(facet)}";
+
+    /// <summary>A surface's size and lean, without its name.</summary>
+    /// <param name="facet">The surface.</param>
+    /// <returns>"3.60 × 2.80 m, 35° overhang".</returns>
+    public static string SizeAndLean(ScanProposalFacet facet) =>
+        facet.AngleDeg is { } angle ? $"{Size(facet)}, {Lean(angle)}" : Size(facet);
 
     /// <summary>Why the scan is not sure about a piece, and why it may look narrow in the picture.</summary>
     /// <param name="piece">The piece.</param>

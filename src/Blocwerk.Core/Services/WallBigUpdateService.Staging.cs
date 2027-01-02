@@ -8,6 +8,7 @@ using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
 using Blocwerk.Core.HoldStacks;
 using Blocwerk.Core.Recognition.Remote;
+using Blocwerk.Core.WallUndo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -76,7 +77,7 @@ public partial class WallBigUpdateService
         var centerPanelId = await StageAndDetectAsync(db, wall, photos, stagedGen, user.Id);
         var opened = WallUpdateSessions.Open(db, wallId, stagedGen, user.Id);
         (opened.FullRevision, opened.ScanModelId) = (fullRevision, scanModelId);
-        await SaveStagedOrReportRaceAsync(db, wallId, user.Id);
+        await SaveStagedOrReportRaceAsync(db, wallId, user.Id, scanModelId);
 
         // Stop at the staged state: the detections are persisted but NOT yet matched. The user reviews
         // and corrects them first (pre-match touch-up), and the matcher runs afterwards over the
@@ -101,11 +102,18 @@ public partial class WallBigUpdateService
     /// offers resume-or-discard instead of surfacing a database error.
     /// </para>
     /// </summary>
-    private async Task SaveStagedOrReportRaceAsync(BlocwerkDbContext db, Guid wallId, Guid userId)
+    private async Task SaveStagedOrReportRaceAsync(BlocwerkDbContext db, Guid wallId, Guid userId, Guid? scanModelId)
     {
         try
         {
+            await using var transaction = await WallStartLock.HoldAsync(db, wallId);
+            if (scanModelId is not null && !await WallStartLock.StillActiveAsync(db, wallId, scanModelId))
+            {
+                throw new UserFacingException("The wall's 3D model changed just now. Bring the scan in again.");
+            }
+
             await db.SaveChangesAsync();
+            await transaction.CommitAsync();
         }
         catch (DbUpdateException ex)
         {

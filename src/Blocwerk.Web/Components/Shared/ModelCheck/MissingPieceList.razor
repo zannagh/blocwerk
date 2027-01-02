@@ -1,0 +1,29 @@
+@* The pieces that can still be added, each with its number, size and why the scan was not sure. *@
+@using Blocwerk.Core.Capture.Corrections
+
+<section class="check-card check-pieces">
+    <h2>@Title</h2>
+    @foreach (var piece in Pieces)
+    {
+        var anchor = MissingPieceWords.Anchor(piece.Number);
+        <div class="piece" id="@anchor" @key="piece.Facet.Id">
+            <p class="piece-name"><span class="num" role="img" aria-label="Piece @piece.Number,">@piece.Number</span> <span>@ModelCheckWords.Size(piece.Facet)</span></p>
+            <p class="check-sub">@ModelCheckWords.Doubt(piece.Facet)</p>
+            @if (OnChoose.HasDelegate)
+            {
+                <button type="button" class="btn-secondary" aria-describedby="@(anchor)-name" @onclick="() => OnChoose.InvokeAsync(piece)">This belongs to the wall</button>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    /// <summary>The heading.</summary>
+    [Parameter, EditorRequired] public string Title { get; set; } = default!;
+
+    /// <summary>The pieces.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<LeftOutPiece> Pieces { get; set; } = default!;
+
+    /// <summary>A piece was chosen; without a listener nothing can be chosen now.</summary>
+    [Parameter] public EventCallback<LeftOutPiece> OnChoose { get; set; }
+}

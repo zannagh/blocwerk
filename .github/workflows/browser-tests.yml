@@ -36,6 +36,7 @@ jobs:
     # service worker, the offline client and its stores, the kiosk, logging laps, adding in a gym, signing in and out, what a
     # tap does while a page goes live, a tap on a hold, the magnifier and what is
     # drawn on a zoomed photo, and the tests of the harness itself. Any other run takes both engines in full.
+    # WebKit in full takes six parts: with four, the one that holds the gym specs ran into the step's 40 minutes.
     strategy:
       fail-fast: false
       # Leaves runners for the other workflows.
@@ -56,10 +57,12 @@ jobs:
             {"project": "chromium", "shard": 2, "shards": 4},
             {"project": "chromium", "shard": 3, "shards": 4},
             {"project": "chromium", "shard": 4, "shards": 4},
-            {"project": "webkit", "shard": 1, "shards": 4},
-            {"project": "webkit", "shard": 2, "shards": 4},
-            {"project": "webkit", "shard": 3, "shards": 4},
-            {"project": "webkit", "shard": 4, "shards": 4}
+            {"project": "webkit", "shard": 1, "shards": 6},
+            {"project": "webkit", "shard": 2, "shards": 6},
+            {"project": "webkit", "shard": 3, "shards": 6},
+            {"project": "webkit", "shard": 4, "shards": 6},
+            {"project": "webkit", "shard": 5, "shards": 6},
+            {"project": "webkit", "shard": 6, "shards": 6}
           ]') }}
     runs-on: ${{ (contains(fromJSON('["push","schedule","workflow_dispatch","merge_group"]'), github.event_name) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON(vars.RUNS_ON || '{}').browser-tests || 'ubuntu-latest' }}
     # On a PR it reports and never blocks. A nightly run that fails is red, or nobody would see it.

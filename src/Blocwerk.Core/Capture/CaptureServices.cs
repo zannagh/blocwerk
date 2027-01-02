@@ -43,6 +43,7 @@ public static class CaptureServices
         services.AddSingleton<Corrections.CorrectionFollowUpQueue>();
         services.AddHostedService<Corrections.CorrectionFollowUpWorker>();
         services.AddScoped<Corrections.IWallGeometryCorrectionService, Corrections.WallGeometryCorrectionService>();
+        services.AddScoped<Corrections.IWallLeftOutService, Corrections.WallGeometryCorrectionService>();
 
         // 3D runners: GPU machines that pull the photo-real training (see GpuJobQueue).
         services.AddSingleton(sp => Runners.GpuRunnerOptions.Bind(sp.GetService<IConfiguration>()));

@@ -424,6 +424,9 @@ public static class KioskRestrictions
         // refuses a kiosk too.
         "Blocwerk.Web.Components.Pages.Walls.WallModelCheck",
 
+        // Adding a surface the scan left out changes the wall's 3D model, for its admins only.
+        "Blocwerk.Web.Components.Pages.Walls.WallMissingPieces",
+
         // "Look over the wall": an admin or moderator answering what a panel update left open, which can remove a
         // hold or move boulders onto another one. From their own device; WallLookOverService refuses a kiosk too.
         "Blocwerk.Web.Components.Pages.Walls.WallLookOver",

@@ -1,0 +1,109 @@
+@page "/walls/{WallId:guid}/pieces"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using Blocwerk.Core.Capture.Corrections
+@using Blocwerk.Web.Components.Shared.ModelCheck
+@* Adding a piece the scan left out to a wall that is in use, for its admins. Whatever is hidden here is only looks; the
+   service decides at every call. *@
+
+<PageTitle>Missing pieces - Blocwerk</PageTitle>
+
+<SectionContent SectionName="TopBarTitle">Missing pieces</SectionContent>
+
+<ModelCheckFrame>
+    @if (closed is not null)
+    {
+        @* No name of the wall and no way to it: this reader may not be able to open it. *@
+        <h1>Missing pieces</h1>
+        <p class="check-notice is-info">@closed</p>
+    }
+    else if (!loaded)
+    {
+        <p class="loading">Loading...</p>
+    }
+    else if (state is null || (state.Pieces.Count == 0 && added is null))
+    {
+        <a href="/walls/@WallId" class="back-link">&larr; Back to the wall</a>
+        <h1>@(state?.WallName ?? "This wall"): no piece to add</h1>
+        <p class="check-notice is-info">@MissingPieceWords.Nothing</p>
+        <a class="btn-primary" href="/walls/@WallId">Open the wall</a>
+    }
+    else
+    {
+        <a href="/walls/@WallId" class="back-link">&larr; Back to the wall</a>
+        <h1>@state.WallName: does a piece belong to the wall?</h1>
+        @if (added is not null)
+        {
+            <p class="check-notice is-done" role="status">
+                <strong>@added is now part of the wall.</strong> Holds on it get their place in 3D with the next wall update from a new 3D scan.
+            </p>
+        }
+        else
+        {
+            <p class="check-sub check-intro">
+                @(chosen is null
+                    ? "The scan was not sure about the numbered pieces, so they were left out. If one of them is part of the wall, you can add it now."
+                    : "Check that the marked piece is the one you mean.")
+            </p>
+        }
+        @if (Warning is { } warning)
+        {
+            <p class="check-notice" role="alert">
+                @warning
+                @if (state.Block == LeftOutBlock.Update)
+                {
+                    @(" ")<a href="/walls/@WallId/update">Open the update</a>
+                }
+            </p>
+        }
+        <UntilLive>
+            <div class="check-columns">
+                <FrontDrawing Surfaces="state.Surfaces" Pieces="Drawn" Look="@(p => p.Id == chosen ? "is-choice" : "is-out")" Number="Number"
+                              Marked="@(p => p.Id == chosen)" Label="@MissingPieceWords.Picture(state)" OnPiece="ShowPieceAsync">
+                    <Legend>
+                        <span><i class="is-wall"></i>Wall</span>
+                        @if (state.Pieces.Count > 0)
+                        {
+                            <span><i class="is-out"></i>Left out</span>
+                        }
+                        @if (chosen is not null)
+                        {
+                            <span><i class="is-choice"></i>Your choice</span>
+                        }
+                    </Legend>
+                </FrontDrawing>
+                <div class="check-controls">
+                    @if (Chosen is { } piece)
+                    {
+                        <MissingPieceAsk Piece="piece" Busy="busy" OnAdd="AddAsync" OnCancel="() => chosen = null" />
+                    }
+                    @if (Others.Count > 0)
+                    {
+                        <MissingPieceList Title="@(chosen is null ? "Pieces that were left out" : Others.Count == 1 ? "The other piece" : "The other pieces")"
+                                          Pieces="Others" OnChoose="Choose" />
+                    }
+                    @if (added is not null)
+                    {
+                        <div class="check-more">
+                            <a class="btn-primary" href="/walls/@WallId/3d">Look at it in 3D</a>
+                            <a class="btn-secondary" href="/walls/@WallId">Back to the wall</a>
+                        </div>
+                    }
+                    else if (chosen is null)
+                    {
+                        <section class="check-card">
+                            <h2>What the wall has now</h2>
+                            <ul class="check-facts">
+                                @foreach (var facet in state.Surfaces)
+                                {
+                                    <li>@ModelCheckWords.Surface(facet)</li>
+                                }
+                            </ul>
+                            <p class="check-sub">A part of the wall that has no number here was left out by the scan altogether. It cannot be added on this page.</p>
+                        </section>
+                    }
+                </div>
+            </div>
+        </UntilLive>
+    }
+</ModelCheckFrame>

@@ -5,6 +5,7 @@ using Blocwerk.Core.Jobs.Priority;
 using Blocwerk.Core.Capture.Replay;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.WallUndo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -18,6 +19,8 @@ namespace Blocwerk.Core.Capture.Scan.Processing;
 /// </summary>
 public sealed partial class WallScanProcessService
 {
+    private const string ModelMovedRefusal = "The wall's 3D model changed just now. Start the processing again.";
+
     /// <summary>Tests only: runs just before the job and the scan's state are saved.</summary>
     internal Func<Task>? BeforeSave { get; set; }
 
@@ -81,7 +84,7 @@ public sealed partial class WallScanProcessService
         if (await KeptResultAsync(db, capture, model, manifest, photos, ct) is { } kept)
         {
             logger.LogInformation("Scan {ScanId} on wall {WallId}: {What} imports the kept result of job {JobId}", scanId, wallId, capture.Status, kept);
-            await ReopenKeptAsync(db, capture, kept, ct);
+            await ReopenKeptAsync(db, capture, kept, model?.Id, ct);
             return (kept, true);
         }
 
@@ -113,7 +116,14 @@ public sealed partial class WallScanProcessService
                 await BeforeSave();
             }
 
+            await using var transaction = await WallStartLock.HoldAsync(db, wallId, ct);
+            if (!await WallStartLock.StillActiveAsync(db, wallId, model?.Id, ct))
+            {
+                throw new ScanUploadException(ScanUploadException.Conflict, ModelMovedRefusal);
+            }
+
             await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
         }
         catch
         {

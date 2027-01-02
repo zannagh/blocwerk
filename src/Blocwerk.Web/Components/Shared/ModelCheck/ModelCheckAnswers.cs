@@ -9,7 +9,7 @@ namespace Blocwerk.Web.Components.Shared.ModelCheck;
 
 /// <summary>
 /// What a person has said so far about a scan's proposed 3D model: the wall's angle, and for each piece the scan is not
-/// sure of whether it is part of the wall. There is no default for a piece: one left out cannot be added later.
+/// sure of whether it is part of the wall. There is no default for a piece: both answers are the person's to give.
 /// </summary>
 /// <param name="proposal">The model the answers are about.</param>
 /// <param name="askAngle">The scan found no usable angle: it needs an answer too, and <paramref name="startAngle"/> is only where the slider begins.</param>
