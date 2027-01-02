@@ -2604,6 +2604,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<string>("FootprintMm")
                         .HasColumnType("text");
 
+                    b.Property<int>("ForHand")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Generation")
                         .HasColumnType("integer");
 
@@ -2709,6 +2712,15 @@ namespace Blocwerk.Core.Migrations
 
                     b.Property<Guid?>("StackedOnHoldId")
                         .HasColumnType("uuid");
+
+                    b.Property<double?>("TurnDeg")
+                        .HasColumnType("double precision");
+
+                    b.Property<Guid?>("TurnFrameId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("UseWallArrow")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("VolumePlacementJson")
                         .HasColumnType("text");
