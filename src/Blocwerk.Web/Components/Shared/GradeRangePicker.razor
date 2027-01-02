@@ -42,11 +42,13 @@
 
         _useFont = font;
 
-        // Keep the selected bounds meaningful by converting them to the new scale.
-        Min = Convert(Min, font);
-        Max = font && !string.IsNullOrEmpty(Max) ? GradeScale.HardestFont(Max) : Convert(Max, font);
-        await MinChanged.InvokeAsync(Min);
-        await MaxChanged.InvokeAsync(Max);
+        // Keep the selected bounds meaningful by converting them to the new scale. Both are converted and held here
+        // first: the owner draws again between the two sends, which hands the upper bound back as it was.
+        var min = Convert(Min, font);
+        var max = font && !string.IsNullOrEmpty(Max) ? GradeScale.HardestFont(Max) : Convert(Max, font);
+        (Min, Max) = (min, max);
+        await MinChanged.InvokeAsync(min);
+        await MaxChanged.InvokeAsync(max);
     }
 
     private static string? Convert(string? grade, bool toFont)
