@@ -57,6 +57,9 @@ internal static class WallLessEntities
         // A person's own climbs logged by grade in a gym: part of their training log, on no wall.
         typeof(GymAscent),
 
+        // A person's own kept hold scans and their room for them: on no wall. Reached only by owner and id.
+        typeof(HoldScan), typeof(HoldScanAllowance),
+
         // The shared hold catalogue: every wall picks from it, so it belongs to none. Who may change it is decided by
         // HoldProductRights (its creator and app admins); a hold that is a product names its wall itself.
         typeof(HoldManufacturer), typeof(HoldProduct),

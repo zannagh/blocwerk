@@ -182,6 +182,7 @@ public partial class BlocwerkDbContext : DbContext
         base.OnModelCreating(modelBuilder);
 
         ConfigureUser(modelBuilder);
+        ConfigureHoldScans(modelBuilder);
         ConfigureUserIdentity(modelBuilder);
         ConfigurePushSubscription(modelBuilder);
         ConfigureEmailVerificationCode(modelBuilder);
