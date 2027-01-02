@@ -1,0 +1,45 @@
+@* The wall admins' way to the pieces a scan left out; nothing at all when there is none. *@
+@using Blocwerk.Core.Capture.Corrections
+@using Blocwerk.Core.Services
+@inject IWallLeftOutService LeftOut
+@inject ILogger<MissingPiecesEntry> Logger
+
+@if (count > 0)
+{
+    <div class="form-group">
+        <label>Is a part of the wall missing?</label>
+        <p class="field-hint">
+            @(count == 1 ? "The scan was not sure about 1 piece and left it out." : $"The scan was not sure about {count} pieces and left them out.")
+        </p>
+        <a class="btn-secondary" href="@WallMissingPieces.Address(WallId)">@(count == 1 ? "Look at the piece" : $"Look at the {count} pieces")</a>
+    </div>
+}
+
+@code {
+    private int count;
+    private Guid? shown;
+
+    [Parameter, EditorRequired] public Guid WallId { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (shown == WallId)
+        {
+            return;
+        }
+
+        (shown, count) = (WallId, 0);
+        try
+        {
+            count = await LeftOut.CountAsync(WallId);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or KioskRestrictedException)
+        {
+            // Not this reader's to do: no entry.
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not count the left-out pieces of wall {WallId}", WallId);
+        }
+    }
+}

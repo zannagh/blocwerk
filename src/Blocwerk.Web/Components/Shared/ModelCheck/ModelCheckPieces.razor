@@ -3,7 +3,7 @@
 
 <section class="check-card check-pieces">
     <h2>Which pieces belong to the wall?</h2>
-    <p class="check-sub">A piece you leave out cannot be added later.</p>
+    <p class="check-sub">A piece you leave out can still be added later, in Wall Settings.</p>
     @foreach (var (piece, i) in Proposal.Unsure.Select((p, i) => (p, i)))
     {
         var anchor = Anchor(i);

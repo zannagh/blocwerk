@@ -1,0 +1,79 @@
+@* A front view of a wall's 3D model: its surfaces with their names, the numbered pieces beside them, and where a scan
+   stops. A tap on a number tells the page. *@
+@using Blocwerk.Core.Capture.Scan.Processing
+
+<section class="check-card check-picture">
+    <div class="check-stage">
+        <div class="check-drawing" style="--ratio: @ModelCheckView.N(view.Width / view.Height)">
+            <svg role="img" aria-label="@Label" viewBox="0 0 @ModelCheckView.N(view.Width) @ModelCheckView.N(view.Height)" preserveAspectRatio="none">
+                @foreach (var facet in Surfaces)
+                {
+                    <polygon class="facet is-wall" points="@view.Corners(facet)" />
+                }
+                @foreach (var piece in Pieces)
+                {
+                    <polygon class="facet @Look(piece) @(piece.Id == Now ? "is-now" : null)" points="@view.Corners(piece)" />
+                }
+                @foreach (var edge in Edges.Where(e => !e.Sure))
+                {
+                    var from = view.At(edge.FromMm);
+                    var to = view.At(edge.ToMm);
+                    <line class="stop" x1="@ModelCheckView.N(from.X)" y1="@ModelCheckView.N(from.Y)" x2="@ModelCheckView.N(to.X)" y2="@ModelCheckView.N(to.Y)" />
+                }
+            </svg>
+            <div aria-hidden="true">
+                @foreach (var facet in Surfaces)
+                {
+                    if (view.Middle(facet) is { } at)
+                    {
+                        <span class="facet-name" style="left: @ModelCheckView.N(at.X)%; top: @ModelCheckView.N(at.Y)%; width: @ModelCheckView.N(at.Width)%"><span>@facet.Name</span></span>
+                    }
+                }
+                @foreach (var piece in Pieces)
+                {
+                    if (view.Middle(piece) is { } at)
+                    {
+                        <span class="piece-mark" style="left: @ModelCheckView.N(at.X)%; top: @ModelCheckView.N(at.Y)%" @onclick="() => OnPiece.InvokeAsync(piece.Id)"><span class="num @(Marked(piece) ? "is-yes" : null)">@Number(piece)</span></span>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+    <div class="check-legend">@Legend</div>
+</section>
+
+@code {
+    private ModelCheckView view = default!;
+
+    /// <summary>The surfaces of the wall.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<ScanProposalFacet> Surfaces { get; set; } = default!;
+
+    /// <summary>The numbered pieces.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<ScanProposalFacet> Pieces { get; set; } = default!;
+
+    /// <summary>Where the scan stops.</summary>
+    [Parameter] public IReadOnlyList<ScanProposalEdge> Edges { get; set; } = [];
+
+    /// <summary>A piece's style class.</summary>
+    [Parameter, EditorRequired] public Func<ScanProposalFacet, string> Look { get; set; } = default!;
+
+    /// <summary>A piece's number.</summary>
+    [Parameter, EditorRequired] public Func<ScanProposalFacet, int> Number { get; set; } = default!;
+
+    /// <summary>Whether a piece's number is filled.</summary>
+    [Parameter, EditorRequired] public Func<ScanProposalFacet, bool> Marked { get; set; } = default!;
+
+    /// <summary>The picture in words.</summary>
+    [Parameter, EditorRequired] public string Label { get; set; } = default!;
+
+    /// <summary>What the colours mean.</summary>
+    [Parameter] public RenderFragment? Legend { get; set; }
+
+    /// <summary>The piece being answered, drawn with a thicker line.</summary>
+    [Parameter] public string? Now { get; set; }
+
+    /// <summary>A piece's number was tapped.</summary>
+    [Parameter] public EventCallback<string> OnPiece { get; set; }
+
+    protected override void OnParametersSet() => view = new ModelCheckView(Surfaces.Concat(Pieces));
+}

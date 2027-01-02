@@ -1,0 +1,58 @@
+@* What changes when the chosen piece is added, and what does not, before the person says yes. *@
+@using Blocwerk.Core.Capture.Corrections
+
+<div class="check-card check-question" role="group" aria-label="Add piece @Piece.Number to the wall?">
+    <h2>Add piece @Piece.Number to the wall?</h2>
+    <h3>What changes</h3>
+    <ul>
+        <li>It becomes “@Piece.NewName”, @ModelCheckWords.SizeAndLean(Piece.Facet).</li>
+        <li>Everybody who can see the wall sees it in the 3D view, as plain wood.</li>
+        <li>Your other surfaces, boulders and photos stay as they are.</li>
+    </ul>
+    <h3>What happens to holds</h3>
+    <ul>
+        <li>Holds already on your photos stay, and so do the boulders that use them.</li>
+        <li><strong>Holds on this piece do not show on it in 3D yet.</strong> They get their place there with the next wall update from a new 3D scan.</li>
+    </ul>
+    <p class="check-sub">Wrong piece? In the 3D view’s correction mode, tap it and choose “Not part of the wall”.</p>
+    <div class="check-ask-buttons">
+        <button type="button" class="btn-primary" disabled="@Busy" @onclick="OnAdd">Add it to the wall</button>
+        <button type="button" class="btn-secondary" disabled="@Busy" @ref="cancel" @onclick="OnCancel">Cancel</button>
+    </div>
+</div>
+
+@code {
+    private ElementReference cancel;
+    private string? focused;
+
+    /// <summary>The chosen piece.</summary>
+    [Parameter, EditorRequired] public LeftOutPiece Piece { get; set; } = default!;
+
+    /// <summary>A decision is on its way.</summary>
+    [Parameter] public bool Busy { get; set; }
+
+    /// <summary>The person said yes.</summary>
+    [Parameter] public EventCallback OnAdd { get; set; }
+
+    /// <summary>The person said no.</summary>
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focused == Piece.Facet.Id)
+        {
+            return;
+        }
+
+        // The button that was pressed is gone: the focus goes to the harmless one of what took its place.
+        focused = Piece.Facet.Id;
+        try
+        {
+            await cancel.FocusAsync();
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
+        {
+            // Best effort: the question is on the page all the same.
+        }
+    }
+}

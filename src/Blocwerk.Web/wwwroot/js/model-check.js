@@ -23,7 +23,7 @@ export function write(path, answers) {
 /** Brings a piece's question into view and puts the focus on its answer, or on the first of the two. */
 export function showPiece(id) {
     const piece = document.getElementById(id);
-    const answer = piece && (piece.querySelector('input:checked') || piece.querySelector('input'));
+    const answer = piece && (piece.querySelector('input:checked') || piece.querySelector('input, button'));
     if (!answer) {
         return;
     }
