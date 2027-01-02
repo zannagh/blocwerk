@@ -49,7 +49,8 @@ public partial class Hold
 
     /// <summary>
     /// Forgets what belongs to the physical hold rather than to its spot on the wall: a hold marked "changed" is
-    /// another hold, so its pull direction, squeeze axis and product are unknown.
+    /// another hold, so its pull direction, squeeze axis, product,
+    /// turn and hand are unknown.
     /// </summary>
     public void ForgetMountedHold()
     {
@@ -58,6 +59,9 @@ public partial class Hold
         DropProposedPull();
         SqueezeDx = null;
         SqueezeDy = null;
+        SetTurn(null);
+        ForHand = Enums.HoldForHand.NotSaid;
+        UseWallArrow = false;
         HoldProductId = null;
         SetMemberId = null;
         Mount = null;

@@ -106,6 +106,18 @@ public sealed record HoldEdit
     public FieldUpdate<ShapePoint?> Squeeze { get; init; }
 
     /// <summary>
+    /// How the hold's shape is turned on the photo (<see cref="Hold.TurnDeg"/>), or a <c>Set(null)</c> to forget it. Left
+    /// out, it is kept, unless the edit chooses another product or set hold.
+    /// </summary>
+    public FieldUpdate<double?> Turn { get; init; }
+
+    /// <summary>Which hand it is for (<see cref="Hold.ForHand"/>). Left out, it is kept.</summary>
+    public FieldUpdate<HoldForHand> ForHand { get; init; }
+
+    /// <summary>Whether the arrow drawn on the wall counts (<see cref="Hold.UseWallArrow"/>). Left out, it is kept.</summary>
+    public FieldUpdate<bool> UseWallArrow { get; init; }
+
+    /// <summary>
     /// Whether a move retires the boulders that use this hold. Big-wall panel edits pass false,
     /// because parallax between two panel photos moves a hold without anything having changed.
     /// </summary>

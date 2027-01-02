@@ -3,7 +3,9 @@
 
 using System.Text.Json.Serialization;
 using Blocwerk.Contracts.Documents;
+using Blocwerk.Core.Directions;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services.HoldProducts;
 
 namespace Blocwerk.Web.Controllers;
@@ -37,6 +39,10 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="Squeeze">The squeeze axis of a pinch (thumb towards fingers, no direction), or null: like the pull, an offset from the centre. An update keeps it unless it sends <c>squeeze</c>.</param>
 /// <param name="Change">What the last wall update did to the hold, or null when it stayed as it was.</param>
 /// <param name="ProposedPull">The pull direction a model suggests, only while <c>pull</c> is null; absent without one. An update cannot write it. Setting a pull ends it for good, also when that pull is cleared later; a cleared or missing pull alone does not.</param>
+/// <param name="Turn">How the 3D shape is turned on the photo, degrees counterclockwise; absent when nobody said.</param>
+/// <param name="ForHand">Which hand the hold is for, "Left", "Right" or "Both"; absent when nobody said.</param>
+/// <param name="UseWallArrow">True when the arrow drawn on the wall counts over the shape's; absent otherwise.</param>
+/// <param name="Counted">What counts where that is not what is stored here; absent otherwise. <c>pull</c> and <c>squeeze</c> stay the stored ones.</param>
 public sealed record DevicePanelHold(
     Guid Id,
     double X,
@@ -65,10 +71,16 @@ public sealed record DevicePanelHold(
     DevicePanelHoldChange? Change,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ProposedPull? ProposedPull = null,
     Guid? SetMemberId = null,
-    IReadOnlyList<string>? Mount = null)
+    IReadOnlyList<string>? Mount = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Turn = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ForHand = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? UseWallArrow = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DeviceCountedDirections? Counted = null)
 {
     /// <summary>The view of <paramref name="hold"/>, with what the last wall update did to it.</summary>
-    public static DevicePanelHold From(Hold hold, DevicePanelHoldChange? change = null, HoldProductView? product = null)
+    public static DevicePanelHold From(
+        Hold hold, DevicePanelHoldChange? change = null, HoldProductView? product = null,
+        ShapeDirection? shape = null, PhotoSize? photo = null)
     {
         var (member, mount) = HoldPlaceInProduct.Effective(product, hold.SetMemberId, hold.Mount);
         return new(
@@ -99,6 +111,10 @@ public sealed record DevicePanelHold(
             change,
             hold.GetProposedPull() is { } suggested ? ProposedPull.Of(suggested.Dx, suggested.Dy, hold.ProposedPullCertainty) : null,
             member,
-            HoldMountNames.Of(mount));
+            HoldMountNames.Of(mount),
+            hold.TurnDeg,
+            hold.ForHand == HoldForHand.NotSaid ? null : hold.ForHand.ToString(),
+            hold.UseWallArrow ? true : null,
+            DeviceCountedDirections.Of(hold, shape, photo));
     }
 }

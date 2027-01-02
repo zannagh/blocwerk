@@ -22,6 +22,9 @@ internal static class WallEditWords
         ("mount", [nameof(Hold.Mount)]),
         ("size", [nameof(Hold.Radius)]),
         ("pull direction", [nameof(Hold.PullDx), nameof(Hold.PullDy)]),
+        ("turn", [nameof(Hold.TurnDeg), nameof(Hold.TurnFrameId)]),
+        ("which hand", [nameof(Hold.ForHand)]),
+        ("which arrow counts", [nameof(Hold.UseWallArrow)]),
         ("squeeze", [nameof(Hold.SqueezeDx), nameof(Hold.SqueezeDy)]),
         ("base", [nameof(Hold.StackedOnHoldId)]),
     ];

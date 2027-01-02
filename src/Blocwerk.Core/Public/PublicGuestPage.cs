@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Contracts.Documents;
+using Blocwerk.Core.Directions;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Geometry.View3D;
 using Blocwerk.Core.Helpers;
@@ -38,8 +39,10 @@ public sealed record PublicGuestPage(
         .Select(s => new WallMeasuredAngle(s.Name, s.Angle, s.MeasuredAngle!.Value)).ToList();
 
     public IReadOnlyList<PanelHold> OnPanel(Guid id) => Wall.Holds.Where(h => h.WallPanelId == id)
-        .Select(h => new PanelHold(h.Id, h.X, h.Y, h.Radius, h.Color, h.Category, h.ShapePoints, h.IsVirtual, h.ShapeHoles,
-            h.KeptUnconfirmedGeneration.HasValue, h.StackedOnHoldId, h.PullDx, h.PullDy, h.SqueezeDx, h.SqueezeDy)).ToList();
+        .Select(h => (Hold: h, Counted: HoldDirections.Of(StoredDirections.Of(h))))
+        .Select(x => new PanelHold(x.Hold.Id, x.Hold.X, x.Hold.Y, x.Hold.Radius, x.Hold.Color, x.Hold.Category, x.Hold.ShapePoints,
+            x.Hold.IsVirtual, x.Hold.ShapeHoles, x.Hold.KeptUnconfirmedGeneration.HasValue, x.Hold.StackedOnHoldId,
+            x.Counted.Pull?.Dx, x.Counted.Pull?.Dy, x.Counted.Squeeze?.Dx, x.Counted.Squeeze?.Dy)).ToList();
 
     public IReadOnlyList<BoulderVariantView> Variants(Guid id)
     {

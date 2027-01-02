@@ -104,6 +104,7 @@ public static class HoldMergeRules
             (kept.SqueezeDx, kept.SqueezeDy) = (removed.SqueezeDx, removed.SqueezeDy);
         }
 
+        var shape = (kept.HoldProductId, kept.SetMemberId);
         kept.HoldProductId ??= removed.HoldProductId;
         if (kept.HoldProductId == removed.HoldProductId)
         {
@@ -111,6 +112,15 @@ public static class HoldMergeRules
             kept.SetMemberId ??= removed.SetMemberId;
             kept.Mount ??= removed.Mount;
         }
+
+        MergeTurn(kept, removed, shape != (kept.HoldProductId, kept.SetMemberId));
+
+        if (kept.ForHand == HoldForHand.NotSaid)
+        {
+            kept.ForHand = removed.ForHand;
+        }
+
+        kept.UseWallArrow |= removed.UseWallArrow;
 
         kept.IsOnKickboard |= removed.IsOnKickboard;
         kept.MarkedChanged = kept.IsMarkedChanged || removed.IsMarkedChanged;
@@ -120,6 +130,17 @@ public static class HoldMergeRules
         kept.KeptUnconfirmedGeneration = null;
         kept.Confidence = Math.Max(kept.Confidence, removed.Confidence);
         kept.IsAutoDetected &= removed.IsAutoDetected;
+    }
+
+    // A turn is of one shape, so it comes only from a hold of the same product and set hold. A kept hold that just got
+    // its shape from the removed one takes that hold's turn, none included: its own was of no shape.
+    private static void MergeTurn(Hold kept, Hold removed, bool reshaped)
+    {
+        var same = (kept.HoldProductId, kept.SetMemberId) == (removed.HoldProductId, removed.SetMemberId);
+        if (same && (reshaped || kept.TurnDeg is null))
+        {
+            (kept.TurnDeg, kept.TurnFrameId) = (removed.TurnDeg, removed.TurnFrameId);
+        }
     }
 
     /// <summary>

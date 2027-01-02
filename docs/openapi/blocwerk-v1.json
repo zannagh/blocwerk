@@ -2422,6 +2422,54 @@
         ],
         "type": "object"
       },
+      "DeviceCountedDirections": {
+        "description": "What counts for a hold where that is not what it stores: a direction from its 3D shape. Only to show: an update\nwrites the stored values.",
+        "properties": {
+          "forHand": {
+            "description": "The hand to show.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "from": {
+            "description": "Where the pull comes from: \"Scan\" or \"Wall\"; absent without one.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pull": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ShapePoint",
+                "description": "The pull direction that counts."
+              }
+            ]
+          },
+          "squeeze": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ShapePoint",
+                "description": "The squeeze axis that counts."
+              }
+            ]
+          }
+        },
+        "required": [
+          "pull",
+          "squeeze",
+          "forHand",
+          "from"
+        ],
+        "type": "object"
+      },
       "DeviceCreateGymWallRequest": {
         "description": "The body of `POST /api/v1/gyms/{gymId}/walls`: a new wall, and what its owner confirms because a gym's wall is public.",
         "properties": {
@@ -4837,6 +4885,24 @@
               "string"
             ]
           },
+          "counted": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeviceCountedDirections",
+                "description": "What counts where that is not what is stored here; absent otherwise. `pull` and `squeeze` stay the stored ones."
+              }
+            ]
+          },
+          "forHand": {
+            "description": "Which hand the hold is for, \"Left\", \"Right\" or \"Both\"; absent when nobody said.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "handType": {
             "description": "The hold's hand type, if known.",
             "type": [
@@ -5003,6 +5069,23 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "turn": {
+            "description": "How the 3D shape is turned on the photo, degrees counterclockwise; absent when nobody said.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          },
+          "useWallArrow": {
+            "description": "True when the arrow drawn on the wall counts over the shape's; absent otherwise.",
+            "type": [
+              "null",
+              "boolean"
             ]
           },
           "x": {
@@ -5517,6 +5600,17 @@
               "string"
             ]
           },
+          "forHand": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HoldForHand",
+                "description": "Which hand the hold is for. Left out, it is kept, also without bool DevicePanelHoldUpdate.KeepAbsent; null is \"not said\"."
+              }
+            ]
+          },
           "handType": {
             "oneOf": [
               {
@@ -5652,9 +5746,26 @@
               "string"
             ]
           },
+          "turn": {
+            "description": "How the 3D shape is turned on the photo, degrees counterclockwise. Left out, it is kept, also without\nbool DevicePanelHoldUpdate.KeepAbsent, unless the update chooses another product or set hold; an explicit null forgets it.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          },
           "unstack": {
             "description": "True to take the hold off the one it is stacked on.",
             "type": "boolean"
+          },
+          "useWallArrow": {
+            "description": "Whether the arrow drawn on the wall counts. Left out, it is kept, also without bool DevicePanelHoldUpdate.KeepAbsent.",
+            "type": [
+              "null",
+              "boolean"
+            ]
           },
           "x": {
             "description": "Centre across the panel photo, 0..1.",
@@ -11724,6 +11835,15 @@
         ],
         "type": "object"
       },
+      "HoldForHand": {
+        "enum": [
+          "NotSaid",
+          "Left",
+          "Right",
+          "Both",
+          null
+        ]
+      },
       "HoldHandType": {
         "enum": [
           "Jug",
@@ -12133,6 +12253,13 @@
               "array"
             ]
           },
+          "forHand": {
+            "description": "Which hand the hold is for: \"Left\", \"Right\" or \"Both\"; left out when nobody said.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "generation": {
             "description": "Its generation.",
             "format": "int32",
@@ -12267,6 +12394,23 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "turn": {
+            "description": "How the hold's 3D shape is turned on the photo, degrees counterclockwise; left out when nobody said.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          },
+          "useWallArrow": {
+            "description": "True when the arrow drawn on the wall counts over the shape's; left out otherwise.",
+            "type": [
+              "null",
+              "boolean"
             ]
           },
           "virtual": {
@@ -20753,7 +20897,7 @@
   "info": {
     "description": "A client names the contract version it was built against in the request header X-Blocwerk-Client: ios/0.3.0 (contract 1.1.0). Every answer carries X-Blocwerk-Contract and X-Blocwerk-Contract-Oldest. An /api request from a client older than the oldest served is answered 426 with the code client-update-required.",
     "title": "Blocwerk API",
-    "version": "1.28.0"
+    "version": "1.29.0"
   },
   "openapi": "3.1.1",
   "paths": {
