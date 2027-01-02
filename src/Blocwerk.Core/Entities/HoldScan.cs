@@ -45,4 +45,7 @@ public class HoldScan
     public byte[]? PreviewSha256 { get; set; }
 
     public DateTimeOffset? CompletedAt { get; set; }
+
+    /// <summary>When a deleted scan was given up: files completed after that were sent again.</summary>
+    public DateTimeOffset? DeletedAt { get; set; }
 }

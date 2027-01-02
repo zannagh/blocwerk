@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Text.Json.Nodes;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.HoldScans;
@@ -125,7 +126,14 @@ public sealed class HoldScanRecoveryTests : IDisposable
         await ForgetRowsAsync();
         await using (var db = bed.Harness.CreateContext())
         {
-            db.HoldScans.Add(new HoldScan { UserId = owner.Id, Id = deleted.Id, Folder = null, Status = HoldScanStatus.Deleted });
+            db.HoldScans.Add(new HoldScan
+            {
+                UserId = owner.Id,
+                Id = deleted.Id,
+                Folder = null,
+                Status = HoldScanStatus.Deleted,
+                DeletedAt = DateTimeOffset.UtcNow,
+            });
             await db.SaveChangesAsync();
             await db.Users.Where(u => u.Id == erased.Id)
                 .ExecuteUpdateAsync(s => s.SetProperty(u => u.DeletedAt, DateTimeOffset.UtcNow));
@@ -136,6 +144,64 @@ public sealed class HoldScanRecoveryTests : IDisposable
         Assert.False(bed.HasFolder(ofErased.Folder!.Value));
         Assert.False(bed.HasFolder(deleted.Folder!.Value));
         Assert.True(bed.HasFolder(other.Folder!.Value));
+    }
+
+    [Fact]
+    public async Task AScanSentAgainAfterItsDeletion_SurvivesARestoreOfTheOlderRow()
+    {
+        var owner = await bed.AddUserAsync("owner-of-scan");
+        var first = await bed.SeedAsync(owner.Id);
+        bed.Harness.ActingUser = owner;
+        await bed.Service().DeleteAsync(first.Id);
+        var backup = Assert.Single(await bed.RowsAsync());
+        await ForgetRowsAsync();
+        var again = await bed.SeedAsync(owner.Id, first.Id, completedAt: DateTimeOffset.UtcNow.AddMinutes(1));
+        await ForgetRowsAsync();
+        await using (var db = bed.Harness.CreateContext())
+        {
+            db.HoldScans.Add(backup);
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Equal(1, await bed.Recovery.RunAsync(default));
+
+        var row = Assert.Single(await bed.RowsAsync());
+        Assert.Equal((HoldScanStatus.Complete, again.Folder, null), (row.Status, row.Folder, row.DeletedAt));
+        Assert.True(File.Exists(FileOf(again, "scan.zip")));
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task WithoutADateOnBothSides_RestoredFilesOfADeletedScanStay(bool rowDated, bool recordDated)
+    {
+        var owner = await bed.AddUserAsync("owner-of-scan");
+        var scan = await bed.SeedAsync(owner.Id);
+        await ForgetRowsAsync();
+        if (!recordDated)
+        {
+            var record = FileOf(scan, "record.json");
+            var completed = JsonNode.Parse(File.ReadAllText(record))!;
+            completed["completedAt"] = null;
+            File.WriteAllText(record, completed.ToJsonString());
+        }
+
+        await using (var db = bed.Harness.CreateContext())
+        {
+            db.HoldScans.Add(new HoldScan
+            {
+                UserId = owner.Id,
+                Id = scan.Id,
+                Folder = null,
+                Status = HoldScanStatus.Deleted,
+                DeletedAt = rowDated ? DateTimeOffset.UtcNow : null,
+            });
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Equal(0, await bed.Recovery.RunAsync(default));
+
+        Assert.True(bed.HasFolder(scan.Folder!.Value));
     }
 
     [Fact]

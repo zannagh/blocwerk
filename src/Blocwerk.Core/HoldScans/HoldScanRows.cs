@@ -14,9 +14,12 @@ internal static class HoldScanRows
     /// Gives the scans up: nothing but the ids stays, and the folder until its files are gone. Done before any file
     /// goes, so that a scan half removed is never restored.
     /// </summary>
-    public static Task<int> MarkDeletedAsync(IQueryable<HoldScan> scans, CancellationToken ct) =>
-        scans.ExecuteUpdateAsync(
-            s => s.SetProperty(x => x.Status, HoldScanStatus.Deleted)
+    public static Task<int> MarkDeletedAsync(IQueryable<HoldScan> scans, CancellationToken ct)
+    {
+        DateTimeOffset? now = DateTimeOffset.UtcNow;
+        return scans.ExecuteUpdateAsync(
+            s => s.SetProperty(x => x.DeletedAt, x => x.Status == HoldScanStatus.Deleted ? x.DeletedAt ?? now : now)
+                .SetProperty(x => x.Status, HoldScanStatus.Deleted)
                 .SetProperty(x => x.Name, string.Empty)
                 .SetProperty(x => x.Way, string.Empty)
                 .SetProperty(x => x.Bytes, 0L)
@@ -26,4 +29,5 @@ internal static class HoldScanRows
                 .SetProperty(x => x.ModelSha256, (byte[]?)null)
                 .SetProperty(x => x.PreviewSha256, (byte[]?)null),
             ct);
+    }
 }

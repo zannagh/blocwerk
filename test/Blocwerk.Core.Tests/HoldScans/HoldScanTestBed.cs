@@ -65,7 +65,8 @@ public sealed class HoldScanTestBed : IDisposable
 
     /// <summary>A scan as an upload leaves it: the row, and for a complete one its files and record.</summary>
     public async Task<HoldScan> SeedAsync(
-        Guid userId, Guid? id = null, HoldScanStatus status = HoldScanStatus.Complete, string name = "Jug")
+        Guid userId, Guid? id = null, HoldScanStatus status = HoldScanStatus.Complete,
+        string name = "Jug", DateTimeOffset? completedAt = null)
     {
         var zip = new byte[] { 1, 2, 3, 4, 5 };
         var scan = new HoldScan
@@ -75,7 +76,9 @@ public sealed class HoldScanTestBed : IDisposable
             Name = name,
             Way = "photos",
             CreatedAt = new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero),
-            CompletedAt = status == HoldScanStatus.Complete ? new DateTimeOffset(2026, 12, 1, 11, 0, 0, TimeSpan.Zero) : null,
+            CompletedAt = status == HoldScanStatus.Complete
+                ? completedAt ?? new DateTimeOffset(2026, 12, 1, 11, 0, 0, TimeSpan.Zero)
+                : null,
             Status = status,
             Bytes = zip.Length + 1,
             Sha256 = SHA256.HashData(zip),

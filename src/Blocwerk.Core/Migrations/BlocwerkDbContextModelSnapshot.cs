@@ -3311,6 +3311,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<DateTimeOffset?>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid?>("Folder")
                         .HasColumnType("uuid");
 

@@ -13,7 +13,7 @@ namespace Blocwerk.Core.HoldScans;
 /// <summary>
 /// Looks at every folder in the store: brings back rows a restored database lacks, removes restored files of what was
 /// deleted, and puts records right that name an earlier owner. Does nothing while hold scans are off. A folder without
-/// a row is removed only where a row says its scan was deleted or its account erased.
+/// a row is removed only where its scan was completed before its row was deleted or its account erased.
 /// </summary>
 public sealed class HoldScanRecovery(
     RootDbContextFactory dbContextFactory,
@@ -66,19 +66,38 @@ public sealed class HoldScanRecovery(
         var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == record.UserId, ct);
         var row = await db.HoldScans.AsNoTracking()
             .FirstOrDefaultAsync(s => s.UserId == record.UserId && s.Id == record.ScanId, ct);
-        if (user?.DeletedAt is not null || row?.Status == HoldScanStatus.Deleted)
+        var erasedAt = user?.DeletedAt;
+        var deletedAt = erasedAt ?? (row?.Status == HoldScanStatus.Deleted ? row.DeletedAt : null);
+        if (record.CompletedAt < deletedAt)
         {
             await folders.RemoveAsync(folder, ct);
             return false;
         }
 
-        if (user is null || row is not null)
+        // Completed after the row was deleted: sent again, and the row is older than that.
+        var sentAgain = erasedAt is null && record.CompletedAt > deletedAt;
+        if (user is null || erasedAt is not null || (row is not null && !sentAgain))
         {
             logger.LogWarning("Hold scan folder {Folder} has no row and no proof that it was deleted; it stays", folder);
             return false;
         }
 
-        db.HoldScans.Add(await RowOfAsync(folder, record, ct));
+        var restored = await RowOfAsync(folder, record, ct);
+        if (row is null)
+        {
+            db.HoldScans.Add(restored);
+        }
+        else
+        {
+            // The deleted copy's folder goes first: the row is about to forget it.
+            if (row.Folder is { } old)
+            {
+                await folders.RemoveAsync(old, ct);
+            }
+
+            db.HoldScans.Update(restored);
+        }
+
         await db.SaveChangesAsync(ct);
         return true;
     }

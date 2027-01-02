@@ -48,7 +48,8 @@ namespace Blocwerk.Core.Migrations
                     Store = table.Column<int>(type: "integer", nullable: false),
                     ModelSha256 = table.Column<byte[]>(type: "bytea", nullable: true),
                     PreviewSha256 = table.Column<byte[]>(type: "bytea", nullable: true),
-                    CompletedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
+                    CompletedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    DeletedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
                 },
                 constraints: table =>
                 {
