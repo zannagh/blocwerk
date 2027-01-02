@@ -31,6 +31,12 @@ public partial class BoulderDetail
     private BoulderVariantsRead? _firstVariants;
 
     [Inject]
+    private IServiceProvider Services { get; set; } = null!;
+
+    // The clock the hold is timed on. The app's own; a test that compares what is read gives one that never runs out.
+    private TimeProvider HoldClock => Services.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System;
+
+    [Inject]
     private IGradeVoteService GradeVoteService { get; set; } = null!;
 
     [Inject]
@@ -56,9 +62,10 @@ public partial class BoulderDetail
         parameters.SetParameterProperties(this);
         Cache.Changed += OnCacheChanged;
         _holdsFirstDrawing = true;
-        _holdEnds = new CancellationTokenSource(LongestHold).Token;
+        var clock = HoldClock;
+        _holdEnds = new CancellationTokenSource(LongestHold, clock).Token;
         _firstLoad = LoadRouteAsync();
-        await Task.WhenAny(_firstLoad, Task.Delay(LongestHold));
+        await Task.WhenAny(_firstLoad, Task.Delay(LongestHold, clock));
 
         // A load that never had to wait is still inside the drawing that made this page. The page's own would only be queued
         // there, and come after what was read for it is cleared below.
