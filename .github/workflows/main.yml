@@ -493,6 +493,23 @@ jobs:
           fi
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
 
+  # A PR's browser tests (Chromium), only once the blocking jobs are green. They block nothing: Blocking Checks and the
+  # jobs below do not wait for them. Whether the PR is a draft is asked when they start (browser-tests.yml).
+  browser-tests:
+    # The check names read "Browser / Browser Tests (...)".
+    name: Browser
+    needs: [determine-jobs, checks-passed]
+    # A status function of its own, as in upload-to-release.
+    if: >-
+      !cancelled() && needs.checks-passed.result == 'success'
+      && github.event_name == 'pull_request' && needs.determine-jobs.outputs.has_code_changes == 'true'
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/browser-tests.yml
+    with:
+      checks-passed: true
+
   # A green PR run records that this merge tree built and passed the blocking tests. After a squash merge with main
   # unchanged, main's tree is the same and its push run skips them (see determine-jobs). A push to main that tested its
   # tree itself (no verdict reused) saves one too, so the release of that commit does not test it again. Verdict only:
