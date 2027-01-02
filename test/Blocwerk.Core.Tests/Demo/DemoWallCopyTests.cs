@@ -37,6 +37,8 @@ public sealed class DemoWallCopyTests
         Assert.Equal(4, result.Holds);
         var onPanel = Assert.Single(holds, x => x.WallPanelId == panel.Id);
         Assert.Equal((0.1, 0.2), (onPanel.PullDx, onPanel.PullDy));
+        Assert.Equal((40.0, HoldForHand.Right, true), (onPanel.TurnDeg, onPanel.ForHand, onPanel.UseWallArrow));
+        Assert.NotNull(onPanel.TurnFrameId);
         var link = await db.HoldLinks.SingleAsync(l => l.WallId == result.WallId);
         Assert.Equal(onPanel.Id, link.HoldBId);
         Assert.Null(link.CreatedByUserId);

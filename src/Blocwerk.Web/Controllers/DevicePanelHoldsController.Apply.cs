@@ -76,7 +76,8 @@ public sealed partial class DevicePanelHoldsController
             done.MarkedChanged.Add(holdId);
             if (done.Updated.Contains(holdId) && body.Updated!.First(u => u.Id == holdId) is var sent
                 && HoldEditAfterChange.Of(
-                    lapsed.Contains(holdId) ? null : sent.Pull, ProductToKeep(sent, done), sent.Squeeze, sent.SetMemberId, HoldMountNames.Parse(sent.Mount))
+                    lapsed.Contains(holdId) ? null : sent.Pull, ProductToKeep(sent, done), sent.Squeeze, sent.SetMemberId, HoldMountNames.Parse(sent.Mount),
+                    sent.Turn, sent.ForHand, sent.UseWallArrow)
                     is { } again)
             {
                 await walls.UpdateHoldAsync(holdId, again);

@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.WallUndo;
@@ -56,7 +57,10 @@ internal static class WallStateReader
         object?[] squeezed = h.SqueezeDx is null && h.SqueezeDy is null ? pulled : [.. pulled, "squeeze", h.SqueezeDx, h.SqueezeDy];
 
         // Added only when set, so a hold recorded without them still prints as it did.
-        return h.Mount is null ? squeezed : [.. squeezed, "mount", h.Mount];
+        object?[] mounted = h.Mount is null ? squeezed : [.. squeezed, "mount", h.Mount];
+        object?[] turned = h.TurnDeg is null ? mounted : [.. mounted, "turn", h.TurnDeg, h.TurnFrameId];
+        object?[] handed = h.ForHand == HoldForHand.NotSaid ? turned : [.. turned, "hand", h.ForHand];
+        return h.UseWallArrow ? [.. handed, "wall-arrow"] : handed;
     }
 
     private static string Hash(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..16];

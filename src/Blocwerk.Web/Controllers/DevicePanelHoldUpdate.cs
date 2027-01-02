@@ -36,6 +36,9 @@ public sealed class DevicePanelHoldUpdate
     private Guid? productId;
     private Guid? setMemberId;
     private IReadOnlyList<string>? mount;
+    private double? turn;
+    private HoldForHand? forHand;
+    private bool? useWallArrow;
 
     /// <summary>The hold.</summary>
     public Guid Id { get; set; }
@@ -127,6 +130,19 @@ public sealed class DevicePanelHoldUpdate
     /// <summary>How it is mounted, "Screw" and "Bolt"; left out, it is kept, also without <see cref="KeepAbsent"/>.</summary>
     public IReadOnlyList<string>? Mount { get => mount; set => Mark(nameof(Mount), out mount, value); }
 
+    /// <summary>
+    /// How the 3D shape is turned on the photo, degrees counterclockwise. Left out, it is kept, also without
+    /// <see cref="KeepAbsent"/>, unless the update chooses another product or set hold; an explicit null forgets it.
+    /// </summary>
+    public double? Turn { get => turn; set => Mark(nameof(Turn), out turn, value); }
+
+    /// <summary>Which hand the hold is for. Left out, it is kept, also without <see cref="KeepAbsent"/>; null is "not said".</summary>
+    [JsonConverter(typeof(JsonStringEnumConverter<HoldForHand>))]
+    public HoldForHand? ForHand { get => forHand; set => Mark(nameof(ForHand), out forHand, value); }
+
+    /// <summary>Whether the arrow drawn on the wall counts. Left out, it is kept, also without <see cref="KeepAbsent"/>.</summary>
+    public bool? UseWallArrow { get => useWallArrow; set => Mark(nameof(UseWallArrow), out useWallArrow, value); }
+
     /// <summary>The hold this one is screwed onto (a saved id, or an added hold's clientId); left out, it is kept.</summary>
     public Guid? StackedOnHoldId { get => stackedOnHoldId; set => Mark(nameof(StackedOnHoldId), out stackedOnHoldId, value); }
 
@@ -145,6 +161,9 @@ public sealed class DevicePanelHoldUpdate
             ExpectedRevision = ExpectedRevision,
             PullWasSuggested = PullWasSuggested,
             DropProposedPull = DropProposedPull,
+            Turn = Field(nameof(Turn), Turn),
+            ForHand = Field(nameof(ForHand), ForHand ?? HoldForHand.NotSaid),
+            UseWallArrow = Field(nameof(UseWallArrow), UseWallArrow ?? false),
             SetMember = Field(nameof(SetMemberId), SetMemberId),
             Mount = sent.Contains(nameof(Mount)) ? FieldUpdate<HoldMounts?>.Set(HoldMountNames.Parse(Mount)) : FieldUpdate<HoldMounts?>.Keep,
         };

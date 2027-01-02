@@ -3,6 +3,7 @@
 
 using Blocwerk.Contracts.Documents;
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Directions;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Services.HoldProducts;
 using Microsoft.EntityFrameworkCore;
@@ -38,6 +39,7 @@ internal static class HoldsDocumentBuilder
                 h.IsVirtual, Kept = h.KeptUnconfirmedGeneration != null, h.StackedOnHoldId, h.ShapePoints,
                 h.ShapeControlPoints, h.ShapeHoles, h.PullDx, h.PullDy, h.HoldProductId, h.SetMemberId, h.Mount, h.SqueezeDx, h.SqueezeDy,
                 h.ProposedPullDx, h.ProposedPullDy, h.ProposedPullCertainty,
+                h.TurnDeg, h.TurnFrameId, h.UseWallArrow, h.ForHand,
             })
             .ToListAsync(ct);
 
@@ -50,7 +52,7 @@ internal static class HoldsDocumentBuilder
         // names the live product it became, and lists that one.
         var live = await HoldProductQueries.ResolveManyAsync(db, holds.Select(h => h.HoldProductId).OfType<Guid>(), ct);
         Guid? Live(Guid? id) => id is { } p && live.TryGetValue(p, out var l) ? l : null;
-        var documented = holds.OrderBy(h => h.Id).Select(h => new HoldsDocumentHold(
+        var documented = holds.OrderBy(h => h.Id).Select(h => HoldsDocumentGrip.With(new HoldsDocumentHold(
             h.Id,
             h.WallPanelId,
             h.Generation,
@@ -67,10 +69,12 @@ internal static class HoldsDocumentBuilder
             DocumentPoints.From(h.ShapePoints),
             DocumentPoints.From(h.ShapeControlPoints),
             DocumentPoints.Rings(h.ShapeHoles),
-            DocumentPoint.Of(h.PullDx, h.PullDy),
+            Pull: null,
             Live(h.HoldProductId),
-            DocumentPoint.Of(h.SqueezeDx, h.SqueezeDy),
-            suggestions && h.PullDx is null ? ProposedPull.Of(h.ProposedPullDx, h.ProposedPullDy, h.ProposedPullCertainty) : null)).ToList();
+            Squeeze: null,
+            suggestions && h.PullDx is null ? ProposedPull.Of(h.ProposedPullDx, h.ProposedPullDy, h.ProposedPullCertainty) : null),
+            new StoredDirections(
+                h.PullDx, h.PullDy, h.SqueezeDx, h.SqueezeDy, h.TurnDeg, h.TurnFrameId, h.UseWallArrow, h.ForHand, h.Radius))).ToList();
         var products = await HoldsDocumentProducts.ViewsAsync(db, wallId, documented.Select(h => h.Product), ct);
         var places = holds.ToDictionary(h => h.Id, h => (h.SetMemberId, h.Mount));
         var placed = documented.ConvertAll(h => HoldsDocumentProducts.Place(h, places[h.Id].SetMemberId, places[h.Id].Mount, products));
