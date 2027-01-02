@@ -62,14 +62,14 @@ public sealed class ShapeFrameRuleTests
     public void AHugeMeshMadeToBeSlow_GivesUpSoon()
     {
         var paint = Enumerable.Range(0, 8000).Select(n => new Vector3((n % 20) * 0.003f, (n / 20 % 20) * 0.003f, n / 400 * 0.003f)).ToList();
-        // A slanted triangle through the points' box, near none of them: each time every point is measured.
-        List<Vector3> corners = [new(-3, -3, -5.85f), new(3, -3, 0.15f), new(0, 3, 3.15f)];
+        // A slanted triangle through the points' box that faces away from them: each time every point is looked at.
+        List<Vector3> corners = [new(-1.2f, -1.2f, -2.25f), new(0, 1.2f, 1.35f), new(1.2f, -1.2f, 0.15f)];
         var indices = Enumerable.Range(0, 900_000).Select(n => n % 3).ToList();
         var watch = Stopwatch.StartNew();
 
         Assert.False(ShapeFrameRule.Keeps(TestShape.Points(paint), corners, indices));
 
-        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(20), $"took {watch.Elapsed}");
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(15), $"took {watch.Elapsed}");
     }
 
     private static bool Keeps(GlbMesh mesh) => ShapeFrameRule.Keeps(TestShape.Points(TestShape.Painted()), mesh.Positions, mesh.Indices);

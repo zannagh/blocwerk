@@ -77,10 +77,10 @@ public sealed class ShapeComparisonTests
         var slow = gate.CompareAsync(
             ct =>
             {
-                while (true)
-                {
-                    ct.ThrowIfCancellationRequested();
-                }
+                // Waits without spinning: the other tests need the processor.
+                ct.WaitHandle.WaitOne();
+                ct.ThrowIfCancellationRequested();
+                return true;
             },
             TimeSpan.FromMilliseconds(500),
             default);
