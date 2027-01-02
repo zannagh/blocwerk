@@ -130,6 +130,7 @@ public sealed class HoldGripEditTests
         await DevicePanelHoldsControllerTests.Controller(f).Save(f.Harness.WallId, f.PanelId, body, default);
 
         var after = await f.LoadHoldAsync(f.Centre.Id);
+        Assert.True(after.MarkedChanged, "marked");
         Assert.Equal((45.0, HoldForHand.Right, true), (after.TurnDeg, after.ForHand, after.UseWallArrow));
     }
 
