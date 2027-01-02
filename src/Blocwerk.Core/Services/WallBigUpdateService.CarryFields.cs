@@ -4,6 +4,7 @@
 
 using Blocwerk.Core.Detection.Enrichment;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.HoldMoves;
 
 namespace Blocwerk.Core.Services;
 
@@ -59,6 +60,21 @@ public partial class WallBigUpdateService
         to.HoldProductId = from.HoldProductId;
         to.SetMemberId = from.SetMemberId;
         to.Mount = from.Mount;
+        to.TurnDeg = from.TurnDeg;
+        to.TurnFrameId = from.TurnFrameId;
+        to.ForHand = from.ForHand;
+        to.UseWallArrow = from.UseWallArrow;
+    }
+
+    /// <summary>A turn the update measured as turned further than this is no longer right; its sign is not known.</summary>
+    private const double KeptTurnMaxDeg = 10;
+
+    private static void DropTurnOfATurnedHold(Hold to, PlannedMove? move)
+    {
+        if (move?.Measure.RotationDeg is { } turned && Math.Abs(turned) > KeptTurnMaxDeg)
+        {
+            to.SetTurn(null);
+        }
     }
 
     /// <summary>

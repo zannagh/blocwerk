@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Contracts.Documents;
+using Blocwerk.Core.Directions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
@@ -98,13 +99,15 @@ internal static class PublicDocumentBuilder
                 h.Id, h.WallPanelId, h.Generation, h.X, h.Y, h.Radius, h.Color, h.Category, h.HandType, h.IsOnKickboard,
                 h.IsVirtual, Kept = h.KeptUnconfirmedGeneration != null, h.StackedOnHoldId, h.ShapePoints,
                 h.ShapeControlPoints, h.ShapeHoles, h.PullDx, h.PullDy, h.SqueezeDx, h.SqueezeDy,
+                h.TurnDeg, h.TurnFrameId, h.UseWallArrow, h.ForHand,
             })
             .ToListAsync(ct);
-        var documented = holds.OrderBy(h => h.Id).Select(h => new HoldsDocumentHold(
+        var documented = holds.OrderBy(h => h.Id).Select(h => HoldsDocumentGrip.With(new HoldsDocumentHold(
             h.Id, h.WallPanelId, h.Generation, h.X, h.Y, h.Radius, h.Color, h.Category.ToString(), h.HandType?.ToString(),
             h.IsOnKickboard, h.IsVirtual, h.Kept, h.StackedOnHoldId, DocumentPoints.From(h.ShapePoints),
-            DocumentPoints.From(h.ShapeControlPoints), DocumentPoints.Rings(h.ShapeHoles), DocumentPoint.Of(h.PullDx, h.PullDy),
-            Product: null, DocumentPoint.Of(h.SqueezeDx, h.SqueezeDy))).ToList();
+            DocumentPoints.From(h.ShapeControlPoints), DocumentPoints.Rings(h.ShapeHoles)),
+            new StoredDirections(
+                h.PullDx, h.PullDy, h.SqueezeDx, h.SqueezeDy, h.TurnDeg, h.TurnFrameId, h.UseWallArrow, h.ForHand, h.Radius))).ToList();
         return new HoldsDocument(DataDocumentSchema.Version, wallId, generation.Value, documented);
     }
 

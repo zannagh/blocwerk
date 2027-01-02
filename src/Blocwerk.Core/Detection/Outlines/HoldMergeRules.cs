@@ -110,7 +110,19 @@ public static class HoldMergeRules
             // Only of the same product: a member of another one's set would name nothing.
             kept.SetMemberId ??= removed.SetMemberId;
             kept.Mount ??= removed.Mount;
+            if (kept.TurnDeg is null)
+            {
+                // Of the same product's shape, so the turn means the same on the one that stays.
+                (kept.TurnDeg, kept.TurnFrameId) = (removed.TurnDeg, removed.TurnFrameId);
+            }
         }
+
+        if (kept.ForHand == HoldForHand.NotSaid)
+        {
+            kept.ForHand = removed.ForHand;
+        }
+
+        kept.UseWallArrow |= removed.UseWallArrow;
 
         kept.IsOnKickboard |= removed.IsOnKickboard;
         kept.MarkedChanged = kept.IsMarkedChanged || removed.IsMarkedChanged;

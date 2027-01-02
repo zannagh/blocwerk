@@ -49,6 +49,27 @@ public static class LinkedHoldSyncRules
         SyncPlaceInProduct(ordered, report, Writes);
         SyncPull(ordered, report, Writes, photoSizes);
         SyncSqueeze(ordered, report, Writes, photoSizes);
+        Sync(ordered, report, Writes, "ForHand", h => h.ForHand, (h, v) => h.ForHand = v, v => v != HoldForHand.NotSaid);
+        Sync(ordered, report, Writes, "WallArrow", h => h.UseWallArrow, (h, v) => h.UseWallArrow = v, v => v);
+        SyncTurn(ordered, report, Writes);
+    }
+
+    // Fills the gaps only, as the pull does, and among holds of one product: a turn is of that product's shape.
+    private static void SyncTurn(IReadOnlyList<Hold> ordered, HoldSyncReport report, Func<Hold, bool> writes)
+    {
+        foreach (var same in ordered.Where(h => h.HoldProductId is not null).GroupBy(h => h.HoldProductId))
+        {
+            if (same.FirstOrDefault(h => h.TurnDeg is not null) is not { } winner)
+            {
+                continue;
+            }
+
+            foreach (var hold in same.Where(h => h.TurnDeg is null && writes(h)))
+            {
+                (hold.TurnDeg, hold.TurnFrameId) = (winner.TurnDeg, winner.TurnFrameId);
+                report.Updated("Turn", hold.Id);
+            }
+        }
     }
 
     // What a hold said about its old product does not hold for the new one.

@@ -29,7 +29,30 @@ public static partial class HoldPropertySync
 
         product |= CopyPlaceInProduct(before, edited, target);
 
-        return CopyChangedPull(before, edited, target, photoSizes) | CopyChangedSqueeze(before, edited, target, photoSizes) | product;
+        return CopyChangedPull(before, edited, target, photoSizes) | CopyChangedSqueeze(before, edited, target, photoSizes)
+            | CopyChangedGrip(before, edited, target) | product;
+    }
+
+    // The turn is an angle on the photo, copied as it is; like member and mount it only counts with the same product.
+    private static bool CopyChangedGrip(Hold before, Hold edited, Hold target)
+    {
+        var was = (target.TurnDeg, target.TurnFrameId, target.ForHand, target.UseWallArrow);
+        if ((before.TurnDeg, before.TurnFrameId) != (edited.TurnDeg, edited.TurnFrameId) && target.HoldProductId == edited.HoldProductId)
+        {
+            (target.TurnDeg, target.TurnFrameId) = (edited.TurnDeg, edited.TurnFrameId);
+        }
+
+        if (before.ForHand != edited.ForHand)
+        {
+            target.ForHand = edited.ForHand;
+        }
+
+        if (before.UseWallArrow != edited.UseWallArrow)
+        {
+            target.UseWallArrow = edited.UseWallArrow;
+        }
+
+        return was != (target.TurnDeg, target.TurnFrameId, target.ForHand, target.UseWallArrow);
     }
 
     private static bool CopyPlaceInProduct(Hold before, Hold edited, Hold target)

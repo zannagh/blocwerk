@@ -1,6 +1,8 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Text.Json.Serialization;
+
 namespace Blocwerk.Contracts.Documents;
 
 /// <summary>One hold of a <see cref="HoldsDocument"/>: what the overlay draws it from.</summary>
@@ -37,6 +39,9 @@ namespace Blocwerk.Contracts.Documents;
 /// <param name="ProposedPull">The pull direction a model suggests, while nobody has set one (then <paramref name="Pull"/> is null). Only for who may edit the wall's holds; absent for everybody else, and without a suggestion. Setting a pull ends it for good, also when that pull is cleared later; a cleared or missing pull alone does not.</param>
 /// <param name="SetMember">Which hold of the product's set it is, if said: one of that product's <c>set</c>.</param>
 /// <param name="Mount">How it is mounted, "Screw" and "Bolt"; the product's way when it takes only one; left out when unknown.</param>
+/// <param name="Turn">How the hold's 3D shape is turned on the photo, degrees counterclockwise; left out when nobody said.</param>
+/// <param name="ForHand">Which hand the hold is for: "Left", "Right" or "Both"; left out when nobody said.</param>
+/// <param name="UseWallArrow">True when the arrow drawn on the wall counts over the shape's; left out otherwise.</param>
 public sealed record HoldsDocumentHold(
     Guid Id,
     Guid? PanelId,
@@ -59,4 +64,7 @@ public sealed record HoldsDocumentHold(
     DocumentPoint? Squeeze = null,
     ProposedPull? ProposedPull = null,
     Guid? SetMember = null,
-    IReadOnlyList<string>? Mount = null);
+    IReadOnlyList<string>? Mount = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Turn = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ForHand = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? UseWallArrow = null);

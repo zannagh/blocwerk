@@ -2,6 +2,8 @@
 // See License in the project root for license information.
 
 using Blocwerk.Contracts.Documents;
+using Blocwerk.Core.Assets.DataDocs;
+using Blocwerk.Core.Directions;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services;
 
@@ -30,7 +32,7 @@ public static class DeviceGenerationHolds
     /// merged since, and the Then view draws no product.
     /// </summary>
     private static HoldsDocumentHold Document(Hold hold) =>
-        new(
+        HoldsDocumentGrip.With(new(
             hold.Id,
             hold.WallPanelId,
             hold.Generation,
@@ -47,9 +49,8 @@ public static class DeviceGenerationHolds
             Ring(hold.ShapePoints),
             Ring(hold.ShapeControlPoints),
             hold.ShapeHoles?.Select(r => (IReadOnlyList<DocumentPoint>)Ring(r)!).ToList(),
-            DocumentPoint.Of(hold.PullDx, hold.PullDy),
-            null,
-            DocumentPoint.Of(hold.SqueezeDx, hold.SqueezeDy));
+            Pull: null),
+            StoredDirections.Of(hold));
 
     private static List<DocumentPoint>? Ring(IEnumerable<ShapePoint>? points) =>
         points?.Select(p => new DocumentPoint(p.Dx, p.Dy)).ToList();

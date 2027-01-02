@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 
 namespace Blocwerk.Core.Services;
 
@@ -17,9 +18,17 @@ public static class HoldEditAfterChange
     /// <param name="squeeze">The squeeze axis set in the save, or null.</param>
     /// <param name="member">The set member of that product, written only along with it.</param>
     /// <param name="mount">How the hold is mounted, written only along with its product.</param>
-    public static HoldEdit? Of(ShapePoint? pull, Guid? productId, ShapePoint? squeeze, Guid? member = null, HoldMounts? mount = null) =>
-        pull is null && productId is null && squeeze is null ? null : new HoldEdit
+    /// <param name="turn">The turn set in the save, or null.</param>
+    /// <param name="forHand">The hand set in the save, or null.</param>
+    /// <param name="useWallArrow">The arrow choice set in the save, or null.</param>
+    public static HoldEdit? Of(
+        ShapePoint? pull, Guid? productId, ShapePoint? squeeze, Guid? member = null, HoldMounts? mount = null,
+        double? turn = null, HoldForHand? forHand = null, bool? useWallArrow = null) =>
+        pull is null && productId is null && squeeze is null && turn is null && forHand is null && useWallArrow is null ? null : new HoldEdit
         {
+            Turn = turn is null ? FieldUpdate<double?>.Keep : FieldUpdate<double?>.Set(turn),
+            ForHand = forHand is null ? FieldUpdate<HoldForHand>.Keep : FieldUpdate<HoldForHand>.Set(forHand.Value),
+            UseWallArrow = useWallArrow is null ? FieldUpdate<bool>.Keep : FieldUpdate<bool>.Set(useWallArrow.Value),
             X = 0,
             Y = 0,
             Radius = 0,

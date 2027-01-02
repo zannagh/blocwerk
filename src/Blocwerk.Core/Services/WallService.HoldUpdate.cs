@@ -97,6 +97,7 @@ public partial class WallService
             var otherProduct = hold.HoldProductId != before.HoldProductId;
             await HoldProducts.HoldPlaceInProduct.WriteAsync(db, hold, otherProduct, edit.SetMember, edit.Mount);
 
+            HoldGripWriter.Write(hold, before, edit);
             HoldRevision.EnsureCurrent(db, hold, edit);
             if (edit.StackedOn.HasValue && edit.StackedOn.Value != hold.StackedOnHoldId)
             {

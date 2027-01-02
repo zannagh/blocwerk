@@ -21,7 +21,10 @@ internal static partial class ApiDocsData
                 + "\n    \"needsReview\": false,\n    \"stackedOnHoldId\": null,\n    \"revision\": 3,\n    \"pull\": { \"dx\": 0, \"dy\": 0.03 },\n    \"productId\": null,\n    \"squeeze\": null,"
                 + "\n    \"change\": { \"kind\": \"Moved\", \"text\": \"Moved 6 cm\" },\n    …\n  }\n]",
             PanelHoldNotes + " change: what the last wall update did to the hold (New, Moved, Changed or NotFound) with a line to show, or null. "
-                + "proposedPull { dx, dy, certainty }: a pull direction a model suggests, only on a hold without a pull."),
+                + "proposedPull { dx, dy, certainty }: a pull direction a model suggests, only on a hold without a pull. "
+                + "turn (degrees counterclockwise the hold's 3D shape is turned on the photo), forHand (\"Left\", \"Right\" or \"Both\") "
+                + "and useWallArrow (the arrow drawn on the wall counts over the shape's) are left out when nobody said. counted "
+                + "{ pull, squeeze, forHand, from } is there only when what counts differs from what is stored: it is to show, never to send back."),
         new("POST", "/api/v1/walls/{wallId}/panels/{panelId}/holds/batch", "Save the hold editor's changes: added, updated, marked changed, deleted, in that order.",
             [WallParam, EditedPanelParam],
             "{\n  \"added\": [ { \"clientId\": \"<guid>\", \"x\": 0.2, \"y\": 0.2, \"radius\": 0.02, \"color\": \"blue\", \"category\": \"Foot\", \"stackedOnHoldId\": \"<guid>\" } ],"
@@ -34,7 +37,8 @@ internal static partial class ApiDocsData
                 + "(resetToCircle, unstack). The pull direction (pull: an arrow's tip relative to the centre, the direction a climber "
                 + "pulls on the hold, so a jug's arrow points down), the product (productId) and the squeeze axis of a pinch (squeeze) are kept when left out and cleared by an explicit null. "
                 + "To keep a proposedPull send it as pull with pullWasSuggested: true: it is not written when somebody set or removed the direction meanwhile. "
-                + "dropProposedPull: true removes it. With keepAbsent: true only the fields sent are written: one left out is kept, an explicit "
+                + "dropProposedPull: true removes it. turn, forHand and useWallArrow are kept when left out; a null turn forgets it, "
+                + "and choosing another product or set hold forgets it too. With keepAbsent: true only the fields sent are written: one left out is kept, an explicit "
                 + "null clears it (x, y and radius together or not at all, 400 otherwise). With expectedRevision (the hold's revision "
                 + "as read), a hold changed since is not overwritten: the rest of the batch is saved and the answer is 409 with "
                 + "saved.stale (their ids) and current (their state now); an update that changes nothing (a resend that landed) is "

@@ -176,6 +176,7 @@ public sealed partial class PublicGuestReader(
                 IsOnKickboard = h.IsOnKickboard, IsVirtual = h.IsVirtual, KeptUnconfirmedGeneration = h.KeptUnconfirmedGeneration,
                 StackedOnHoldId = h.StackedOnHoldId, ShapePoints = h.ShapePoints, ShapeControlPoints = h.ShapeControlPoints,
                 ShapeHoles = h.ShapeHoles, SetMemberId = h.SetMemberId, Mount = h.Mount, PullDx = h.PullDx, PullDy = h.PullDy, SqueezeDx = h.SqueezeDx, SqueezeDy = h.SqueezeDy,
+                TurnDeg = h.TurnDeg, TurnFrameId = h.TurnFrameId, ForHand = h.ForHand, UseWallArrow = h.UseWallArrow,
                 HoldProductId = h.HoldProductId, WidthMm = h.WidthMm, HeightMm = h.HeightMm, FacetId = h.FacetId,
                 PlaneAMm = h.PlaneAMm, PlaneBMm = h.PlaneBMm, FootprintMm = h.FootprintMm, ProtrusionMm = h.ProtrusionMm,
             }).ToListAsync(ct);

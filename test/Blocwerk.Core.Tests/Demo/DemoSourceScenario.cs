@@ -33,7 +33,8 @@ internal sealed record DemoSourceScenario(
         await RenameAsync(db, anna, "Anna Real");
         await RenameAsync(db, ben, "Ben Real");
         var panel = new WallPanel { WallId = h.WallId, Col = 0, Row = 0, Photo = CaptureScenario.TinyJpeg(), PhotoContentType = "image/jpeg", Generation = 1 };
-        var onPanel = new Hold { WallId = h.WallId, WallPanelId = panel.Id, X = 0.5, Y = 0.5, Generation = 1, PullDx = 0.1, PullDy = 0.2 };
+        var onPanel = new Hold { WallId = h.WallId, WallPanelId = panel.Id, X = 0.5, Y = 0.5, Generation = 1, PullDx = 0.1, PullDy = 0.2,
+            TurnDeg = 40, TurnFrameId = Guid.NewGuid(), ForHand = HoldForHand.Right, UseWallArrow = true };
         var old = new Hold { WallId = h.WallId, X = 0.9, Y = 0.9, Generation = 0 };
         db.AddRange(panel, onPanel, old);
         db.HoldLinks.Add(new HoldLink { WallId = h.WallId, HoldAId = holds[0].Id, HoldBId = onPanel.Id, CreatedByUserId = ben.Id });
