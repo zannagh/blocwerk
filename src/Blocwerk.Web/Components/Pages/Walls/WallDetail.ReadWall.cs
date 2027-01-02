@@ -29,8 +29,8 @@ public partial class WallDetail
 
         // The one place the anonymous "+ New" button is decided, and it asks the server's own gate.
         // Only worth a round-trip for a session that has no signed-in user; anybody else creates on
-        // their own authority. Reset to false at the top of this method, so this is the only place
-        // that can turn it back on.
+        // their own authority. This is the only place that can turn it on; another wall's answer is forgotten
+        // before (ForgetOtherWallsAnswers), and a reload of the same wall keeps its answer until here.
         _canCreateAnonymously = _isAnonymous
             && _wall != null
             && await BoulderService.CanCreateAnonymouslyAsync(WallId);
