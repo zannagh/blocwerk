@@ -69,9 +69,15 @@ internal sealed class GlbScene(JsonElement root, GlbAccessors accessors, Cancell
         var points = accessors.Count(position);
         var corners = primitive.TryGetProperty("indices", out var i) ? i.GetInt32() : (int?)null;
         var count = corners is { } c ? accessors.Count(c) : points;
-        if (mesh.Positions.Count + points > GlbLimits.MaxVertices || mesh.Indices.Count + count > GlbLimits.MaxIndices || count % 3 != 0)
+        if (mesh.Positions.Count + points > GlbLimits.MaxVertices || mesh.Indices.Count + count > GlbLimits.MaxIndices)
         {
-            throw GlbContainer.Refused("The model has too many points or half a triangle.");
+            throw GlbContainer.Refused("The model has too many points. Export a simpler one.");
+        }
+
+        // Half a triangle: the file is broken.
+        if (count % 3 != 0)
+        {
+            throw GlbContainer.Refused();
         }
 
         // Before any number is read: an attribute has one entry per point.

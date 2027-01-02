@@ -40,7 +40,12 @@ internal sealed class GlbAccessors
     public int Count(int index)
     {
         var count = accessors[index].GetProperty("count").GetInt32();
-        return count is > 0 and <= GlbLimits.MaxIndices ? count : throw GlbContainer.Refused("The model has too many points.");
+        return count switch
+        {
+            > GlbLimits.MaxIndices => throw GlbContainer.Refused("The model has too many points. Export a simpler one."),
+            > 0 => count,
+            _ => throw GlbContainer.Refused(),
+        };
     }
 
     /// <summary>The bytes of a buffer view.</summary>
@@ -79,7 +84,7 @@ internal sealed class GlbAccessors
                 2 => BinaryPrimitives.ReadUInt16LittleEndian(at) / 65535f,
                 _ => at[0] / 255f,
             };
-            values[i] = float.IsFinite(value) ? value : throw GlbContainer.Refused("The model has points that are nowhere.");
+            values[i] = float.IsFinite(value) ? value : throw GlbContainer.Refused("Some points in the model have no position. Export it again.");
         }
 
         return values;

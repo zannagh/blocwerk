@@ -27,12 +27,9 @@ public sealed class HostileGlbTests
         var refused = Record.Exception(() => GlbRewriter.Rewrite(glb));
         watch.Stop();
 
-        Assert.IsType<HoldModelRefusedException>(refused);
+        // The time does not tell the limit on parts from the later ones; the reason does.
+        Assert.Contains("too many parts", Assert.IsType<HoldModelRefusedException>(refused).Message);
         Assert.True(watch.Elapsed < TimeSpan.FromSeconds(5), $"took {watch.Elapsed}");
-
-        // The time does not tell the limit on parts from the later ones; the reason does. Rewrite replaces it.
-        var reason = Assert.Throws<HoldModelRefusedException>(() => GlbRewriter.Mesh(glb, default));
-        Assert.Contains("too many parts", reason.Message);
     }
 
     [Fact]
