@@ -90,6 +90,9 @@ public partial class AccountDeletionService
         // Training photos are theirs alone; the caller unlinks the files after the commit.
         await EraseWallTrainingAsync(db, userId, ct);
 
+        // Hold scans are theirs alone too.
+        await EraseHoldScansAsync(db, userId, ct);
+
         // Wall memberships, and with them the kiosk PIN hash and kiosk consent. The person has left
         // every wall; their contributed content stays on those walls without them.
         await db.WallMembers.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
