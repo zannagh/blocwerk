@@ -3,6 +3,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
 using Blocwerk.Core.Helpers;
+using Blocwerk.Core.HoldScans;
 using Blocwerk.Core.Services.Health;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -19,12 +20,15 @@ public partial class AccountMergeService : IAccountMergeService
     private readonly IDbContextFactory<BlocwerkDbContext> dbContextFactory;
     private readonly ILogger<AccountMergeService> logger;
     private readonly IAccountSessionStates? sessions;
+    private readonly HoldScanRemover? holdScans;
 
     public AccountMergeService(
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
         ILogger<AccountMergeService> logger,
-        IAccountSessionStates? sessions = null)
+        IAccountSessionStates? sessions = null,
+        HoldScanRemover? holdScans = null)
     {
+        this.holdScans = holdScans;
         this.dbContextFactory = dbContextFactory;
         this.logger = logger;
         this.sessions = sessions;
@@ -81,6 +85,7 @@ public partial class AccountMergeService : IAccountMergeService
         await RepointRestrictForeignKeysAsync(db, sourceUserId, targetUserId);
 
         await MoveWallTrainingAsync(db, sourceUserId, targetUserId);
+        var droppedScans = await MoveHoldScansAsync(db, sourceUserId, targetUserId);
         await DedupWallMembersAsync(db, sourceUserId, targetUserId);
         await DedupBoulderRatingsAsync(db, sourceUserId, targetUserId);
         await MoveGradeVotesAsync(db, sourceUserId, targetUserId);
@@ -148,6 +153,7 @@ public partial class AccountMergeService : IAccountMergeService
         await transaction.CommitAsync();
         sessions?.Forget(sourceUserId);
         sessions?.Forget(targetUserId);
+        await SettleHoldScanFilesAsync(targetUserId, droppedScans);
 
         logger.LogInformation(
             "Merged user {SourceUserId} into {TargetUserId} (final role {Role}).",

@@ -55,6 +55,8 @@ public class BlocwerkSettings
 
     public HoldModelSettings HoldModels { get; private set; } = new();
 
+    public HoldScanSettings HoldScans { get; private set; } = new();
+
     /// <summary>
     /// Outgoing SMTP mail settings. Vaultwarden-style: everything is env-configurable
     /// (<c>SMTP__HOST</c>, <c>SMTP__PORT</c>, ...). Empty by default; features must gate on
@@ -275,6 +277,17 @@ public class BlocwerkSettings
             MaxTotalBytes = ParseBytes(section["HoldModels:MaxTotalBytes"], "HOLDMODELS__MAXTOTALBYTES", shapeDefaults.MaxTotalBytes),
             UploadsPerHour = ParseBytes(section["HoldModels:UploadsPerHour"], "HOLDMODELS__UPLOADSPERHOUR", shapeDefaults.UploadsPerHour),
             MinFreeDiskBytes = ParseBytes(section["HoldModels:MinFreeDiskBytes"], "HOLDMODELS__MINFREEDISKBYTES", shapeDefaults.MinFreeDiskBytes),
+        };
+
+        var scanDefaults = new HoldScanSettings();
+        HoldScans = new HoldScanSettings
+        {
+            Enabled = bool.TryParse(
+                section["HoldScans:Enabled"] ?? Environment.GetEnvironmentVariable("HOLDSCANS__ENABLED"),
+                out var holdScans) && holdScans,
+            MaxBytesPerUser = ParseBytes(section["HoldScans:MaxBytesPerUser"], "HOLDSCANS__MAXBYTESPERUSER", scanDefaults.MaxBytesPerUser),
+            MaxTotalBytes = ParseBytes(section["HoldScans:MaxTotalBytes"], "HOLDSCANS__MAXTOTALBYTES", scanDefaults.MaxTotalBytes),
+            MinFreeDiskBytes = ParseBytes(section["HoldScans:MinFreeDiskBytes"], "HOLDSCANS__MINFREEDISKBYTES", scanDefaults.MinFreeDiskBytes),
         };
 
         Training = new TrainingSettings

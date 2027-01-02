@@ -3,6 +3,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Feed;
 using Blocwerk.Core.Helpers;
+using Blocwerk.Core.HoldScans;
 using Blocwerk.Core.SecondFactor;
 using Blocwerk.Core.WallTraining;
 using Microsoft.EntityFrameworkCore;
@@ -24,6 +25,7 @@ public partial class AccountDeletionService : IAccountDeletionService
     private readonly ILogger<AccountDeletionService> logger;
     private readonly TrainingFileStore? trainingFiles;
     private readonly IAccountSessionStates? sessions;
+    private readonly HoldScanRemover? holdScans;
 
     public AccountDeletionService(
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
@@ -33,8 +35,10 @@ public partial class AccountDeletionService : IAccountDeletionService
         IKioskContext? kioskContext = null,
         IApiKeySessionContext? apiKeySession = null,
         TrainingFileStore? trainingFiles = null,
-        IAccountSessionStates? sessions = null)
+        IAccountSessionStates? sessions = null,
+        HoldScanRemover? holdScans = null)
     {
+        this.holdScans = holdScans;
         this.sessions = sessions;
         this.trainingFiles = trainingFiles;
         this.dbContextFactory = dbContextFactory;
@@ -170,6 +174,7 @@ public partial class AccountDeletionService : IAccountDeletionService
         // Only now: an aborted transaction must not leave clips missing from the disk.
         BetaVideoDeletion.DeleteFiles(betaVideoStorage, clips, logger);
         DeleteTrainingFiles(userId, trainingPhotos);
+        await DeleteHoldScanFilesAsync(userId);
 
         // The audit record: that a deletion happened, when, and how much moved — and nothing about
         // who the person was. User.DeletedAt is the durable half of the same record.
