@@ -54,10 +54,10 @@ public static class LinkedHoldSyncRules
         SyncTurn(ordered, report, Writes);
     }
 
-    // Fills the gaps only, as the pull does, and among holds of one product: a turn is of that product's shape.
+    // Fills the gaps only, as the pull does, and among holds of one product and set hold: a turn is of that shape.
     private static void SyncTurn(IReadOnlyList<Hold> ordered, HoldSyncReport report, Func<Hold, bool> writes)
     {
-        foreach (var same in ordered.Where(h => h.HoldProductId is not null).GroupBy(h => h.HoldProductId))
+        foreach (var same in ordered.Where(h => h.HoldProductId is not null).GroupBy(h => (h.HoldProductId, h.SetMemberId)))
         {
             if (same.FirstOrDefault(h => h.TurnDeg is not null) is not { } winner)
             {
@@ -78,9 +78,17 @@ public static class LinkedHoldSyncRules
         if (hold.HoldProductId != product)
         {
             (hold.SetMemberId, hold.Mount) = (null, null);
+            hold.SetTurn(null);
         }
 
         hold.HoldProductId = product;
+    }
+
+    // Called only where the set hold differs: the turn was of the one before.
+    private static void ReplaceMember(Hold hold, Guid? member)
+    {
+        hold.SetMemberId = member;
+        hold.SetTurn(null);
     }
 
     // Member and mount only count with the product they belong to, so only twins of the same product exchange them.
@@ -89,7 +97,7 @@ public static class LinkedHoldSyncRules
         foreach (var same in ordered.Where(h => h.HoldProductId is not null).GroupBy(h => h.HoldProductId))
         {
             var twins = same.ToList();
-            Sync(twins, report, writes, "SetMember", h => h.SetMemberId, (h, v) => h.SetMemberId = v, v => v is not null);
+            Sync(twins, report, writes, "SetMember", h => h.SetMemberId, ReplaceMember, v => v is not null);
             Sync(twins, report, writes, "Mount", h => h.Mount, (h, v) => h.Mount = v, v => v is not null);
         }
     }
