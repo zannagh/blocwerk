@@ -65,6 +65,26 @@ public sealed partial class WallGeometryCorrectionService
     private async Task<GeometryCorrectionResult> SaveVersionAsync(
         CorrectionContext context, string json, GeometrySimilarity t, string? dropped, GeometryCorrectionKind kind, string summary)
     {
+        var (result, captureId) = await StoreVersionAsync(context, json, t, dropped, kind, summary);
+        Enqueue(captureId);
+        return result;
+    }
+
+    private void Enqueue(Guid? captureId)
+    {
+        if (captureId is { } id)
+        {
+            followUps.Enqueue(id);
+        }
+    }
+
+    /// <summary>
+    /// <see cref="SaveVersionAsync"/> without queuing the chain: a caller with its own transaction queues the capture
+    /// this answers once it has committed.
+    /// </summary>
+    private async Task<(GeometryCorrectionResult Result, Guid? CaptureId)> StoreVersionAsync(
+        CorrectionContext context, string json, GeometrySimilarity t, string? dropped, GeometryCorrectionKind kind, string summary)
+    {
         var (document, errors) = WallGlyphService.ParseAndValidate(json);
         if (document is null)
         {
@@ -105,15 +125,10 @@ public sealed partial class WallGeometryCorrectionService
 
         var carried = await CorrectionCarry.CarryAsync(db, old.WallId, old.Id, model.Id, context.UserId);
         var captureId = await RepointCaptureAsync(db, context.CaptureId, model.Id, carried is null ? null : old.Id);
-        if (captureId is { } id)
-        {
-            followUps.Enqueue(id);
-        }
-
         logger.LogInformation(
             "Wall {WallId}: model {ModelId} corrected ({Kind}) into {NewModelId} by {UserId}: {Summary}; carried over: {Carried}",
             old.WallId, old.Id, kind, model.Id, context.UserId, summary, carried);
-        return new GeometryCorrectionResult(kind, model.Id, old.Id, t.Scale, t.RotationDeg, summary);
+        return (new GeometryCorrectionResult(kind, model.Id, old.Id, t.Scale, t.RotationDeg, summary), captureId);
     }
 
     private static async Task<List<WallGeometryTexture>> CopyTexturesAsync(
