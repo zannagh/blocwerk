@@ -1,0 +1,13 @@
+@* The wall's temperature and gallery. One component so that their reads start after those of the overview before them. *@
+
+<WallTemperaturePanel WallId="WallId" />
+
+<WallGalleryPanel WallId="WallId" ShareToken="@ShareToken"
+                  IsAdmin="IsAdmin" CurrentUserId="CurrentUserId" />
+
+@code {
+    [Parameter, EditorRequired] public Guid WallId { get; set; }
+    [Parameter] public string? ShareToken { get; set; }
+    [Parameter, EditorRequired] public bool IsAdmin { get; set; }
+    [Parameter, EditorRequired] public Guid CurrentUserId { get; set; }
+}

@@ -1,0 +1,147 @@
+@using Blocwerk.Web.Components.Shared
+@inject IKioskContext KioskContext
+@* Beside the wall's photo: the numbers, the actions under them and what wants looking at. *@
+<div class="wall-side">
+<div class="stats-bar">
+    <div class="stat">
+        @* Count the LIVE holds only. GetWallAsync returns the live holds per panel
+           (which span generations after a subset promote — an untouched panel keeps
+           its old generation) plus, during an in-flight big update, the staged
+           (gen+1) holds. Everything at or below the wall generation is live; the
+           staged gen+1 rows must not inflate the stat. *@
+        @* Holds the last update did not find are not counted either: they are not on the overlay,
+           and the look-over notice carries their number until somebody has said what they are. *@
+        <span class="stat-value">@HoldCount</span>
+        <span class="stat-label">Holds</span>
+    </div>
+    <button type="button" class="stat clickable" @onclick="OnGoToBoulders">
+        <span class="stat-value">@BoulderCount</span>
+        <span class="stat-label">Boulders</span>
+    </button>
+    @if (!IsPublicGuest)
+    {
+    <button type="button" class="stat clickable" @onclick="OnGoToMembers">
+        <span class="stat-value">@Wall.Members.Count</span>
+        <span class="stat-label">Members</span>
+    </button>
+    }
+</div>
+
+@* The actions under the numbers, as buttons rather than a fifth stat tile. Invite: any member
+   can hand out the wall's invite link, not just admins; hidden for non-members (kiosks and
+   never-joined viewers), and the service guard is the gate. The 3D page renders only when the
+   wall has a measured 3D model; share-link viewers keep their token, and the kiosk may open it
+   (Wall3D is on its allow-list). It reads "3D View" with an open-page arrow, so it does not
+   look like the photo's cube button, which shows the 3D view in place. Visit, in the middle: a
+   one-time visitor link (WallVisitLinkButton), for members on their own device only. *@
+<div class="wall-actions">
+    @if (IsMember && !IsGuest)
+    {
+        <button type="button" class="btn-secondary wall-invite" @onclick="OnInvite">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="18" cy="5" r="3"></circle>
+                <circle cx="6" cy="12" r="3"></circle>
+                <circle cx="18" cy="19" r="3"></circle>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+            </svg>
+            Invite
+        </button>
+    }
+    @if ((IsMember || IsAdmin) && !IsGuest && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
+    {
+        <WallVisitLinkButton WallId="WallId" />
+    }
+    <Wall3DLink WallId="WallId" ShareToken="@ShareToken">
+        3D View
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 17 17 7"></path>
+            <path d="M8 7h9v9"></path>
+        </svg>
+    </Wall3DLink>
+</div>
+
+@if (CanEditHolds && KeptHoldCount > 0 && string.IsNullOrEmpty(ShareToken))
+{
+    <label class="filter-check kept-holds-toggle">
+        <input type="checkbox" @bind:get="ShowKeptHolds" @bind:set="ShowKeptHoldsChanged.InvokeAsync" />
+        Show holds the last update did not find (@KeptHoldCount)
+    </label>
+}
+@if (IsPublicGuest) { <button type="button" class="btn-primary guest-all-boulders" @onclick="OnGoToAllBoulders">All boulders</button> }
+@if (IsPublicGuest) { <GuestWallActivity /> }
+@if (IsPublicGuest) { <GuestWallBanner WallId="WallId" SignedIn="SignedIn" /> }
+
+@* A panel update left findings nobody checked: members read a neutral note down here; admins and
+   moderators get theirs above the photo (see the top of this page). Not behind a share link. *@
+@if (!IsAnonymous && !IsGuest && !CanEditHolds && string.IsNullOrEmpty(ShareToken))
+{
+    <Blocwerk.Web.Components.Shared.LookOver.WallLookOverBanner WallId="WallId" />
+}
+
+@if (ShowInviteLink && !string.IsNullOrEmpty(ShareLink))
+{
+    <div class="share-link">
+        <input value="@ShareLink" readonly class="form-input" />
+        <p class="hint">@InviteCopyLabel</p>
+    </div>
+}
+
+@* Links from before the one-link-per-photo rule can tie a hold to two holds of one photo: a repair card
+   with the way into the linking tool, which shows those holds in red. Editors only. *@
+@if (CanEditHolds && DoubleLinkedHoldCount > 0)
+{
+    <HoldLinkRepairCard Count="DoubleLinkedHoldCount" OnOpen="OnOpenLinkTool" />
+}
+
+@* The cross-panel link tool used to be reachable only as a bare chain-link icon
+   inside per-panel edit mode, so a wall could be updated with zero links and lose
+   twin expansion for every boulder that spans two panels — which is exactly what
+   happened in production. Say the state out loud on the wall page instead, with a
+   way in. Editors only; the tool re-checks the role on the server anyway. *@
+@if (CanEditHolds && LivePanelCount >= 2 && !LinksFinalized)
+{
+    <PanelLinkCallout PanelCount="LivePanelCount" LinkCount="HoldLinkCount" OnOpen="OnOpenLinkTool" OnFinalize="OnFinalizeLinks" />
+}
+
+@* Holds of two panel photos on the same spot of the 3D model that are not linked yet: one quiet line
+   with an in-place review. Wall admins only; renders nothing without suggestions or a 3D model. *@
+@if (IsAdmin && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
+{
+    <HoldLinkSuggestionsHint WallId="WallId" ShareToken="@ShareToken" OnLinked="OnHoldsLinked" />
+}
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Wall Wall { get; set; } = default!;
+    [Parameter, EditorRequired] public Guid WallId { get; set; }
+    [Parameter] public string? ShareToken { get; set; }
+    [Parameter, EditorRequired] public bool IsPublicGuest { get; set; }
+    [Parameter, EditorRequired] public bool SignedIn { get; set; }
+    [Parameter, EditorRequired] public bool IsAnonymous { get; set; }
+    [Parameter, EditorRequired] public bool IsMember { get; set; }
+    [Parameter, EditorRequired] public bool IsGuest { get; set; }
+    [Parameter, EditorRequired] public bool IsAdmin { get; set; }
+    [Parameter, EditorRequired] public bool CanEditHolds { get; set; }
+    [Parameter, EditorRequired] public int HoldCount { get; set; }
+    [Parameter, EditorRequired] public int BoulderCount { get; set; }
+    [Parameter, EditorRequired] public int KeptHoldCount { get; set; }
+    [Parameter, EditorRequired] public bool ShowKeptHolds { get; set; }
+    [Parameter] public EventCallback<bool> ShowKeptHoldsChanged { get; set; }
+    [Parameter, EditorRequired] public bool ShowInviteLink { get; set; }
+    [Parameter] public string? ShareLink { get; set; }
+    [Parameter, EditorRequired] public string InviteCopyLabel { get; set; } = default!;
+    [Parameter, EditorRequired] public int DoubleLinkedHoldCount { get; set; }
+    [Parameter, EditorRequired] public int LivePanelCount { get; set; }
+    [Parameter, EditorRequired] public bool LinksFinalized { get; set; }
+    [Parameter, EditorRequired] public int HoldLinkCount { get; set; }
+    [Parameter] public EventCallback OnGoToBoulders { get; set; }
+    [Parameter] public EventCallback OnGoToMembers { get; set; }
+    [Parameter] public EventCallback OnGoToAllBoulders { get; set; }
+    [Parameter] public EventCallback OnInvite { get; set; }
+    [Parameter] public EventCallback OnOpenLinkTool { get; set; }
+    [Parameter] public EventCallback OnFinalizeLinks { get; set; }
+    [Parameter] public EventCallback OnHoldsLinked { get; set; }
+}

@@ -3,6 +3,7 @@
 @using Blocwerk.Web.Components.Shared
 @* The wall's boulder list: the browser's cards, and the list with its sticky head. *@
 
+@Lead
 @if (ShowCards)
 {
     @* The browser's card screens: the landing and the two card pages (WallDetail.Browse.cs). *@
@@ -84,6 +85,9 @@ else
 }
 
 @code {
+    /// <summary>Gets or sets what stands above the list. Drawn from here so that its reads start after the overview's.</summary>
+    [Parameter] public RenderFragment? Lead { get; set; }
+
     [Parameter, EditorRequired] public BoulderListState State { get; set; } = default!;
     [Parameter, EditorRequired] public Guid WallId { get; set; }
     [Parameter] public string? ShareToken { get; set; }
