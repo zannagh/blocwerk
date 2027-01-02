@@ -20,10 +20,10 @@ export function write(path, answers) {
     }
 }
 
-/** Brings a piece's question into view and puts the focus on its answer, or on the first of the two. */
+/** Brings a piece into view and puts the focus on its answer, on the first of the two, or else on its button. */
 export function showPiece(id) {
     const piece = document.getElementById(id);
-    const answer = piece && (piece.querySelector('input:checked') || piece.querySelector('input, button'));
+    const answer = piece && (piece.querySelector('input:checked') || piece.querySelector('input') || piece.querySelector('button'));
     if (!answer) {
         return;
     }

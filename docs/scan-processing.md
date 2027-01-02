@@ -307,7 +307,7 @@ per surface, and the import goes on in the same run, when the report shows that 
 and `quality.checks.warnings` are there as lists and every kept surface has an edge; no unsure piece; less than 0.3 m of any
 surface's edge is where the scan stops; nothing of 0.5 m² or more was left out except the floor, a mat, an underside or a plain
 surface at the wall's edge; no warnings; the main surface's angle is known and rounds into 0 to 90. A surface too many can be taken
-away later, a missing one cannot be added, so whatever may be missing asks. A person is also asked when the wall has a photo, a
+away later, but of the missing ones only an unsure piece can be added (below), so whatever may be missing asks. A person is also asked when the wall has a photo, a
 hold, a boulder or a segment, another update is open, who started the processing does not administer the wall, a person was asked
 about a model of this scan before, the wall was started again from this scan, or what starting again needs could not be written down.
 The wall's page then tells its admins the measured angle, what plain surface was left out and which surface's angle did not fit, with
@@ -327,6 +327,11 @@ gym's admins; not somebody who only administers the installation) decide, and ei
   meanwhile, another update is open, or the decision names another model than the one waiting; the proposal then stays;
 - or **discards** it ("scan again"): the proposed model is deleted, the wall stays without one, and the scan is
   Processing failed with its result kept, so Retry proposes it again. The wall's page says that the model was dropped, not that the scan failed.
+
+**An unsure piece can be added afterwards.** On a wall in use, the wall's own admins find the pieces of the active model's
+`unsure` list that it has no surface for under Wall Settings (`/walls/{w}/pieces`). Adding one saves a derived model version
+with that facet and its segment, moved by every correction made since the scan; nothing else of the model changes. It is
+refused while a scan is processed or an update is open. A part the scan left out altogether cannot be added.
 
 They do it in the app or on the web, on `/walls/{wallId}/scans/{scanId}/model`; the wall's page leads there. The web page asks
 about each unsure piece: one without an answer is not left out silently, it stops the confirmation. The answers are kept over

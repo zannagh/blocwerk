@@ -37,6 +37,7 @@ namespace Blocwerk.Browser.Seed;
 /// <item><b>scanLive-chromium</b> and <b>scanLive-webkit</b>: the same, live by itself with holds nobody has checked (<see cref="SeedScanLine.AddUncheckedScan"/>).</item>
 /// <item><b>scanReview</b>: a new wall whose 3D model nobody confirmed and whose update waits in the review (<see cref="SeedScanLine.AddScanInReview"/>).</item>
 /// <item><b>modelCheck-*</b>: Sina's walls whose scan's 3D model waits to be checked (<see cref="SeedModelCheck"/>): <b>confirm</b> and <b>drop</b> one per browser, <b>sure</b>, <b>angle</b>, <b>content</b>, <b>other</b> and <b>update</b> only to look at.</item>
+/// <item><b>leftOut-*</b>: Sina's walls in use with a scan's 3D model: <b>chromium</b> and <b>webkit</b> get a left-out piece added, <b>none</b> has no such piece (<see cref="SeedModelCheck.AddInUse"/>).</item>
 /// <item><b>updateReview</b>: an ordinary update with old and new photos that waits in the review (<see cref="SeedUpdateReview"/>).</item>
 /// <item><b>outlines</b>: Ivo's wall with an update at the review of the recognised outlines (<see cref="SeedOutlineReview"/>).</item>
 /// <item><b>undo</b>: Uma's wall after an update that can be undone (<see cref="SeedUndo"/>).</item>
@@ -226,6 +227,11 @@ internal sealed class SeedWalls
         SeedOutlineReview.Add(db, outlines.Wall, ivo.Id);
 
         var modelChecks = AddModelChecks(sina);
+        foreach (var (key, wall) in AddLeftOutWalls(sina))
+        {
+            modelChecks[key] = wall;
+        }
+
 
         var hugo = AddUser("hugo@browser.test", "Hugo");
         var finn = AddUser("finn@browser.test", "Finn");
@@ -471,6 +477,20 @@ internal sealed class SeedWalls
 
         SeedModelCheck.AddOtherModel(db, walls["modelCheck-other"].Id);
         SeedModelCheck.AddOpenUpdate(db, walls["modelCheck-update"].Id, owner.Id);
+        return walls;
+    }
+
+    private Dictionary<string, SeededWall> AddLeftOutWalls(User owner)
+    {
+        string[] names = ["chromium", "webkit", "none"];
+        var walls = new Dictionary<string, SeededWall>();
+        foreach (var name in names)
+        {
+            var (wall, shas) = AddWall($"Attic wall {name}", owner, panels: 1, seed: 175);
+            SeedModelCheck.AddInUse(db, wall, owner.Id, doubt: name != "none");
+            walls[$"leftOut-{name}"] = new SeededWall(wall.Id, shas, null, null, null, null);
+        }
+
         return walls;
     }
 
