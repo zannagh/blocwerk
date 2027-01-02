@@ -1,2 +1,2 @@
 /* A link dressed as a button is inline by itself, and its padding would cover the sentence above. */
-.form-group > a { display: block; margin-bottom: 0; text-align: center; text-decoration: none; }
+.form-group > a { display: block; margin: 8px 0 0; text-align: center; text-decoration: none; }

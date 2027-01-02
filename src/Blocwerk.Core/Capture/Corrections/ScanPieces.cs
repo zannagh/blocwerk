@@ -64,9 +64,9 @@ internal static class ScanPieces
 
     /// <summary>
     /// <paramref name="json"/> with <paramref name="piece"/> (moved and measured) as a segment of its own, as the
-    /// confirmation of a first model adds a kept one. The scan report stays as it was.
+    /// confirmation of a first model adds a kept one, numbered <paramref name="index"/>. The scan report stays as it was.
     /// </summary>
-    public static string With(string json, ScanPiece piece)
+    public static string With(string json, ScanPiece piece, int index)
     {
         var root = JsonNode.Parse(json)!.AsObject();
         var report = ScanCreatedModel.Report(root)!;
@@ -76,6 +76,9 @@ internal static class ScanPieces
         entry["facet"] = piece.Facet.DeepClone();
         var added = JsonNode.Parse(ScanModelEdits.Apply(root.ToJsonString(), null, [piece.Id]))!.AsObject();
         ScanCreatedModel.Report(added)!["unsure"] = kept;
+        var segment = added["segments"]!.AsArray().OfType<JsonObject>()
+            .First(x => GeometryJson.Text(x, "fromUnsurePiece") == piece.Id);
+        (segment["index"], segment["name"]) = (index, $"Surface {index}");
         return added.ToJsonString();
     }
 }

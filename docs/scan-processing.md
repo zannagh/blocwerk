@@ -331,7 +331,7 @@ gym's admins; not somebody who only administers the installation) decide, and ei
 **An unsure piece can be added afterwards.** On a wall in use, the wall's own admins find the pieces of the active model's
 `unsure` list that it has no surface for under Wall Settings (`/walls/{w}/pieces`). Adding one saves a derived model version
 with that facet and its segment, moved by every correction made since the scan; nothing else of the model changes. It is
-refused while a scan is processed or an update is open. A part the scan left out altogether cannot be added.
+refused while a scan is processed, a failed scan's result waits to be brought in, or an update is open. A part the scan left out altogether cannot be added.
 
 They do it in the app or on the web, on `/walls/{wallId}/scans/{scanId}/model`; the wall's page leads there. The web page asks
 about each unsure piece: one without an answer is not left out silently, it stops the confirmation. The answers are kept over

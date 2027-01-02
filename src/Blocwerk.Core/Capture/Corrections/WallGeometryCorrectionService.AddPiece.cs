@@ -70,8 +70,9 @@ public sealed partial class WallGeometryCorrectionService
 
         var piece = ScanPieces.Offered(model.Json).FirstOrDefault(p => p.Id == pieceId)
                     ?? throw new UserFacingException(LeftOutWords.PieceGone);
-        var index = ScanPieces.NextIndex(model.Json);
-        var json = Stamped(ScanPieces.With(model.Json, ScanPieces.Measured(ScanPieces.Moved(piece, chain), model.Json)), model.Id, pieceId);
+        var index = await ScanPieceChain.SurfaceIndexAsync(db, model, pieceId);
+        var moved = ScanPieces.Measured(ScanPieces.Moved(piece, chain), model.Json);
+        var json = Stamped(ScanPieces.With(model.Json, moved, index), model.Id, pieceId);
         var document = Parse(json) ?? throw new UserFacingException("The model with this piece would not be valid, so nothing was changed.");
         return (json, ScanModelEdits.Segments(model.WallId, document, 0).Single(s => s.MarkerSegmentIndex == index));
     }
@@ -91,7 +92,7 @@ public sealed partial class WallGeometryCorrectionService
         return root.ToJsonString();
     }
 
-    /// <summary>A surface that was added and dropped again left its segment: it is taken up again.</summary>
+    /// <summary>A piece that was added and dropped again left its segment: it is taken up again.</summary>
     private static async Task AddSegmentAsync(BlocwerkDbContext db, WallSegment segment)
     {
         var segments = await db.WallSegments.Where(s => s.WallId == segment.WallId).ToListAsync();

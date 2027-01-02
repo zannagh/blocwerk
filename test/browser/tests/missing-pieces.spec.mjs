@@ -30,7 +30,7 @@ for (const px of [390, 1280]) {
             settings(page).getByText(/left (it|them) out/).boundingBox(),
             settings(page).getByRole('link', { name: /Look at the/ }).boundingBox(),
         ]);
-        expect(link.y, 'the button is below the sentence, not on it').toBeGreaterThanOrEqual(hint.y + hint.height);
+        expect(link.y, 'the button is below the sentence, not on it').toBeGreaterThanOrEqual(hint.y + hint.height + 7);
         await picture('settings', { screen: true });
         await settings(page).getByRole('link', { name: /Look at the/ }).click();
         await expect(page).toHaveURL(address(wall));
@@ -75,7 +75,7 @@ for (const px of [390, 1280]) {
         await expect(settings(page).getByText('Is a part of the wall missing?')).toHaveCount(0);
 
         await page.goto(address(wall));
-        await expect(page.locator('.check-notice')).toContainText('has no piece it was unsure about');
+        await expect(page.locator('.check-notice')).toContainText('There is no piece left to add.');
         await expect(page.getByRole('link', { name: 'Open the wall' })).toBeVisible();
         await picture('none');
 

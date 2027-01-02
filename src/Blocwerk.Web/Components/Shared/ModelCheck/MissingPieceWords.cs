@@ -11,9 +11,8 @@ public static class MissingPieceWords
     /// <summary>For everybody who does not administer the wall, also when there is no such wall.</summary>
     public const string AdminsOnly = "Only the wall's owner and admins can add a surface to it.";
 
-    /// <summary>For a wall whose scan left nothing to add.</summary>
-    public const string Nothing =
-        "The scan of this wall has no piece it was unsure about. A part that is missing was left out altogether, and there is no way yet to add it afterwards.";
+    /// <summary>For a wall with nothing to add.</summary>
+    public const string Nothing = "There is no piece left to add.";
 
     /// <summary>The id of a piece's entry on the page.</summary>
     /// <param name="number">Its number.</param>

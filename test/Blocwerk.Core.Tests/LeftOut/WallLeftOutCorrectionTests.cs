@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Text.Json.Nodes;
 using Blocwerk.Core.Capture;
 using Blocwerk.Core.Capture.Corrections;
 using Blocwerk.Core.Geometry;
@@ -16,13 +17,13 @@ public class WallLeftOutCorrectionTests
     public async Task CorrectingFirst_AndAddingThen_GivesTheSurface_OfAddingFirst_AndCorrectingThen()
     {
         using var corrected = new WallTestHarness();
-        var first = await LeftOutScenario.SeedAsync(corrected);
+        var first = await LeftOutScenario.SeedAsync(corrected, Leaning());
         await CorrectAsync(corrected, first);
         var piece = Assert.Single((await first.Service(corrected).GetAsync(corrected.WallId))!.Pieces);
         await first.Service(corrected).AddAsync(corrected.WallId, "u0", (await LeftOutScenario.ActiveAsync(corrected)).Id);
 
         using var added = new WallTestHarness();
-        var second = await LeftOutScenario.SeedAsync(added);
+        var second = await LeftOutScenario.SeedAsync(added, Leaning());
         await second.AddAsync(added);
         await CorrectAsync(added, second);
 
@@ -74,11 +75,22 @@ public class WallLeftOutCorrectionTests
         Assert.Equal(LeftOutWords.Sentence(LeftOutBlock.UnknownChanges), refusal.Message);
     }
 
-    /// <summary>Levelled on the kickboard (0.4° off), then made 10 % or so larger from two points of a photo.</summary>
+    /// <summary>Levelled on the kickboard, then made 10 % or so larger from two points of a photo.</summary>
     private static async Task CorrectAsync(WallTestHarness h, LeftOutScenario s)
     {
         await s.Service(h).SetVerticalSurfaceAsync(h.WallId, "1");
         await s.Service(h).MakeSizesExactAsync(h.WallId, new CaptureScaleReference(1, [1000, 750], [1600, 750], 2200));
+    }
+
+    /// <summary>The sample with its kickboard leaning by 3 degrees: levelling it then turns the wall about a point away from the origin.</summary>
+    private static string Leaning()
+    {
+        var root = JsonNode.Parse(LeftOutScenario.Model)!;
+        var kickboard = root["segments"]![1]!["facets"]![0]!;
+        var (sin, cos) = Math.SinCos(3 * Math.PI / 180);
+        kickboard["v"] = new JsonArray(0.0, -sin, cos);
+        kickboard["normal"] = new JsonArray(0.0, cos, sin);
+        return root.ToJsonString();
     }
 
     private static async Task<WallGeometryFacet> FacetAsync(WallTestHarness h) =>

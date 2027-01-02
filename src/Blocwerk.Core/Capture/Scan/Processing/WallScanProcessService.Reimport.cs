@@ -4,6 +4,7 @@
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.WallUndo;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Capture.Scan.Processing;
@@ -99,13 +100,20 @@ public sealed partial class WallScanProcessService
     }
 
     /// <summary>The kept result is imported anew: its job counts as not installed, the scan as waiting for the import.</summary>
-    private async Task ReopenKeptAsync(BlocwerkDbContext db, WallCapture capture, Guid jobId, CancellationToken ct)
+    private async Task ReopenKeptAsync(BlocwerkDbContext db, WallCapture capture, Guid jobId, Guid? modelId, CancellationToken ct)
     {
+        await using var transaction = await WallStartLock.HoldAsync(db, capture.WallId, ct);
+        if (!await WallStartLock.StillActiveAsync(db, capture.WallId, modelId, ct))
+        {
+            throw new ScanUploadException(ScanUploadException.Conflict, ModelMovedRefusal);
+        }
+
         var job = await db.GpuJobs.FirstAsync(j => j.Id == jobId, ct);
         job.InstalledAt = null;
         capture.Status = WallCaptureStatus.ProcessingQueued;
         capture.Stage = ReimportStage;
         capture.Error = null;
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
     }
 }

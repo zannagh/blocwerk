@@ -20,6 +20,7 @@ public static class LeftOutWords
         LeftOutBlock.Update => "An update of this wall is open. Finish or discard it first, then add the piece.",
         LeftOutBlock.Processing => "A scan of this wall is being processed. Add the piece once that is done.",
         LeftOutBlock.UnknownChanges => "The changes made to the 3D model since the scan cannot be followed, so no piece can be added.",
+        LeftOutBlock.KeptResult => "A scan's result is still waiting to be brought in. Retry that scan or remove it first, then add the piece.",
         _ => string.Empty,
     };
 }

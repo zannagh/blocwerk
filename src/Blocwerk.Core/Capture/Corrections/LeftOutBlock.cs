@@ -17,4 +17,7 @@ public enum LeftOutBlock
 
     /// <summary>The corrections made since the scan cannot be followed, so where a piece is now is not known.</summary>
     UnknownChanges = 3,
+
+    /// <summary>A failed scan's result is kept and waits to be brought in; a changed model would make it useless.</summary>
+    KeptResult = 4,
 }

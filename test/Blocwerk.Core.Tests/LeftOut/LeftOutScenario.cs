@@ -42,6 +42,21 @@ internal sealed class LeftOutScenario
         return new LeftOutScenario(modelId, hold.Id);
     }
 
+    /// <summary>Enough placed holds on the main surface for a scan to be placed by them.</summary>
+    public static async Task AddPlaceableHoldsAsync(WallTestHarness h)
+    {
+        await using var db = h.CreateContext();
+        for (var i = 0; i < 12; i++)
+        {
+            db.Holds.Add(new Hold
+            {
+                WallId = h.WallId, X = 0.1 + (i * 0.05), Y = 0.5, Radius = 0.01, FacetId = "0", PlaneAMm = 100 + (i * 200), PlaneBMm = 1200,
+            });
+        }
+
+        await db.SaveChangesAsync();
+    }
+
     public WallGeometryCorrectionService Service(WallTestHarness h) => GeometryCorrectionFixture.Service(h, Queue);
 
     public Task<string> AddAsync(WallTestHarness h) => Service(h).AddAsync(h.WallId, "u0", ModelId);

@@ -7,6 +7,7 @@ using Blocwerk.Core.Capture;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services;
+using Blocwerk.Core.WallUndo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -91,7 +92,9 @@ public sealed partial class WallRefreshService(
             db.WallRefreshes.Add(refresh);
             try
             {
+                await using var transaction = await WallStartLock.HoldAsync(db, wallId);
                 await db.SaveChangesAsync();
+                await transaction.CommitAsync();
             }
             catch (DbUpdateException)
             {
