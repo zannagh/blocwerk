@@ -24,6 +24,9 @@ public class ContentHashGuardTests
         [(typeof(WallScanZoom), nameof(WallScanZoom.PhotoSha256))] = "a copy of the panel photo's hash, naming the photo the tiles fit; no bytes of its own",
         [(typeof(WallRemovedPhoto), nameof(WallRemovedPhoto.PhotoSha256))] = "the hash of a photo that is gone; no bytes of its own",
         [(typeof(HoldProductModel), nameof(HoldProductModel.Sha256))] = "the hash of the shape's file, stamped by its writer",
+        [(typeof(HoldScan), nameof(HoldScan.Sha256))] = "the hash of the scan's package file, checked and stamped by its store; only its owner gets the file",
+        [(typeof(HoldScan), nameof(HoldScan.ModelSha256))] = "the hash of the scan's model file, checked and stamped by its store; only its owner gets the file",
+        [(typeof(HoldScan), nameof(HoldScan.PreviewSha256))] = "the hash of the scan's preview file, checked and stamped by its store; only its owner gets the file",
         [(typeof(GymPlanPicture), nameof(GymPlanPicture.Content))] = "a picture the gym's people trace; nothing serves it yet",
     };
 

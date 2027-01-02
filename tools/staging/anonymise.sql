@@ -53,6 +53,8 @@
 --   GpuRunners         deleted (cascades to GpuRunnerWalls, GpuRunnerApprovals = pending approvals, GpuRunnerFailures);
 --                      the app re-registers the instance runner from RECOGNITION__INSTANCEKEY on start.
 --   RunnerWakeStates   deleted: the production wake in flight means nothing on staging.
+--   HoldScans, HoldScanAllowances   deleted: a person's own scans of holds and their room for them; the files are not
+--                      in the database.
 --   TrainingProjects, TrainingBundles, TrainingExports, TrainingSplits, TrainingGuests   deleted: Wall Training photos are private to their
 --                      owner (title, rights statement, licence text, author credit, labels, photo hashes), and the photo and
 --                      bundle files live outside the database, so the rows would point at nothing here. TrainingAccesses
@@ -133,6 +135,10 @@ DELETE FROM "DemoLookOverChoices";
 -- The shapes' files are on disk and do not come with the database: without them the rows would offer dead buttons.
 DELETE FROM "HoldProductModels";
 
+-- Kept hold scans are their owner's alone, and their files do not come with the database.
+DELETE FROM "HoldScans";
+DELETE FROM "HoldScanAllowances";
+
 -- What people wrote about a grade is free text that names people; the discussions go with it.
 DELETE FROM "GradeDiscussionMessages";
 DELETE FROM "GradeDiscussions";
@@ -206,6 +212,8 @@ SELECT t.name AS cleared, t.n AS rows_left FROM (
     UNION ALL SELECT 'GymPlanPictures', count(*) FROM "GymPlanPictures"
     UNION ALL SELECT 'AppleSignInNonces', count(*) FROM "AppleSignInNonces"
     UNION ALL SELECT 'AppleGrants', count(*) FROM "AppleGrants"
+    UNION ALL SELECT 'HoldScans', count(*) FROM "HoldScans"
+    UNION ALL SELECT 'HoldScanAllowances', count(*) FROM "HoldScanAllowances"
     UNION ALL SELECT 'TrainingProjects', count(*) FROM "TrainingProjects"
     UNION ALL SELECT 'TrainingBundles', count(*) FROM "TrainingBundles"
     UNION ALL SELECT 'TrainingExports', count(*) FROM "TrainingExports"

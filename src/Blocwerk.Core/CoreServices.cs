@@ -33,6 +33,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Blocwerk.Core.HoldScans;
 using Blocwerk.Core.WallTraining;
 
 namespace Blocwerk.Core;
@@ -198,6 +199,7 @@ public static class CoreServices
         builder.Services.AddScoped<IBetaVideoService, BetaVideoService>();
         builder.Services.AddScoped<BetaVideoQuota>();
         builder.Services.AddWallTraining();
+        builder.Services.AddHoldScans();
         builder.Services.AddHostedService<UploadHousekeepingWorker>();
 
         // Beta-video normalization: every upload is stored verbatim and then re-encoded to a
