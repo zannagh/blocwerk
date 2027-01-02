@@ -11,6 +11,7 @@ public static class HoldScanServices
     public static IServiceCollection AddHoldScans(this IServiceCollection services)
     {
         services.AddSingleton<IHoldScanStore, DiskHoldScanStore>();
+        services.AddSingleton<HoldScanFolders>();
         services.AddSingleton<HoldScanRemover>();
         services.AddSingleton<HoldScanRecovery>();
         services.AddScoped<HoldScanService>();

@@ -6,8 +6,8 @@ using Blocwerk.Core.HoldScans;
 
 namespace Blocwerk.Core.Tests.HoldScans;
 
-/// <summary>A store whose deletes fail, as a volume that went read-only.</summary>
-public sealed class UndeletableStore(IHoldScanStore inner) : IHoldScanStore
+/// <summary>A store that runs <paramref name="beforeDelete"/> before it removes a scan.</summary>
+public sealed class HookedStore(IHoldScanStore inner, Func<Guid, Task> beforeDelete) : IHoldScanStore
 {
     public HoldScanStoreKind Kind => inner.Kind;
 
@@ -18,7 +18,11 @@ public sealed class UndeletableStore(IHoldScanStore inner) : IHoldScanStore
 
     public Task<long?> SizeAsync(Guid folder, HoldScanFile file, CancellationToken ct) => inner.SizeAsync(folder, file, ct);
 
-    public Task DeleteAsync(Guid folder, CancellationToken ct) => throw new IOException("Read-only file system.");
+    public async Task DeleteAsync(Guid folder, CancellationToken ct)
+    {
+        await beforeDelete(folder);
+        await inner.DeleteAsync(folder, ct);
+    }
 
     public Task<IReadOnlyList<Guid>> ListAsync(CancellationToken ct) => inner.ListAsync(ct);
 }

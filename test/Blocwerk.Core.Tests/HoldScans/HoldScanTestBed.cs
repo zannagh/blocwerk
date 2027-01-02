@@ -18,20 +18,28 @@ public sealed class HoldScanTestBed : IDisposable
 {
     private readonly string directory = Path.Combine(Path.GetTempPath(), "blocwerk-hold-scan-tests", Guid.NewGuid().ToString("N"));
 
-    public HoldScanTestBed(PostgresTestDatabase? postgres = null)
+    public HoldScanTestBed(PostgresTestDatabase? postgres = null, bool enabled = true)
     {
         Harness = new WallTestHarness(postgres);
         var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["Blocwerk:WallImage:StoragePath"] = directory })
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Blocwerk:WallImage:StoragePath"] = directory,
+                ["Blocwerk:HoldScans:Enabled"] = enabled.ToString(),
+            })
             .Build();
-        Store = new DiskHoldScanStore(new BlocwerkSettings(configuration));
+        var settings = new BlocwerkSettings(configuration);
+        Store = new DiskHoldScanStore(settings);
+        Folders = new HoldScanFolders(Harness.RootContextFactory, Store);
         Remover = RemoverOver(Store);
-        Recovery = new HoldScanRecovery(Harness.RootContextFactory, Store, NullLogger<HoldScanRecovery>.Instance);
+        Recovery = new HoldScanRecovery(Harness.RootContextFactory, Store, Folders, settings, NullLogger<HoldScanRecovery>.Instance);
     }
 
     public WallTestHarness Harness { get; }
 
     public DiskHoldScanStore Store { get; }
+
+    public HoldScanFolders Folders { get; }
 
     public HoldScanRemover Remover { get; }
 
@@ -41,7 +49,7 @@ public sealed class HoldScanTestBed : IDisposable
     public string Root => Path.Combine(directory, "hold-scans");
 
     public HoldScanRemover RemoverOver(IHoldScanStore store) =>
-        new(Harness.RootContextFactory, store, NullLogger<HoldScanRemover>.Instance);
+        new(Harness.RootContextFactory, new HoldScanFolders(Harness.RootContextFactory, store), store, NullLogger<HoldScanRemover>.Instance);
 
     public HoldScanService Service(IKioskContext? kiosk = null, IApiKeySessionContext? apiKey = null) =>
         new(Harness.DbContextFactory, Harness.CurrentUser, Remover, kiosk, apiKey);
@@ -69,7 +77,7 @@ public sealed class HoldScanTestBed : IDisposable
             CreatedAt = new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero),
             CompletedAt = status == HoldScanStatus.Complete ? new DateTimeOffset(2026, 12, 1, 11, 0, 0, TimeSpan.Zero) : null,
             Status = status,
-            Bytes = zip.Length,
+            Bytes = zip.Length + 1,
             Sha256 = SHA256.HashData(zip),
             ModelSha256 = SHA256.HashData([9]),
         };
@@ -80,9 +88,15 @@ public sealed class HoldScanTestBed : IDisposable
         }
 
         await Store.PutAsync(scan.Folder!.Value, HoldScanFile.Scan, new MemoryStream(zip), default);
+        await Store.PutAsync(scan.Folder!.Value, HoldScanFile.ModelUsdz, new MemoryStream([9]), default);
         if (status == HoldScanStatus.Complete)
         {
-            await HoldScanRecords.WriteAsync(Store, scan, default);
+            HoldScanRecordFile[] files =
+            [
+                new("scan.zip", zip.Length, Convert.ToHexStringLower(scan.Sha256!)),
+                new("model.usdz", 1, Convert.ToHexStringLower(scan.ModelSha256!)),
+            ];
+            await HoldScanRecords.WriteAsync(Folders, scan.Folder!.Value, HoldScanRecords.Of(scan, files), default);
         }
 
         return scan;

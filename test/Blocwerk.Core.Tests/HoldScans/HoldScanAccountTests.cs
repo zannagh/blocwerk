@@ -92,7 +92,8 @@ public sealed class HoldScanAccountTests
 
         var rows = await bed.RowsAsync();
         Assert.All(rows, row => Assert.Equal(target.Id, row.UserId));
-        Assert.Equal(new[] { plain.Folder, fuller.Folder, better.Folder }.Order(), rows.Select(r => r.Folder).Order());
+        var live = rows.Where(r => r.Status != HoldScanStatus.Deleted);
+        Assert.Equal(new[] { plain.Folder, fuller.Folder, better.Folder }.Order(), live.Select(r => r.Folder).Order());
         Assert.False(bed.HasFolder(lesser.Folder!.Value));
         Assert.False(bed.HasFolder(worse.Folder!.Value));
         Assert.Equal(target.Id, (await HoldScanRecords.ReadAsync(bed.Store, plain.Folder!.Value, default))!.UserId);

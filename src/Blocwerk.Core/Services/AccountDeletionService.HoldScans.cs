@@ -4,6 +4,7 @@
 using Blocwerk.Core.Data;
 using Blocwerk.Core.HoldScans;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.Services;
 
@@ -22,9 +23,19 @@ public partial class AccountDeletionService
 
     private async Task DeleteHoldScanFilesAsync(Guid userId)
     {
-        if (holdScans is not null)
+        if (holdScans is null)
+        {
+            return;
+        }
+
+        // The account is erased whatever fails here: the rows say what is left, and the upkeep finishes it.
+        try
         {
             await holdScans.FinishAsync(userId, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Hold scan files of erased account {UserId} are left to the upkeep", userId);
         }
     }
 }

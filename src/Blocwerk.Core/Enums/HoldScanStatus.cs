@@ -12,4 +12,7 @@ public enum HoldScanStatus
     Complete = 1,
 
     Deleted = 2,
+
+    /// <summary>Brought back from its record, but its files are missing or not what the record says.</summary>
+    Broken = 3,
 }

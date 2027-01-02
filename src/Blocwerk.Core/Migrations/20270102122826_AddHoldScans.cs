@@ -5,7 +5,10 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Blocwerk.Core.Migrations
 {
-    /// <inheritdoc />
+    /// <summary>
+    /// The tables of kept hold scans. An earlier version run over them leaves them and the files alone: erasing an
+    /// account there removes neither, and joining an account that has a scan row is refused by the foreign key.
+    /// </summary>
     public partial class AddHoldScans : Migration
     {
         /// <inheritdoc />

@@ -9,69 +9,64 @@ using Microsoft.Extensions.Logging;
 namespace Blocwerk.Core.HoldScans;
 
 /// <summary>
-/// Removes the files of scans their rows have already given up, and keeps records in step with rows. Never throws for a
-/// file it cannot reach: what is left is tried again by the next upkeep.
+/// Finishes the deletions the rows have on record. Runs whether hold scans are on or not. A file it cannot reach is
+/// tried again by the next upkeep.
 /// </summary>
-public sealed class HoldScanRemover(RootDbContextFactory dbContextFactory, IHoldScanStore store, ILogger<HoldScanRemover> logger)
+public sealed class HoldScanRemover(
+    RootDbContextFactory dbContextFactory, HoldScanFolders folders, IHoldScanStore store, ILogger<HoldScanRemover> logger)
 {
     /// <summary>Removes the files of deleted scans, of one person or of all, and the rows of erased accounts.</summary>
     public async Task FinishAsync(Guid? userId, CancellationToken ct)
     {
         await using var db = dbContextFactory.CreateDbContext();
+        var erased = db.Users.Where(u => u.DeletedAt != null).Select(u => u.Id);
+
+        // Put in while the erasure ran: given up like the rest.
+        await HoldScanRows.MarkDeletedAsync(
+            db.HoldScans.Where(s => s.Status != HoldScanStatus.Deleted && erased.Contains(s.UserId)
+                && (userId == null || s.UserId == userId)),
+            ct);
         var pending = await db.HoldScans.AsNoTracking()
             .Where(s => s.Status == HoldScanStatus.Deleted && s.Folder != null && (userId == null || s.UserId == userId))
             .Select(s => new { s.UserId, s.Id, Folder = s.Folder!.Value })
             .ToListAsync(ct);
         foreach (var scan in pending)
         {
-            if (await TryDeleteAsync(scan.Folder, ct))
+            if (await TryRemoveAsync(scan.Folder, ct))
             {
-                await db.HoldScans.Where(s => s.UserId == scan.UserId && s.Id == scan.Id)
+                // Only the deletion just finished: a scan sent again meanwhile has a folder of its own.
+                await db.HoldScans
+                    .Where(s => s.UserId == scan.UserId && s.Id == scan.Id && s.Status == HoldScanStatus.Deleted
+                        && s.Folder == scan.Folder)
                     .ExecuteUpdateAsync(s => s.SetProperty(x => x.Folder, (Guid?)null), ct);
             }
         }
 
         // An erased account's phones cannot send anything again, so not even the ids are kept.
         await db.HoldScans
-            .Where(s => s.Status == HoldScanStatus.Deleted && s.Folder == null && (userId == null || s.UserId == userId)
-                && db.Users.Any(u => u.Id == s.UserId && u.DeletedAt != null))
+            .Where(s => s.Status == HoldScanStatus.Deleted && s.Folder == null && erased.Contains(s.UserId)
+                && (userId == null || s.UserId == userId))
             .ExecuteDeleteAsync(ct);
     }
 
-    /// <summary>Removes folders no row names any more.</summary>
-    public async Task DropFoldersAsync(IReadOnlyCollection<Guid> folders, CancellationToken ct)
-    {
-        foreach (var folder in folders)
-        {
-            await TryDeleteAsync(folder, ct);
-        }
-    }
-
-    /// <summary>Writes the records of one person's complete scans anew.</summary>
+    /// <summary>Puts the records of one person's complete scans right; the upkeep does what fails here.</summary>
     public async Task RewriteRecordsAsync(Guid userId, CancellationToken ct)
     {
         await using var db = dbContextFactory.CreateDbContext();
         var scans = await db.HoldScans.AsNoTracking()
-            .Where(s => s.UserId == userId && s.Status == HoldScanStatus.Complete && s.Folder != null)
+            .Where(s => s.UserId == userId && s.Status == HoldScanStatus.Complete)
             .ToListAsync(ct);
         foreach (var scan in scans)
         {
-            try
-            {
-                await HoldScanRecords.WriteAsync(store, scan, ct);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                logger.LogWarning(ex, "The record of hold scan folder {Folder} was not rewritten", scan.Folder);
-            }
+            await HoldScanRecords.RepairAsync(store, folders, scan, ct);
         }
     }
 
-    private async Task<bool> TryDeleteAsync(Guid folder, CancellationToken ct)
+    private async Task<bool> TryRemoveAsync(Guid folder, CancellationToken ct)
     {
         try
         {
-            await store.DeleteAsync(folder, ct);
+            await folders.RemoveAsync(folder, ct);
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

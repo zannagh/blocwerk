@@ -3,7 +3,10 @@
 
 namespace Blocwerk.Core.HoldScans;
 
-/// <summary>What <c>record.json</c> says: enough to bring back the row of a complete scan. Hashes are hex.</summary>
+/// <summary>
+/// What <c>record.json</c> says: enough to bring back the row of a complete scan and to check its files.
+/// <paramref name="Bytes"/> is all of <paramref name="Files"/> together.
+/// </summary>
 public sealed record HoldScanRecord(
     int Version,
     Guid UserId,
@@ -13,6 +16,11 @@ public sealed record HoldScanRecord(
     DateTimeOffset? CreatedAt,
     DateTimeOffset? CompletedAt,
     long Bytes,
-    string Sha256,
-    string? ModelSha256,
-    string? PreviewSha256);
+    IReadOnlyList<HoldScanRecordFile> Files)
+{
+    /// <summary>The hash of a file as the row keeps it, or null when the record does not name the file.</summary>
+    public byte[]? HashOf(HoldScanFile file) =>
+        Files.FirstOrDefault(f => f.Name == HoldScanFileNames.NameOf(file)) is { } named
+            ? Convert.FromHexString(named.Sha256)
+            : null;
+}

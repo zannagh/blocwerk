@@ -85,7 +85,7 @@ public partial class AccountMergeService : IAccountMergeService
         await RepointRestrictForeignKeysAsync(db, sourceUserId, targetUserId);
 
         await MoveWallTrainingAsync(db, sourceUserId, targetUserId);
-        var droppedScans = await MoveHoldScansAsync(db, sourceUserId, targetUserId);
+        await MoveHoldScansAsync(db, sourceUserId, targetUserId);
         await DedupWallMembersAsync(db, sourceUserId, targetUserId);
         await DedupBoulderRatingsAsync(db, sourceUserId, targetUserId);
         await MoveGradeVotesAsync(db, sourceUserId, targetUserId);
@@ -153,7 +153,7 @@ public partial class AccountMergeService : IAccountMergeService
         await transaction.CommitAsync();
         sessions?.Forget(sourceUserId);
         sessions?.Forget(targetUserId);
-        await SettleHoldScanFilesAsync(targetUserId, droppedScans);
+        await SettleHoldScanFilesAsync(targetUserId);
 
         logger.LogInformation(
             "Merged user {SourceUserId} into {TargetUserId} (final role {Role}).",

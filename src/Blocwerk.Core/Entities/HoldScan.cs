@@ -39,6 +39,7 @@ public class HoldScan
 
     public HoldScanStoreKind Store { get; set; }
 
+    /// <summary>SHA-256 of <c>model.usdz</c>.</summary>
     public byte[]? ModelSha256 { get; set; }
 
     public byte[]? PreviewSha256 { get; set; }

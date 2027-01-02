@@ -4,7 +4,9 @@
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.HoldScans;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.Services;
 
@@ -12,37 +14,53 @@ namespace Blocwerk.Core.Services;
 public partial class AccountMergeService
 {
     /// <summary>
-    /// The source's scans follow. Where both have the same scan, the one further along stays (complete, then uploading,
-    /// then deleted), the target's where they are level. The larger allowance stays.
+    /// The source's scans follow. Where both have the same scan, one stays: complete before uploading before broken
+    /// before deleted, of two complete ones the later, else the target's. So a complete copy on one account outlives a
+    /// deletion on the other, on purpose. The one given up moves to the kept account as deleted under an id of its own,
+    /// so that its files are on record with the commit and the upkeep removes them whatever happens next. The larger
+    /// allowance stays.
     /// </summary>
-    /// <returns>The folders of the rows dropped, to remove after the commit.</returns>
-    private static async Task<IReadOnlyCollection<Guid>> MoveHoldScansAsync(BlocwerkDbContext db, Guid sourceUserId, Guid targetUserId)
+    private static async Task MoveHoldScansAsync(BlocwerkDbContext db, Guid sourceUserId, Guid targetUserId)
     {
-        var dropped = new List<Guid>();
         var both = await db.HoldScans.AsNoTracking()
             .Where(s => s.UserId == sourceUserId && db.HoldScans.Any(t => t.UserId == targetUserId && t.Id == s.Id))
             .ToListAsync();
         foreach (var source in both)
         {
             var target = await db.HoldScans.AsNoTracking().SingleAsync(t => t.UserId == targetUserId && t.Id == source.Id);
-            var loser = Rank(source) > Rank(target) ? target : source;
-            await db.HoldScans.Where(s => s.UserId == loser.UserId && s.Id == loser.Id).ExecuteDeleteAsync();
-            if (loser.Folder is { } folder)
-            {
-                dropped.Add(folder);
-            }
+            var loser = IsAhead(source, target) ? target : source;
+            await GiveUpAsync(db, loser, targetUserId);
         }
 
         await db.HoldScans.Where(s => s.UserId == sourceUserId)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.UserId, targetUserId));
         await MoveHoldScanAllowanceAsync(db, sourceUserId, targetUserId);
-        return dropped;
     }
+
+    private static async Task GiveUpAsync(BlocwerkDbContext db, HoldScan loser, Guid keeperUserId)
+    {
+        var row = db.HoldScans.Where(s => s.UserId == loser.UserId && s.Id == loser.Id);
+        if (loser.Folder is null)
+        {
+            await row.ExecuteDeleteAsync();
+            return;
+        }
+
+        await HoldScanRows.MarkDeletedAsync(row, CancellationToken.None);
+        var ownId = Guid.NewGuid();
+        await row.ExecuteUpdateAsync(s => s.SetProperty(x => x.UserId, keeperUserId).SetProperty(x => x.Id, ownId));
+    }
+
+    private static bool IsAhead(HoldScan source, HoldScan target) =>
+        Rank(source) > Rank(target)
+        || (source.Status == HoldScanStatus.Complete && target.Status == HoldScanStatus.Complete
+            && source.CompletedAt > target.CompletedAt);
 
     private static int Rank(HoldScan scan) => scan.Status switch
     {
-        HoldScanStatus.Complete => 2,
-        HoldScanStatus.Uploading => 1,
+        HoldScanStatus.Complete => 3,
+        HoldScanStatus.Uploading => 2,
+        HoldScanStatus.Broken => 1,
         _ => 0,
     };
 
@@ -64,13 +82,25 @@ public partial class AccountMergeService
         }
     }
 
-    /// <summary>After the commit: the records name the new owner, and the dropped rows' files go.</summary>
-    private async Task SettleHoldScanFilesAsync(Guid targetUserId, IReadOnlyCollection<Guid> dropped)
+    /// <summary>
+    /// After the commit: the dropped files go and the records name the new owner. The merge has happened whatever fails
+    /// here; the upkeep does what is left.
+    /// </summary>
+    private async Task SettleHoldScanFilesAsync(Guid targetUserId)
     {
-        if (holdScans is not null)
+        if (holdScans is null)
         {
-            await holdScans.DropFoldersAsync(dropped, CancellationToken.None);
+            return;
+        }
+
+        try
+        {
+            await holdScans.FinishAsync(targetUserId, CancellationToken.None);
             await holdScans.RewriteRecordsAsync(targetUserId, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Hold scan files of the merge into {TargetUserId} are left to the upkeep", targetUserId);
         }
     }
 }
