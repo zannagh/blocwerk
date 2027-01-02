@@ -31,10 +31,10 @@ public static class GlbRewriter
             var stored = Read(glb, limited.Token);
             return stored.Length <= GlbLimits.MaxBytes ? stored : throw new HoldModelTooLargeException();
         }
-        catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException or KeyNotFoundException
-            or ArgumentException or IndexOutOfRangeException or OverflowException)
+        catch (Exception ex) when (ex is (JsonException or InvalidOperationException or FormatException or KeyNotFoundException
+            or ArgumentException or IndexOutOfRangeException or OverflowException) and not UserFacingException)
         {
-            // A JSON value of another kind than expected, or an index to nothing.
+            // A JSON value of another kind than expected, or an index to nothing. A refusal with a reason passes as it is.
             throw GlbContainer.Refused();
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
