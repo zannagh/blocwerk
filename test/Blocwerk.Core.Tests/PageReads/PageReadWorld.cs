@@ -51,7 +51,8 @@ internal sealed class PageReadWorld : IDisposable
     }
 
     /// <summary>The real services behind a rendered page, for the given viewer.</summary>
-    public IServiceProvider Services(ICurrentUserService user, CallLog log, IKioskContext? kiosk = null, string query = "")
+    public IServiceProvider Services(
+        ICurrentUserService user, CallLog log, IKioskContext? kiosk = null, string query = "", Action<IServiceCollection>? add = null)
     {
         var h = World.Harness;
         var styles = Substitute.For<IWallStyleService>();
@@ -74,6 +75,7 @@ internal sealed class PageReadWorld : IDisposable
             given.AddSingleton(kiosk);
         }
 
+        add?.Invoke(given);
         return new LoggedServices(given.BuildServiceProvider(), log);
     }
 

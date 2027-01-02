@@ -4,10 +4,13 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Grades;
 using Blocwerk.Core.Tests.Public;
 using Blocwerk.Web.Components.Pages.Walls;
 using Blocwerk.Web.State;
 using Blocwerk.Web.State.Live;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
 namespace Blocwerk.Core.Tests.PageReads;
@@ -46,12 +49,25 @@ public sealed class PageReadOrderTests
     [InlineData("kiosk")]
     public Task TheWallPage_AsksTheSameInTheSameOrder(string viewer) => CompareAsync<WallDetail>("wall", viewer);
 
-    private static async Task CompareAsync<TPage>(string page, string viewer)
+    // The boulder page waits a while for its cards before the first drawing. A busy machine runs past that, and the cards
+    // then read for themselves, in another order: the hold is on a clock here that never runs out.
+    [Fact]
+    public Task TheBoulderPage_AsksInTheSameOrder_HoweverLongAReadTakes() =>
+        CompareAsync<BoulderDetail>("boulder", "share-member", slowVotes: true);
+
+    private static async Task CompareAsync<TPage>(string page, string viewer, bool slowVotes = false)
         where TPage : Microsoft.AspNetCore.Components.IComponent
     {
         using var w = await PageReadWorld.CreateAsync();
         var log = new CallLog();
-        var services = w.Services(Viewer(w, viewer), log, viewer == "kiosk" ? Kiosk(w) : null);
+        var services = w.Services(Viewer(w, viewer), log, viewer == "kiosk" ? Kiosk(w) : null, add: services =>
+        {
+            services.AddSingleton<TimeProvider>(new NeverRunsOut());
+            if (slowVotes)
+            {
+                AddSlowVotes(services, w, viewer);
+            }
+        });
         var route = w.Route(page == "boulder", viewer.StartsWith("share", StringComparison.Ordinal));
         await using var renderer = new InteractiveHtmlRenderer(services);
 
@@ -100,6 +116,19 @@ public sealed class PageReadOrderTests
         return calls;
     }
 
+    // The first card's read takes longer than the page's hold.
+    private static void AddSlowVotes(IServiceCollection services, PageReadWorld w, string viewer)
+    {
+        var real = new GradeVoteService(w.World.Harness.DbContextFactory, Viewer(w, viewer), NullLogger.Instance);
+        var slow = Substitute.For<IGradeVoteService>();
+        slow.GetAsync(default).ReturnsForAnyArgs(call =>
+        {
+            Thread.Sleep(TimeSpan.FromSeconds(2.5));
+            return real.GetAsync(call.Arg<Guid>());
+        });
+        services.AddSingleton(slow);
+    }
+
     private static ICurrentUserService Viewer(PageReadWorld w, string viewer)
     {
         if (viewer is "visitor" or "share-visitor" or "kiosk")
@@ -120,6 +149,23 @@ public sealed class PageReadOrderTests
         kiosk.KioskWallId.Returns(w.World.Harness.WallId);
         kiosk.KioskApiKeyId.Returns(Guid.NewGuid());
         return kiosk;
+    }
+
+    // Timers that never fire: the page's hold lasts as long as its reads do.
+    private sealed class NeverRunsOut : TimeProvider
+    {
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) => new Idle();
+
+        private sealed class Idle : ITimer
+        {
+            public bool Change(TimeSpan dueTime, TimeSpan period) => true;
+
+            public void Dispose()
+            {
+            }
+
+            public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+        }
     }
 
     private static string Folder([CallerFilePath] string here = "") => Path.Combine(Path.GetDirectoryName(here)!, "Expected");

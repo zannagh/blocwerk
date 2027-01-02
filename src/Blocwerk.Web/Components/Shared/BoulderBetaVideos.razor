@@ -49,7 +49,7 @@
                 {
                     @* A wrapper (not a nested button) so the uploader's delete affordance can sit over the
                        tile without producing invalid <button>-inside-<button> markup. *@
-                    <div class="beta-tile-wrap" style="position: relative; flex: none; scroll-snap-align: start;">
+                    <div class="beta-tile-wrap" @key="video.Id" style="position: relative; flex: none; scroll-snap-align: start;">
                         <button type="button" class="beta-tile" @onclick="() => OpenVideo(video)"
                                 title="@($"Beta by {video.UploaderName}")">
                             <span class="beta-thumb">
